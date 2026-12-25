@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.276.0 (2026-12-25)
+- **The server's Debian package can be downloaded.** Each version on the main branch gets its release on GitHub, `v<version>`, with
+  `talixio-assistant_<version>_all.deb` and its fingerprint in `SHA256SUMS`. It is built twice, installed and tried before it is
+  published, and a published version is never replaced.
+
 ## 1.272.0 (2026-12-25)
 - **My agent team's version is the first thing on its page** (To handle → My agent team). It was at the very bottom. It always says
   which version runs and when a new one was last looked for.

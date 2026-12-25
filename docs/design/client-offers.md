@@ -87,6 +87,12 @@ later link. The address on file shows on the page and is changed by the admin pa
 
 The server needs a mail account (`talixio-assistant mail`, `fleetctl.php mail`): without one the page only suspends and reopens.
 
+## The published package (1.276.0)
+At each new `VERSION` on the main branch, `.github/workflows/package.yml` makes the release `v<version>` with
+`talixio-assistant_<version>_all.deb` and `SHA256SUMS`. talixio-debian notes the address and the sha256 of one version, checks the
+file and puts it in its private apt repository. So the name keeps its shape, and a published version is never replaced: a mistake is
+corrected by the next version. By hand: Actions, *package*, *Run workflow*, on the main branch.
+
 ## Links and data left behind (1.249.1)
 - **An access link never opens more than one assistant.** After a link or a reset, the assistant's tickets carry a mark
   (`Links::renewed`): a linked one refuses them until the person, signed in there with its own password, says yes. Otherwise a manager

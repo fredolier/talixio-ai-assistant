@@ -172,6 +172,20 @@ function team_master(string $d): array
     return [$port, hash('sha256', base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $certPem))), $log];
 }
 
+/** A GitHub workflow without its comment lines, '' when it is not there. */
+function workflow_code(string $name): string
+{
+    return (string)preg_replace('/^\s*#.*$/m', '', (string)@file_get_contents(dirname(__DIR__) . "/.github/workflows/$name.yml"));
+}
+
+/** The actions of a workflow that are not pinned by their full commit with the version beside it; ['none'] when it uses none. */
+function workflow_loose_actions(string $code): array
+{
+    preg_match_all('/uses:\s*(\S+)(.*)$/m', $code, $u, PREG_SET_ORDER);
+    $loose = array_filter($u, fn($x) => !preg_match('#^[\w.-]+/[\w.-]+@[0-9a-f]{40}$#', $x[1]) || !preg_match('/#\s*v\d/', $x[2]));
+    return $u === [] ? ['none'] : array_values(array_column($loose, 1));
+}
+
 /** A scriptable model: $fake->script = fn($last, $tools, $onUsage, $context, $messages, $onEvent) => 'reply'. */
 final class FakeModel implements \Talixio\Provider {
     public array $calls = [];
