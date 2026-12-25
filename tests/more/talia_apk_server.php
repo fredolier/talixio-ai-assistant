@@ -49,6 +49,23 @@ if (trim((string)shell_exec('command -v jarsigner 2>/dev/null')) !== '') {
     check('talia apk server: a JAR verifier accepts the signature', $code === 0 && str_contains(implode("\n", $o), 'jar verified'), implode("\n", array_slice($o, -5)));
 } else { echo "skip jarsigner: not installed\n"; $GLOBALS['skips']++; }
 
+// 1.265.0: the app carries this assistant's address, so nothing is typed on the phone; signed again when it changes
+$in = function () use ($ta): array { $z = new ZipArchive(); $z->open($ta->path()); $r = [$z->getFromName(ApkSigner::ADDRESS), $z->getFromName('META-INF/MANIFEST.MF')]; $z->close(); return $r; };
+check('talia apk server: no address known yet: none in the app, and it is served as it is', $in()[0] === false && $ta->download() === $ta->path() && $in()[0] === false);
+$app->store->set('public_url', 'http://192.0.2.1'); $ta->download();
+check('talia apk server: an address without https, which the app refuses, is not written', $in()[0] === false);
+foreach (['https://assistant.example.com/me', 'https://moved.example.com'] as $address) {
+    $app->store->set('public_url', $address); $ta->download(); [$got, $mf] = $in();
+    check("talia apk server: downloaded from $address, the app carries it, signed", $got === $address && str_contains($mf, "Name: assets/assistant.txt\r\nSHA-256-Digest: " . base64_encode(hash('sha256', $address, true)))
+        && $ta->info()['sha256'] === hash_file('sha256', $ta->path()) && $ta->signer()->fingerprint() === $fp1);
+}
+$was = $ta->info()['sha256']; $ta->download();
+check('talia apk server: the same address: not signed again', $ta->info()['sha256'] === $was);
+if (trim((string)shell_exec('command -v jarsigner 2>/dev/null')) !== '') {
+    exec('jarsigner -verify ' . escapeshellarg($ta->path()) . ' 2>&1', $o2, $code);
+    check('talia apk server: with the address, a JAR verifier still accepts it', $code === 0 && str_contains(implode("\n", $o2), 'jar verified'), implode("\n", array_slice($o2, -5)));
+}
+
 check('talia apk server: looked at again later, not at once', $ta->refresh()['state'] === 'later');
 check('talia apk server: the same version is current', $ta->refresh(true)['state'] === 'current');
 $mk($fake, '1.134.0');
@@ -66,6 +83,7 @@ $own = sys_get_temp_dir() . '/talia-own-' . getmypid() . '.apk';
 $z = new ZipArchive(); $z->open($own, ZipArchive::CREATE); $z->addFromString('AndroidManifest.xml', 'own'); $z->close();
 $ta->install($own, '1.140.0'); @unlink($own);
 $mk($fake, '1.150.0');
+$kept = $ta->info()['sha256']; $ta->download(); check('talia apk server: the owner\'s own APK is never signed again', $ta->info()['sha256'] === $kept);
 check('talia apk server: the owner\'s own APK is kept', $ta->refresh(true)['state'] === 'owner' && $ta->info()['version'] === '1.140.0');
 $app->mainCfg->taliaBuild = 'off';
 check('talia apk server: « off » stops it', $ta->refresh(true)['state'] === 'off');

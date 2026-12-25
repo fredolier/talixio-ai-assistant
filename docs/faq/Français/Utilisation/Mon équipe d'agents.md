@@ -164,6 +164,23 @@ export ? » dit où il en est (et ces phrases une fois fini, la pull request aff
 l'objectif export » l'arrête. Le point du matin le cite. L'objectif est suivi toutes les deux minutes tant qu'il tourne,
 avec un seul appel à l'équipe.
 
+### Plusieurs à la fois, et qui code
+Depuis la 1.264.0, Pilotage → Objectifs → *Avec mon équipe d'agents* → **Nouveaux développements** en lance jusqu'à six d'un
+coup : pour chacun, le projet, un nom court, ce qu'il faut faire et à quoi on voit que c'est fini. La discussion le fait aussi
+(« lance ces trois développements »), avec un seul accord qui les montre tous. Chacun travaille sur sa branche : n'en donnez pas
+deux qui changent les mêmes fichiers. L'équipe en mène quelques-uns à la fois (`CODE_MAX_PARALLEL` de son côté), les autres attendent leur tour.
+
+*Qui code* se choisit pour chacun :
+- **Claude Code** (par défaut) : des sessions sur votre forfait.
+- **Notre agent** : le `code/worker` de l'équipe, avec le modèle que vous choisissez parmi les siens, au prix de ce modèle. Les
+  fichiers du projet vont au fournisseur de ce modèle. Il faut agent-network 0.64.0 ou plus récent, et le projet marqué `worker`
+  dans `CODE_PROJECTS` ; sinon l'équipe le dit, sans confier le travail à un autre.
+- **Les deux, pour comparer** : le même travail confié à chacun, affiché côte à côte ; il compte pour deux.
+
+La liste donne l'état de chaque développement, sa durée de travail, sa pull request, ce qui était demandé et le compte rendu, et
+un bouton **Arrêter**. Les tokens sont ceux de toute l'équipe pendant ce temps, hors sessions Claude Code : pour comparer les
+coûts, lancez-en un à la fois.
+
 ## L'objectif visibilité (LinkedIn et votre site)
 Dites ou écrivez « lance l'objectif visibilité » avec votre ligne éditoriale (à qui vous parlez, de quoi, sur quel ton, ce
 qu'il ne faut jamais dire, l'adresse de votre site) et vos cibles chiffrées (par exemple « 800 visiteurs par mois d'ici le

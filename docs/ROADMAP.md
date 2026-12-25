@@ -286,7 +286,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   and Settings (`#talia/get`); downloads inside the Android app. Left: each assistant of a server keeps its own copy and
   its own signing key; Google extends its developer verification to every Android in 2027: an APK that is not registered may
   then need Android's « advanced flow » to install, so the owner should register the app (or put it on Google Play) before
-  Talia is sold; the installation was not tried on a real phone.
+  Talia is sold.
+- Done (1.265.0, after the first installation on a real phone): the app knows the address of the assistant that served it, checks
+  one that is typed and lets it be changed anywhere; QR codes with the standard's border. Left: a single QR code that also signs
+  the phone in (address and one-use code), for the native app.
 - Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
   three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
   the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish
@@ -521,9 +524,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (« lance un objectif de dev sur le projet X », voice class B), the team's `code/lead` runs up to N sessions on one
   branch, the session opens the pull request (`CODE_OPEN_PR`), `TeamDev` follows the mission every 2 minutes while it
   runs and says its end once (the lead's « Aloud: » paragraph + the pull request); « où en est / arrête l'objectif X »
-  and the morning point cover it. Left: the team's code projects listed in the assistant (the master keeps
-  `CODE_PROJECTS` as a secret: an unknown project is said by the master), a page listing these objectives (they show
-  among the team's missions), the pull request's review comments brought back to a next session by voice.
+  and the morning point cover it. Done (1.264.0): several at once
+  (`team_dev_group`, `TeamDev::startAll`), who codes each (Claude Code, or the team's own `code/worker` with a model of the team, or
+  both to compare: `DevTask`), and their list in Pilotage → Objectives. Left: the team's projects read from the master (it keeps
+  `CODE_PROJECTS` as a secret: those already used are offered), the tokens of one mission alone (the master counts the whole team's while
+  it runs), these missions also listed under Missions, the pull request's review comments brought back to a next session.
 - Done: proactive analyses (1.172.0, PRD Fleet): the loose ends said each day at `TALIXIO_LOOSE_ENDS_AT` (09:00), only
   what is new, again after a week, the team's missions open for 3 days included; no model. Left: follow-ups owed by
   others (an email you sent without an answer: needs the sent folder in the mail sorting), drafting the reminder email
@@ -581,6 +586,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ### Models and budget
 - Forecast models marked *soon*: Granite TTM-r2, Toto, TiRex (`src/Model/ModelCatalog.php`).
 - The Chronos-2 / TimesFM image, tried with real weights (audit 9.3).
+- Done (1.262.0): new default models (AKI.IO DeepSeek V4.1 Flash 1214; Mistral 5 Flash and Large 4) and a tier set to a
+  model the provider stops is asked about (`Sovereign::RETIRED`; 1.264.1: nothing dearer, or from an unknown region, without a yes).
+- Done (1.263.0): the stop dates, prices and replacements are read from a model inventory (`src/Model/ModelUpdates.php`,
+  talixio-cloud-inventory); `RETIRED` stays for an assistant without one. Left: a space cannot choose a different replacement
+  from the others; the embedding model is only marked as stopping (a new one means indexing the library again).
+  AKI.IO ids come from its API docs: whether the older names without `-tl5` still answer is to confirm on a real key.
+  Other stops seen by the inventory and not handled here (dates disputed between sources): Gemini 2.5, gpt-5.1, the
+  Mistral `-latest` aliases, voxtral-mini-latest.
 
 ### Mail, calendar, contacts, channels
 - Audit 8.4 (D8): mail, calendar and contacts at the centre:

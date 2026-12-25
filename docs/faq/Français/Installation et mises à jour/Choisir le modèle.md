@@ -86,6 +86,34 @@ non conformes et fait refuser par Confidentialité tout service d'IA ou de reche
 ### AKI.IO
 Quand votre clé AKI.IO liste des modèles étiquetés **TL5**, les choix rapide/standard/approfondi sont pris uniquement parmi
 eux : l'assistant est donc traité en Allemagne sans rien faire de plus. Choisir à la main un modèle non TL5 désactive ce choix.
+Parmi eux, le **DeepSeek V4.1 Flash** le plus récent fait le travail courant et difficile, et **Kolibri** les petites tâches.
+
+### Mistral
+Chez Mistral, **Small** fait les petites tâches, **Mistral 5 Flash** le travail courant et **Large** (Large 4) les tours
+difficiles. Large coûte environ trois fois moins que Medium 3.5, que Mistral arrête.
+
+### Quand un fournisseur arrête un modèle
+Les fournisseurs arrêtent leurs modèles à une date fixée. Dès 30 jours avant cette date, l'assistant vous
+demande par quoi remplacer un modèle que vous avez choisi, avec une suggestion, et ses choix automatiques écartent ce modèle. Connus à ce jour : chez AKI.IO, les versions TL5 de
+DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4 et Qwen 3.8 27B s'arrêtent le 7 janvier 2027, et GLM 5.3 le
+15 janvier 2027 ; chez Mistral, Medium 3.5 s'arrête le 30 avril 2027.
+
+Cette liste est écrite dans le programme : elle ne change qu'avec une mise à jour. **Avec un inventaire des modèles** (Talixio
+Cloud Inventory, depuis 1.263.0), l'assistant apprend chaque arrêt tout seul. Indiquez son adresse et une clé en lecture seule
+dans Réglages → Modèle et budget → *Modèles qui s'arrêtent*. Une fois par jour, l'assistant envoie les noms et les prix de ses
+modèles, rien d'autre, et lit les prix du moment, les dates de fin et par quoi remplacer chaque modèle. Ensuite, pour un modèle
+que vous utilisez :
+
+- **un équivalent existe** (même fournisseur, même région, mêmes capacités, prix proche) : il est remplacé deux semaines avant
+  la fin, et vous êtes prévenu. Réglez *Quand un modèle utilisé s'arrête* sur *toujours me demander* pour décider à chaque fois ;
+- **rien n'est équivalent** : la question vous est posée, avec une suggestion, à partir de 30 jours avant la fin. Sans réponse le
+  lendemain de l'arrêt, la suggestion n'est utilisée que si elle reste chez le même fournisseur, dans la même région, et coûte au
+  plus un quart de plus. Sinon rien ne change : vous recevez une alerte, et ce qui utilise ce modèle échoue tant que vous
+  n'avez pas choisi.
+
+Le haut de l'onglet Modèles liste ces modèles. Vous pouvez y prendre un autre des modèles proposés, ou revenir à l'ancien tant
+qu'il répond encore. Un modèle d'embeddings n'est jamais remplacé tout seul, car il faudrait réindexer la bibliothèque. Chez
+AKI.IO, seuls des modèles traités en Allemagne sont proposés. Si l'inventaire est injoignable, sa dernière réponse reste utilisée.
 
 Les modèles qui raisonnent, comme **gpt-oss**, terminent parfois leur travail sans un mot : ce qu'ils voulaient dire reste
 dans leur raisonnement. L'assistant leur demande alors une fois leur réponse. S'ils ne disent toujours rien, la réponse

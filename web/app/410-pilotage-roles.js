@@ -11,6 +11,7 @@ async function pilotChantiers() {
     $('#pobj-new-team').onclick = () => { $('#input').value = t('New objective, without a repository:') + ' '; location.hash = '#chat'; setTimeout(() => $('#input').focus(), 0); };
     goals.addEventListener('click', e => { const b = e.target.closest('[data-pobj-open]'); if (b) $('#pobj-new-repo').click(); });
   }
+  pilotDevelopments();
   const [a, j, tm] = await Promise.allSettled([api('api/agents'), api('api/jobs?brief=1'), api('api/team')]);
   renderPilotMissions(j.status === 'fulfilled' ? j.value.jobs || [] : [], tm.status === 'fulfilled' ? tm.value : null, tm.status === 'rejected' ? tm.reason.message : '');
   if (a.status === 'fulfilled') {

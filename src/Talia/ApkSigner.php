@@ -10,6 +10,9 @@ namespace Talixio;
  */
 final class ApkSigner
 {
+    /** The assistant's address in the app it serves (1.265.0), read by android's AssistantAddress: nothing to type. */
+    public const ADDRESS = 'assets/assistant.txt';
+
     /** Entries that are the signature itself, never digested. */
     private const SIGNATURE = '#^META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC))$#i';
 
@@ -61,8 +64,8 @@ final class ApkSigner
         return $out;
     }
 
-    /** Signs $apk in place (an unsigned APK, or one whose earlier JAR signature is replaced). */
-    public function sign(string $apk): void
+    /** Signs $apk in place (an unsigned APK, or one whose earlier JAR signature is replaced), $address written in it when given. */
+    public function sign(string $apk, string $address = ''): void
     {
         [$pem, $crt] = $this->key();
         $zip = new \ZipArchive();
@@ -71,13 +74,15 @@ final class ApkSigner
         $names = [];
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $n = (string)$zip->getNameIndex($i);
-            if (preg_match(self::SIGNATURE, $n)) { $zip->deleteIndex($i); continue; }
+            if (preg_match(self::SIGNATURE, $n) || $n === self::ADDRESS) { $zip->deleteIndex($i); continue; }
             if (!str_ends_with($n, '/')) $names[] = $n;
         }
+        if ($address !== '') $names[] = self::ADDRESS;
+        $read = fn(string $n): string|false => $n === self::ADDRESS ? $address : $zip->getFromName($n);
         $manifest = self::line('Manifest-Version: 1.0') . self::line('Created-By: Talixio') . "\r\n";
         $sf = '';
         foreach ($names as $n) {
-            $data = $zip->getFromName($n);
+            $data = $read($n);
             if ($data === false) throw new \RuntimeException("Could not read $n.");
             $section = self::line("Name: $n") . self::line('SHA-256-Digest: ' . base64_encode(hash('sha256', $data, true))) . "\r\n";
             $manifest .= $section;
@@ -102,9 +107,8 @@ final class ApkSigner
         if ($w->open($new, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) throw new \RuntimeException('Could not write the signed APK.');
         foreach (['META-INF/MANIFEST.MF' => $manifest, 'META-INF/TALIA.SF' => $sf, 'META-INF/TALIA.RSA' => $sig] as $n => $data) $w->addFromString($n, $data);
         foreach ($names as $n) {
-            $st = $zip->statName($n);
-            $w->addFromString($n, (string)$zip->getFromName($n));
-            $w->setCompressionName($n, (int)$st['comp_method'] === \ZipArchive::CM_STORE ? \ZipArchive::CM_STORE : \ZipArchive::CM_DEFLATE);
+            $w->addFromString($n, (string)$read($n));
+            $w->setCompressionName($n, (int)($zip->statName($n)['comp_method'] ?? \ZipArchive::CM_DEFLATE) === \ZipArchive::CM_STORE ? \ZipArchive::CM_STORE : \ZipArchive::CM_DEFLATE);
         }
         $zip->close();
         if (!$w->close() || !rename($new, $apk)) { @unlink($new); throw new \RuntimeException('Could not write the signed APK.'); }

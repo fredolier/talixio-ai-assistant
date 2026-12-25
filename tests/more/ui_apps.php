@@ -111,7 +111,7 @@ foreach ($pairs as $mine => $theirs) if (!is_file("$pub/$mine") || hash_file('sh
 $svg = preg_replace('/ width="512" height="512"/', '', (string)@file_get_contents("$logo/talixio-icon-512.svg"), 1); // the root's size only
 if (trim((string)file_get_contents("$pub/icon.svg")) !== trim($svg)) $diff[] = 'icon.svg';
 check('ui apps: the installed app\'s icons are the socle\'s bubble (192, 512, maskable 512, favicon, icon.svg)', $diff === [], json_encode($diff));
-check('ui apps: the manifest is the one shipped (name, colours, icons and shortcuts unchanged)', hash_file('sha256', "$pub/manifest.json") === 'cad719b12809e5bd8c8b00b3a9e3aa17e261d00dccae9ad838680e609e45bcbb');
+check('ui apps: the manifest is the one shipped (name, colours, icons and shortcuts unchanged)', hash_file('sha256', "$pub/manifest.json") === '3d3378b988c2ed798d3c464e5ad8e7281c4fa2ec772d5da40358f26453f82c48'); // 1.265.0: « talixio » added, for the Android app
 
 // ---------- what a card says an app reads: a host or a folder, never a full address ----------
 $reads = \Talixio\Apps::reads(json_encode([

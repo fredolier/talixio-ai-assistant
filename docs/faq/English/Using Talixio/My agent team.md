@@ -153,6 +153,22 @@ with the pull request. « Où en est l'objectif export ? » reads where it stand
 the pull request shown below them), without a model; « arrête l'objectif export » stops it. The morning point lists it.
 The objective is followed every two minutes while it runs, with one call to the team.
 
+### Several at once, and who codes
+Since 1.264.0, Pilotage → Objectives → *With my agent team* → **New developments** starts up to six in one go: for each, the
+project, a short name, what to do and how to tell it is done. The chat does it too (« lance ces trois développements »),
+with one approval that shows them all. Each works on its own branch: do not give two that change the same files. The team
+runs a few at once (`CODE_MAX_PARALLEL` on its side) and the others wait their turn.
+
+*Who codes* is chosen for each:
+- **Claude Code** (the default): sessions on your plan.
+- **Our own agent**: the team's `code/worker`, with the model you choose among the team's, at that model's price. The project's
+  files go to that model's provider. It needs agent-network 0.64.0 or later, and the project marked `worker` in `CODE_PROJECTS`;
+  otherwise the team says so and does not give the work to another.
+- **Both, to compare**: the same work given to each, shown side by side; it counts for two.
+
+The list gives each development's state, how long it worked, its pull request, what was asked and the report, and a **Stop**. The
+tokens are what the whole team spent while it ran, Claude Code's sessions apart: to compare costs, run one at a time.
+
 ## The visibility objective (LinkedIn and your site)
 Say or write « lance l'objectif visibilité » with your editorial line (who you speak to, about what, in which voice, what
 never to say, your site's address) and your targets in figures (for example « 800 visitors a month by 18 March »). The

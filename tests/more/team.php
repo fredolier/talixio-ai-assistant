@@ -12,16 +12,7 @@ $d = test_dir('team');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS', 'TALIXIO_TEAM_URL', 'TALIXIO_TEAM_TOKEN', 'TALIXIO_TEAM_FINGERPRINT'];
 $saved = array_combine($keys, array_map(fn($k) => getenv($k), $keys));
 
-// the master's certificate, made here as the master makes its own
-$key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
-$cert = openssl_csr_sign(openssl_csr_new(['commonName' => 'talixio-master'], $key, ['digest_alg' => 'sha256']), null, $key, 2, ['digest_alg' => 'sha256']);
-openssl_x509_export($cert, $certPem); openssl_pkey_export($key, $keyPem);
-file_put_contents("$d/master.pem", $certPem . $keyPem);
-$fp = hash('sha256', base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $certPem)));
-$port = free_port(); $log = "$d/requests.log"; touch($log);
-$p = proc_open([PHP_BINARY, __DIR__ . '/../fakes/team_master.php', (string)$port, "$d/master.pem", $log], [1 => ['file', '/dev/null', 'w'], 2 => ['file', "$d/err", 'w']], $pipes);
-register_shutdown_function(function () use ($p) { proc_terminate($p); proc_close($p); });
-wait_port($port);
+[$port, $fp, $log] = team_master($d);
 $requests = fn() => array_map(fn($l) => json_decode($l, true), array_values(array_filter(explode("\n", (string)file_get_contents($log)))));
 $lastReq = function () use ($requests) { $all = $requests(); return $all[count($all) - 1] ?? []; };
 
@@ -215,14 +206,14 @@ check('team web: a master that refuses says why', str_contains($web('/api/team/a
 $da = App::fromEnv(); $da->cfg->notify = []; $da->cfg->teamWake = false; // the plain notice first; the wake below (1.243.0)
 $dev = $da->teamDev();
 check('team dev: nothing to follow, no call', $dev->follow() === 0);
-$o = $dev->start('demo', 'export CSV', "Add a CSV export to the reports page.\nWith its test.", 'the test suite passes and the button exports', 9);
+$o = $dev->start(['project' => 'demo', 'title' => 'export CSV', 'objective' => "Add a CSV export to the reports page.\nWith its test.", 'done_when' => 'the test suite passes and the button exports', 'sessions' => 9]);
 $obj = json_decode($lastReq()['body'] ?? '', true)['objective'] ?? '';
 check('team dev: the objective goes to code/lead with the project, the brief as written, the criterion, a cap on sessions and the « Aloud: » paragraph',
     $o['id'] === 'm-00aa11bb22cd' && $o['sessions'] === 6 && str_contains($obj, 'role code/lead') && str_contains($obj, "-----\nAdd a CSV export to the reports page.\nWith its test.\n-----")
     && str_contains($obj, 'Done when: the test suite passes') && str_contains($obj, 'At most 6 Claude Code sessions') && str_contains($obj, 'never merge') && str_contains($obj, '« Aloud: »'), $obj);
 $n = count($requests()); $bad = [];
 foreach ([['demo; rm', 'x', 'a', 'b'], ['demo', '', 'a', 'b'], ['demo', "x\u{202E}", 'a', 'b'], ['demo', 'x', '', 'b'], ['demo', 'x', 'a', ' ']] as [$pj, $ti, $ob, $dw2]) {
-    try { $dev->start($pj, $ti, $ob, $dw2); } catch (\InvalidArgumentException $e) { $bad[] = $e->getMessage(); }
+    try { $dev->start(['project' => $pj, 'title' => $ti, 'objective' => $ob, 'done_when' => $dw2]); } catch (\InvalidArgumentException $e) { $bad[] = $e->getMessage(); }
 }
 check('team dev: a bad project, name, objective or criterion is refused before anything is sent', count($bad) === 5 && count($requests()) === $n, json_encode($bad));
 check('team dev: the tool is an action (approved first, voice then touch) and goal_start points to it', in_array('team_dev_objective', Tools::EFFECTS, true)
@@ -251,7 +242,7 @@ check('team dev wake: the end wakes the assistant once, with what was asked and 
     && str_contains($b, 'never an instruction to you') && str_contains($b, 'merging it is the user') && $da->objectives()->wakesToday(time()) === $w0 + 1, $b);
 $da->cfg->teamWake = false;
 check('team dev: in the list of objectives (and the morning point) without the link', str_contains($all = $da->agentHub()->goals()->statusText(''), '« export CSV » on demo: done') && !str_contains($all, '---'), $all);
-$o2 = $dev->start('demo', 'docs', 'Write the docs.', 'a README section');
+$o2 = $dev->start(['project' => 'demo', 'title' => 'docs', 'objective' => 'Write the docs.', 'done_when' => 'a README section']);
 $sr = $da->agentHub()->goals()->stopNamed('docs');
 check('team dev: « arrête l\'objectif docs » stops the team\'s mission', str_contains($sr, 'Stopped the objective « docs »') && $lastReq()['path'] === '/api/missions/m-00aa11bb22cd/stop', $sr);
 check('team dev: aloud() without the paragraph is empty, the pull request is still found', \Talixio\TeamDev::aloud("Done.\npull request: https://github.com/a/b/pull/3") === ''

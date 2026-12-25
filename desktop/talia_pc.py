@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import http.cookiejar
 import io
 import json
@@ -52,8 +53,24 @@ def home() -> str:
     return d
 
 
+def tidy_address(typed: str) -> str:
+    """« assistant.example.com/me/#talia » → « https://assistant.example.com/me »"""
+    s = typed.strip()
+    if "://" not in s:
+        s = "https://" + s
+    return re.split(r"[?#]", s, maxsplit=1)[0].rstrip("/")
+
+
 def say_line(text: str) -> None:
     print(text, flush=True)
+
+
+class Refused(RuntimeError):
+    """The server answered with an error; code is the HTTP one."""
+
+    def __init__(self, text: str, code: int):
+        super().__init__(text)
+        self.code = code
 
 
 class Assistant:
@@ -79,14 +96,28 @@ class Assistant:
                                      headers={"X-Talixio": "1", "Accept": accept, "User-Agent": f"Talia-PC/{VERSION}", **({"Content-Type": ctype} if body is not None else {})})
         try:
             return self.http.open(req, timeout=timeout)
-        except urllib.error.HTTPError as e:
+        except urllib.error.HTTPError as e:  # it answered, with a refusal
             try:
                 msg = json.loads(e.read().decode("utf-8", "replace")).get("error", "")
             except Exception:
                 msg = ""
             if e.code == 401 and path != "api/pair":
                 raise SystemExit("Not signed in (or signed out): pair this PC again with « talia-pc pair <address> <code> ».")
-            raise RuntimeError(msg or f"HTTP {e.code}") from None
+            raise Refused(msg or f"HTTP {e.code}", e.code) from None
+        except (OSError, http.client.HTTPException) as e:
+            raise RuntimeError(f"{self.server} does not answer ({getattr(e, 'reason', None) or e}). Check the connection; if the address is wrong, change it: talia-pc pair <address> <code>") from None
+
+    def recognised(self) -> bool:
+        """A Talixio assistant answers at this address (its manifest says so); nothing of the person's is sent."""
+        try:
+            m = self.json("GET", "manifest.json")
+        except ValueError:  # a page, not JSON
+            return False
+        except Refused as e:
+            if e.code >= 500:  # a server that restarts, say
+                raise
+            return False
+        return isinstance(m, dict) and "talixio" in m
 
     def json(self, method: str, path: str, data: dict | None = None):
         with self.request(method, path, None if data is None else json.dumps(data).encode()) as r:
@@ -369,11 +400,13 @@ def main(argv=None) -> int:
     if a.command == "pair":
         if len(a.rest) == 1 and "#pair=" in a.rest[0]:  # the address the QR code holds
             a.rest = a.rest[0].split("#pair=", 1)
-            a.rest[0] = re.sub(r"/$", "", a.rest[0])
-        if len(a.rest) != 2 or not re.match(r"^https?://", a.rest[0]):
+        if len(a.rest) != 2 or not re.match(r"^https?://[^/]", tidy_address(a.rest[0])):
             p.error("pair <address> <code>: the command Settings → Devices → « Connect a phone » shows")
-        api = Assistant(a.rest[0], folder)
+        api = Assistant(tidy_address(a.rest[0]), folder)
         try:
+            if not api.recognised():  # before the code is sent: it is for the assistant only
+                say_line(f"Not paired: {api.server} is not a Talixio assistant. Copy the whole command from « Connect this PC ».")
+                return 1
             api.pair(a.rest[1])
         except RuntimeError as e:
             say_line(f"Not paired: {e}")
