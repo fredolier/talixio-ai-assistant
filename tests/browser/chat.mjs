@@ -136,6 +136,24 @@ export default async (ctx) => {
     }
     await page.evaluate(() => { delete document.documentElement.dataset.theme; });
 
+    if (w === 390) { // 1.265.1: a routine's line reads as a text, its bold, masked and plain words side by side, the votes in its corner
+      const line = await page.evaluate(() => {
+        const el = renderMessage({ id: 990001, role: 'assistant', channel: 'schedule', ts: Date.now() / 1000, files: [], meta: { routine: 1, votes: { 'Short': 1 } },
+          pii_marks: [{ form: 'camille.durand@example.com', type: 'EMAIL', placeholder: '<EMAIL_1>' }],
+          content: 'Ready:\n\n- **#309**: the full mail to camille.durand@example.com (17 news and a story) → **to approve**\n- Short' });
+        const th = document.getElementById('thread'); th.append(el);
+        const li = el.querySelectorAll('.routine li'), box = li[0].getBoundingClientRect(), one = li[1].getBoundingClientRect();
+        const vote = li[0].querySelector('.rate').getBoundingClientRect(), last = [...li[0].querySelectorAll('b, strong')].pop().getBoundingClientRect();
+        const r = { cut: [...li[0].querySelectorAll('b, strong, mark')].filter(e => e.getBoundingClientRect().height > 1.5 * parseFloat(getComputedStyle(li[0]).lineHeight)).map(e => e.textContent),
+          votesRight: vote.right <= box.right && vote.left > box.left + box.width / 2, votesLow: vote.bottom >= last.bottom, height: Math.round(one.height),
+          on: li[1].querySelectorAll('.rate .on').length, small: [...el.querySelectorAll('.rate button')].filter(b => b.offsetWidth < 40 || b.offsetHeight < 40).length, item: li[0].querySelector('.rate').dataset.item };
+        el.remove(); return r;
+      });
+      check('chat next 390: a routine\'s line is not cut into columns', line.cut.length === 0, JSON.stringify(line));
+      check('chat next 390: ... its votes sit at the end, 40 px or more, without a taller line', line.votesRight && line.votesLow && line.small === 0 && line.height <= 52, JSON.stringify(line));
+      check('chat next 390: ... a vote already given shows, and is kept under the line\'s own text', line.on === 1 && line.item === '#309: the full mail to camille.durand@example.com (17 news and a story) → to approve', JSON.stringify(line));
+    }
+
     if (w === 390) { // targets
       const small = await page.evaluate(() => [...document.querySelectorAll('#view-chat button, #view-chat summary, #view-chat a.btn')]
         .filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' && !b.closest('#chat-search'))

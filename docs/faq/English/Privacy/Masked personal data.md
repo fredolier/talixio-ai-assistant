@@ -50,7 +50,7 @@ data* (it is put back everywhere and no longer detected). By default everything 
 in Internal spaces. A Secret space only uses a model on this server, so it reads the real values.
 
 ## Seeing what is masked
-- In the chat, the masked values of a message are highlighted the same way.
+- In the chat, the masked values of a message are underlined: yellow when masked, dotted blue when sent as they are.
 - In the library, a note or a document shows its masked values highlighted: yellow when the model sees the
   marker, blue dotted when it is sent as is. Hover a value to see its marker.
 - **Masked data** under the document lists its values, with their choice. **As the model sees it** shows the

@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.265.1 (2026-12-25)
+- **The messages of your routines read normally again on a phone.** In a line shown as a card, each bold, masked or linked word took a
+  column of its own, and words were cut in the middle. The text now runs across the whole card.
+- The two votes are drawn like the other icons, at the end of the line, and are easier to touch on a phone.
+- In the conversation, masked data is underlined instead of filled in yellow. The documents' reader keeps its highlight.
+
 ## 1.261.0 (2026-12-25)
 - **The files your agent team makes come to your library.** A report, a table or an image delivered with a mission goes to the
   folder *Agent team*, in a folder named after the mission. The notice names the files, and Pilotage → Objectives → Missions
