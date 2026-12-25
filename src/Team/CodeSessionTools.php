@@ -24,17 +24,17 @@ final class CodeSessionTools
             },
             fn(array $a) => 'Open a Claude Code session on ' . $this->shown((string)$a['project']) . (trim((string)($a['name'] ?? '')) !== '' ? ', named ' . mb_substr((string)$a['name'], 0, 60) : '')
                 . (trim((string)($a['branch'] ?? '')) !== '' ? ', from the branch ' . mb_substr((string)$a['branch'], 0, 100) : '') . (trim((string)($a['task'] ?? '')) !== '' ? ":\n" . AgentNetwork::shown((string)$a['task'], 1200) : ''),
-            fn(array $a) => ['project' => $this->pinned($this->app->codeSessions()->project((string)$a['project']), (string)$a['project'])] + $a);
+            fn(array $a) => ['project' => $this->pinned($this->app->codeSessions()->project((string)($a['project'] ?? '')), (string)($a['project'] ?? ''))] + $a);
         $this->tools->register('team_session_list', 'The Claude Code sessions my agent team keeps open, each with its project and its link in the Claude app; with projects, the repositories one can be opened on.',
             ['projects' => ['type' => 'boolean', 'description' => 'optional: the repositories instead']], [],
             fn(array $a) => $this->said(fn($s) => empty($a['projects']) ? $s->listed()
                 : ['say' => 'Projects a session can stay open on: ' . (implode(', ', array_column(array_filter($s->projects(), fn($p) => $p['open']), 'name')) ?: 'none') . '.', 'links' => []]));
         $this->tools->register('team_session_stop', 'Stop one of the Claude Code sessions my agent team keeps open (its name, its project, or « name on project »): its work is pushed first, and opened again under the same name it takes up its conversation. The user approves first.',
             ['session' => ['type' => 'string']], ['session'],
-            fn(array $a) => $this->said(fn($s) => ['say' => $s->stop(trim((string)$a['session'])), 'links' => []]),
+            fn(array $a) => $this->said(fn($s) => ['say' => $s->stop(trim((string)($a['session'] ?? ''))), 'links' => []]),
             fn(array $a) => 'Stop the Claude Code session ' . $this->shown((string)$a['session']) . ' of my agent team (its work is pushed)',
             function (array $a) {
-                $s = $this->app->codeSessions()->session(trim((string)$a['session']));
+                $s = $this->app->codeSessions()->session(trim((string)($a['session'] ?? '')));
                 return ['session' => $this->pinned($s['id'], "{$s['name']} on {$s['project']}")] + $a;
             });
         $this->tools->register('team_repository_list', 'The git repositories (GitHub, GitLab) my agent team can reach, and whether Claude Code sessions may be opened on each: open, closed, a client\'s, or not decided yet.', [], [],
@@ -55,7 +55,7 @@ final class CodeSessionTools
             fn(array $a) => match ((string)($a['state'] ?? '')) { 'open' => 'Open to Claude Code sessions: ', 'client' => 'Mark as a client\'s, closed to Claude: ', default => 'Close to Claude Code sessions: ' } . $this->shown((string)$a['repository'])
                 . (($a['state'] ?? '') === 'open' ? "\nIts CI runs on the sessions' branches with its secrets, and their work is public if the repository is." : ''),
             function (array $a) {
-                $r = $this->app->codeRepositories()->named((string)$a['repository']);
+                $r = $this->app->codeRepositories()->named((string)($a['repository'] ?? ''));
                 return ['repository' => $this->pinned($r['address'], CodeRepositories::full($r) . ($r['via'] !== '' ? ", with the token given for {$r['via']}" : '') . ($r['state'] === 'client' ? ', marked as a client\'s until now' : ''))] + $a;
             });
     }
