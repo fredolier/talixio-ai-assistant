@@ -73,6 +73,7 @@ final class TeamTools
             },
             fn(array $a) => 'Have my agent team rebuild the image its Claude Code sessions run in (code-image).');
         (new TeamDevTools($this->tools, $this->app))->register();
+        (new CodeSessionTools($this->tools, $this->app))->register();
         $this->tools->register('team_visibility_objective', 'Give my agent team the visibility objective (« lance l\'objectif visibilité »): on each publication day, at the hour set, its publish/publisher '
             . 'publishes one LinkedIn post or one site article, the next text waiting in the library folder of the objective (subfolders posts and articles) or, when none waits, a new one on the editorial line. '
             . 'Publishing is autonomous within the team\'s caps; a refusal is said at once, and every Monday a point of the week. « où en est l\'objectif … » and « arrête l\'objectif … » work on it. One runs at a time. The user approves first.',

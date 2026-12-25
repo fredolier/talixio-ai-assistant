@@ -551,6 +551,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: the library as the team's memory (1.170.0, PRD Fleet): `GET /api/team/library` with the team's own token, one
   folder, Internal only, as stored, read only, counted (agent-network pack `assistant`). Left: search by meaning for
   the team (keywords only, so no embeddings call is made on its behalf); chats and memory notes stay closed on purpose.
+- Done: sessions that stay open, asked for by a sentence (1.271.0, agent-network 0.71.0): open, list, stop, from the voice or the
+  chat (`CodeSessionAsk`, `CodeSessions`, tools `team_session_*`). Left: signing Claude Code in again from the assistant when the
+  sign-in expires; the sessions opened again after a restart of their machine; several machines for sessions, and the load between
+  them; a list with buttons on Pilotage → Agents.
 - Done: code sessions on the team from the assistant (1.160.0): To handle → My agent team → Code sessions, a Fleet
   session's card on the board goes on with its branch, tool `team_code_session` (approved first). Done (1.252.0): a session asks its question on the board
   and goes on with the reply (agent-network 0.61.0, `ask=N`). Left: a second coding tool than Claude Code in those

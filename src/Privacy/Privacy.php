@@ -207,7 +207,10 @@ final class Privacy
     }
 
     /** The level the current work runs at. */
-    public function effective(): string { return self::LEVELS[max(self::rank($this->spaceLevel($this->app->space)), self::$taint)]; }
+    public function effective(): string { return $this->effectiveIn((int)$this->app->space); }
+
+    /** The same for a space the work has not entered yet: what is answered before the turn sets App::space. */
+    public function effectiveIn(int $space): string { return self::LEVELS[max(self::rank($this->spaceLevel($space)), self::$taint)]; }
 
     /** The work has read something of this level: everything after it follows that level's rules. */
     public static function raise(string $level): void { self::$taint = max(self::$taint, self::rank($level)); }

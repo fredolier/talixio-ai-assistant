@@ -327,7 +327,7 @@ final class Goals
         }
     }
 
-    private static function fold(string $x): string
+    public static function fold(string $x): string
     {
         return mb_strtolower(trim((string)preg_replace('/\s+/', ' ', strtr($x, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ô' => 'o', 'û' => 'u', 'ù' => 'u', 'ç' => 'c', 'É' => 'e']))));
     }

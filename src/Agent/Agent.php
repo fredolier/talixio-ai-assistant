@@ -444,7 +444,8 @@ final class Agent
             return I18n::t($this->app, 'Now in the space "{name}". "/space general" to come back.', ['name' => $to['name']]);
         }
         // what the server answers itself, without a model call; « oui, mais … » goes on to the model with what it is about
-        $quick = $files ? null : new QuickAnswers($this->app, $channel, $text, $space);
+        // not for words that are someone else's (a forwarded message): the server never acts on those by itself
+        $quick = $files || !empty($trust['untrusted']) ? null : new QuickAnswers($this->app, $channel, $text, $space);
         if (($reply = $quick?->answer()) !== null) return $reply;
         $privacy = $this->app->privacy();
         $level = $privacy->spaceLevel($space); self::$lastLevel = $level;
@@ -678,13 +679,13 @@ final class Agent
         catch (\Throwable $e) { Log::warn("learn: {$e->getMessage()}"); }
     }
 
-    /** A message with attachments from a chat app: audio goes through audio(), other files are attached. */
-    public function incoming(string $channel, string $text, array $fileIds, bool $ownVoice = true): string
+    /** A message with attachments from a chat app: audio goes through audio(), other files are attached. $forwarded: someone else wrote it. */
+    public function incoming(string $channel, string $text, array $fileIds, bool $ownVoice = true, bool $forwarded = false): string
     {
         foreach ($fileIds as $id) {
             if (($this->app->files()->get($id)['kind'] ?? '') === 'audio') return $this->audio($channel, $id, $text, null, null, $ownVoice);
         }
-        return $this->chat($channel, $text, 'standard', $fileIds);
+        return $this->chat($channel, $text, 'standard', $fileIds, trust: $forwarded ? ['untrusted' => true] : null);
     }
 
     /** A scheduled task fires: the prompt is recorded in the thread so the conversation stays coherent. */

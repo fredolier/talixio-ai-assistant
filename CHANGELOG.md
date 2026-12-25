@@ -3,6 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.271.0 (2026-12-25)
+- **"Open a session on my-project" is enough.** Said to Talia or typed, it opens a Claude Code session through my agent team, at once
+  and without a model. Its link in the Claude app follows as a notice, about half a minute later. The repository's name can be said
+  loosely: "anki" finds the one project that holds it, and you are asked when several do.
+- As many sessions as you want, several on one project: "another session on demo", "from the branch develop", "named export",
+  "to add the total". Each has its own branch and its own conversation.
+- "Which sessions are open?" lists them with their links. "Stop the session export" ends one, its work pushed first.
+- The sentence alone opens nothing from a Confidential or Secret space, from a forwarded message, nor during a meeting. A name a
+  letter away from a project's is read back to you first.
+- **Fixed: short answers from a chat app follow the level of the space they are in**, not that of the General space. A forwarded
+  message is no longer taken for your own words.
+- Needs version 0.71.0 of the team, with one line that opens your repositories (see the FAQ, *My agent team*).
+
 ## 1.270.0 (2026-12-25)
 - **Two people can change a long page at the same time.** From about 2,000 lines, changes made in different places were taken for the
   same one, and one person's were lost unless that side was chosen. Both are kept now. The assistant's changes to a long file show one

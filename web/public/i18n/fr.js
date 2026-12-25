@@ -6185,5 +6185,22 @@ window.I18N.fr = {
   "The update of your agent team did not go through": "La mise à jour de votre équipe d'agents n'a pas abouti",
   "What happened is in To handle → My agent team.": "Ce qui s'est passé est dans À traiter → Mon équipe d'agents.",
   "Update the team": "Mettre l'équipe à jour",
-  "The team's version": "Version de l'équipe"
+  "The team's version": "Version de l'équipe",
+  "Several projects match « {name} »: {list}. Say which.": "Plusieurs projets correspondent à « {name} » : {list}. Dites lequel.",
+  "My agent team has no project « {name} ». It has: {list}.": "Mon équipe d'agents n'a pas de projet « {name} ». Elle a : {list}.",
+  "« {name} » does not take sessions that stay open: its line in the team's settings (CODE_PROJECTS) lacks the rule « companion », or it is a client's.": "« {name} » n'accepte pas de session qui reste ouverte : sa ligne dans les réglages de l'équipe (CODE_PROJECTS) n'a pas la règle « companion », ou c'est le projet d'un client.",
+  "« {name} » is not a branch name.": "« {name} » n'est pas un nom de branche.",
+  "The task is too long for a session: at most {n} characters.": "La consigne est trop longue pour une session : {n} caractères au plus.",
+  "The session {name} on {project} is already open. For one more, say « another session on {project} ».": "La session {name} sur {project} est déjà ouverte. Pour une de plus, dites « une autre session sur {project} ».",
+  "I open the session {name} on {project}, on its own branch. You will find it in the Claude app, tab Code; I send you its link in about half a minute.": "J'ouvre la session {name} sur {project}, sur sa propre branche. Vous la trouverez dans l'appli Claude, onglet Code ; je vous envoie son lien dans une demi-minute environ.",
+  "My agent team has no session open.": "Mon équipe d'agents n'a aucune session ouverte.",
+  "{name} on {project}": "{name} sur {project}",
+  "Sessions open: {n}.": "Sessions ouvertes : {n}.",
+  "The session {name} on {project} is stopped, but nothing says that all its work is on the branch {branch}. The team says: {why}": "La session {name} sur {project} est arrêtée, mais rien ne dit que tout son travail est sur la branche {branch}. L'équipe dit : {why}",
+  "No open session matches « {name} ». Open: {list}.": "Aucune session ouverte ne correspond à « {name} ». Ouvertes : {list}.",
+  "Several sessions are open: {list}. Say which.": "Plusieurs sessions sont ouvertes : {list}. Dites laquelle.",
+  "The session {name} on {project} is stopped, and its work is pushed on the branch {branch}. Opened again under this name, it takes up its conversation.": "La session {name} sur {project} est arrêtée, et son travail est envoyé sur la branche {branch}. Rouverte sous ce nom, elle reprendra sa conversation.",
+  "The session {name} on {project} is open": "La session {name} sur {project} est ouverte",
+  "The session {name} on {project} did not open": "La session {name} sur {project} ne s'est pas ouverte",
+  "It may be that the team's Claude sign-in has expired: it is made again on the sessions machine with « sudo bash fleet-live-login.sh ».": "La connexion Claude de l'équipe a peut-être expiré : elle se refait sur la machine des sessions avec « sudo bash fleet-live-login.sh »."
 };

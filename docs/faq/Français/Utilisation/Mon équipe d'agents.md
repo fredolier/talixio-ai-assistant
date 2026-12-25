@@ -240,6 +240,27 @@ demande d'abord).
 Après une mise à jour de l'équipe, « reconstruis l'image des sessions » (ou « run code-image ») fait reconstruire
 l'image où tournent ses sessions ; l'assistant vous demande d'abord, et l'équipe rend l'image construite ou l'erreur.
 
+## Sessions qui restent ouvertes
+Dites-le à Talia, ou écrivez-le : « lance-moi une session sur demo ». Votre équipe ouvre une session Claude Code sur ce dépôt, et
+vous lui parlez dans l'appli Claude (onglet Code), sur le téléphone ou l'ordinateur. Son lien arrive par notification une
+demi-minute plus tard environ. Aucun accord n'est demandé : votre phrase suffit.
+
+- **Plusieurs à la fois**, sur un même projet aussi : « une autre session sur demo », « une session sur demo depuis la branche
+  develop », « une session sur demo nommée export », « une session sur demo pour ajouter le total ». Chacune a sa branche
+  `fleet/<nom>` et sa conversation.
+- **Le nom peut être approximatif** : « anki » trouve le seul dépôt qui le contient. S'il y en a plusieurs, on vous demande lequel ;
+  si une lettre diffère, le projet trouvé vous est relu et attend votre oui.
+- Depuis un espace Confidentiel ou Secret, un message transféré ou pendant une réunion, la phrase n'ouvre rien d'elle-même.
+- « **Quelles sessions sont ouvertes ?** » les liste avec leurs liens. « **Arrête la session export** » (ou « … export sur demo »)
+  envoie son travail, puis la ferme. Rouverte sous le même nom, elle reprend sa conversation.
+- Elles paraissent aussi dans Pilotage → Agents, où vous pouvez leur répondre. La fusion reste à vous.
+- Dit autrement, l'assistant comprend aussi, et demande d'abord votre accord.
+
+Ce qu'il faut, une seule fois : la version 0.71.0 de l'équipe, une connexion Claude sur la machine des sessions
+(`sudo bash fleet-live-login.sh`), et une ligne dans le `CODE_PROJECTS` de l'équipe qui ouvre tous vos dépôts :
+`mine=https://github.com/<vous>/*|companion|pr=draft`. Donnez sa propre ligne au dépôt d'un client, avec `client` : il n'est alors jamais
+ouvert ainsi. Un redémarrage de la machine des sessions les ferme ; redemandez-les.
+
 ## Modèles et routes
 Le même onglet liste les **routes** de l'équipe : une route nomme plusieurs modèles par ordre de préférence (par exemple
 un modèle européen d'abord, puis un autre fournisseur). Pour chaque modèle : sa région (Europe ou hors d'Europe), les
