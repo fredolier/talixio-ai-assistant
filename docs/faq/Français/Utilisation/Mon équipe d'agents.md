@@ -248,7 +248,9 @@ demi-minute plus tard environ. Aucun accord n'est demandé : votre phrase suffit
 - **Plusieurs à la fois**, sur un même projet aussi : « une autre session sur demo », « une session sur demo depuis la branche
   develop », « une session sur demo nommée export », « une session sur demo pour ajouter le total ». Chacune a sa branche
   `fleet/<nom>` et sa conversation.
-- **Le nom peut être approximatif** : « anki » trouve le seul dépôt qui le contient. S'il y en a plusieurs, on vous demande lequel.
+- **Le nom peut être approximatif** : « anki » trouve le seul dépôt qui le contient. S'il y en a plusieurs, on vous demande lequel ;
+  si une lettre diffère, le projet trouvé vous est relu et attend votre oui.
+- Depuis un espace Confidentiel ou Secret, un message transféré ou pendant une réunion, la phrase n'ouvre rien d'elle-même.
 - « **Quelles sessions sont ouvertes ?** » les liste avec leurs liens. « **Arrête la session export** » (ou « … export sur demo »)
   envoie son travail, puis la ferme. Rouverte sous le même nom, elle reprend sa conversation.
 - Elles paraissent aussi dans Pilotage → Agents, où vous pouvez leur répondre. La fusion reste à vous.

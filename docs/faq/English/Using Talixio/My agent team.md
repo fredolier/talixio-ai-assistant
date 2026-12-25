@@ -229,7 +229,9 @@ for your approval: your sentence is the go-ahead.
 
 - **Several at once**, also on one project: « another session on demo », « a session on demo from the branch develop », « a session
   on demo named export », « a session on demo to add the total ». Each has its own branch `fleet/<name>` and its own conversation.
-- **The name can be said loosely**: « anki » finds the one repository that holds it. When several do, you are asked which.
+- **The name can be said loosely**: « anki » finds the one repository that holds it. When several do, you are asked which;
+  when a letter differs, the project found is read back to you and waits for your yes.
+- From a Confidential or Secret space, a forwarded message or during a meeting, the sentence opens nothing by itself.
 - « **Which sessions are open?** » lists them with their links. « **Stop the session export** » (or « … export on demo ») pushes its
   work, then ends it. Opened again under the same name, it takes up its conversation.
 - They also show on Pilotage → Agents, where you can answer them. Merging stays yours.

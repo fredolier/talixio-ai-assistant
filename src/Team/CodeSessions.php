@@ -21,6 +21,9 @@ final class CodeSessions
     /** The master prepares a container, or waits for a session to push its work, before it answers. */
     private const OPEN_WAIT = 120;
     private const STOP_WAIT = 150;
+    private const MAX_RESULT = 400;
+    /** How code-stop says that everything the session did is on its branch. */
+    private const PUSHED = '/; (?:pushed to fleet\/|no commit: nothing to push)/';
     private const OPENING = 'team.sessions.opening';
     /** Without an address after that long, the person is told so. */
     private const ADDRESS_WAIT = 300;
@@ -95,18 +98,31 @@ final class CodeSessions
 
     // ---------- open, list, stop: what to do, and what to say ----------
 
+    /** The one project these words name, that takes sessions which stay open; an InvalidArgumentException says why there is none. */
+    public function project(string $said): string
+    {
+        $projects = array_column($this->projects(), 'open', 'name');
+        $fits = self::closest($said, array_map('strval', array_keys($projects)));
+        if (count($fits) > 1) throw new \InvalidArgumentException($this->t('Several projects match « {name} »: {list}. Say which.', ['name' => $said, 'list' => implode(', ', array_slice($fits, 0, 6))]));
+        if (!$fits) throw new \InvalidArgumentException($this->t('My agent team has no project « {name} ». It has: {list}.', ['name' => $said, 'list' => implode(', ', array_slice(array_keys($projects), 0, 12)) ?: '-']));
+        if (!$projects[$fits[0]]) throw new \InvalidArgumentException($this->t('« {name} » does not take sessions that stay open: its line in the team\'s settings (CODE_PROJECTS) lacks the rule « companion », or it is a client\'s.', ['name' => $fits[0]]));
+        return $fits[0];
+    }
+
+    /** Whether these words name that project for sure: its name, or whole words of it (« anki » for talixio-anki). A letter away is not. */
+    public function sure(string $said): bool
+    {
+        $words = self::slug($said);
+        return str_contains('-' . self::slug($this->project($said)) . '-', "-$words-") || self::key($said) === self::key($this->project($said));
+    }
+
     /**
      * Opens a session. $another: beside the one already there. An error of the person's words is an InvalidArgumentException.
      * @return array{say:string, links:list<string>}
      */
     public function open(string $project, string $name = '', string $branch = '', string $task = '', bool $another = false): array
     {
-        $projects = array_column($this->projects(), 'open', 'name');
-        $fits = self::closest($project, array_map('strval', array_keys($projects)));
-        if (count($fits) > 1) throw new \InvalidArgumentException($this->t('Several projects match « {name} »: {list}. Say which.', ['name' => $project, 'list' => implode(', ', array_slice($fits, 0, 6))]));
-        if (!$fits) throw new \InvalidArgumentException($this->t('My agent team has no project « {name} ». It has: {list}.', ['name' => $project, 'list' => implode(', ', array_slice(array_keys($projects), 0, 12)) ?: '-']));
-        $project = $fits[0];
-        if (!$projects[$project]) throw new \InvalidArgumentException($this->t('« {name} » does not take sessions that stay open: its line in the team\'s settings (CODE_PROJECTS) lacks the rule « companion », or it is a client\'s.', ['name' => $project]));
+        $project = $this->project($project);
         if ($branch !== '' && !preg_match(self::BRANCH, $branch)) throw new \InvalidArgumentException($this->t('« {name} » is not a branch name.', ['name' => $branch]));
         if (mb_strlen($task) > self::MAX_TASK) throw new \InvalidArgumentException($this->t('The task is too long for a session: at most {n} characters.', ['n' => self::MAX_TASK]));
         $name = self::slug($name !== '' ? $name : basename($branch)) ?: self::NAME;
@@ -151,7 +167,9 @@ final class CodeSessions
         $hit = $said === '' ? $open : $this->named($said, $open);
         if (!$hit) throw new \InvalidArgumentException($this->t('No open session matches « {name} ». Open: {list}.', ['name' => $said, 'list' => $all]));
         if (count($hit) > 1) throw new \InvalidArgumentException($this->t('Several sessions are open: {list}. Say which.', ['list' => implode(', ', array_map($label, $hit))]));
-        $this->app->team()->call('POST', "/api/sessions/{$hit[0]['id']}/stop", [], self::STOP_WAIT);
+        $result = AgentNetwork::clean($this->app->team()->call('POST', "/api/sessions/{$hit[0]['id']}/stop", [], self::STOP_WAIT)['result'] ?? '', self::MAX_RESULT);
+        // the master answers the same way when the session was cut or its push refused: what it says is what is told
+        if (!preg_match(self::PUSHED, $result)) return $this->t('The session {name} on {project} is stopped, but nothing says that all its work is on the branch {branch}. The team says: {why}', $hit[0] + ['why' => $result !== '' ? $result : '-']);
         return $this->t('The session {name} on {project} is stopped, and its work is pushed on the branch {branch}. Opened again under this name, it takes up its conversation.', $hit[0]);
     }
 

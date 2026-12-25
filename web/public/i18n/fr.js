@@ -6196,6 +6196,7 @@ window.I18N.fr = {
   "My agent team has no session open.": "Mon équipe d'agents n'a aucune session ouverte.",
   "{name} on {project}": "{name} sur {project}",
   "Sessions open: {n}.": "Sessions ouvertes : {n}.",
+  "The session {name} on {project} is stopped, but nothing says that all its work is on the branch {branch}. The team says: {why}": "La session {name} sur {project} est arrêtée, mais rien ne dit que tout son travail est sur la branche {branch}. L'équipe dit : {why}",
   "No open session matches « {name} ». Open: {list}.": "Aucune session ouverte ne correspond à « {name} ». Ouvertes : {list}.",
   "Several sessions are open: {list}. Say which.": "Plusieurs sessions sont ouvertes : {list}. Dites laquelle.",
   "The session {name} on {project} is stopped, and its work is pushed on the branch {branch}. Opened again under this name, it takes up its conversation.": "La session {name} sur {project} est arrêtée, et son travail est envoyé sur la branche {branch}. Rouverte sous ce nom, elle reprendra sa conversation.",

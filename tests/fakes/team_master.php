@@ -122,7 +122,7 @@ while (true) {
         elseif (preg_match('#^/api/sessions/(cs-[0-9a-f]{12})/stop$#', $path, $m)) {
             foreach ($all['sessions'] as &$s) if (($s['id'] ?? '') === $m[1]) $s['state'] = 'ended';
             unset($s); file_put_contents("$log.sessions", json_encode($all));
-            $send(200, ['id' => $m[1], 'result' => 'stopped']);
+            $send(200, ['id' => $m[1], 'result' => $all['stop'] ?? "session {$m[1]} stopped. outcome: stopped by the team; pushed to fleet/x"]);
         }
         else $send(404, ['error' => 'not found']);
     }

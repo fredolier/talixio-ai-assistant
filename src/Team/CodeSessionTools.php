@@ -19,7 +19,7 @@ final class CodeSessionTools
                 if (($g = $this->tools->outsideRuntime('Open a Claude Code session on my agent team')) !== null) return $g;
                 return $this->said(fn($s) => $s->open((string)$a['project'], (string)($a['name'] ?? ''), (string)($a['branch'] ?? ''), (string)($a['task'] ?? ''), !empty($a['another'])));
             },
-            fn(array $a) => 'Open a Claude Code session on ' . mb_substr((string)($a['project'] ?? ''), 0, 60) . (trim((string)($a['name'] ?? '')) !== '' ? ', named ' . mb_substr((string)$a['name'], 0, 60) : '')
+            fn(array $a) => 'Open a Claude Code session on ' . $this->project((string)($a['project'] ?? '')) . (trim((string)($a['name'] ?? '')) !== '' ? ', named ' . mb_substr((string)$a['name'], 0, 60) : '')
                 . (trim((string)($a['branch'] ?? '')) !== '' ? ', from the branch ' . mb_substr((string)$a['branch'], 0, 100) : '') . (trim((string)($a['task'] ?? '')) !== '' ? ":\n" . AgentNetwork::shown((string)$a['task'], 1200) : ''));
         $this->tools->register('team_session_list', 'The Claude Code sessions my agent team keeps open, each with its project and its link in the Claude app; with projects, the repositories one can be opened on.',
             ['projects' => ['type' => 'boolean', 'description' => 'optional: the repositories instead']], [],
@@ -29,6 +29,15 @@ final class CodeSessionTools
             ['session' => ['type' => 'string']], ['session'],
             fn(array $a) => $this->said(fn($s) => ['say' => $s->stop(trim((string)$a['session'])), 'links' => []]),
             fn(array $a) => 'Stop the Claude Code session ' . mb_substr((string)($a['session'] ?? ''), 0, 80) . ' of my agent team (its work is pushed)');
+    }
+
+    /** The project that will be opened, for the person to approve: the one found, with the words that led to it when they differ. */
+    private function project(string $said): string
+    {
+        $shown = mb_substr($said, 0, 60);
+        try { $found = $this->app->codeSessions()->project($said); }
+        catch (\InvalidArgumentException | \RuntimeException) { return $shown; } // said again, in full, when it is carried out
+        return $found === $said ? $found : "$found (« $shown »)";
     }
 
     private function said(callable $do): string
