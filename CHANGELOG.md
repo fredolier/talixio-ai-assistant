@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.264.0 (2026-12-25)
+- **Several developments at once, given to your agent team.** From Pilotage → Objectives → *With my agent team*, or in the chat
+  (« lance ces trois développements »), with one approval that shows each of them. Six at most; the team runs a few at once and
+  the others wait their turn. Each has its own branch and pull request, and merging stays yours.
+- **You choose who codes**: Claude Code, as before, or the team's own agent with one of the team's models. *Both, to compare* gives
+  the same work to each and shows them side by side. The team's own agent needs agent-network 0.64.0 and a project opened to it.
+- Each development shows its state, how long it worked, its pull request, what was asked and the report, and can be stopped there. The
+  tokens shown are those of the whole team while it ran, not the cost of that development alone.
+
 ## 1.263.0 (2026-12-25)
 - **The assistant follows the models that stop.** Give it the address of a model inventory (Talixio Cloud Inventory) in Settings →
   Model and budget → *Models that stop*. Once a day it reads the current prices, the end dates and the replacements.

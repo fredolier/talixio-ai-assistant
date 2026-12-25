@@ -406,6 +406,10 @@ final class Web
             $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => $this->app->teamFiles()->with(array_slice($t->missions(), 0, 20)), 'library' => $this->app->teamLibrary()->stats()]),
             // 1.160.0: a code session on the team, started or gone on with by the person
             $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
+            $path === '/api/team/dev' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $this->app->teamDev()->page()), // 1.264.0: the developments given to the team
+            $path === '/api/team/dev' && $m === 'POST' => $this->team(fn($t) => $this->app->teamDev()->startAll((array)($b['developments'] ?? []))),
+            $path === '/api/team/dev/models' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->languageModels()),
+            (bool)preg_match('#^/api/team/dev/(m-[0-9a-f]{6,32})/stop$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => ['said' => $this->app->teamDev()->stopId($mm[1])]),
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
             // 1.208.0 (PRD J3-2): my agent team on the Agents board: its agents, what they spent today, what waits for the person

@@ -12,16 +12,7 @@ $d = test_dir('team_visibility');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS', 'TALIXIO_TEAM_URL', 'TALIXIO_TEAM_TOKEN', 'TALIXIO_TEAM_FINGERPRINT'];
 $saved = array_combine($keys, array_map(fn($k) => getenv($k), $keys));
 
-// the master's certificate, made here as the master makes its own
-$key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
-$cert = openssl_csr_sign(openssl_csr_new(['commonName' => 'talixio-master'], $key, ['digest_alg' => 'sha256']), null, $key, 2, ['digest_alg' => 'sha256']);
-openssl_x509_export($cert, $certPem); openssl_pkey_export($key, $keyPem);
-file_put_contents("$d/master.pem", $certPem . $keyPem);
-$fp = hash('sha256', base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $certPem)));
-$port = free_port(); $log = "$d/requests.log"; touch($log);
-$p = proc_open([PHP_BINARY, __DIR__ . '/../fakes/team_master.php', (string)$port, "$d/master.pem", $log], [1 => ['file', '/dev/null', 'w'], 2 => ['file', "$d/err", 'w']], $pipes);
-register_shutdown_function(function () use ($p) { proc_terminate($p); proc_close($p); });
-wait_port($port);
+[$port, $fp, $log] = team_master($d);
 $requests = fn() => array_map(fn($l) => json_decode($l, true), array_values(array_filter(explode("\n", (string)file_get_contents($log)))));
 $lastReq = function () use ($requests) { $all = $requests(); return $all[count($all) - 1] ?? []; };
 

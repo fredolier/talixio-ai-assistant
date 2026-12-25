@@ -72,23 +72,7 @@ final class TeamTools
                 return "the team rebuilds its sessions' image as mission {$m['id']} ({$m['state']}); follow it with team_missions.";
             },
             fn(array $a) => 'Have my agent team rebuild the image its Claude Code sessions run in (code-image).');
-        $this->tools->register('team_dev_objective', 'Give my agent team a development objective on one of its code projects (« lance un objectif de dev sur le projet X »): its lead runs '
-            . 'Claude Code sessions on one branch fleet/<topic>-<date>, at most the number given, until the objective is done by its criterion; the sessions open the pull request; merging stays the user\'s. '
-            . 'The user is told when it ends, with a few sentences read aloud and the pull request; « où en est l\'objectif … » and « arrête l\'objectif … » work on it. '
-            . 'Use it for a project of the team; goal_start is for a folder on one of the user\'s own machines. The user approves first.',
-            ['project' => ['type' => 'string', 'description' => 'a project name from the team\'s code projects'],
-             'title' => ['type' => 'string', 'description' => 'a short name, the one the user will say (« où en est l\'objectif … »)'],
-             'objective' => ['type' => 'string', 'description' => 'what to do, self-contained: the team does not see this conversation'],
-             'done_when' => ['type' => 'string', 'description' => 'how to tell it is done, checkable (tests that pass, a behaviour)'],
-             'sessions' => ['type' => 'integer', 'description' => 'optional: at most this many sessions, 1 to 6, default 3']], ['project', 'title', 'objective', 'done_when'],
-            function (array $a) {
-                if (($g = $this->tools->outsideRuntime('Give my agent team a development objective')) !== null) return $g;
-                try { $o = $this->app->teamDev()->start((string)$a['project'], (string)$a['title'], (string)$a['objective'], (string)$a['done_when'], (int)($a['sessions'] ?? 3) ?: 3); }
-                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
-                return "development objective « {$o['title']} » given to the team as mission {$o['id']}; the user is told when it ends; « où en est l'objectif {$o['title']} » follows it.";
-            },
-            fn(array $a) => 'Give my agent team the development objective « ' . mb_substr((string)($a['title'] ?? ''), 0, 60) . ' » on ' . mb_substr((string)($a['project'] ?? ''), 0, 60)
-                . ', at most ' . max(1, min(6, (int)($a['sessions'] ?? 3) ?: 3)) . " sessions:\n" . AgentNetwork::shown((string)($a['objective'] ?? ''), 1200) . "\nDone when: " . AgentNetwork::shown((string)($a['done_when'] ?? ''), 600));
+        (new TeamDevTools($this->tools, $this->app))->register();
         $this->tools->register('team_visibility_objective', 'Give my agent team the visibility objective (« lance l\'objectif visibilité »): on each publication day, at the hour set, its publish/publisher '
             . 'publishes one LinkedIn post or one site article, the next text waiting in the library folder of the objective (subfolders posts and articles) or, when none waits, a new one on the editorial line. '
             . 'Publishing is autonomous within the team\'s caps; a refusal is said at once, and every Monday a point of the week. « où en est l\'objectif … » and « arrête l\'objectif … » work on it. One runs at a time. The user approves first.',
