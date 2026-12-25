@@ -70,7 +70,7 @@ test build has another key, so uninstall it before installing the next one. The 
 
 ## Not yet
 
-*To you*, *Objectives*, meetings, the phone's side button and the headset's button with the screen off: `docs/ROADMAP.md` (1.266.0).
+A notification when something new waits, meetings, the phone's side button and the headset's button with the screen off: `docs/ROADMAP.md` (1.266.0).
 
 ## The wake word « Talia » (1.164.0)
 

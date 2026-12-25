@@ -34,7 +34,9 @@ Autorisez ensuite le micro, puis touchez la lumière pour parler. Le clavier, en
 - Elle dit une réponse courte et montre le reste en cartes. Une décision montre *Oui* et *Non*.
 - Une action acceptée à la voix attend dix secondes : dites « stop » ou touchez *Annuler*.
 - Dans ses réglages (en haut à droite) : répondre au mot « Talia », lire à voix haute, réécouter toute seule, réponses rapides, sons.
-- Les listes *À toi* et *Objectifs*, les fichiers et l'enregistrement d'une réunion sont dans l'assistant : réglages, *L'assistant complet*.
+- *À toi*, en bas à gauche, liste ce qui vous attend. Ouvrez une ligne pour décider, choisir une réponse ou écrire la vôtre.
+- *Objectifs*, en bas à droite, montre ce que vos agents font avancer et où ils en sont. Ouvrez-en un pour le détail, ou pour l'arrêter.
+- Les fichiers et l'enregistrement d'une réunion sont dans l'assistant : réglages, *L'assistant complet*.
 
 ### Déconnecter
 Dans les réglages de Talia, *Déconnecter ce téléphone*. Téléphone perdu : sur votre PC, *Réglages* → *Sécurité*, retirez « Talia ».

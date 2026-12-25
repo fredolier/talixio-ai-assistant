@@ -148,6 +148,12 @@ final class Web
             // 1.224.0 (lot 4 of docs/design/talia/presence.md): « For you », one list on Talia's screen: the requests to approve
             // (as decision cards), the agents' questions, the gestures only you make; the oldest first
             if ($path === '/api/talia/todo' && $method === 'GET') { $this->json(['items' => $this->app->taliaTodo()]); return; }
+            if ($path === '/api/talia/goals' && $method === 'GET') { $this->json(['goals' => $this->app->taliaGoals()->all()]); return; } // 1.267.0
+            if (preg_match('#^/api/talia/goals/([\w-]+)/stop$#', $path, $tg) && $method === 'POST') {
+                try { $this->json(['say' => $this->app->taliaGoals()->stop($tg[1])]); }
+                catch (\InvalidArgumentException $e) { $this->fail(404, I18n::t($this->app, $e->getMessage())); }
+                return;
+            }
             // 1.129.0 (J3-6): the gestures only you make, on Talia's screen; « done » and « drop » are yours alone
             if ($path === '/api/gestures' && $method === 'GET') { $gs = $this->app->gestures(); $this->json(['waiting' => $gs->waiting(true), 'recent' => $gs->recent()]); return; }
             if (preg_match('#^/api/gestures/(\d+)/(done|drop)$#', $path, $gm) && $method === 'POST') {
@@ -414,6 +420,9 @@ final class Web
                 match ((string)($b['decision'] ?? '')) { 'approve' => true, 'refuse' => false, default => $this->fail(400, 'decision: approve or refuse') }, (string)($b['note'] ?? ''))),
             // 1.208.0 (PRD J3-2): my agent team on the Agents board: its agents, what they spent today, what waits for the person
             $path === '/api/team/overview' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->overview()),
+            // 1.268.0: the team's own version, updated when the person asks
+            $path === '/api/team/update' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->update()),
+            $path === '/api/team/update' && $m === 'POST' => $this->team(fn($t) => $t->askUpdate()),
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
             $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
                 'models' => (function () use ($t) { try { return $t->routes(); } catch (\RuntimeException $e) { return ['error' => $e->getMessage()]; } })()]),

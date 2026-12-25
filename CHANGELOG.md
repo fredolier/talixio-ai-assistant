@@ -3,6 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.268.0 (2026-12-25)
+- **My agent team is updated with a button.** *To handle* → *My agent team* → *The team's version* says which version it runs and
+  whether a newer one is out. *Update the team* asks its machine to install it: the package is checked, and the version before comes
+  back if something no longer works. Nothing starts while a mission runs.
+- It is off until someone allows it, once, on the team's machine: `sudo fleet-auto button` (you press) or `sudo fleet-auto auto` (by
+  itself when nothing runs). Needs version 0.66.0 of the team.
+
+## 1.267.0 (2026-12-25)
+- **Talia for Android: *For you* and *Objectives*, on each side of the light.** *For you* lists what waits for you, the oldest first: a
+  request to approve, a question of an agent, something only you can do. Open one to say *Yes* or *No*, choose an answer, or write your
+  own. What must be decided in the assistant (allowing a command, for instance) says so and opens it.
+- *Objectives* shows everything your agents work on, whoever does it, and how far it is when that is known: checks that pass, parts done,
+  publications out. An objective can be stopped from there, with two touches.
+- Over the lock screen, both lists wait until the phone is unlocked.
+
 ## 1.266.0 (2026-12-25)
 - **Talia for Android is an app of its own.** It no longer shows the assistant's page: its home, the light you speak to, the answers and
   the settings are its own screens. What Talia knows and does stays on your assistant.
@@ -12,7 +27,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **Answers come as you speak**: a sentence, then cards (a figure, a list, a table). A decision has its own card, with *Yes* and *No*; an
   action said by voice waits ten seconds, shown, and can be cancelled. You can also write.
 - **The six-sign code** works once, for two minutes, and stops after five wrong tries.
-- Not in the app yet: *To you* and *Objectives* as lists, and recording a meeting. They stay in the assistant, in the browser.
+- Not in the app yet: *For you* and *Objectives* as lists, and recording a meeting. They stay in the assistant, in the browser.
 
 ## 1.265.1 (2026-12-25)
 - **The messages of your routines read normally again on a phone.** In a line shown as a card, each bold, masked or linked word took a

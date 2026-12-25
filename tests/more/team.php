@@ -145,6 +145,23 @@ check('team quotas: said once a day', $qa->team()->checkQuotas(gmmktime(18, 0, 0
 $mis = array_values(array_filter($qa->looseEnds()->find(0, true), fn($x) => $x['kind'] === 'mission'));
 check('loose ends: a team mission open for days hangs (the list and the daily point only, not the quick count)', count($mis) === 1 && $mis[0]['title'] === 'Survey hosting' && $mis[0]['id'] === 'm-00aa11bb22cc'
     && !in_array('mission', array_column($qa->looseEnds()->find(), 'kind'), true) && str_contains($qa->looseEnds()->text(), 'Survey hosting'), json_encode($mis));
+// 1.268.0: the team's own version: a master before 0.66.0 has no such route; what it says is cleaned; the person asks, once
+$u = $web('/api/team/update');
+check('team web: an older master is updated by hand, said without an error', $u['_code'] === 200 && $u['supported'] === false, $u['_raw']);
+file_put_contents("$log.update", json_encode(['version' => '0.66.0', 'mode' => 'off']));
+$u = $web('/api/team/update');
+check('team web: updates that nobody allowed on the machine show as off', $u['mode'] === 'off' && $u['available'] === '' && $u['last'] === null, $u['_raw']);
+file_put_contents("$log.update", json_encode(['version' => '0.66.0', 'mode' => 'button', 'available' => '0.67.0', 'asked' => false, 'check_error' => '',
+    'last' => ['state' => 'failed', 'from' => '0.65.0', 'to' => '0.66.0', 'at' => 1765000000000, 'detail' => "it\u{202E} did not answer"]]));
+$u = $web('/api/team/update');
+check('team web: the version available and how the last update went, cleaned', $u['available'] === '0.67.0' && $u['last'] === ['state' => 'failed', 'from' => '0.65.0', 'to' => '0.66.0',
+    'at' => 1765000000, 'detail' => 'it did not answer'], $u['_raw']);
+$r = $web('/api/team/update', ['version' => '0.1.0']);
+check('team web: asking sends nothing but the request, no version', $r['_code'] === 200 && $r['asked'] === true && $lastReq()['path'] === '/api/update' && in_array($lastReq()['body'], ['[]', '{}'], true), json_encode($lastReq()));
+$r = $web('/api/team/update', []);
+check('team web: a refusal is given in the master\'s words', $r['_code'] === 502 && str_contains($r['error'], 'already asked for'), $r['_raw']);
+check('team: no tool lets the model update the team', array_filter($tools->names(), fn($n) => str_contains($n, 'team') && str_contains($n, 'update')) === []);
+@unlink("$log.update");
 $r = $web('/api/team/improvements/7', ['decision' => 'accept', 'note' => 'yes']);
 check('team web: the person accepts a proposal', $r['_code'] === 200 && $r['state'] === 'accepted'
     && json_decode($lastReq()['body'] ?? '', true) === ['decision' => 'accepted', 'note' => 'yes'], $r['_raw']);

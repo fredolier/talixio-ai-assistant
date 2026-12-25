@@ -292,10 +292,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   the phone in came with 1.266.0.
 - Done (1.266.0, `android/`, Fred expected a real app and not a page): step 1 « Speak » of Talia's own Android app, in Kotlin and Compose:
   pairing by QR code, short code or link, home, voice, answers as cards, decisions, settings, wake word. `:core` holds what the
-  watch will share. Left, in this order: step 2 « Decide » (To you and Objectives as lists, notifications), step 3 « At hand » (the side
+  watch will share. Left, in this order: step 2 « Decide » (its lists came with 1.267.0; a
+  notification when something new waits is left), step 3 « At hand » (the side
   button as the phone's assistant, offline), step 4 meetings (recorded in the browser until then), step 5 the watch. Also left: the server's
   Piper voices and the day's thread are not in the app; the page's `TaliaNative` bridge serves only the apps before 1.266.0,
   to delete once they are gone; voice, camera and wake word are to be tried on Fred's phone.
+- Done (1.267.0): « For you » and « Objectives » in the Android app; `TaliaGoals` (`GET /api/talia/goals`) puts every objective in one
+  list, whoever works on it. Left: the web page's « Objectives » still makes its own list (`taliaGoalList`), without my agent team's.
 - Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
   three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
   the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish
@@ -489,6 +492,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left from the team factory: deciding by voice (today the page only, as for the notebook); a notification when a
   reviewed proposal waits. Done since: the cost in euros per team and per role (estimated, 1.216.0) and drills for the
   auditors (`oversight/auditor`).
+- Done: the team's update from To handle → My agent team (1.268.0, with agent-network 0.66.0, decision 89 there), by the
+  person only. Left: asking for it by voice, and a notice when a new version is out.
 - Done: the visibility objective (1.206.0): `team_visibility_objective`, a mission a publication day for the team's
   `publish/publisher` (text waiting in `/Visibility/posts|articles` or a new one), refusals said, a delay with a hold (J5-4a: prepared,
   said, « annule la publication », then out as written), a point every Monday

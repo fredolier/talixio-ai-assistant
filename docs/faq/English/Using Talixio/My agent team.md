@@ -57,6 +57,19 @@ Under the requests, the same tab shows:
 
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
+## Updating the team (The team's version)
+**The team's version**, in the same tab, says which version the team runs and whether a newer one is out. **Update the
+team** installs it: the team stops answering for a few minutes, then comes back. The package is checked before anything
+changes, and the version before is put back if something that worked no longer does. The page says how it went.
+
+It is off until someone allows it once, on the team's machine:
+- `sudo fleet-auto button`: a new version is installed when you press the button;
+- `sudo fleet-auto auto`: it is also installed by itself, once no mission runs and no agent is at work;
+- `sudo fleet-auto off`: neither.
+
+Nothing starts while a mission runs. A version that failed is not tried again by itself. Only you press this button: the
+assistant's model has no way to. This needs Talixio Agent Network 0.66.0 or later; before that, `sudo fleet-update` on its machine.
+
 ## The team composes itself (Team proposals)
 **Give an objective in your own words (1.239.0).** Explain what you want as you would to a colleague, over one message
 or several: *"sell Talixio online to lawyers: a page, articles, LinkedIn, prospect research, follow-up; nothing goes out

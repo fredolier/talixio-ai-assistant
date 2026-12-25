@@ -84,10 +84,10 @@ fun Answered(m: TaliaModel) {
         is Piece.Table -> Table(p)
     }
     val r = s.card ?: return
-    r.decision?.let { DecisionCard(it, m) }
+    r.decision?.let { DecisionCard(it, m.session.address) { yes -> m.decide(it.id, yes) } }
     r.confirm?.let { id -> if (r.decision == null) Card { YesNo(stringResource(R.string.confirm), { m.decide(id, true) }) { m.decide(id, false) } } }
-    r.question?.let { QuestionCard(it, m) }
-    r.gesture?.let { GestureCard(it, m) }
+    r.question?.let { QuestionCard(it) { key -> m.choose(it.session, key) } }
+    r.gesture?.let { GestureCard(it) { done -> m.close(it.id, done) } }
 }
 
 @Composable
@@ -100,29 +100,29 @@ private fun YesNo(yes: String, onYes: () -> Unit, onNo: () -> Unit) = Row(horizo
 }
 
 @Composable
-private fun DecisionCard(d: Decision, m: TaliaModel) = Card {
+fun DecisionCard(d: Decision, address: String, aloud: Boolean = true, onDecide: (Boolean) -> Unit) = Card {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Say(d.what, style = Type.title); if (d.detail.isNotEmpty()) Say(d.detail, color = Ink.quiet) }
     if (d.how == Decision.How.ASSISTANT_ONLY) {
         val web = LocalUriHandler.current
         Say(stringResource(R.string.assistant_only), style = Type.small, color = Ink.quiet)
-        Press(stringResource(R.string.open_assistant), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri(m.session.address + "/#chat") }
+        Press(stringResource(R.string.open_assistant), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri("$address/#chat") }
     } else {
-        YesNo(stringResource(R.string.yes), { m.decide(d.id, true) }) { m.decide(d.id, false) }
-        Say(stringResource(if (d.how == Decision.How.VOICE) R.string.or_aloud else R.string.touch_only), style = Type.tiny, color = Ink.quiet)
+        YesNo(stringResource(R.string.yes), { onDecide(true) }) { onDecide(false) }
+        if (aloud || d.how != Decision.How.VOICE) Say(stringResource(if (d.how == Decision.How.VOICE) R.string.or_aloud else R.string.touch_only), style = Type.tiny, color = Ink.quiet)
     }
 }
 
 @Composable
-private fun QuestionCard(q: Question, m: TaliaModel) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+fun QuestionCard(q: Question, onChoose: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     for (o in q.options) Column(Modifier.fillMaxWidth().clip(Shape.card).background(Ink.card).border(1.dp, if (o.recommended) Ink.brand else Ink.line, Shape.card)
-        .clickable(role = Role.Button) { m.choose(q.session, o.key) }.padding(20.dp)) {
+        .clickable(role = Role.Button) { onChoose(o.key) }.padding(20.dp)) {
         Say(o.text, style = Type.strong)
         if (o.recommended) Say(stringResource(R.string.recommended), style = Type.tiny, color = Ink.brand)
     }
 }
 
 @Composable
-private fun GestureCard(g: Gesture, m: TaliaModel) = Card {
+fun GestureCard(g: Gesture, onClose: (Boolean) -> Unit) = Card {
     val c = LocalContext.current
     val web = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Title(stringResource(R.string.only_you)); Say(g.title, style = Type.title); if (g.where.isNotEmpty()) Say(g.where, style = Type.small, color = Ink.quiet) }
@@ -132,8 +132,8 @@ private fun GestureCard(g: Gesture, m: TaliaModel) = Card {
     }
     if (g.link.isNotEmpty()) Press(stringResource(R.string.open), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri(g.link) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Press(stringResource(R.string.not_to_do), Modifier.weight(1f), Look.QUIET) { m.close(g.id, false) }
-        Press(stringResource(R.string.is_done), Modifier.weight(1f)) { m.close(g.id, true) }
+        Press(stringResource(R.string.not_to_do), Modifier.weight(1f), Look.QUIET) { onClose(false) }
+        Press(stringResource(R.string.is_done), Modifier.weight(1f)) { onClose(true) }
     }
 }
 

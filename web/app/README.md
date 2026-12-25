@@ -73,6 +73,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `480-assistant-space.js` | The Assistant space: settings, memory, privacy, activity under one menu |
 | `485-settings-home.js` | The settings' front page, and what an organisation decided for its people |
 | `490-inbox.js` | To handle: approvals, questions, notifications, mail |
+| `491-team-update.js` | To handle → My agent team: its version and its update |
 | `494-demo.js` | The demonstration of a profession: made, opened, taken away |
 | `495-home.js` | Today: what waits, the agents at work, the day and its numbers, on one screen |
 | `496-look.js` | The customer's look: theme, colour, logo, name of their organisation, and its card |

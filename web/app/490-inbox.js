@@ -259,6 +259,8 @@ function teamMoreRender() {
     ${head('team-h-notes', 'Improvement notebook', open.length)}
     <p class="muted small">${esc(t('The agents propose changes to their roles, tools or the way the team works. Accepting writes your decision; you apply the change yourself.'))}</p>
     ${open.length || done.length ? `<ul class="team-list">${open.concat(done).map(note).join('')}</ul>` : `<p class="muted small">${esc(t('No proposal yet.'))}</p>`}
+    ${head('team-h-version', 'The team\'s version')}
+    <div id="team-update"></div>
     ${head('team-h-review', 'Monthly review')}
     <p class="muted small">${esc(t('Five missions closed this month, drawn at random: check that what was claimed holds.'))}</p>
     <p><button id="team-review" class="btn small" type="button">${icon('refresh-cw')}${esc(t(rv ? 'Draw again' : 'Draw five missions'))}</button></p>
@@ -281,6 +283,7 @@ function teamMoreRender() {
       toast(t('Recorded')); IX.auditAt = 0; teamMore();
     } catch (e) { toast(e.message); b.disabled = false; }
   };
+  teamUpdateLoad();
   const audBtn = $('#team-drill-auditor');
   if (audBtn) audBtn.onclick = async () => {
     audBtn.disabled = true;

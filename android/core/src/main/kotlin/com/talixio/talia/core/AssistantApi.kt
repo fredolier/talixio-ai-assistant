@@ -75,8 +75,10 @@ class AssistantApi(val address: String, private val cookie: String, private val 
 
     // ---- around ----
 
-    /** How many things wait for the person. */
-    fun waiting(): Int = json(get("api/talia/todo")).optJSONArray("items")?.length() ?: 0
+    fun todo(): List<Todo> = objects(json(get("api/talia/todo")).optJSONArray("items")).map(Todo::of)
+    fun goals(): List<Goal> = objects(json(get("api/talia/goals")).optJSONArray("goals")).map(Goal::of)
+    /** Stops an objective; what to say of it. */
+    fun stopGoal(id: String): String = json(post("api/talia/goals/$id/stop", JSONObject())).optString("say")
     fun offer(): Offer = json(get("api/talia/app")).let { Offer(it.optBoolean("available"), it.text("version")) }
     fun wakeModels(): JSONObject = json(get("api/talia/wake"))
     fun wakeModel(name: String): ByteArray = body(get("api/talia/wake/$name"))

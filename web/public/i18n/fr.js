@@ -18,6 +18,7 @@ window.I18N.fr = {
   "Talia opens on your assistant by itself. If it asks for the address:": "Talia s’ouvre toute seule sur votre assistant. Si elle demande l’adresse :",
   "Change the assistant's address": "Changer l’adresse de l’assistant",
   "30 days (default)": "30 jours (par défaut)",
+  "{n} publications so far": "{n} publications jusqu'ici",
   "8 hours": "8 heures",
   "12 hours": "12 heures",
   "1 day": "1 jour",
@@ -6161,5 +6162,18 @@ window.I18N.fr = {
   "Once it is installed, connect it to your assistant with this button.": "Une fois installée, reliez-la à votre assistant avec ce bouton.",
   "Connect Talia on this phone": "Relier Talia sur ce téléphone",
   "Open Talia and scan the code of Settings → Security → Connect a phone.": "Ouvrez Talia et scannez le code de Réglages → Sécurité → Connecter un téléphone.",
-  "If Talia asks for the address:": "Si Talia demande l’adresse :"
+  "If Talia asks for the address:": "Si Talia demande l’adresse :",
+  "The last update went well: {from} → {to}.": "La dernière mise à jour s'est bien passée : {from} → {to}.",
+  "The update to {to} did not go through. The version before is in place.": "La mise à jour vers la {to} n'a pas abouti. La version d'avant est en place.",
+  "The update to {to} did not start: the team was at work.": "La mise à jour vers la {to} n'a pas démarré : l'équipe travaillait.",
+  "An update was cut half way: someone has to look at the master.": "Une mise à jour a été coupée en route : quelqu'un doit regarder la machine de l'équipe.",
+  "The team is updated by hand on its machine (sudo fleet-update). From its version 0.66.0 it can be done from here.": "L'équipe se met à jour à la main sur sa machine (sudo fleet-update). À partir de sa version 0.66.0, cela peut se faire d'ici.",
+  "Version {v}. To update it from here, someone allows it once on its machine: sudo fleet-auto button (you press) or sudo fleet-auto auto (by itself when nothing runs).": "Version {v}. Pour la mettre à jour d'ici, il faut l'autoriser une fois sur sa machine : sudo fleet-auto button (vous appuyez) ou sudo fleet-auto auto (toute seule quand rien ne tourne).",
+  "Update under way. The team stops answering for a few minutes, then comes back.": "Mise à jour en cours. L'équipe cesse de répondre quelques minutes, puis revient.",
+  "Version {v} is out; the team is on {now}.": "La version {v} est sortie ; l'équipe est en {now}.",
+  "Version {v}, the latest one.": "Version {v}, la plus récente.",
+  "The latest version could not be looked up at the last try.": "La dernière version n'a pas pu être cherchée au dernier essai.",
+  "It also updates by itself when no mission runs and no agent is at work.": "Elle se met aussi à jour toute seule quand aucune mission ne tourne et qu'aucun agent ne travaille.",
+  "Update the team": "Mettre l'équipe à jour",
+  "The team's version": "Version de l'équipe"
 };

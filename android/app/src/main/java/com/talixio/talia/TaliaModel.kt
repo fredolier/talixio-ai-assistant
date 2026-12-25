@@ -9,7 +9,6 @@ import android.net.Network
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +17,7 @@ import androidx.lifecycle.viewModelScope
 import com.talixio.talia.core.Answer
 import com.talixio.talia.core.AssistantAddress
 import com.talixio.talia.core.AssistantApi
+import com.talixio.talia.core.Goal
 import com.talixio.talia.core.Held
 import com.talixio.talia.core.Pairing
 import com.talixio.talia.core.Piece
@@ -26,6 +26,7 @@ import com.talixio.talia.core.Reply
 import com.talixio.talia.core.SentenceFeeder
 import com.talixio.talia.core.Speech
 import com.talixio.talia.core.SpokenWords
+import com.talixio.talia.core.Todo
 import com.talixio.talia.core.Versions
 import com.talixio.talia.core.Waits
 import java.io.IOException
@@ -40,7 +41,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { WELCOME, SCAN, ADDRESS, CONFIRM, LINKED, ACCESS, HOME, SETTINGS }
+enum class Screen { WELCOME, SCAN, ADDRESS, CONFIRM, LINKED, ACCESS, HOME, SETTINGS, TODO, TODO_ONE, GOALS, GOAL_ONE }
 /** What the light shows: who speaks, and whether Talia waits for the person. */
 enum class Light { REST, LISTENING, THINKING, SPEAKING, WAITING, FAILED }
 
@@ -66,7 +67,15 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     var hint by mutableStateOf(""); private set
     var online by mutableStateOf(network.activeNetwork != null); private set
     var driving by mutableStateOf(false); private set
-    var waiting by mutableIntStateOf(0); private set
+    /** What waits for the person, and what is worked on; null until the assistant has said it. */
+    var todo by mutableStateOf<List<Todo>?>(null); private set
+    var goals by mutableStateOf<List<Goal>?>(null); private set
+    val waiting get() = todo?.size ?: 0
+    var oneTodo by mutableStateOf<Todo?>(null); private set
+    var oneGoal by mutableStateOf<Goal?>(null); private set
+    /** What became of the last touch on a list, or why the list could not be read. */
+    var listNote by mutableStateOf(""); private set
+    var listBusy by mutableStateOf(false); private set
     var locked by mutableStateOf(false); private set
     /** The version the assistant offers, when it is newer than this app. */
     var update by mutableStateOf(""); private set
@@ -111,7 +120,9 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         when (screen) {
             Screen.SCAN, Screen.CONFIRM -> screen = home()
             Screen.ADDRESS -> { pairFound = false; screen = home() }
-            Screen.SETTINGS -> screen = Screen.HOME
+            Screen.TODO_ONE -> screen = Screen.TODO
+            Screen.GOAL_ONE -> screen = Screen.GOALS
+            Screen.SETTINGS, Screen.TODO, Screen.GOALS -> screen = Screen.HOME
             else -> clear()
         }
     }
@@ -383,6 +394,54 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- the lists ----
+
+    /** The two lists are private: over the lock screen, they wait for the unlocking. */
+    fun openList(list: Screen) {
+        turn?.cancel(); voice.stop(); rest()
+        turn = viewModelScope.launch {
+            unlocked()
+            light = Light.REST
+            listNote = ""; screen = list
+            read(list)
+        }
+    }
+    fun open(t: Todo) { oneTodo = t; listNote = ""; screen = Screen.TODO_ONE }
+    fun open(g: Goal) { oneGoal = g; listNote = ""; screen = Screen.GOAL_ONE }
+
+    /** From the list: decided, answered or closed, then back to what is left. */
+    fun settle(t: Todo, yes: Boolean = true, answer: String = "") = fromList(Screen.TODO) {
+        val d = t.card.decision
+        val g = t.card.gesture
+        when {
+            d != null -> session.api.decide(d.id, yes)
+            g != null -> { session.api.close(g.id, yes); text(if (yes) R.string.gesture_done else R.string.gesture_dropped) }
+            else -> { session.api.answer(t.session, answer); text(R.string.sent) }
+        }
+    }
+    fun stopGoal(g: Goal) = fromList(Screen.GOALS) { session.api.stopGoal(g.id) }
+
+    private fun fromList(list: Screen, call: () -> String) {
+        if (listBusy) return
+        listBusy = true; listNote = ""
+        viewModelScope.launch {
+            try {
+                val said = away(call)
+                play(Tone.DONE)
+                if (screen == Screen.TODO_ONE || screen == Screen.GOAL_ONE) screen = list
+                read(list)
+                if (listNote.isEmpty()) listNote = said
+            } catch (e: Refused) { if (e.signedOut) signedOut() else { play(Tone.FAILED); listNote = e.message ?: "" } } catch (e: IOException) { play(Tone.FAILED); listNote = text(R.string.cut) }
+            finally { listBusy = false }
+        }
+    }
+
+    private suspend fun readTodo() { todo = away { session.api.todo() } }
+    private suspend fun readGoals() { goals = away { session.api.goals() } }
+    private suspend fun read(list: Screen) {
+        try { if (list == Screen.TODO) readTodo() else readGoals() } catch (e: Refused) { if (e.signedOut) signedOut() else listNote = e.message ?: "" } catch (e: IOException) { listNote = text(R.string.cut) }
+    }
+
     // ---- around ----
 
     /** Back to the empty screen. */
@@ -394,7 +453,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         val api = session.api
         viewModelScope.launch {
             try {
-                waiting = away { api.waiting() }
+                readTodo()
+                if (screen == Screen.GOALS) readGoals()
                 val offer = away { api.offer() }
                 update = if (offer.available && Versions.newer(offer.version, Session.version(getApplication()))) offer.version else ""
             } catch (e: Refused) { if (e.signedOut && session.paired) signedOut() } catch (e: IOException) { /* the last count stays */ }

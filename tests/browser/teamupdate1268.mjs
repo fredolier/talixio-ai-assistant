@@ -1,0 +1,36 @@
+// 1.268.0: To handle → My agent team → The team's version: off, a newer one, the button, the master away while it installs, the result.
+import { idle } from './flows.mjs';
+
+export default async ({ page, check }) => {
+  let answer = { configured: true, supported: false }; let asked = 0;
+  const json = (r, body, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  const at = { version: '0.66.0', supported: true, configured: true, mode: 'button', available: '0.67.0', asked: false, check_error: '', last: null };
+  await page.route('**/api/team', r => json(r, { configured: true, approvals: [], missions: [], library: null }));
+  await page.route('**/api/team/{audit,grants,teams}', r => json(r, { error: 'not here' }, 502));
+  await page.route('**/api/team/update', r => {
+    if (r.request().method() === 'POST') { asked++; return json(r, { asked: true }); }
+    return answer ? json(r, answer) : json(r, { error: 'cannot be reached' }, 502);
+  });
+  const again = async a => { answer = a; await page.evaluate(() => teamUpdateLoad(true)); await idle(page); return page.textContent('#team-update'); };
+  try {
+    await page.evaluate(() => { location.hash = '#inbox'; }); await idle(page);
+    await page.click('#inbox-tab-team'); await page.waitForSelector('#team-update p');
+    check('team update: an older team is updated by hand, said', /0\.66\.0/.test(await page.textContent('#team-update')) && !(await page.$('#team-update-go')));
+    check('team update: off until allowed on its machine, no button', /fleet-auto button/.test(await again({ ...at, mode: 'off', available: '' })) && !(await page.$('#team-update-go')));
+    const text = await again({ ...at, last: { state: 'failed', from: '0.65.0', to: '0.66.0', at: 1, detail: '<b>no answer</b>' } });
+    check('team update: a newer version, the last one\'s failure and its reason as plain text', /0\.67\.0/.test(text) && text.includes('<b>no answer</b>') && await page.isVisible('#team-update-go'), text);
+
+    answer = { ...at, asked: true };
+    await page.click('#team-update-go'); await idle(page);
+    check('team update: asked once, then followed without a button', asked === 1 && !(await page.$('#team-update-go')) && await page.isVisible('#team-update [role=status]'));
+    const away = await again(null);
+    check('team update: the team away while it installs is not an error', !away.includes('cannot be reached') && await page.isVisible('#team-update [role=status]'), away);
+    const done = await again({ ...at, version: '0.67.0', available: '', last: { state: 'updated', from: '0.66.0', to: '0.67.0', at: 2, detail: '' } });
+    check('team update: how it went', /0\.66\.0 → 0\.67\.0/.test(done) && !(await page.$('#team-update-go')), done);
+    await page.evaluate(() => { TU.until = 0; });
+    check('team update: out of an update, a team that does not answer is said', (await again(null)).includes('cannot be reached'));
+  } finally {
+    await page.unroute('**/api/team/update'); await page.unroute('**/api/team/{audit,grants,teams}'); await page.unroute('**/api/team');
+    await page.evaluate(() => { TU.info = null; IX.team = false; IX.tab = 'all'; location.hash = '#chat'; }); await idle(page);
+  }
+};
