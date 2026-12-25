@@ -2,6 +2,7 @@
  * Loaded by app.js the first time a CSV file opens. No dependency, no request, nothing global but window.TalixioCsv.
  * - TalixioCsv.parse(text, sep), .detect(text), .stringify(rows, style): RFC 4180 (quotes, separators and line breaks
  *   inside quotes), the separator found among , ; tab |;
+ * - TalixioCsv.filter(rows, header, query): the rows that a query keeps (the box above the table);
  * - TalixioCsv.grid(box, text, { readonly, tsv, onChange }): the table. value is the file to save: the text it was opened
  *   with as long as nothing changed (a file is never rewritten just by opening it), else the rows written back with the
  *   file's own separator, line ends, BOM, final line break and quoting (everywhere, or only where needed).
@@ -76,6 +77,72 @@
   const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const letters = c => { let s = ''; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
 
+  // ---- the filter: `city:paris amount>100 -lyon "two words"` ----
+  const DATE = /^(?:(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})\/(\d{1,2})\/(\d{4}))$/;
+  /** What a value is when it is compared: { n } a number, { d } a day, null anything else. */
+  function measure(v) {
+    v = v.trim();
+    const m = DATE.exec(v);
+    if (m) {
+      const [y, mo, d] = m[1] ? [+m[1], +m[2], +m[3]] : [+m[6], +m[5], +m[4]], at = new Date(Date.UTC(y, mo - 1, d));
+      return at.getUTCMonth() === mo - 1 && at.getUTCDate() === d ? { d: +at } : null;
+    }
+    return isNum(v) ? { n: toNum(v) } : null;
+  }
+  /** The query cut in words; a quote runs to the next one, or to the end: [{ text, quoted: positions in text that were quoted }]. */
+  function cut(query) {
+    const out = []; let w = null, q = false;
+    for (const c of query) {
+      if (c === '"') { q = !q; w ??= { text: '', quoted: [] }; continue; }
+      if (!q && /\s/.test(c)) { if (w) out.push(w); w = null; continue; }
+      w ??= { text: '', quoted: [] };
+      w.quoted.push(q); w.text += c;
+    }
+    if (w) out.push(w);
+    return out;
+  }
+  const HOLDS = { '>': (a, b) => a > b, '>=': (a, b) => a >= b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '=': (a, b) => a === b };
+  /** One word of the query as a test of a row, null when it asks nothing yet. */
+  function test({ text, quoted }, column) {
+    let from = 0; const no = text[0] === '-' && !quoted[0]; if (no) from = 1;
+    const bare = (re, at) => { for (let i = at; i < text.length; i++) if (!quoted[i] && re.test(text[i])) return i; return -1; };
+    const values = at => { const out = []; let i = at; for (;;) { const e = bare(/\|/, i); out.push(text.slice(i, e < 0 ? undefined : e)); if (e < 0) return out; i = e + 1; } };
+    const flip = f => (no ? r => !f(r) : f);
+    const at = bare(/[:=<>!]/, from);
+    const op = at < 0 ? null : /^(!=|>=|<=|[:=<>])/.exec(text.slice(at))?.[0], c = op && at > from ? column(text.slice(from, at)) : -1;
+    if (c < 0) {
+      const words = values(from).filter(Boolean).map(fold);
+      return words.length ? flip(r => r.some(v => { const f = fold(v); return words.some(w => f.includes(w)); })) : null;
+    }
+    const all = values(at + op.length);
+    if (op === ':') {
+      if (all.length === 1 && !all[0]) return flip(r => !(r[c] ?? '').trim());
+      const words = all.filter(Boolean).map(fold);
+      return words.length ? flip(r => { const f = fold(r[c] ?? ''); return words.some(w => f.includes(w)); }) : null;
+    }
+    const wanted = all.filter(v => v.trim()).map(v => ({ text: fold(v.trim()), is: measure(v) }));
+    if (!wanted.length) return null;
+    const holds = HOLDS[op === '!=' ? '=' : op], whole = op === '=' || op === '!=';
+    const one = r => {
+      const cell = r[c] ?? '', is = measure(cell);
+      return wanted.some(w => (is && w.is && ('n' in is) === ('n' in w.is) ? holds(is.n ?? is.d, w.is.n ?? w.is.d) : whole && fold(cell.trim()) === w.text));
+    };
+    return flip(op === '!=' ? r => !one(r) : one);
+  }
+  /** The indexes in rows of the rows that a query keeps, the header never among them. */
+  function filter(rows, header, query) {
+    const width = rows.reduce((m, r) => Math.max(m, r.length), 0), names = header ? (rows[0] || []).map(v => fold(v.trim())) : [];
+    const column = name => {
+      const c = names.indexOf(fold(name.trim())); if (c >= 0) return c;
+      if (!/^[a-z]{1,3}$/i.test(name)) return -1;
+      const l = [...name.toUpperCase()].reduce((n, x) => n * 26 + x.charCodeAt(0) - 64, 0) - 1;
+      return l < width ? l : -1;
+    };
+    const tests = cut(query || '').map(w => test(w, column)).filter(Boolean), out = [];
+    for (let i = header ? 1 : 0; i < rows.length; i++) if (tests.every(f => f(rows[i]))) out.push(i);
+    return out;
+  }
+
   function grid(box, text, { readonly = false, tsv = false, onChange = () => {} } = {}) {
     let original = text;
     let style, rows, header, cols, view, widths, numCols, dirty = false, srcMode = false;
@@ -106,9 +173,7 @@
       refilter();
     }
     function refilter() {
-      const first = header ? 1 : 0, q = fold(filterText.trim());
-      view = [];
-      for (let i = first; i < rows.length; i++) if (!q || rows[i].some(v => fold(v).includes(q))) view.push(i);
+      view = filter(rows, header, filterText);
       clamp();
     }
     const top = () => (header ? -1 : 0);
@@ -121,7 +186,7 @@
     // ---- the page ----
     box.classList.add('csv');
     box.innerHTML = `<div class="csv-bar">
-        <input class="csv-filter small" type="search" placeholder="${esc(T('Filter rows…'))}" aria-label="${esc(T('Filter rows'))}">
+        <input class="csv-filter small" type="search" placeholder="${esc(T('Filter rows…'))}" title="${esc(T('Words that every row must have. In a column: city:paris, amount>100, date>=2027-01-31, city=paris|lyon. Left out: -lyon. Several words together: "rue haute".'))}" aria-label="${esc(T('Filter rows'))}">
         <label class="csv-opt"><input type="checkbox" class="csv-header"> ${esc(T('Header row'))}</label>
         <select class="csv-sep" aria-label="${esc(T('Separator'))}">${SEPS.map(([s, l]) => `<option value="${s === '\t' ? '&#9;' : esc(s)}">${esc(T(l))}</option>`).join('')}</select>
         <span class="csv-edit-tools">
@@ -364,10 +429,10 @@
     });
 
     // ---- the bar ----
-    const filter = $('.csv-filter');
+    const filterBox = $('.csv-filter');
     let ft = 0;
-    filter.addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(() => { filterText = filter.value; refilter(); scroll.scrollTop = 0; all(); }, 120); });
-    filter.addEventListener('keydown', e => { if (e.key === 'Escape' && filter.value) { e.stopPropagation(); filter.value = ''; filterText = ''; refilter(); all(); } if (e.key === 'Enter') { e.preventDefault(); scroll.focus(); } });
+    filterBox.addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(() => { filterText = filterBox.value; refilter(); scroll.scrollTop = 0; all(); }, 120); });
+    filterBox.addEventListener('keydown', e => { if (e.key === 'Escape' && filterBox.value) { e.stopPropagation(); filterBox.value = ''; filterText = ''; refilter(); all(); } if (e.key === 'Enter') { e.preventDefault(); scroll.focus(); } });
     const hdr = $('.csv-header');
     hdr.addEventListener('change', () => { header = hdr.checked; act.r = Math.max(act.r, 0); refilter(); all(); }); // how the file is read: the file itself does not change
     const sepSel = $('.csv-sep');
@@ -470,5 +535,5 @@
     };
   }
 
-  window.TalixioCsv = { parse, detect, stringify, grid, isNum, toNum };
+  window.TalixioCsv = { parse, detect, stringify, grid, filter, isNum, toNum };
 })();

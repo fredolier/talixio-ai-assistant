@@ -68,6 +68,13 @@ screen, ready to write. *New note* is still there for a quick note.
 When Collabora Online is set up, the kinds also include a blank **Word document**, **Excel spreadsheet** and
 **PowerPoint presentation**: it opens in the document editor (see below). A name already taken gets a free one.
 
+## Filter a table
+The box above a table (a CSV file) keeps the rows that have every word you type. It can also ask one column:
+- `city:paris`: the word is in that column; `city=paris`: it is the whole cell; `city!=paris`: it is not; `city:` alone: the cell is empty.
+- `amount>100`, `amount<=80`, `date>=2027-01-31` (or `31/01/2027`): numbers and dates are compared.
+- `city=paris|lyon`: one or the other; `-lyon`: the rows without this word; `"rue haute"`: the words together.
+- A column goes by its header, in quotes when it has spaces (`"sale date":2027`), or by its letter (`B>100`).
+
 ## The assistant beside a file
 The **✦** button at the top of an open file opens the assistant on its right. Ask about the file ("summarise it",
 "what does it say about the deadline?", "write a paragraph on the budget"): it reads the file as last saved and

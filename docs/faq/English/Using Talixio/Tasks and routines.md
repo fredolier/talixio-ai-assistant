@@ -8,6 +8,8 @@ which comes back with a report.
 - Columns Ideas / To do / In progress / Blocked / Done; codes per space (MAI-12), priority P1 to P5,
   start and due dates, effort, time spent, labels, description, dependencies (even across spaces).
 - **Today** view (overdue, today, next up) and one-line quick add: "Call Alex tomorrow 9am #sales 30m p2".
+  It also reads several days ("fair from 3 to 5 March", "from monday to wednesday"), hours ("from 2pm to 4pm", "at noon"), a moment
+  ("in 2 hours"), and "end of the month", "next month" or "in 2 months". What was read shows under the line; click it to keep it as text.
 - **Board** with *All spaces*: one row per space, which you can fold; drag a card into another space's row to
   move it there.
 - **Overall order** view: every open task of all your spaces in one ranked list, what to do first. Drag a task, or use

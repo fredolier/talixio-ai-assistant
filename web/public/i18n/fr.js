@@ -3149,6 +3149,7 @@ window.I18N.fr = {
 "Ctrl+S save · Esc leave full screen": "Ctrl+S enregistrer · Échap quitter le plein écran",
 "Esc leave full screen": "Échap quitter le plein écran",
 "Open files": "Fichiers ouverts",
+"Words that every row must have. In a column: city:paris, amount>100, date>=2027-01-31, city=paris|lyon. Left out: -lyon. Several words together: \"rue haute\".": "Les mots que chaque ligne doit avoir. Dans une colonne : ville:paris, montant>100, date>=2027-01-31, ville=paris|lyon. À écarter : -lyon. Plusieurs mots ensemble : \"rue haute\".",
 "Filter rows…": "Filtrer les lignes…",
 "Filter rows": "Filtrer les lignes",
 "Header row": "Ligne d'en-tête",
