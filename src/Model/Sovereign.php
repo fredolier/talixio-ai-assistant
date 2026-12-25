@@ -37,8 +37,8 @@ final class Sovereign
 
     /**
      * Models the provider stops, with the day it stops them (provider's model pages, read on 2026-12-25). From
-     * RETIRE_AHEAD days before that day, an automatic pick skips it, and a tier set to one of them moves to the
-     * provider's fallback for that tier, unless a model inventory or the person decides (ModelUpdates). Each rule: service, pattern on the model id, last day.
+     * RETIRE_AHEAD days before that day, an automatic pick skips it. A tier set to one of them is ModelUpdates' matter:
+     * the person is asked. Each rule: service, pattern on the model id, last day.
      */
     public const RETIRED = [
         ['aki', '/^(?=.*tl5).*deepseek-v4[.-]1-flash-1017/i', '2027-01-07'],   // replaced by the 1214 release (DE, TL5)
@@ -52,18 +52,18 @@ final class Sovereign
     /** v3: Mistral 5 Flash and Large on Mistral, newest DeepSeek on AKI, stopped models skipped. */
     private const CACHE_V = 3;
 
-    /** The day a model stops, when it stops within $ahead days or already has ('' otherwise). */
-    public static function retiring(string $service, string $model, ?int $now = null, int $ahead = self::RETIRE_AHEAD): string
+    /** The day a model stops, when it stops within RETIRE_AHEAD days or already has ('' otherwise). */
+    public static function retiring(string $service, string $model, ?int $now = null): string
     {
-        $soon = date('Y-m-d', ($now ?? time()) + $ahead * 86400);
-        foreach (self::RETIRED as [$svc, $re, $end]) if ($svc === $service && $end <= $soon && preg_match($re, $model)) return $end;
-        return '';
+        $end = self::stopDay($service, $model);
+        return $end <= date('Y-m-d', ($now ?? time()) + self::RETIRE_AHEAD * 86400) ? $end : '';
     }
 
-    /** The model to use in place of one the provider stops (the same model otherwise). */
-    public static function current(string $service, string $tier, string $model, ?int $now = null, int $ahead = self::RETIRE_AHEAD): string
+    /** The day a model stops, however far ('' when the list does not have it). */
+    public static function stopDay(string $service, string $model): string
     {
-        return self::retiring($service, $model, $now, $ahead) !== '' ? (self::info($service)['fallback'][$tier] ?? $model) : $model;
+        foreach (self::RETIRED as [$svc, $re, $end]) if ($svc === $service && preg_match($re, $model)) return $end;
+        return '';
     }
 
     /** The order they are offered in. */

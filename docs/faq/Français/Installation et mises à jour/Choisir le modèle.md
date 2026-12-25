@@ -93,9 +93,8 @@ Chez Mistral, **Small** fait les petites tâches, **Mistral 5 Flash** le travail
 difficiles. Large coûte environ trois fois moins que Medium 3.5, que Mistral arrête.
 
 ### Quand un fournisseur arrête un modèle
-Les fournisseurs arrêtent leurs modèles à une date fixée. Dès 30 jours avant cette date, un niveau réglé sur un tel
-modèle passe tout seul au modèle actuel du fournisseur pour ce niveau (depuis 1.262.0), et les choix automatiques
-l'écartent ; le journal du serveur note le changement une fois. Connus à ce jour : chez AKI.IO, les versions TL5 de
+Les fournisseurs arrêtent leurs modèles à une date fixée. Dès 30 jours avant cette date, l'assistant vous
+demande par quoi remplacer un modèle que vous avez choisi, avec une suggestion, et ses choix automatiques écartent ce modèle. Connus à ce jour : chez AKI.IO, les versions TL5 de
 DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4 et Qwen 3.8 27B s'arrêtent le 7 janvier 2027, et GLM 5.3 le
 15 janvier 2027 ; chez Mistral, Medium 3.5 s'arrête le 30 avril 2027.
 
@@ -108,7 +107,9 @@ que vous utilisez :
 - **un équivalent existe** (même fournisseur, même région, mêmes capacités, prix proche) : il est remplacé deux semaines avant
   la fin, et vous êtes prévenu. Réglez *Quand un modèle utilisé s'arrête* sur *toujours me demander* pour décider à chaque fois ;
 - **rien n'est équivalent** : la question vous est posée, avec une suggestion, à partir de 30 jours avant la fin. Sans réponse le
-  lendemain de l'arrêt, la suggestion est utilisée, pour que l'assistant ne reste pas muet.
+  lendemain de l'arrêt, la suggestion n'est utilisée que si elle reste chez le même fournisseur, dans la même région, et coûte au
+  plus un quart de plus. Sinon rien ne change : vous recevez une alerte, et ce qui utilise ce modèle échoue tant que vous
+  n'avez pas choisi.
 
 Le haut de l'onglet Modèles liste ces modèles. Vous pouvez y prendre un autre des modèles proposés, ou revenir à l'ancien tant
 qu'il répond encore. Un modèle d'embeddings n'est jamais remplacé tout seul, car il faudrait réindexer la bibliothèque. Chez
