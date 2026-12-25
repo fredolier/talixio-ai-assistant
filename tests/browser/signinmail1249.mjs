@@ -1,11 +1,11 @@
 // 1.249.0: the code by email, end to end: turned on in Settings with the code received, asked of a browser nobody knows (the
 // digits alone are enough, no button), not asked again of one that gave it, in French, on a phone too.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
-import { answers, freePort, startWeb } from './server.mjs';
+import { answers, cleared, freePort, startWeb } from './server.mjs';
 
 export default async ({ browser, root, check }) => {
   const shots = process.env.SIGNIN_SHOTS, dir = mkdtempSync(join(tmpdir(), 'talixio-signin-')), log = join(dir, 'smtp.log');
@@ -53,5 +53,5 @@ export default async ({ browser, root, check }) => {
     const other = await open({ width: 1280, height: 860 }); await enter(other); await other.waitForSelector('#mail-code:not([hidden])'); await snap(other, 'code-ordinateur');
     const over = await ph.evaluate(() => document.documentElement.scrollWidth - innerWidth); check('signin mail 1.249: 412 px: nothing wider than the page', over <= 0, String(over));
     check('signin mail 1.249: no error in the page', errors.length === 0, errors.join(' | '));
-  } finally { for (const x of contexts) await x.close(); web.kill(); mail.kill(); rmSync(dir, { recursive: true, force: true }); }
+  } finally { for (const x of contexts) await x.close(); await cleared([web, mail], dir); }
 };

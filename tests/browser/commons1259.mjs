@@ -2,11 +2,11 @@
 // server. The manager opens folders, a colleague adds and writes, two write in the same text, one may only read.
 import { spawnSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
-import { answers, freePort, startWeb } from './server.mjs';
+import { answers, cleared, freePort, startWeb } from './server.mjs';
 
 export default async ({ browser, root, check }) => {
   const shots = process.env.COMMONS_SHOTS, dir = mkdtempSync(join(tmpdir(), 'commons-')), secret = randomBytes(32).toString('hex'), made = 1766500000, servers = [], errors = [];
@@ -129,5 +129,5 @@ export default async ({ browser, root, check }) => {
     check('commons 1.259: someone gone is told so', (await cyd.textContent('#comm-list')).includes('fermé'), await cyd.textContent('#comm-list'));
     check('commons 1.259: nothing is left in English', !/\b(the|your|folder|document is|Add|New)\b/.test(await ann.evaluate(() => document.querySelector('#view-commons').innerText)));
     check('commons 1.259: no error in the pages', errors.length === 0, errors.join(' | '));
-  } finally { for (const s of servers) s.kill(); for (const c of browser.contexts().slice(1)) await c.close(); rmSync(dir, { recursive: true, force: true }); }
+  } finally { for (const c of browser.contexts().slice(1)) await c.close(); await cleared(servers, dir); }
 };

@@ -1,12 +1,12 @@
 // Browser tests of the web app: a real Chromium drives the page against a local server with the "echo" model.
 // Run: node tests/browser/run.mjs   (needs Playwright; prints the share of app.js the run executed)
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import net from 'node:net';
-import { startWeb, testServer } from './server.mjs';
+import { cleared, startWeb, testServer } from './server.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -66,6 +66,6 @@ for (const c of cov) {
   if (process.env.MISSED) writeFileSync(process.env.MISSED, missed.join('\n'));
   console.log(`app.js: ${run}/${all} lines run (${(100 * run / all).toFixed(1)}%)`);
 }
-await browser.close(); server.kill(); rmSync(data, { recursive: true, force: true });
+await browser.close(); await cleared([server], data);
 console.log(failed ? `${failed} FAILED, ${passed} passed` : `all passed (${passed})`);
 process.exit(failed ? 1 : 0);

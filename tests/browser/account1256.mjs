@@ -1,10 +1,10 @@
 // 1.256.0: « My account »: the person's assistants, how they sign in, their devices, the AI left, language and theme on one page,
 // from the account menu on a computer and from More on a phone. Each line leads to the one place where it is changed.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
-import { answers, freePort, startWeb } from './server.mjs';
+import { answers, cleared, freePort, startWeb } from './server.mjs';
 
 export default async ({ browser, root, check }) => {
   // a server of its own: signing out the other devices would sign out the other suites' page
@@ -75,5 +75,5 @@ export default async ({ browser, root, check }) => {
     check('account 1.256: the language changes from a phone, on the same page', await text('#view-account h2') === 'My account');
     await p.click('#acct-logout'); await p.waitForSelector('#login:not([hidden])', { timeout: 10000 }); check('account 1.256: and the way out', await p.isVisible('#password'));
     check('account 1.256: no error in the page', errors.length === 0, errors.join(' | '));
-  } finally { await ctx.close(); await other.close(); web.kill(); rmSync(dir, { recursive: true, force: true }); }
+  } finally { await ctx.close(); await other.close(); await cleared([web], dir); }
 };
