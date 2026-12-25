@@ -70,6 +70,7 @@ while (true) {
     // 1.268.0: its own update (agent-network 0.66.0); a test sets what it says, a master before has no such route
     elseif ($path === '/api/update' && is_file("$log.update")) $method === 'GET' ? $send(200, json_decode((string)file_get_contents("$log.update"), true))
         : (isset($answered['update']) ? $send(400, ['error' => 'an update was already asked for']) : [$answered['update'] = true, $send(200, ['asked' => true])]);
+    elseif ($method === 'POST' && $path === '/api/update/hold') $send(200, ['holding' => true]);
     // 1.216.0: the team factory (agent-network 0.51.0)
     elseif ($method === 'GET' && $path === '/api/teams' && is_file("$log.teams")) $send(200, json_decode((string)file_get_contents("$log.teams"), true)); // 1.239.0: a test sets them
     elseif ($method === 'GET' && $path === '/api/teams') $send(200, ['proposals' => [['id' => 3, 'agent_id' => 'a-2', 'agent' => 'architect', 'state' => 'proposed', 'problems' => [], 'created_ms' => 1765000000000, 'note' => '',

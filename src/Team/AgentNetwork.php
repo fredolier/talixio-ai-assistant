@@ -361,7 +361,8 @@ final class AgentNetwork
         $last = (array)($d['last'] ?? []);
         $short = fn($v) => self::clean($v ?? '', 40);
         return ['supported' => true, 'version' => $short($d['version'] ?? ''), 'mode' => in_array($d['mode'] ?? '', ['button', 'auto'], true) ? $d['mode'] : 'off',
-            'available' => $short($d['available'] ?? ''), 'asked' => !empty($d['asked']), 'check_error' => self::clean($d['check_error'] ?? '', 400),
+            'available' => $short($d['available'] ?? ''), 'asked' => !empty($d['asked']), 'holding' => !empty($d['holding']),
+            'planned_at' => intdiv((int)($d['planned_at'] ?? 0), 1000), 'check_error' => self::clean($d['check_error'] ?? '', 400),
             'last' => $last === [] ? null : ['state' => $short($last['state'] ?? ''), 'from' => $short($last['from'] ?? ''), 'to' => $short($last['to'] ?? ''),
                 'at' => intdiv((int)($last['at'] ?? 0), 1000), 'detail' => self::clean($last['detail'] ?? '', 400)]];
     }
@@ -371,6 +372,45 @@ final class AgentNetwork
     {
         $this->call('POST', '/api/update', []);
         return ['asked' => true];
+    }
+
+    /** 1.269.0 (agent-network 0.67.0): the version it announced is not installed by itself. The page only, never a tool. */
+    public function holdUpdate(): array
+    {
+        $this->call('POST', '/api/update/hold', []);
+        return ['holding' => true];
+    }
+
+    /**
+     * 1.269.0: a team that updates by itself announces the version a day before: said once, so that one nobody published is
+     * stopped in time (its releases are not signed). Its file replaced meanwhile moves the moment: said again. So is a failure.
+     */
+    public function noticeUpdate(): bool
+    {
+        if (!$this->configured()) return false;
+        $u = $this->update();
+        if (!$u['supported'] || $u['mode'] !== 'auto') return false;
+        $last = $u['last'];
+        $failed = in_array($last['state'] ?? '', ['failed', 'interrupted'], true);
+        $n = 0;
+        if ($u['planned_at'] > 0 && $u['available'] !== '' && $this->first('team.update.planned', "{$u['available']}@{$u['planned_at']}")) {
+            $this->app->notifier()->notify(I18n::t($this->app, 'Your agent team will move to version {v}', ['v' => $u['available']]),
+                I18n::t($this->app, 'From {time}, once nothing runs. If you did not publish this version, stop it: To handle → My agent team.', ['time' => date('d/m H:i', $u['planned_at'])]), type: 'security');
+            $n++;
+        }
+        if ($failed && $this->first('team.update.failed', "{$last['to']}:{$last['state']}")) {
+            $this->app->notifier()->notify(I18n::t($this->app, 'The update of your agent team did not go through'), I18n::t($this->app, 'What happened is in To handle → My agent team.'), type: 'system');
+            $n++;
+        }
+        return $n > 0;
+    }
+
+    /** True when this is not what was said last under that key; it is from now on. */
+    private function first(string $key, string $what): bool
+    {
+        if ($this->app->store->get($key) === $what) return false;
+        $this->app->store->set($key, $what);
+        return true;
     }
 
     // ---------- audit (1.135.0, PRD J7): how the team is doing, the notebook, the monthly review ----------

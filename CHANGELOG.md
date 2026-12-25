@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.269.0 (2026-12-25)
+- **An agent team that updates by itself tells you a day before.** You get a notice, and *To handle* → *My agent team* says from
+  when. *Do not install it* sets the version aside, for instance one you did not publish. A failed update is said too.
+- Needs version 0.67.0 of the team, set to `sudo fleet-auto auto`.
+
 ## 1.268.0 (2026-12-25)
 - **My agent team is updated with a button.** *To handle* → *My agent team* → *The team's version* says which version it runs and
   whether a newer one is out. *Update the team* asks its machine to install it: the package is checked, and the version before comes

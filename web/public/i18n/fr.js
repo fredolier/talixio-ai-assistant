@@ -6173,7 +6173,16 @@ window.I18N.fr = {
   "Version {v} is out; the team is on {now}.": "La version {v} est sortie ; l'équipe est en {now}.",
   "Version {v}, the latest one.": "Version {v}, la plus récente.",
   "The latest version could not be looked up at the last try.": "La dernière version n'a pas pu être cherchée au dernier essai.",
-  "It also updates by itself when no mission runs and no agent is at work.": "Elle se met aussi à jour toute seule quand aucune mission ne tourne et qu'aucun agent ne travaille.",
+  "It also updates by itself, a day after announcing the version here.": "Elle se met aussi à jour toute seule, un jour après avoir annoncé la version ici.",
+  "It will be installed by itself from {time}, once nothing runs.": "Elle s'installera toute seule à partir du {time}, quand rien ne tournera.",
+  "If you did not publish this version, stop it.": "Si vous n'avez pas publié cette version, arrêtez-la.",
+  "Do not install it": "Ne pas l'installer",
+  "Stopped. It will not be installed by itself.": "Arrêtée. Elle ne s'installera pas toute seule.",
+  "Version {to} is set aside: it is installed only if you ask.": "La version {to} est mise de côté : elle ne s'installe que si vous le demandez.",
+  "Your agent team will move to version {v}": "Votre équipe d'agents va passer à la version {v}",
+  "From {time}, once nothing runs. If you did not publish this version, stop it: To handle → My agent team.": "À partir du {time}, quand rien ne tournera. Si vous n'avez pas publié cette version, arrêtez-la : À traiter → Mon équipe d'agents.",
+  "The update of your agent team did not go through": "La mise à jour de votre équipe d'agents n'a pas abouti",
+  "What happened is in To handle → My agent team.": "Ce qui s'est passé est dans À traiter → Mon équipe d'agents.",
   "Update the team": "Mettre l'équipe à jour",
   "The team's version": "Version de l'équipe"
 };
