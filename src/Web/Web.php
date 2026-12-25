@@ -17,6 +17,7 @@ final class Web
             && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > self::iniBytes((string)ini_get('post_max_size'))) $this->fail(413, 'File too large.');
         if (Trade::refused($method, $path)) $this->fail(403, I18n::t($this->app, 'This feature is not part of your assistant.')); // 1.246.0: before any route, those without a session included
         if ($path === '/sw.js') { $this->serviceWorker(); return; }
+        if (Commons::serves()) { (new CommonsApi($this->app, $this))->handle($method, $path); return; } // 1.259.0: a firm's common library: its people's assistants, and nothing else of this application
         if ($method === 'PROPFIND' && $path === '/') { http_response_code(207); header('Content-Type: application/xml; charset=utf-8'); echo str_replace('<d:href>/</d:href>', '<d:href>' . htmlspecialchars(Config::basePath() . '/', ENT_XML1) . '</d:href>', Fleet::DAV_ROOT); return; } // Windows looks at the folder above /dav/ too
         if ($method === 'OPTIONS' && $path === '/') { header('DAV: 1, 2'); header('MS-Author-Via: DAV'); header('Allow: OPTIONS, GET, HEAD, POST'); header('Content-Length: 0'); return; } // Windows asks the root before /dav/
         if ($path === '/dav' || str_starts_with($path, '/dav/')) { (new Dav($this->app))->handle($method, substr($path, 4)); return; } // the library as a network drive: its own password, no session
@@ -27,6 +28,8 @@ final class Web
         if (str_starts_with($path, Welcome::PATH)) { (new Welcome($this->app))->handle($this, $method, substr($path, strlen(Welcome::PATH))); return; } // the access link the server sent: no session yet
         if (str_starts_with($path, '/wopi/files/')) { $this->wopi($method, substr($path, strlen('/wopi/files'))); return; } // 1.96.0: Collabora calling back, its token instead of a session
         if ($path === '/sso' && $method === 'GET') { $this->ssoEnter((string)($_GET['t'] ?? '')); return; } // opened from the person's other assistant
+        if ($path === '/manifest.json') { (new AppManifest($this->app))->send(); return; }
+        if (preg_match('#^/theme/icon/(\d+)(/maskable)?$#D', $path, $im)) { (new AppManifest($this->app))->sendIcon((int)$im[1], isset($im[2])); return; }
         if ($path === '/theme/logo') { $this->app->theme()->send(); return; } // 1.247.0: the customer's logo, on the sign-in page too
         if ($path === '/' || !str_starts_with($path, '/api/')) {
             header('Cache-Control: no-cache');
@@ -40,6 +43,7 @@ final class Web
             $html = (string)file_get_contents(dirname(__DIR__, 2) . '/web/public/app.html');
             // data-session: whether this browser holds a session at all, so the page shows the sign-in without a refused request first (audit U14)
             $html = str_replace('<html lang="en">', '<html lang="en" data-lang="' . htmlspecialchars($this->app->cfg->lang) . '" data-session="' . (isset($_COOKIE[self::cookie('talixio')]) ? '1' : '0') . '"' . $this->app->theme()->attributes() . '>', $html); // the interface language (i18n.js); the look (Theme)
+            $html = (new AppManifest($this->app))->links($html);
             if ($this->app->theme()->own()) $html = str_replace(['<title>Talixio</title>', '<h1>Talixio</h1>'], ['<title>' . $this->app->theme()->shownName() . '</title>', '<h1 class="no-i18n">' . $this->app->theme()->shownName() . '</h1>'], $html);
             if ($this->app->cfg->lang === 'auto') I18n::remember($this->app, (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
             // the scripts' address carries the version (v/<version>/app.js, served by router.php, kept by the browser): a page always gets the
@@ -104,18 +108,13 @@ final class Web
             if ($method === 'GET') Shares::remember($this->app); // the address for links sent outside: only as seen by the signed-in user, never by a stranger's Host header
             if ($path === '/api/chat' && $method === 'POST' && !empty($body['stream'])) { $this->chatStream($body); return; }
             if ($path === '/api/files' && $method === 'POST') { $this->json($this->upload()); return; }
+            if (str_starts_with($path, '/api/commons')) { (new CommonsPages($this->app, $this))->handle($method, substr($path, strlen('/api/commons')), $body); return; } // 1.259.0: the firm's common library
             if ($path === '/api/transcribe' && $method === 'POST') { $this->json($this->transcribe($body)); return; }
             if ($path === '/api/talia/hear' && $method === 'POST') { $this->json($this->taliaHear()); return; } // 1.131.0: the sentence in one request
             if ($path === '/api/talia/trial' && $method === 'POST') { $this->json($this->taliaTrial($body)); return; } // 1.114.0 (Talia, J0-2)
-            if ($path === '/api/talia/app' && $method === 'GET') { // 1.126.1 (J6-3); 1.133.0: none yet, the build is looked for (at most every 15 minutes)
-                $ta = $this->app->taliaApp(); $r = $ta->info()['available'] ? null : $ta->refresh();
-                $i = $ta->info(); // 1.219.0: when there is none, why, said on Talia's screen
-                $this->json($i + ($i['available'] || $r === null ? [] : ['why' => TaliaPc::why($this->app, $r)])); return;
-            }
-            if ($path === '/api/talia/pc' && $method === 'GET') { // 1.219.0: talia-pc.exe, served like the Android app
-                $tp = $this->app->taliaPc(); $r = $tp->info()['available'] ? null : $tp->refresh();
-                $i = $tp->info();
-                $this->json($i + ($i['available'] || $r === null ? [] : ['why' => TaliaPc::why($this->app, $r)])); return;
+            if (preg_match('#^/api/talia/(app|pc)$#', $path, $tg)) { // 1.258.0: GET what can be downloaded, POST takes the file now
+                if ($method === 'GET') { $this->json($this->app->taliaGet()->offer($tg[1])); return; }
+                if ($method === 'POST') { try { $this->json($this->app->taliaGet()->take($tg[1])); } catch (\RuntimeException $e) { $this->fail(502, $e->getMessage()); } return; }
             }
             if ($path === '/api/talia/pc.exe' && $method === 'GET') {
                 $tp = $this->app->taliaPc(); $i = $tp->info();
@@ -194,6 +193,10 @@ final class Web
             $this->json(['error' => $e->getMessage(), 'conflict' => true], 409);
         } catch (NotFound $e) {
             $this->json(['error' => $e->getMessage()], 404);
+        } catch (CommonsRefused $e) {
+            $this->json(['error' => $e->getMessage()], 403);
+        } catch (HouseRefused $e) { // 1.257.0: a rule of the organisation
+            $this->json(['error' => $e->getMessage(), 'house' => true], 403);
         } catch (PrivacyBlocked $e) { // 1.96.0: an outside service the space's level or the Europe lock refuses (Collabora)
             $this->json(['error' => $e->getMessage(), 'blocked' => true], 403);
         } catch (\InvalidArgumentException $e) {
@@ -226,7 +229,7 @@ final class Web
     {
         $area = explode('/', $path)[2] ?? '';
         return match ($area) {
-            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'colleagues', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
+            'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'colleagues', 'house', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
             'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
@@ -254,8 +257,9 @@ final class Web
             $path === '/api/passkeys' && $m === 'POST' => $this->passkeyRegister($b),
             (bool)preg_match('#^/api/passkeys/([A-Za-z0-9_-]{16,1400})/delete$#', $path, $mm) && $m === 'POST' => $this->passkeys()->delete($mm[1]) ? ['ok' => true] : $this->fail(404, 'This passkey is no longer here.'),
             $path === '/api/status' => $this->status(),
-            $path === '/api/colleagues' && $m === 'GET' => $this->colleagues()->page(),
+            $path === '/api/colleagues' && $m === 'GET' => $this->colleaguesPage(),
             $path === '/api/colleagues' && $m === 'POST' => $this->askColleagues($b),
+            $path === '/api/colleagues/code' && $m === 'POST' => $this->sendManagerCode($b),
             $path === '/api/home' && $m === 'GET' => (new HomePage($this->app))->data(), // 1.236.0: « Today »
             $path === '/api/assistants' && $m === 'GET' => ['current' => $this->app->links()->current(), 'assistants' => $this->app->links()->list()],
             $path === '/api/assistants/confirm' && $m === 'POST' => $this->confirmLink(!empty($b['allow'])),
@@ -286,11 +290,13 @@ final class Web
             $path === '/api/channels' => $this->channels(),
             $path === '/api/settings' && $m === 'GET' => ['groups' => Settings::describe($this->app->cfg->dataDir)],
             str_starts_with($path, '/api/pii') => $this->pii($path, $m, $b), // pseudonymisation (1.65.0)
-            $path === '/api/trade' && $m === 'GET' => $this->app->trade()->page(), // 1.244.0: the profession, and the features that show
+            $path === '/api/trade' && $m === 'GET' => $this->app->trade()->page() + ['demo' => $this->app->demoMatter()->state()], // 1.244.0: the profession, and the features that show
             $path === '/api/trade' && $m === 'POST' => ($errors = $this->app->trade()->save((string)($b['trade'] ?? ''), isset($b['off']) && is_array($b['off']) ? $b['off'] : null)) ? ['errors' => $errors, 'error' => implode(' ', $errors)] : ['ok' => true],
+            $path === '/api/trade/demo' && $m === 'POST' => empty($b['remove']) ? $this->app->demoMatter()->create() : $this->app->demoMatter()->remove(), // 1.260.0
             $path === '/api/theme' && $m === 'GET' => $this->app->theme()->page(),
             $path === '/api/gauge' && $m === 'GET' => $this->app->aiGauge()->data(),
             $path === '/api/settings' && $m === 'POST' => $this->saveSettings($b),
+            $path === '/api/house' && $m === 'GET' => HouseRules::page(),
             $path === '/api/sovereign' && $m === 'GET' => $this->sovereign($this->app),
             $path === '/api/sovereign/test' && $m === 'POST' => $this->withPrices(Sovereign::test((string)($b['service'] ?? ''), $this->sovereignKey($b), (string)($b['url'] ?? ''))),
             $path === '/api/sovereign/apply' && $m === 'POST' => $this->sovereignApply($b),
@@ -395,7 +401,7 @@ final class Web
                 return ['message' => $msg, 'messages' => $this->app->store->messagesAfter($before)];
             })(),
             // 1.138.0: my agent team (Talixio Agent Network): what its commands wait for, answered by the person only
-            $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => array_slice($t->missions(), 0, 20), 'library' => $this->app->teamLibrary()->stats()]),
+            $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => $this->app->teamFiles()->with(array_slice($t->missions(), 0, 20)), 'library' => $this->app->teamLibrary()->stats()]),
             // 1.160.0: a code session on the team, started or gone on with by the person
             $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
             (bool)preg_match('#^/api/team/approvals/(ap-[0-9a-f]{12})$#', $path, $mm) && $m === 'POST' => $this->team(fn($t) => $t->answer($mm[1],
@@ -776,6 +782,9 @@ final class Web
             (bool)preg_match('#^/api/files/(\d+)/pdf-save$#', $path, $mm) && $m === 'POST' => $this->pdfSave((int)$mm[1]),
             // 1.98.0: the assistant's change to the open document, given back whole (DocEdit); nothing is written
             (bool)preg_match('#^/api/files/(\d+)/propose$#', $path, $mm) && $m === 'POST' => $this->app->docEdit()->propose((int)$mm[1], (string)($b['instruction'] ?? ''), (string)($b['content'] ?? ''), (int)($b['space'] ?? 0), (string)($b['passage'] ?? '')),
+            // 1.260.0: the legal references of a document, then their answer at the source, a few at a time (LawCheck)
+            (bool)preg_match('#^/api/files/(\d+)/references$#', $path, $mm) && $m === 'GET' => $this->app->lawCheck()->references((int)$mm[1]),
+            (bool)preg_match('#^/api/files/(\d+)/references/check$#', $path, $mm) && $m === 'POST' => $this->app->lawCheck()->check((int)$mm[1], array_map('strval', (array)($b['ids'] ?? []))),
             $path === '/api/files/office-new' && $m === 'POST' => ['file' => $this->fileInfo($this->app->collabora()->create((string)($b['folder'] ?? ''), (string)($b['name'] ?? ''), (string)($b['kind'] ?? '')))], // 1.97.0
             (bool)preg_match('#^/api/files/(\d+)/office$#', $path, $mm) && $m === 'POST' => $this->app->collabora()->open((int)$mm[1], $this->wopiBase(), I18n::lang($this->app), (string)($b['device'] ?? '')),
             (bool)preg_match('#^/api/files/(\d+)/annotations$#', $path, $mm) => $m === 'POST' ? $this->app->annotations()->add((int)$mm[1], $b) : $this->app->annotations()->list((int)$mm[1]),
@@ -1064,8 +1073,8 @@ final class Web
             'channels' => ['web' => true, 'telegram' => $c->telegramToken !== '', 'email' => $this->app->email()->canReceive(),
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
-            'model_problem' => $c->modelProblem(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(), 'link_ask' => $this->linkAsk(),
-            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'colleagues' => Colleagues::on(), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
+            'model_problem' => $c->modelProblem(), 'eu_model' => $this->app->trade()->european(), 'claude_code' => ClaudeLogin::installed($c), 'assistants' => $this->app->links()->list(), 'assistant' => $this->app->links()->current(), 'link_ask' => $this->linkAsk(),
+            'directives' => $this->app->director()->active((int)$this->app->space), 'fleet' => Config::inFleet(), 'office' => $c->collaboraUrl !== '', 'trade' => $this->app->trade()->status(), 'law_check' => $this->app->lawCheck()->offered(), 'colleagues' => Colleagues::on(), 'commons' => CommonsClient::on(), 'house' => HouseRules::status($c), 'gauge' => $c->trade !== '' || AiGauge::included() ? $this->app->aiGauge()->data() : null];
     }
 
     private function channels(): array
@@ -1079,7 +1088,7 @@ final class Web
         $mask = fn(string $v) => strlen($v) > 6 ? substr($v, 0, 3) . str_repeat('•', strlen($v) - 5) . substr($v, -2) : $v; // phone numbers
         return ['notify_on' => $c->notify, 'channels' => [
             ['id' => 'webpush', 'name' => 'Push notifications (this app)', 'state' => $notify['webpush'], 'error' => $err('webpush'),
-             'detail' => $this->app->webPush()->count() . ' device(s) subscribed', 'chat' => false],
+             'detail' => ($n = $this->app->webPush()->count()) ? "$n device(s) subscribed" : '', 'chat' => false],
             ['id' => 'email', 'name' => 'Email', 'state' => $this->app->email()->canSend() ? ($this->app->email()->canReceive() ? 'on' : 'notifications only') : 'not configured',
              'error' => $err('email') ?? $authErr, 'chat' => $this->app->email()->canReceive(),
              'detail' => $c->smtpHost ? "From {$c->emailFrom}" . ($c->emailTo ? " · notifications to {$c->emailTo}" : '') . ($c->imapHost ? ' · answers ' . implode(', ', $c->emailAllowed) : '') : 'Set it up in Settings → Channels → Assistant\'s email'],
@@ -1271,6 +1280,7 @@ final class Web
     /** One click: the model, transcription, memory search and web search to Europe (what runs on this server stays, unless asked). */
     private function sovereignApply(array $b): array
     {
+        HouseRules::refuse('ai');
         $service = (string)($b['service'] ?? ''); $url = trim((string)($b['url'] ?? ''));
         $lockedOnly = in_array('TALIXIO_SOVEREIGN_ONLY', Settings::locked(), true); // 1.72.0: the provider stays free, the lock does not
         if ($lockedOnly && empty($b['only']) !== !$this->app->cfg->sovereignOnly) $this->fail(403, 'The Europe lock is set by your administrator.');
@@ -1359,16 +1369,39 @@ final class Web
 
     private function colleagues(): Colleagues { return Colleagues::on() ? new Colleagues($this->app) : $this->fail(404, 'not found'); }
 
-    /** What the manager asks for their people: confirmed each time by the sign-in code, so an open session is not enough. */
+    /** The manager's page, and how they confirm a change there (ManagerCode). */
+    private function colleaguesPage(): array { $c = $this->managerCode(); return $this->colleagues()->page() + ['code' => $c->way(), 'open' => $c->open($_SESSION ?? [])]; }
+
+    /** What the manager asks for their people: confirmed by a code, so an open session is not enough. */
     private function askColleagues(array $b): array
     {
-        $c = $this->colleagues(); $auth = $this->auth(); $ip = Auth::clientIp();
-        if (!$auth->totpEnabled()) $this->fail(403, 'Turn on two-step sign-in first: its code confirms each change here.');
+        $c = $this->colleagues(); $auth = $this->auth(); $ip = Auth::clientIp(); $by = $this->managerCode();
+        if ($by->way() === '') $this->fail(403, 'Turn on two-step sign-in first: its code confirms each change here.');
         $c->check($b); // a mistake in the form does not use the code
-        if (($wait = $auth->lockedFor($ip)) > 0) $this->fail(429, 'Too many wrong passwords. Try again in ' . self::minutes($wait) . '.');
-        if (!$auth->checkCode($auth->totpSecret(), (string)($b['code'] ?? ''))) { $auth->failed($ip); $this->fail(403, 'Wrong code.'); }
-        return $c->ask($b);
+        if (!$by->open($_SESSION ?? [])) {
+            if (($wait = $auth->lockedFor($ip)) > 0) $this->fail(429, 'Too many wrong passwords. Try again in ' . self::minutes($wait) . '.');
+            $code = (string)($b['code'] ?? '');
+            if ($by->way() === 'app') $right = $auth->checkCode($auth->totpSecret(), $code);
+            else { session_start(); $right = $by->give($_SESSION, $code); session_write_close(); }
+            if (!$right) { $auth->failed($ip); $this->fail(403, 'Wrong code.'); }
+        }
+        $c->ask($b);
+        return $this->colleaguesPage();
     }
+
+    /** The code emailed to the manager who has no authenticator app: for the password. */
+    private function sendManagerCode(array $b): array
+    {
+        $by = $this->managerCode(); $this->colleagues();
+        if ($by->way() !== 'mail') $this->fail(403, 'Your authenticator app gives the code.');
+        $this->checkSecret((string)($b['password'] ?? ''));
+        session_start();
+        $this->mailed(function () use ($by) { $by->send($_SESSION, Auth::clientIp()); });
+        session_write_close();
+        return ['sent' => MailCode::hidden($this->auth()->signinEmail())];
+    }
+
+    private function managerCode(): ManagerCode { return new ManagerCode($this->auth(), $this->mailCode()); }
 
     /** 1.249.0: the code by email as Settings show it. */
     private function mailStepState(): array
@@ -1868,6 +1901,7 @@ final class Web
      */
     private function fileContribute(int $id, array $b): array
     {
+        if (CommonsClient::on()) $this->fail(400, 'This firm has a common library: put the document there.'); // 1.259.0
         $store = new AppStore($this->app);
         if (!$store->available()) $this->fail(400, 'This assistant has no company knowledge base.');
         if ($this->app->privacy()->effective() !== 'internal') $this->fail(403, 'This space is confidential or secret, so it cannot share to the company knowledge base.');
@@ -1922,7 +1956,7 @@ final class Web
                 if ($tmp === false || !copy($f['path'], $tmp)) $this->fail(500, 'could not copy the file');
                 // 1.99.1: a page of the FAQ (read only) is copied into /Documents; the copy never stays behind on a refusal
                 $to = Library::readonly((string)$f['folder']) ? '/Documents' : (string)$f['folder'];
-                try { $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to, false, $f['origin'] === 'guest' ? 'guest' : ''); }
+                try { $new = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to, false, FileRepository::carried($f)); }
                 finally { if (is_file($tmp)) @unlink($tmp); }
                 return ['file' => $this->fileInfo($this->app->files()->get($new) ?? $this->fail(404, 'not found'))];
             })(),
@@ -2120,7 +2154,7 @@ final class Web
         $id = (int)$f['id'];
         if ($how === 'thumb') $this->servePreview($id, 0);
         elseif ($how === 'download') $this->serveFile($id, true);
-        elseif ($f['kind'] === 'office' && Files::officeBinary() && ($f['origin'] ?? '') !== 'guest') $this->serveOfficePdf($id); // a guest's file does not reach LibreOffice for them: what it links to could be on this server
+        elseif ($f['kind'] === 'office' && Files::officeBinary() && !FileRepository::outside($f)) $this->serveOfficePdf($id); // a file written by someone else does not reach LibreOffice for them: what it links to could be on this server
         elseif (Preview::renders($f)) $this->serveView($id, true);
         else $this->serveFile($id);
     }
@@ -2162,8 +2196,8 @@ final class Web
         return $b < 1024 ? "$b B" : ($b < 1048576 ? round($b / 1024) . ' KB' : number_format($b / 1048576, 1) . ' MB');
     }
 
-    /** $qr: the one page with a script, which draws a code to scan (guest.js). */
-    public function shareHtml(int $code, string $lang, string $title, string $body, bool $qr = false): void
+    /** $qr: the one page with a script, which draws a code to scan (guest.js). $foot: its last line, when nothing is shared there. */
+    public function shareHtml(int $code, string $lang, string $title, string $body, bool $qr = false, ?string $foot = null): void
     {
         while (ob_get_level() > 0) ob_end_clean();
         http_response_code($code);
@@ -2181,12 +2215,12 @@ final class Web
             . '.th{width:48px;height:48px;object-fit:cover;border-radius:6px;flex:none;background:var(--bg)}.ext{display:grid;place-items:center;font-size:.7rem;font-weight:700;color:var(--muted)}'
             . '.meta{flex:1;min-width:0;display:flex;flex-direction:column}.meta b{overflow-wrap:anywhere}.meta span{color:var(--muted);font-size:.85rem}.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}'
             . '.btn{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:.9rem;background:var(--card)}.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}'
-            . '.pw{display:flex;flex-direction:column;gap:8px;max-width:340px}input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}'
+            . '.pw{display:flex;flex-direction:column;gap:8px;max-width:340px}.pw label input{box-sizing:border-box;width:100%}input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}'
             . 'button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer}.err{color:#b42318}.who{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.who span{margin-right:auto}button.btn{background:var(--card);color:var(--ink);border:1px solid var(--line)}.acts.left{justify-content:flex-start}'
             . '.qr{width:200px;background:#fff;border-radius:8px;padding:8px}.qr svg{display:block;width:100%;height:auto}code{overflow-wrap:anywhere}@media (prefers-color-scheme:dark){.err{color:#ff9c8f}}footer{margin-top:32px;color:var(--muted);font-size:.8rem}'
             . '.logo{display:block;max-width:180px;max-height:64px;margin:0 0 16px}' . $this->app->theme()->outsideCss()
             . "@media (max-width:520px){.files li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start}}</style></head><body><main>" . ($logo !== '' ? '<img class="logo" src="' . htmlspecialchars($logo) . '" alt="' . $this->app->theme()->shownName() . '">' : '') . "<h1>$t</h1>$body<footer>"
-            . htmlspecialchars(I18n::tl($lang, 'Shared with Talixio.')) . '</footer></main>' . ($qr ? "<script src=\"$base/vendor/qrcode.js\"></script><script src=\"$base/guest.js\"></script>" : '') . '</body></html>';
+            . ($foot ?? htmlspecialchars(I18n::tl($lang, 'Shared with Talixio.'))) . '</footer></main>' . ($qr ? "<script src=\"$base/vendor/qrcode.js\"></script><script src=\"$base/guest.js\"></script>" : '') . '</body></html>';
     }
 
     /** The journal of requests to the outside (90 days), as CSV: never the content, only who, what for and how much. */
@@ -2369,10 +2403,15 @@ final class Web
         return false;
     }
 
-    /** Sends a code; one that cannot leave is said to the person, with the reason in the server's log. */
     private function sendMailCode(string $email, array $pending): array
     {
-        try { return $this->mailCode()->send($email, $this->auth()->mailStepFor($email), $pending, Auth::clientIp()); }
+        return $this->mailed(fn() => $this->mailCode()->send($email, $this->auth()->mailStepFor($email), $pending, Auth::clientIp()));
+    }
+
+    /** Sends a code; one that cannot leave is said to the person, with the reason in the server's log. */
+    private function mailed(callable $send): mixed
+    {
+        try { return $send(); }
         catch (\InvalidArgumentException $e) { $this->fail(429, $e->getMessage()); }
         catch (\RuntimeException $e) {
             Log::warn("web: the sign-in code could not be sent: {$e->getMessage()}");
@@ -2900,7 +2939,7 @@ final class Web
         exit;
     }
 
-    private function json(array $data, int $code = 200): void
+    public function json(array $data, int $code = 200): void
     {
         while (ob_get_level() > 0) {
             $stray = ob_get_clean();

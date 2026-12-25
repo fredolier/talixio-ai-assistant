@@ -75,6 +75,7 @@
       <button id="more-btn" class="more" type="button" aria-haspopup="menu" aria-expanded="false"><span>More</span></button>
       <div id="more-sheet" class="space-menu more-menu" role="menu" aria-label="More" hidden>
         <div id="more-assistants" class="more-assistants only-mobile" hidden></div>
+        <a href="#account" data-view="account" class="only-mobile">My account</a>
         <a id="more-colleagues" href="#colleagues" data-view="colleagues" class="only-mobile no-i18n" hidden></a>
         <a href="#tasks" data-view="tasks">Automations</a>
         <a href="#activity" data-view="activity">Activity and costs</a>
@@ -82,8 +83,6 @@
         <a href="#apps" data-view="apps" class="only-mobile">Apps</a>
         <a href="#mail" data-view="mail" class="only-mobile">Mail to handle</a>
         <a href="#people" data-view="people" class="only-mobile">People</a>
-        <a href="#memory" data-view="memory" class="only-mobile">Memory</a>
-        <a href="#privacy" data-view="privacy" class="only-mobile">Privacy</a>
         <a href="#settings" data-view="settings" class="only-mobile">Settings</a>
         <button id="more-install" class="btn btn-primary only-mobile" type="button" hidden>Install app</button>
         <button id="more-logout" class="btn only-mobile" type="button">Sign out</button>
@@ -130,8 +129,9 @@
       <div id="archived-note" class="paused-note" role="status" hidden><b>This space is archived</b> <span>It is no longer in the spaces list; its conversation, notes and tasks are kept.</span> <button id="archived-restore" class="btn small btn-primary" type="button">Restore</button></div>
       <div id="setup-model" class="setup-model" role="status" hidden>
         <b>No AI model is set up yet</b>
-        <p class="small">The assistant needs one to answer. The simplest: sign in with your Claude account (Pro or Max plan). Or paste an API key (Claude, Gemini or OpenAI).</p>
-        <div class="row wrap"><button id="setup-claude" class="btn btn-primary" type="button">Sign in with Claude</button><a class="btn" href="#settings/brain">Use an API key</a></div>
+        <p class="small" data-eu="yes">The assistant needs one to answer. Choose an AI hosted in Europe, then paste the key its provider gives you.</p>
+        <p class="small" data-eu="no">The assistant needs one to answer. The simplest: sign in with your Claude account (Pro or Max plan). Or paste an API key (Claude, Gemini or OpenAI).</p>
+        <div class="row wrap"><button id="setup-claude" class="btn btn-primary" type="button">Sign in with Claude</button><a class="btn btn-primary" href="#settings/model" data-eu="yes">Choose the AI</a><a class="btn" href="#settings/brain" data-eu="no">Use an API key</a></div>
       </div>
       <div id="thread" class="thread" aria-live="polite"></div>
       <div id="approvals" class="approvals" hidden></div>
@@ -318,6 +318,7 @@
 
     <section id="view-library" class="view page wide" hidden>
       <h2 class="sr-only">Library</h2>
+      <div class="seg comm-where" role="group" aria-label="Which library" hidden></div>
       <input id="lib-upload-input" type="file" multiple hidden>
       <nav id="lib-tabs" class="ftabs" aria-label="Open files" hidden></nav>
       <div class="lib-toolbar" id="lib-toolbar">
@@ -366,6 +367,20 @@
         </div>
         <aside id="lib-prev" class="lib-prev" aria-label="Preview" hidden></aside>
       </div>
+    </section>
+
+    <section id="view-commons" class="view page wide" hidden>
+      <h2 class="sr-only">Common library</h2>
+      <input id="comm-upload" type="file" multiple hidden>
+      <div class="seg comm-where" role="group" aria-label="Which library" hidden></div>
+      <div id="comm-tools" class="comm-tools">
+        <ol id="comm-crumbs" class="crumbs" aria-label="Current folder"></ol>
+        <form id="comm-search" class="search" role="search"><input id="comm-q" type="search" placeholder="Search the common library…" aria-label="Search the common library"></form>
+        <button id="comm-more" class="btn btn-quiet icon" type="button" aria-haspopup="menu" aria-label="Manage the common library" title="Manage the common library" hidden></button>
+        <button id="comm-add" class="btn btn-primary" type="button" hidden>＋ <span>Add</span></button>
+      </div>
+      <div id="comm-list" class="lib-list comm-list"></div>
+      <div id="comm-doc" class="comm-doc" hidden></div>
     </section>
 
     <section id="view-board" class="view page board-page" hidden>
@@ -424,7 +439,7 @@
         <summary><b>Watch and draft</b><span class="muted small">Follows topics for you (a newsletter, a market, a technology…) and writes the draft of the next issue in your library.</span></summary>
         <form id="watch-form" class="fields">
           <input type="hidden" id="watch-id">
-          <label for="watch-name">Name</label><input id="watch-name" class="small" required maxlength="80" value="Fil IA">
+          <label for="watch-name">Name</label><input id="watch-name" class="small" required maxlength="80">
           <label for="watch-topics">What to watch</label><textarea id="watch-topics" class="small" rows="2" required placeholder="AI news that matters for small businesses: new models, tools, regulation…"></textarea>
           <label for="watch-sources">Sources to look at first (optional)</label><textarea id="watch-sources" class="small" rows="2" placeholder="Sites, newsletters, people…"></textarea>
           <label for="watch-audience">For whom (optional)</label><input id="watch-audience" class="small" placeholder="Business owners, not technical">
@@ -587,6 +602,7 @@
             <div class="card set-card" id="install-card">
               <div class="row between"><h4>App on your devices</h4><button id="install-card-btn" class="btn btn-primary" type="button">Install the app</button></div>
               <p class="muted small" id="install-card-text">Install Talixio like a native app on your computer and phone: its own window and icon, notifications, and "Share to Talixio" from other apps on Android.</p>
+              <p class="small"><a href="#talia/get" data-view="talia">Download Talia for your phone and your PC</a></p>
             </div>
           </div>
 
@@ -805,7 +821,7 @@
             <p id="pii-dict-state" class="small"></p>
             <div class="row wrap"><button id="pii-dict-get" class="btn" type="button">Download the first names</button><button id="pii-dict-remove" class="btn btn-quiet" type="button" hidden>Remove</button></div>
             </div>
-            <div class="card set-card">
+            <div class="card set-card" id="pw-card">
             <h4>App password</h4>
             <form id="pw-form" class="fields">
               <label for="pw-current">Current password</label><input id="pw-current" type="password" autocomplete="current-password" required>
@@ -816,7 +832,7 @@
             <div class="card set-card" id="devices-card">
               <div class="row between"><h4>Devices</h4><button id="pair-start" class="btn" type="button">Connect a phone</button></div>
               <p class="muted small">Where you are signed in. Sign out a device you lost or no longer use: it is asked for the password again.</p>
-              <p class="small"><a href="#talia">Talia for Android and for the PC: download them on Talia's screen</a></p>
+              <p class="small"><a href="#talia/get" data-view="talia">Download Talia for your phone and your PC</a></p>
               <div id="pair-box" class="pair-box" hidden>
                 <p id="pair-howto" class="small">Scan this code with the phone's camera, then tap <b>Connect this device</b> on the phone. It works once, for 2 minutes. No password to type.</p>
                 <div id="pair-qr" class="qr"></div>
@@ -825,8 +841,8 @@
                 <p id="pair-state" class="small" role="status"></p>
                 <div class="row"><button id="pair-cancel" class="btn btn-quiet" type="button">Close</button></div>
               </div>
-              <ul id="device-list" class="device-list"></ul>
-              <div class="row"><button id="devices-others" class="btn btn-quiet danger" type="button" hidden>Sign out the other devices</button></div>
+              <ul id="device-list" class="device-list" data-devices></ul>
+              <div class="row"><button id="devices-others" class="btn btn-quiet danger" type="button" data-devices-others hidden>Sign out the other devices</button></div>
             </div>
             <div class="card set-card" id="passkeys-card">
               <div class="row between"><h4>Passkeys</h4><button id="passkey-add" class="btn" type="button">Create a passkey on this device</button></div>
@@ -987,7 +1003,30 @@
       <div id="coll-notes"></div>
       <p id="coll-last" class="coll-last no-i18n" role="status"></p>
       <ul id="coll-list" class="coll-list card"></ul>
+      <section id="coll-house" class="coll-house" hidden></section>
       <p class="muted small">Each person has an assistant of their own. You never see their documents or their conversations from here.</p>
+    </section>
+
+    <section id="view-account" class="view page" hidden>
+      <div class="acct">
+        <header class="page-head"><h2>My account</h2></header>
+        <div id="acct-who" class="acct-who"></div>
+        <section id="acct-assistants-sec" hidden><h3>My assistants</h3><ul id="acct-assistants" class="card acct-rows"></ul></section>
+        <section><h3>Sign-in</h3><div class="card"><div id="acct-signin"></div></div></section>
+        <section><h3>My devices</h3><div class="card">
+          <div id="acct-devices"><ul class="device-list" data-devices></ul></div>
+          <ul id="acct-talia" class="acct-rows"></ul>
+          <div class="row wrap acct-acts"><a class="btn" href="#settings/security" data-card="devices-card">Connect a phone</a><button class="btn btn-quiet danger" type="button" data-devices-others hidden>Sign out the other devices</button></div>
+        </div></section>
+        <section><h3>My AI</h3><div class="card"><div id="acct-ai"></div></div></section>
+        <section><h3>Display on this device</h3><div class="card">
+          <div class="acct-row"><label for="acct-lang">Language</label><select id="acct-lang"></select></div>
+          <div class="acct-row"><label for="acct-theme">Theme</label><select id="acct-theme"></select></div>
+        </div></section>
+        <ul id="acct-links" class="card acct-rows"></ul>
+        <p id="acct-note" class="muted small" hidden>Whoever runs the server manages your access. None of their screens show your documents or your conversations, and you are told when they change how you sign in.</p>
+        <button id="acct-logout" class="btn" type="button">Sign out</button>
+      </div>
     </section>
 
     <section id="view-notifications" class="view page" hidden>
@@ -1138,11 +1177,15 @@
 <dialog id="coll-dialog" class="dialog" aria-labelledby="coll-dlg-title">
   <form id="coll-form">
     <h3 id="coll-dlg-title" class="no-i18n"></h3><p id="coll-dlg-text" class="muted no-i18n"></p>
+    <div id="coll-value" class="fields coll-value"></div>
     <div id="coll-new" class="fields">
       <div class="field"><label for="coll-name">First and last name</label><input id="coll-name" type="text" maxlength="60" autocomplete="off"></div>
       <div class="field"><label for="coll-email">Email address</label><input id="coll-email" type="email" maxlength="200" autocomplete="off"></div>
     </div>
-    <div class="fields"><div class="field"><label for="coll-code">Your sign-in code (6 digits, from your phone)</label><input id="coll-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></div></div>
+    <div class="fields">
+      <div id="coll-pw-field" class="field" hidden><label for="coll-pw">Password</label><input id="coll-pw" type="password" autocomplete="current-password"><p class="muted small">A code then goes to your email address. It opens this page for ten minutes, on this device only.</p></div>
+      <div id="coll-code-field" class="field"><label for="coll-code">Your sign-in code (6 digits, from your phone)</label><input id="coll-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7"><button id="coll-again" class="btn btn-quiet small" type="button" hidden>Send another code</button></div>
+    </div>
     <p id="coll-err" class="error-text no-i18n" role="alert"></p>
     <div class="row"><button id="coll-go" class="btn btn-primary no-i18n" type="submit"></button><button id="coll-cancel" class="btn" type="button">Cancel</button></div>
   </form>
@@ -1303,6 +1346,7 @@
   <div id="shs-list" class="shs-list"></div>
   <div class="row"><span class="spacer"></span><button id="shs-close" class="btn" type="button">Close</button></div>
 </dialog>
+<dialog id="comm-dialog" class="dialog comm-dialog" aria-label="Common library"><form id="comm-form" class="comm-form"></form></dialog>
 <dialog id="guests-dialog" class="dialog shares-dialog" aria-labelledby="gu-title">
   <h3 id="gu-title">People invited</h3>
   <p class="muted small">Each one has their own account and sees the folders you open to them, their subfolders included, and nothing else: not your other documents, not the assistant.</p>
@@ -1353,6 +1397,7 @@
   <div class="viewer-actions">
     <button id="viewer-ask" class="btn btn-primary small" type="button">Ask about this</button>
     <a id="viewer-download" class="btn small" download>Download</a>
+    <button id="viewer-refs-btn" class="btn small" type="button" aria-expanded="false" aria-controls="viewer-refs" hidden>Check the legal references</button>
     <button id="viewer-more" class="btn small viewer-more" type="button" aria-expanded="false">More</button>
     <a id="viewer-open" class="btn small" target="_blank" rel="noopener">Open in a new tab</a>
     <button id="viewer-share" class="btn small" type="button">Share</button>
@@ -1366,7 +1411,7 @@
   </div>
   <form id="viewer-form" class="lib-inline" hidden><input id="viewer-input" list="folder-list" required><button class="btn btn-primary small" type="submit">OK</button><button id="viewer-form-cancel" class="btn small" type="button">Cancel</button></form>
   <div class="viewer-main"><nav id="viewer-outline" class="viewer-outline" aria-label="Outline" hidden></nav>
-  <div id="viewer-body" class="viewer-body"></div><aside id="viewer-assist" class="viewer-assist" aria-label="Assistant" hidden></aside></div>
+  <div id="viewer-body" class="viewer-body"></div><aside id="viewer-assist" class="viewer-assist" aria-label="Assistant" hidden></aside><aside id="viewer-refs" class="viewer-assist" aria-label="Legal references" hidden></aside></div>
   <div id="viewer-status" class="viewer-status" hidden></div>
 </aside>
 <datalist id="folder-list"></datalist>

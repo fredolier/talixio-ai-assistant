@@ -52,15 +52,49 @@ final class Eurlex
         if (!preg_match('/^[0-9][0-9A-Z()]+$/', $celex)) throw new \InvalidArgumentException('give a CELEX number, e.g. 32016R0679');
         $iso2 = strtolower(substr(strtoupper($lang), 0, 2));
         if (!isset(self::LANGS[strtoupper($iso2)])) $iso2 = 'en';
+        [$code, $text] = $this->read($celex, $iso2);
+        if ($text === '') return "No EUR-Lex document for CELEX $celex (HTTP $code). Check the number on eur-lex.europa.eu.";
+        return "EUR-Lex CELEX $celex\n\n" . mb_substr($text, 0, 7000);
+    }
+
+    /** 1.260.0 (LawCheck): the whole text of a document; null when EUR-Lex answers that it has none. Anything else is an error, never "none". */
+    public function document(string $celex, string $lang = 'fr'): ?string
+    {
+        [$code, $text] = $this->read($celex, $lang);
+        if ($code === 404) return null;
+        if ($code >= 400 || $text === '') throw new \RuntimeException("EUR-Lex error $code");
+        return $text;
+    }
+
+    /** A document EUR-Lex certainly has (the GDPR): asked for with the others, it shows that the answer can be believed. */
+    private const PROOF = '32016R0679';
+
+    /**
+     * 1.260.0 (LawCheck): which of these CELEX numbers EUR-Lex knows, whether or not it holds their text (it has none for some old
+     * ones). An answer without PROOF is an error, never "none". @param list<string> $celex @return list<string>
+     */
+    public function known(array $celex): array
+    {
+        $celex = array_values(array_filter($celex, fn(string $c) => (bool)preg_match('/^[0-9][0-9A-Z]+$/', $c)));
+        $values = implode(' ', array_map(fn(string $c) => '"' . $c . '"^^xsd:string', [self::PROOF, ...$celex]));
+        $rows = $this->sparql('PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>'
+            . " SELECT DISTINCT ?celex WHERE { VALUES ?celex { $values } ?work cdm:resource_legal_id_celex ?celex . }");
+        $known = array_map(fn($b) => (string)($b['celex']['value'] ?? ''), $rows);
+        if (!in_array(self::PROOF, $known, true)) throw new \RuntimeException('EUR-Lex answered in a way this version does not understand.');
+        return array_values(array_intersect($celex, $known));
+    }
+
+    /** The document in this language, else in English: the HTTP code and its text without markup ('' when there is none). @return array{0:int,1:string} */
+    private function read(string $celex, string $lang): array
+    {
         $url = $this->app->cfg->eurlexContentBase . '/resource/celex/' . rawurlencode($celex);
-        [$code, $body] = Http::request('GET', $url, ['Accept: text/html; charset=utf-8', 'Accept-Language: ' . $iso2], null, 55);
+        [$code, $body] = Http::request('GET', $url, ['Accept: text/html; charset=utf-8', 'Accept-Language: ' . $lang], null, 55);
         if ($code === 406 || $code === 404 || trim($body) === '') { // no such language/expression: fall back to English
             [$code, $body] = Http::request('GET', $url, ['Accept: text/html; charset=utf-8', 'Accept-Language: en'], null, 55);
         }
-        if ($code >= 400 || trim($body) === '') return "No EUR-Lex document for CELEX $celex (HTTP $code). Check the number on eur-lex.europa.eu.";
+        if ($code >= 400 || trim($body) === '') return [$code, ''];
         $text = trim(html_entity_decode(strip_tags(preg_replace(['#<(script|style)[^>]*>.*?</\1>#is', '#<br\s*/?>#i', '#</(p|div|li|tr|h\d)>#i'], ['', "\n", "\n"], $body)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        $text = preg_replace("/\n{3,}/", "\n\n", preg_replace('/[ \t]+/', ' ', $text));
-        return "EUR-Lex CELEX $celex\n\n" . mb_substr(trim($text), 0, 7000);
+        return [$code, trim(preg_replace("/\n{3,}/", "\n\n", preg_replace('/[ \t]+/', ' ', $text)))];
     }
 
     /** POST a read-only SPARQL SELECT to CELLAR and return the result bindings. */

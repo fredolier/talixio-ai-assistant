@@ -25,7 +25,7 @@ final class TeamTools
                     if (!empty($a['spend'])) return self::spendText($team->spend(7));
                     if (!empty($a['routes'])) return self::routesText($team->routes());
                     $id = trim((string)($a['mission'] ?? ''));
-                    if ($id !== '') return self::DATA . "\n" . self::missionText($team->mission($id), true);
+                    if ($id !== '') return self::DATA . "\n" . self::missionText($this->app->teamFiles()->with([$team->mission($id)])[0], true);
                     $list = $team->missions();
                     if (!$list) return 'The team has no mission yet.';
                     return self::DATA . "\n" . implode("\n", array_map(fn($m) => self::missionText($m, false), array_slice($list, 0, 30)));
@@ -211,6 +211,7 @@ final class TeamTools
             . ($m['result'] !== '' ? "\n  result: " . ($full ? $m['result'] : mb_substr($m['result'], 0, 300)) : '')
             . ($full && $m['evidence'] !== '' ? "\n  evidence: {$m['evidence']}" : '')
             . "\n  tokens spent: " . number_format($m['tokens_spent'], 0, '.', ' ');
+        if (!empty($m['files'])) $out .= "\n  files, in the library: " . implode(', ', array_map(fn($f) => "{$f['name']} (file {$f['id']})", $m['files']));
         if ($full && !empty($m['thread'])) $out .= "\n  last lines of the master's work:\n" . implode("\n", array_map(fn($l) => '    ' . $l, $m['thread']));
         return $out;
     }

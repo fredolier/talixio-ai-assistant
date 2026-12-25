@@ -135,6 +135,16 @@ talixio-debian writes that file from a client's configuration.
 - The admin page still works. For someone who belongs to a client, change the file too: the next deployment puts back
   what the file says.
 - Updates come with the package (`apt upgrade`, then `apply` again), not from the admin page.
+- **An address of its own** (since 1.254.0): `domain` on a client, `durand.example.com` for instance. Its people are then at
+  `https://durand.example.com/<person>/` and nowhere else; the other clients and the admin page are not there. The name must point to
+  this server, and to a proxy in front of it if there is one. Someone who already had an assistant has to use the new address.
+- **The first access by email** (since 1.254.0): `welcome: fr` or `en` on a client. Each new person receives a link to choose their
+  password, as soon as the server has its mail account. After a week without one, send the link from the person's page.
+- **A common library** (since 1.259.0): `library: true` on a client gives its people a library they share, beside their own documents. One of
+  them must have `manager: true`. It is one more container, which takes no place of the offer; the client's page on the admin page shows its state.
+- **To save the whole server**: `/var/lib/docker/volumes`, `/etc/talixio-assistant` and `/var/lib/talixio-assistant`. On a new machine, put
+  them back before Docker starts, install the package and run `apply` with the same file: everyone finds everything again, their
+  password included.
 
 ## Several assistants for one person, one sign-in
 A person can have more than one assistant: a work one and a private one, for example, each with its
@@ -180,6 +190,17 @@ confidentiality level).
 - **After an access link or a password reset (1.249.1):** that assistant no longer opens the others by itself. The first time, the
   other one asks for its own sign-in, then whether to let it in again. Accept only if you are the one who renewed the access.
 - Removing a link changes the keys of the assistants concerned: tickets made before no longer work.
+
+## Rules and AI packs (1.257.0)
+- **Settings → Rules** hold for everyone on the server. **Rules**, on a person's page, hold for them; on a client's page, for that firm. They add
+  up: one never loosens another. Without any, each person sets everything themselves.
+- **Only these connectors**: nobody can add a connector or change where one leads. To let people add one themselves, write its site after its name:
+  `crm@mcp.example.com`. **Always ask before acting** also suspends what was allowed before it: routines, trusted connectors, approved scripts.
+- **Settings → AI packs**: a provider, its key, its models and how the voice is transcribed. Give a pack on a person's page, or name it in a
+  client's file (`ai_pack`). The person then has nothing to set up and cannot use another AI. The key stays on the server.
+- On a client's page you can also paste the AI the client brings, and its French law account (PISTE).
+- *AI chosen by the organisation* waits until an AI is given: the page says so.
+- A change restarts the assistants concerned for a few seconds.
 
 ## Good to know
 - Each assistant is limited (1 GB and 1.5 processors by default); Ollama takes up to 1.5 GB and half the processors; turned off in **Services**, it is stopped.

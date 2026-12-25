@@ -61,11 +61,12 @@ const FIRST_KEY = LSK + 'talixio.first.hidden';
 async function homeFirstSteps() {
   let hidden = false; try { hidden = localStorage.getItem(FIRST_KEY) === '1'; } catch { /* shown */ }
   const box = $('#home-start'); if (!simpleOn() || hidden) { box.hidden = true; return; }
-  const steps = (await api('api/trade')).steps, left = steps.filter(s => !s.done).length;
+  const { steps, demo } = await api('api/trade'), left = steps.filter(s => !s.done).length;
   box.hidden = !left; if (!left) return;
   box.innerHTML = `<div class="hm-first-head"><div><h3>${esc(t('To get started'))}</h3><p class="muted small">${esc(t('{n} of {all} done', { n: steps.length - left, all: steps.length }))}</p></div>
     <button class="btn btn-quiet small" type="button">${esc(t('Hide'))}</button></div>
-    <ul>${steps.map(s => `<li class="${s.done ? 'done' : ''}">${icon(s.done ? 'circle-check-big' : 'circle-dashed')}${s.done ? `<span>${esc(t(s.label))}</span><span class="sr-only">${esc(t('done'))}</span>` : `<a href="${esc(s.href)}">${esc(t(s.label))}</a>`}</li>`).join('')}</ul>`;
+    <ul>${steps.map(s => `<li class="${s.done ? 'done' : ''}">${icon(s.done ? 'circle-check-big' : 'circle-dashed')}${s.done ? `<span>${esc(t(s.label))}</span><span class="sr-only">${esc(t('done'))}</span>` : `<a href="${esc(s.href)}">${esc(t(s.label))}</a>`}</li>`).join('')}</ul>${demo.space ? '' : demoCard(demo)}`;
+  demoWire(box);
   box.querySelector('button').onclick = () => { try { localStorage.setItem(FIRST_KEY, '1'); } catch { /* until the next visit */ } box.hidden = true; };
   box.querySelector('a[href="#new-space"]')?.addEventListener('click', e => { e.preventDefault(); openSpaceEditor(null); });
 }

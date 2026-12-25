@@ -273,6 +273,54 @@ check('team missions: the notice gives the state, the person\'s objective, the s
     && str_contains($last['body'], 'Three competitors found.') && !str_contains($last['body'], "\u{202E}") && mb_strlen($last['body']) < 900
     && str_contains($last['body'], 'Pilotage → Objectives → Missions'), json_encode($last, JSON_UNESCAPED_UNICODE));
 @unlink("$log.missions");
+// 1.261.0: the files the team delivers go to the library, once each, as someone else's writing
+$tf = $ma->teamFiles();
+$delivered = fn(string $id, string $name, string $content, string $mission = '', array $more = []) => $more + ['id' => $id, 'name' => $name, 'title' => 't', 'from' => 'lead/writer', 'mission' => $mission,
+    'size' => strlen($content), 'sha256' => hash('sha256', $content), 'created_ms' => 1765000000000, 'content' => $content];
+$inLibrary = fn(string $name) => $ma->store->q('SELECT * FROM files WHERE name = ? AND deleted_at IS NULL', [$name])->fetchAll();
+$t0 = time() + 10000;
+check('team files: a master that has none is no error', $tf->collect($t0) === 0);
+$tmm->track(['id' => 'm-00aa11bb22e1', 'state' => 'running'], 'Compare hosting/offers');
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22e1', 'objective' => 'Compare hosting/offers', 'state' => 'running', 'created_ms' => 1765000000000]]));
+file_put_contents("$log.files", json_encode([
+    $delivered('f-0000000000a1', 'offers.md', "# Offers\nThree.", 'm-00aa11bb22e1'),
+    $delivered('f-0000000000a2', "../../etc/evil\n.html", '<script>alert(1)</script>'),
+    $delivered('f-0000000000a3', 'swapped.txt', 'what came', '', ['sha256' => hash('sha256', 'what was listed')]),
+    $delivered('f-0000000000a4', 'huge.bin', 'x', '', ['size' => 9 * 1024 * 1024]),
+    $delivered('../secrets', 'path.txt', 'x'),
+]));
+check('team files: not looked at twice within ten minutes', $tf->collect($t0 + 60) === 0 && $inLibrary('offers.md') === []);
+$n = count($requests());
+check('team files: taken, with one notice for those of no mission followed here', $tf->collect($t0 + 700) === 1);
+$last = $ma->store->q('SELECT title, body FROM notifications ORDER BY id DESC LIMIT 1')->fetch();
+check('team files: the notice names them and the folder', $last['title'] === '1 file(s) from my agent team' && str_contains($last['body'], '/Agent team') && !str_contains($last['body'], 'offers.md'), json_encode($last));
+$row = $inLibrary('offers.md')[0] ?? [];
+check('team files: in a folder of its mission, its name kept, marked as the team\'s', ($row['folder'] ?? '') === '/Agent team/' . date('Y-m-d', 1765000000) . ' Compare hosting offers' && $row['origin'] === 'team'
+    && file_get_contents($row['path']) === "# Offers\nThree.", json_encode($row));
+$evil = $ma->store->q("SELECT * FROM files WHERE origin = 'team' AND folder = '/Agent team'")->fetchAll();
+check('team files: a name never leaves the folder, and a page never runs its scripts', count($evil) === 1 && !str_contains($evil[0]['name'], '/') && !str_contains($evil[0]['name'], "\n") && !\Talixio\Preview::scripted($evil[0])
+    && !\Talixio\Preview::scripted(['folder' => '/Agents/x'] + $evil[0]), json_encode($evil));
+check('team files: content that is not what the master listed, a file too large or an odd id are left out', $inLibrary('swapped.txt') === [] && $inLibrary('huge.bin') === [] && $inLibrary('path.txt') === []
+    && !array_filter(array_slice($requests(), $n), fn($r) => str_contains($r['path'], 'secrets') || str_contains($r['path'], 'a4')));
+check('team files: what reads one is reading someone else\'s words', $ma->fileRepository()->namesGuestFile('found in offers.md, page 1') && \Talixio\FileRepository::carried($row) === 'team');
+for ($i = 1; $i < 8; $i++) $tf->collect($t0 + 700 + $i * 700); // 80 minutes: a master restarting costs a file three tries, not all of them
+$tries = count(array_filter(array_slice($requests(), $n), fn($r) => $r['path'] === '/api/files/f-0000000000a3'));
+check('team files: one that did not come right is asked again, later each time', $tries === 3, (string)$tries);
+for ($i = 1; $i < 8; $i++) $tf->collect($t0 + $i * 86400);
+$tries = count(array_filter(array_slice($requests(), $n), fn($r) => $r['path'] === '/api/files/f-0000000000a3'));
+check('team files: once each, and one that never comes right is given up', count($inLibrary('offers.md')) === 1 && $tries === 5, (string)$tries);
+$shown = $tf->with([['id' => 'm-00aa11bb22e1'], ['id' => 'm-00aa11bb22e2']]);
+check('team files: each mission is shown with its own', array_column($shown[0]['files'], 'name') === ['offers.md'] && $shown[1]['files'] === []);
+check('team files: the model reads where they are', str_contains($ma->tools->run('team_missions', ['mission' => 'm-00aa11bb22e1']), 'files, in the library: offers.md (file ' . $row['id'] . ')'));
+file_put_contents("$log.files", json_encode([$delivered('f-0000000000a1', 'offers.md', "# Offers\nThree.", 'm-00aa11bb22e1'), $delivered('f-0000000000a5', 'prices.csv', "a,b\n", 'm-00aa11bb22e1')]));
+file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22e1', 'objective' => 'Compare hosting/offers', 'state' => 'achieved', 'created_ms' => 1765000000000, 'result' => 'Done.']]));
+check('team files: the end of a mission brings its last files, and its notice names them', $tmm->follow() === 1 && count($inLibrary('prices.csv')) === 1
+    && str_contains((string)$ma->store->q('SELECT body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'Its files, in the library: offers.md, prices.csv'));
+file_put_contents("$log.files", json_encode([$delivered('f-0000000000a6', 'late.txt', 'x')]));
+\Talixio\Privacy::raise('confidential');
+check('team files: nothing is written at the Confidential level', $tf->collect($t0 + 9 * 86400) === 0 && $inLibrary('late.txt') === []);
+\Talixio\Privacy::begin();
+@unlink("$log.files"); @unlink("$log.missions");
 // 1.239.0: a team asked for from the chat with its work (team_compose then): the proposal said when ready, the work started once approved
 $tmm->trackCompose(['id' => 'm-00aa11bb22d1', 'state' => 'running'], 'Sell Talixio online to lawyers', "Part 1: a page for lawyers, as a draft.\nPart 2: 20 prospects from the public register.", '');
 file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22d1', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000, 'result' => "Proposal 7 filed: team/writer, team/finder. Reviewer: ok."]]));

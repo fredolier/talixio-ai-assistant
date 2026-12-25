@@ -48,11 +48,13 @@ $background = function (string $kind, string $arg = '') use ($state, $json, $fle
 try {
     $m = [];
     match (true) {
-        $path === '/instances' && $method === 'GET' => $json(['instances' => $fleet->list(), 'clients' => (object)Fleet::publicClients($fleet->state()), 'settings' => Fleet::publicSettings($fleet->state()['settings']), 'trades' => \Talixio\Trade::choices(), 'signin' => ['session_hours' => \Talixio\Settings::SESSION_CHOICES, 'trust_days' => \Talixio\Settings::TRUST_CHOICES], 'features' => array_intersect_key(\Talixio\Trade::featureNames(), \Talixio\Trade::AREAS)]),
+        $path === '/instances' && $method === 'GET' => $json($fleet->shown() + ['clients' => (object)Fleet::publicClients($fleet->state()), 'settings' => Fleet::publicSettings($fleet->state()['settings']), 'trades' => \Talixio\Trade::choices(), 'rules' => \Talixio\FleetRules::catalog(), 'ai_providers' => array_map(fn($p) => ['id' => $p, 'name' => \Talixio\FleetAi::label(['provider' => $p])], \Talixio\FleetAi::providers()), 'signin' => ['session_hours' => \Talixio\Settings::SESSION_CHOICES, 'trust_days' => \Talixio\Settings::TRUST_CHOICES], 'features' => array_intersect_key(\Talixio\Trade::featureNames(), \Talixio\Trade::AREAS)]),
         $path === '/instances' && $method === 'POST' => $json($fleet->create((string)($b['id'] ?? ''), (string)($b['name'] ?? ''), (string)($b['email'] ?? ''),
             isset($b['memory_mb']) ? (int)$b['memory_mb'] : null, isset($b['cpus']) ? (float)$b['cpus'] : null, keptData: !empty($b['kept_data']))),
         (bool)preg_match('#^/instances/([a-z0-9-]+)/(' . Fleet::ACTIONS . ')$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $state, $m, $b, $json) {
-            [, $id, $act] = $m; $colleagues = new Talixio\FleetColleagues($fleet, $state); $lang = ($b['lang'] ?? '') === 'fr' ? 'fr' : 'en';
+            [, $id, $act] = $m;
+            if (Talixio\FleetCommons::is($fleet->state()['instances'][$id] ?? []) && !in_array($act, Talixio\FleetCommons::ACTIONS, true)) throw new InvalidArgumentException('This is a common library, not an assistant.');
+            $colleagues = new Talixio\FleetColleagues($fleet, $state); $lang = ($b['lang'] ?? '') === 'fr' ? 'fr' : 'en';
             $r = match ($act) {
                 'start' => $fleet->start($id), 'stop' => $fleet->stop($id), 'restart' => $fleet->restart($id), 'recreate' => $fleet->recreate($id),
                 'suspend' => $fleet->suspend($id, true),
@@ -69,12 +71,15 @@ try {
                 'remove' => $fleet->remove($id, !empty($b['delete_data'])),
                 'sandbox' => $fleet->setSandbox($id, !empty($b['on'])),
                 'offer' => $fleet->setOffer($id, (string)($b['trade'] ?? ''), (float)($b['ai_monthly'] ?? 0), isset($b['without']) && is_array($b['without']) ? $b['without'] : null),
+                'rules' => $fleet->setRules($id, (array)($b['rules'] ?? []), (string)($b['ai_pack'] ?? '')),
                 'signin' => $fleet->setSignin($id, (array)($b['signin'] ?? [])),
                 'web-server' => $fleet->setWebServer($id, (string)($b['server'] ?? '')),
             };
             $json(is_array($r) ? $r : ['ok' => true]);
         })(),
         (bool)preg_match('#^/clients/([a-z0-9-]+)/add$#', $path, $m) && $method === 'POST' => $json(['answer' => (new Talixio\FleetColleagues($fleet, $state))->addTo($m[1], $b)]),
+        (bool)preg_match('#^/clients/([a-z0-9-]+)/house$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) { $fleet->setHouse($m[1], (string)($b['what'] ?? ''), (array)($b['value'] ?? [])); $json(['ok' => true]); })(),
+        (bool)preg_match('#^/ai-packs/([a-z0-9-]+)$#', $path, $m) && $method === 'POST' => (function () use ($fleet, $m, $b, $json) { $fleet->setAiPack($m[1], isset($b['pack']) ? (array)$b['pack'] : null); $json(['ok' => true]); })(),
         $path === '/settings' && $method === 'POST' => (function () use ($fleet, $b, $json) {
             $before = $fleet->state()['settings'];
             $after = $fleet->setSettings($b);
@@ -82,7 +87,7 @@ try {
             if (($before['domain'] ?? null) !== $after['domain']) { try { (new FleetServices($fleet))->domainChanged(); } catch (\Throwable $e) { error_log('collabora: ' . $e->getMessage()); } }
             if (($before['ollama'] ?? true) !== $after['ollama']) { try { $fleet->setOllama($after['ollama']); } catch (\Throwable $e) { error_log('ollama: ' . $e->getMessage()); } }
             // what instances get from these settings changed: make their containers again
-            $keys = ['mode', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'domain', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts'];
+            $keys = ['rules', 'law', 'mode', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'domain', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts'];
             $redo = array_filter($keys, fn($k) => ($before[$k] ?? null) !== ($after[$k] ?? null));
             if ($redo) foreach (array_keys($fleet->state()['instances']) as $id) $fleet->recreate($id);
             $json(['settings' => Fleet::publicSettings($after), 'recreated' => (bool)$redo]);

@@ -31,9 +31,11 @@ try {
             break;
         case 'colleagues': // the clock of the managers' pages; without a manager, one reading of fleet.json
             $agent = new Talixio\FleetColleagues($fleet, getenv('TALIXIO_STATE_DIR') ?: '/state');
+            $commons = new Talixio\FleetCommons($fleet, getenv('TALIXIO_STATE_DIR') ?: '/state'); // … and each firm's common library told of its people
             for (;;) {
                 sleep(10);
-                try { foreach ($agent->tick() as $l) echo date('c'), " $l\n"; } catch (Throwable $e) { echo date('c'), ' ', $e->getMessage(), "\n"; }
+                foreach ([$commons, $agent] as $clock)
+                    try { foreach ($clock->tick() as $l) echo date('c'), " $l\n"; } catch (Throwable $e) { echo date('c'), ' ', $e->getMessage(), "\n"; }
             }
         case 'mail':
             $m = json_decode((string)stream_get_contents(STDIN), true);
@@ -69,6 +71,7 @@ try {
         default: fwrite(STDERR, "usage: fleetctl.php init|night|colleagues|mail|adopt|create|reload|sync|installed|chosen|choose|deploy|list\n"); exit(2);
     }
 } catch (Throwable $e) {
+    if ($cmd === 'deploy') echo json_encode(['changes' => [], 'error' => $e->getMessage()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n"; // said to whoever applies the file, not only in the log
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(1);
 }

@@ -441,7 +441,7 @@ final class Dav
             $id = (int)$src[1]['id'];
             if ($copy) {
                 $tmp = tempnam(sys_get_temp_dir(), 'dav'); copy($src[1]['path'], $tmp);
-                $id = $this->app->files()->save($tmp, $toName, (string)$src[1]['mime'], $toFolder, false, $src[1]['origin'] === 'guest' ? 'guest' : '');
+                $id = $this->app->files()->save($tmp, $toName, (string)$src[1]['mime'], $toFolder, false, FileRepository::carried($src[1]));
             } else {
                 if ((string)$src[1]['folder'] !== $toFolder) $lib->moveFile($id, $toFolder);
                 if ((string)$src[1]['name'] !== $toName) $lib->renameFile($id, $toName);
@@ -463,7 +463,7 @@ final class Dav
         foreach ($rows->below($from) as $f) {
             if (!is_file($f['path'])) continue;
             $tmp = tempnam(sys_get_temp_dir(), 'dav'); copy($f['path'], $tmp);
-            $id = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to . substr((string)$f['folder'], strlen($from)), false, $f['origin'] === 'guest' ? 'guest' : '');
+            $id = $this->app->files()->save($tmp, (string)$f['name'], (string)$f['mime'], $to . substr((string)$f['folder'], strlen($from)), false, FileRepository::carried($f));
             if ($f['note']) $rows->set($id, ['note' => 1]);
             $lib->renameFile($id, (string)$f['name']);
         }

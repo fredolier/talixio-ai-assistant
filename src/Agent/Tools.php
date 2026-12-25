@@ -10,7 +10,7 @@ final class Tools
         'chat' => null, // everything
         'heartbeat' => ['skill_read', 'calendar_events', 'mail_list', 'mail_triage', 'contact_find', 'file_read', 'kb_search', 'kb_find', 'kb_related', 'kb_list', 'kb_recent', 'memory_read', 'memory_append', 'memory_replace', 'schedule_task', 'list_tasks', 'search_memory', 'fetch_url', 'web_search', 'usage_report', 'usage_bill', 'board_list', 'board_get'],
         'reflect' => ['skill_read', 'skill_save'],
-        'job' => ['skill_read', 'memory_read', 'search_memory', 'fetch_url', 'web_search', 'list_tasks', 'file_read', 'kb_search', 'kb_find', 'kb_related', 'kb_list', 'kb_recent', 'calendar_events', 'mail_list', 'mail_read',
+        'job' => ['skill_read', 'memory_read', 'search_memory', 'fetch_url', 'web_search', 'list_tasks', 'file_read', 'common_list', 'common_read', 'common_search', 'kb_search', 'kb_find', 'kb_related', 'kb_list', 'kb_recent', 'calendar_events', 'mail_list', 'mail_read',
             'browser_open', 'browser_read', 'browser_click', 'browser_type', 'browser_select', 'browser_back', 'browser_screenshot', 'shell_run', 'script_run', 'script_read', 'mail_triage', 'contact_find', 'board_list', 'board_get', 'ask_director', 'check_inbox'],
         // answering another person's assistant: read the space's board, tasks and documents — nothing else (no memory, mail, web, shell, writes)
         'peer' => ['kb_search', 'kb_find', 'kb_related', 'kb_list', 'kb_recent', 'file_read', 'board_list', 'board_get', 'list_tasks'],
@@ -19,7 +19,7 @@ final class Tools
 
     /** Always sent when tools are focused: memory, search, reading. */
     private const CORE = ['memory_read', 'memory_append', 'memory_replace', 'skill_read', 'search_memory', 'web_search', 'fetch_url',
-        'file_read', 'kb_search', 'kb_find', 'kb_related', 'kb_list', 'mind_observe', 'space_notes', 'list_tasks', 'script_run'];
+        'file_read', 'kb_search', 'kb_find', 'kb_related', 'kb_list', 'common_search', 'common_read', 'mind_observe', 'space_notes', 'list_tasks', 'script_run'];
 
     /**
      * The other tools by group: [name prefixes, words in the conversation that call for them, what the group does].
@@ -30,7 +30,7 @@ final class Tools
         'calendar' => [['calendar_', 'contact_find'], '/agenda|calend|rdv|rendez|réunion|meeting|invit|visio|dispo|créneau|slot|planning|demain|tomorrow|aujourd|today|ce soir|tonight|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|semaine|week|\b\d{1,2} ?h\d*\b|\b\d{1,2}:\d\d|événement|event|déjeuner|lunch|dîner|dinner|anniversaire|birthday|vacances|holiday|congé/iu', 'see and create calendar events, invite people'],
         'contacts' => [['contact_'], '/contact|téléphone|phone|numéro|number|adresse|address|qui est|who is/iu', 'find and save contacts'],
         'tasks' => [['board_'], '/tâche|task|todo|to-do|à faire|kanban|tableau|board|carte|card|ticket|projet|project|priorit|backlog|deadline|échéance|estim|temps passé|time spent|\b[A-Z]{2,6}-\d+\b/u', 'the task board: list, create, update, prioritize, log time'],
-        'library' => [['kb_', 'share_', 'file_', 'asset_'], '/document|\bdoc|fichier|file|dossier|folder|biblioth|library|note|rapport|report|pdf|partag|share|lien|link|class|range|déplace|move|corbeille|trash|version|inbox|enregistr|save|sauvegard|word|excel|tableur|slides?\b|knowledge base|base de connaissance|hub|entreprise|corporate|company|template|mod[èe]le|charte/iu', 'file, move, save and share documents, and contribute assets to the company knowledge base'],
+        'library' => [['kb_', 'share_', 'file_', 'asset_', 'common_'], '/document|\bdoc|fichier|file|dossier|folder|biblioth|library|note|rapport|report|pdf|partag|share|lien|link|class|range|déplace|move|corbeille|trash|version|inbox|enregistr|save|sauvegard|word|excel|tableur|slides?\b|knowledge base|base de connaissance|hub|entreprise|cabinet|\bfirm\b|coll[eè]gue|colleague|commun|proc[ée]dure|corporate|company|template|mod[èe]le|charte/iu', 'file, move, save and share documents, and contribute assets to the company knowledge base'],
         'browser' => [['browser_', 'site_api_'], '/site|page|navig|browser|clique|click|formulaire|form\b|connecte|log ?in|réserv|book|https?:\/\/|www\.|\.(com|fr|eu|net|org)\b|command|order|achète|buy|livr|deliver|panier|cart|(regarde|cherche|vérifie|check|look|search)\w* (sur|on)\b|uber|deliveroo|amazon|airbnb|doctolib|leboncoin|sncf|vinted/iu', 'a web browser that clicks and types on pages, and learns a site\'s API into a connector'],
         'schedule' => [['schedule_task', 'cancel_task', 'routine_'], '/rappel|remind|chaque|tous les|toutes les|every|daily|quotidien|hebdo|weekly|mensuel|monthly|routine|programm|planifi|schedul|automati|plus tard|later|\bdans \d|\bin \d/iu', 'reminders and recurring routines'],
         'jobs' => [['delegate', 'list_jobs', 'continue_job', 'cancel_job', 'archive_job', 'schedule_job'], '/job|recherch|research|cherche|enquête|compar|analys|étude|study|arrière-plan|background|rapport|report|veille|approfondi|trouve|find|liste d|list of/iu', 'background jobs: long research and reports'],
@@ -470,29 +470,7 @@ final class Tools
             fn(array $a) => $this->sharedWrite('skills') ?? (function () use ($a) {
                 try { return (new AppStore($this->app))->installRole((string)$a['id']); } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
             })());
-        $this->register('asset_publish',
-            "Contribute a knowledge asset to the shared company knowledge base so everyone on the server can reuse it: a spec, a template, a policy, or an FAQ/note. Pass the TITLE and the CONTENT deliberately (read the document first with file_read/kb_search if it is in the library) — a confidential or secret space cannot publish. It goes to the store for the admin to review, then appears for every assistant to install. The user should agree before you publish.",
-            ['title' => ['type' => 'string'], 'content' => ['type' => 'string', 'description' => 'the text to share (Markdown)'],
-                'category' => ['type' => 'string', 'enum' => ['spec', 'template', 'policy', 'faq', 'note', 'other']],
-                'note' => ['type' => 'string', 'description' => 'a word for the reviewer (why it is useful)']], ['title', 'content'],
-            fn(array $a) => $this->sharedWrite('company knowledge base') ?? $this->hubGrant('contribute') ?? (function () use ($a) {
-                try { $r = (new AppStore($this->app))->submitAsset((string)$a['title'], (string)$a['content'], (string)($a['category'] ?? 'note'), (string)($a['note'] ?? '')); }
-                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
-                return "sent '{$r['name']}' to the company knowledge base for review. Once the admin approves it, every assistant can install it.";
-            })());
-        $this->register('asset_publish_file',
-            'Contribute an IMAGE from the library (a brand chart, a logo…) to the shared company knowledge base so everyone can reuse it. file is the library file id of the image (PNG/JPEG/GIF/WebP, 2 MB at most); title defaults to the file name. A confidential or secret space cannot publish. It goes to the store for the admin to review. The user should agree before you publish.',
-            ['file' => ['type' => 'integer'], 'title' => ['type' => 'string'], 'note' => ['type' => 'string', 'description' => 'a word for the reviewer (why it is useful)']], ['file'],
-            fn(array $a) => $this->sharedWrite('company knowledge base') ?? $this->hubGrant('contribute') ?? (function () use ($a) {
-                try { $r = (new AppStore($this->app))->submitAssetFile((int)$a['file'], (string)($a['title'] ?? ''), (string)($a['note'] ?? '')); }
-                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
-                return "sent '{$r['name']}' (image) to the company knowledge base for review. Once the admin approves it, every assistant can install it.";
-            })());
-        $this->register('asset_install', 'Install a shared asset from the company knowledge base into this library (or update the installed copy to the latest version). id is the store asset id (asset-…), from the store catalog. A text asset is saved as a note under "' . AppStore::ASSET_FOLDER . '"; an image is saved as the file.',
-            ['id' => ['type' => 'string']], ['id'],
-            fn(array $a) => $this->sharedWrite('library') ?? $this->hubGrant('pull') ?? (function () use ($a) {
-                try { $d = (new AppStore($this->app))->installAsset((string)$a['id']); return "installed '{$d['name']}' into " . AppStore::ASSET_FOLDER . '.'; } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
-            })());
+        if (!CommonsClient::on()) $this->registerAssets(); // a firm with a common library shares there: no copy, no review by whoever runs the server
         $this->register('role_case_add',
             'Add a golden case for a role: a reference task the role is judged on (title, optional input, optional rubric describing a good result). These are what an improvement must win on before it is promoted.',
             ['role' => ['type' => 'string'], 'title' => ['type' => 'string'], 'input' => ['type' => 'string'], 'rubric' => ['type' => 'string']], ['role', 'title'],
@@ -551,6 +529,34 @@ final class Tools
         $dupes = array_values(array_filter($skills->find((string)$a['purpose'], 4, 'role'), fn($h) => Skills::slug($h['name']) !== $slug && $h['score'] >= 0.6));
         if ($dupes) $msg .= ' — note: this overlaps existing role(s) ' . implode(', ', array_map(fn($h) => "'{$h['name']}'", $dupes)) . '; consider merging rather than keeping both.';
         return $msg;
+    }
+
+    /** Knowledge assets sent to the store shared by the whole server, reviewed by its admin (CommonsTools: within a firm). */
+    private function registerAssets(): void
+    {
+        $this->register('asset_publish',
+            "Contribute a knowledge asset to the shared company knowledge base so everyone on the server can reuse it: a spec, a template, a policy, or an FAQ/note. Pass the TITLE and the CONTENT deliberately (read the document first with file_read/kb_search if it is in the library) — a confidential or secret space cannot publish. It goes to the store for the admin to review, then appears for every assistant to install. The user should agree before you publish.",
+            ['title' => ['type' => 'string'], 'content' => ['type' => 'string', 'description' => 'the text to share (Markdown)'],
+                'category' => ['type' => 'string', 'enum' => ['spec', 'template', 'policy', 'faq', 'note', 'other']],
+                'note' => ['type' => 'string', 'description' => 'a word for the reviewer (why it is useful)']], ['title', 'content'],
+            fn(array $a) => $this->sharedWrite('company knowledge base') ?? $this->hubGrant('contribute') ?? (function () use ($a) {
+                try { $r = (new AppStore($this->app))->submitAsset((string)$a['title'], (string)$a['content'], (string)($a['category'] ?? 'note'), (string)($a['note'] ?? '')); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return "sent '{$r['name']}' to the company knowledge base for review. Once the admin approves it, every assistant can install it.";
+            })());
+        $this->register('asset_publish_file',
+            'Contribute an IMAGE from the library (a brand chart, a logo…) to the shared company knowledge base so everyone can reuse it. file is the library file id of the image (PNG/JPEG/GIF/WebP, 2 MB at most); title defaults to the file name. A confidential or secret space cannot publish. It goes to the store for the admin to review. The user should agree before you publish.',
+            ['file' => ['type' => 'integer'], 'title' => ['type' => 'string'], 'note' => ['type' => 'string', 'description' => 'a word for the reviewer (why it is useful)']], ['file'],
+            fn(array $a) => $this->sharedWrite('company knowledge base') ?? $this->hubGrant('contribute') ?? (function () use ($a) {
+                try { $r = (new AppStore($this->app))->submitAssetFile((int)$a['file'], (string)($a['title'] ?? ''), (string)($a['note'] ?? '')); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+                return "sent '{$r['name']}' (image) to the company knowledge base for review. Once the admin approves it, every assistant can install it.";
+            })());
+        $this->register('asset_install', 'Install a shared asset from the company knowledge base into this library (or update the installed copy to the latest version). id is the store asset id (asset-…), from the store catalog. A text asset is saved as a note under "' . AppStore::ASSET_FOLDER . '"; an image is saved as the file.',
+            ['id' => ['type' => 'string']], ['id'],
+            fn(array $a) => $this->sharedWrite('library') ?? $this->hubGrant('pull') ?? (function () use ($a) {
+                try { $d = (new AppStore($this->app))->installAsset((string)$a['id']); return "installed '{$d['name']}' into " . AppStore::ASSET_FOLDER . '.'; } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
+            })());
     }
 
     /** Tools for scheduled tasks, jobs and usage. */
@@ -705,6 +711,7 @@ final class Tools
                 return ($r['sent'] || $r['queued'] ? 'sent to: ' . (implode(', ', $r['sent']) ?: 'nobody now') . ($r['queued'] ? '; waiting to be fetched by: ' . implode(', ', $r['queued']) : '') : 'the digest is not shared with any assistant yet (Settings → Other assistants).') . "\n\n" . $r['digest']['body'];
             });
         (new AgentTools($this, $this->app))->register(); // the agent board's tools (moved out in 1.121.0)
+        (new CommonsTools($this, $this->app))->register(); // the firm's common library, when the server has one (1.259.0)
         (new TeamTools($this, $this->app))->register(); // my agent team, Talixio Agent Network (1.138.0)
         (new InfraTools($this, $this->app))->register(); // the machines' state, read (talixio-debian D-5)
         $this->app->infraTeam()->register($this); // 1.209.0 (J5-1): the actions the team's infrastructure pilot proposed
@@ -1323,7 +1330,7 @@ final class Tools
     }
 
     /** Never allowed without asking, whatever TALIXIO_AUTO_APPROVE says: installing on the user's machines (talixio-debian D-8). */
-    public const ALWAYS_ASK = ['infra_execute', 'dolibarr_invoice_draft', 'money_spend_over'];
+    public const ALWAYS_ASK = ['common_save', 'infra_execute', 'dolibarr_invoice_draft', 'money_spend_over'];
 
     /** Called by the model. Sensitive tools become approval requests. */
     /** Set by ShieldedProvider while a model runs (pseudonymisation): arguments restored, results masked for it. */
@@ -1363,7 +1370,8 @@ final class Tools
         if ($name === 'connector_install_github' && empty($args['commit'])) { // what the user approves is pinned to the commit the address points to now (audit S6)
             try { $args['commit'] = ConnectorPackage::commitOf((string)($args['url'] ?? '')); } catch (\Throwable $e) { return 'error: ' . $e->getMessage(); }
         }
-        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
+        if ($name === 'common_save') $args['from'] = $this->app->privacy()->effective(); // what was read, kept until the approval (CommonsTools::mayPut)
+        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) && !$this->goesDown($name, $args) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
         if (isset($this->tools[$name]) && ($this->needsApproval($name) || $guard !== null)) {
             $routine = $guard !== null && Routines::grantable($name) ? $this->app->routine : 0; // "always allow" can then grant it to the routine
             try { $out = $this->app->approvals()->request($name, $args, $guard ?? ($this->approval[$name])($args), $routine); }
@@ -1382,7 +1390,7 @@ final class Tools
      * content). space_notes and spaces read with their read actions only; connectors' tools that change something already ask.
      */
     public const READS = ['goal_point', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'visibility', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
-        'browser_screenshot', 'calendar_events', 'check_inbox', 'contact_find', 'decide', 'directive_inbox', 'directive_status', 'directive_tell', 'eurlex_get', 'eurlex_search',
+        'browser_screenshot', 'calendar_events', 'check_inbox', 'common_list', 'common_read', 'common_search', 'contact_find', 'decide', 'directive_inbox', 'directive_status', 'directive_tell', 'eurlex_get', 'eurlex_search',
         'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
@@ -1390,7 +1398,7 @@ final class Tools
     /** Tools that change something or send something out: after content written by others, they ask first. */
     public const EFFECTS = ['goal_decision', 'infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
-        'cancel_job', 'cancel_task', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
+        'cancel_job', 'cancel_task', 'common_save', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',
         'kb_move', 'kb_save_note', 'kb_trash', 'mail_send', 'memory_append', 'memory_replace', 'mind_observe', 'peer_ask', 'peer_publish',
         'peer_send', 'role_case_add', 'role_evaluate', 'role_improve', 'role_install', 'role_publish', 'role_record', 'role_save', 'routine_feedback',
@@ -1400,13 +1408,13 @@ final class Tools
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'team_proposals', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends', 'visibility'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'team_proposals', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'common_list', 'common_read', 'common_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends', 'visibility'], true);
     }
 
     /** Untrusted sources that hold the user's own data (not only the public web): a GET form must not carry it out. */
     private static function privateSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'mail_') || in_array($name, ['file_read', 'kb_search', 'calendar_events'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'mail_') || in_array($name, ['file_read', 'kb_search', 'common_list', 'common_read', 'common_search', 'calendar_events'], true);
     }
 
     /**
@@ -1462,13 +1470,25 @@ final class Tools
 
     private static function guestsSee(string $folder): string { return "\n\nThe people you invited to $folder will see it."; }
 
+    /** The folder a library tool writes to. */
+    private function writtenTo(string $name, array $args): string
+    {
+        $folder = Library::normalize((string)($args['folder'] ?? ($this->spaceFolder() !== '' ? $this->spaceFolder() . '/Notes' : ($name === 'kb_make_document' ? Library::INBOX : Library::NOTES))));
+        return $name !== 'kb_move' && isset($args['id']) ? (string)($this->app->files()->get((int)$args['id'], true)['folder'] ?? $folder) : $folder;
+    }
+
+    /** A document this work may not write there: the tool refuses it by itself, the person is not asked for nothing. */
+    private function goesDown(string $name, array $args): bool
+    {
+        return in_array($name, ['kb_save_note', 'kb_make_document'], true) && $this->app->privacy()->writeDown($this->writtenTo($name, $args), $this->app->privacy()->effective()) !== null;
+    }
+
     /** The folder a tool writes a document to, when people invited (Guests) read it. */
     private function readByGuests(string $name, array $args): ?string
     {
         if (!$this->app->cfg->guests || !in_array($name, ['kb_save_note', 'kb_make_document', 'kb_move', 'kb_trash', 'kb_versions'], true)) return null;
         if (in_array($name, ['kb_trash', 'kb_versions'], true) && ($args['action'] ?? 'list') !== 'restore') return null;
-        $folder = Library::normalize((string)($args['folder'] ?? ($this->spaceFolder() !== '' ? $this->spaceFolder() . '/Notes' : ($name === 'kb_make_document' ? Library::INBOX : Library::NOTES))));
-        if ($name !== 'kb_move' && isset($args['id'])) $folder = (string)($this->app->files()->get((int)$args['id'], true)['folder'] ?? $folder);
+        $folder = $this->writtenTo($name, $args);
         return $this->app->guests()->reads($folder) ? $folder : null;
     }
 

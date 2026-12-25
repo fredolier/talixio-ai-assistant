@@ -134,7 +134,7 @@ function showMemSection(id, scroll = true) {
   document.querySelectorAll('#mem-nav a, #mem-chips a').forEach(a => { a.classList.toggle('on', a.dataset.sec === id); a.setAttribute('aria-current', a.dataset.sec === id ? 'page' : 'false'); });
   $('#mem-chips a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (location.hash.split('/')[0] === '#memory' && location.hash !== '#memory/' + id) history.replaceState(null, '', '#memory/' + id);
-  if (scroll) { const pg = $('#view-memory'), top = $('#view-memory .set-layout').offsetTop; if (pg.scrollTop > top) pg.scrollTop = top - 8; }
+  if (scroll) { sectionTop($('#view-memory')); }
   asstNav();
 }
 /** Each memory section's word on what it holds: [dot class, text]. */

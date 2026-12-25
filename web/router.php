@@ -22,18 +22,9 @@ if (preg_match('#^/v/[0-9a-f]{12}/((?:i18n/)?[a-z0-9]+\.(js|css))$#', $path, $m)
     readfile(__DIR__ . '/public/' . $m[1]);
     return true;
 }
-// assistants under one address (/fred-work/, /fred-pia/) linked together: the installed app covers the whole address, so
-// switching to another one stays in the app's window instead of showing it as an outside page with an address bar
-if ($path === '/manifest.json' && trim((string)getenv('TALIXIO_BASE_PATH'), '/') !== '' && json_decode((string)getenv('TALIXIO_LINKS'), true)) {
-    $m = json_decode((string)file_get_contents(__DIR__ . '/public/manifest.json'), true);
-    $m['scope'] = '/';
-    header('Content-Type: application/manifest+json');
-    header('Cache-Control: no-cache');
-    echo json_encode($m, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-    return true;
-}
+// 1.255.0: the installed app's manifest is written by AppManifest (the customer's name and icon, linked assistants)
 // 1.67.4: the page itself (app.html) goes through Web::handle, which sends it with its CSP and X-Frame-Options
-if ($path !== '/' && is_file(__DIR__ . '/public' . $path) && !str_contains($path, '..') && !preg_match('#\.html?$#i', $path)) {
+if ($path !== '/' && $path !== '/manifest.json' && is_file(__DIR__ . '/public' . $path) && !str_contains($path, '..') && !preg_match('#\.html?$#i', $path)) {
     if (PHP_SAPI === 'cli-server') return false; // static asset, served by the built-in server
     // 1.72.5: FrankenPHP sends every request here (deploy/frankenphp/Caddyfile), so the file is sent from PHP, with the
     // type php -S gives it. The same rules decide what is a file: nothing with '..', never an .html page.

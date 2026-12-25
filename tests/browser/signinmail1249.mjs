@@ -4,12 +4,8 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import net from 'node:net';
 import { idle, track } from './flows.mjs';
-import { startWeb } from './server.mjs';
-
-const freePort = () => new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
-const answers = async port => { for (let i = 0; i < 200; i++) { if (await new Promise(r => { const c = net.connect(port, '127.0.0.1', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) return; await new Promise(r => setTimeout(r, 50)); } };
+import { answers, freePort, startWeb } from './server.mjs';
 
 export default async ({ browser, root, check }) => {
   const shots = process.env.SIGNIN_SHOTS, dir = mkdtempSync(join(tmpdir(), 'talixio-signin-')), log = join(dir, 'smtp.log');

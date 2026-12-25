@@ -54,6 +54,13 @@ while (true) {
         if ($m[1] !== '7' || isset($answered['i' . $m[1]])) $send(404, ['error' => 'no open proposal by that number']);
         else { $answered['i' . $m[1]] = true; $send(200, ['id' => 7, 'state' => $d['decision']]); }
     }
+    // 1.261.0: the files agents deliver (agent-network 0.62.0); a test sets them, each with its content
+    elseif ($method === 'GET' && $path === '/api/files' && is_file("$log.files")) $send(200, ['files' => array_map(fn($f) => array_diff_key($f, ['content' => 1]), json_decode((string)file_get_contents("$log.files"), true))]);
+    elseif ($method === 'GET' && preg_match('#^/api/files/(f-[0-9a-f]{12})$#', $path, $m) && is_file("$log.files")) {
+        $one = array_values(array_filter(json_decode((string)file_get_contents("$log.files"), true), fn($f) => $f['id'] === $m[1]))[0] ?? null;
+        $bytes = (string)($one['content'] ?? '');
+        $one ? fwrite($c, "HTTP/1.1 200 X\r\nContent-Type: application/octet-stream\r\nContent-Length: " . strlen($bytes) . "\r\nConnection: close\r\n\r\n$bytes") : $send(404, ['error' => 'no such file']);
+    }
     // 1.216.0: the team factory (agent-network 0.51.0)
     elseif ($method === 'GET' && $path === '/api/teams' && is_file("$log.teams")) $send(200, json_decode((string)file_get_contents("$log.teams"), true)); // 1.239.0: a test sets them
     elseif ($method === 'GET' && $path === '/api/teams') $send(200, ['proposals' => [['id' => 3, 'agent_id' => 'a-2', 'agent' => 'architect', 'state' => 'proposed', 'problems' => [], 'created_ms' => 1765000000000, 'note' => '',

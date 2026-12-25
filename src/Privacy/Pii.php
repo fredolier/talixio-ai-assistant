@@ -76,12 +76,13 @@ final class Pii
     /** On by default. TALIXIO_PII=0/1 in the server's environment overrides the setting of the Privacy page. */
     public function enabled(): bool
     {
+        if (HouseRules::on('masking')) return true;
         $env = getenv('TALIXIO_PII');
         if ($env !== false && $env !== '') return $env === '1';
         return $this->app->store->get('pii_on', '1') === '1';
     }
 
-    public function forced(): bool { $env = getenv('TALIXIO_PII'); return $env !== false && $env !== ''; }
+    public function forced(): bool { if (HouseRules::on('masking')) return true; $env = getenv('TALIXIO_PII'); return $env !== false && $env !== ''; }
 
     public function setEnabled(bool $on): void
     {
@@ -275,7 +276,7 @@ final class Pii
     public function sends(array $v, string $level): bool
     {
         $p = isset($this->entities[$v['entity']]) ? (string)$this->entities[$v['entity']]['policy'] : $v['policy'];
-        if ($p === 'send' || $p === 'ignore') return true;
+        if ($p === 'ignore' || ($p === 'send' && !HouseRules::on('masking'))) return true; // 1.257.0: that rule keeps nothing in clear by choice
         if ($p === 'mask') return false;
         if ($level === 'secret') return true; // only local models read a Secret space
         return $v['type'] === 'ORG' && $level === 'internal';

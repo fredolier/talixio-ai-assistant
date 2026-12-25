@@ -394,7 +394,7 @@ th,td{text-align:left;padding:var(--sp-2) var(--sp-3);border-bottom:1px solid va
 td{max-width:320px;overflow-wrap:anywhere} td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 td code{font-family:var(--font-mono);font-size:var(--fs-2)}
 tr:last-child td{border-bottom:0}
-.banner{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);border-radius:var(--r);z-index:11;max-width:calc(100% - 32px)}
+.banner{width:max-content;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);border-radius:var(--r);z-index:11;max-width:calc(100% - 32px)}
 
 .sheet{position:fixed;inset:0;display:grid;place-items:end center;z-index:12;padding:var(--sp-4)}
 .sheet-card{border-radius:var(--r);padding:var(--sp-5);width:min(100%,440px);display:flex;flex-direction:column;gap:var(--sp-3);margin-bottom:env(safe-area-inset-bottom,0px)}
@@ -751,18 +751,12 @@ button.mark:disabled{cursor:default}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .qr svg{width:180px;height:180px;background:#fff;border-radius:var(--r-sm);display:block;margin:.4rem 0}
-/* 1.102.0: */ /* the devices signed in (Settings → Security) */
-#devices-card .device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-#devices-card .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
-#devices-card .device:first-child{border-top:0}
-#devices-card .device > .i{flex:none;color:var(--muted-foreground)}
-#devices-card .device-main{flex:1;min-width:0}
-/* 1.108.0: the passkeys, listed like the devices */
-#passkeys-card .device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-#passkeys-card .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
-#passkeys-card .device:first-child{border-top:0}
-#passkeys-card .device > .i{flex:none;color:var(--muted-foreground)}
-#passkeys-card .device-main{flex:1;min-width:0}
+/* 1.102.0: */ /* the devices signed in, and the passkeys (Settings → Security, My account) */
+.device-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.device-list .device{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border)}
+.device-list .device:first-child{border-top:0}
+.device-list .device > .i{flex:none;color:var(--muted-foreground)}
+.device-list .device-main{flex:1;min-width:0}
 #devices-card .pair-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
 
 /* message actions, stop, find in the conversation */
@@ -915,7 +909,7 @@ ul.plain{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;g
 .board-summary .chip{color:var(--foreground)}
 .board-summary .space-dot{width:8px;height:8px}
 .late{color:var(--destructive)}
-.board{display:flex;gap:var(--sp-3);overflow-x:auto;align-items:flex-start;padding-bottom:var(--sp-3);min-height:60vh;scroll-snap-type:x proximity}
+.board{scroll-margin-top:999vh;display:flex;gap:var(--sp-3);overflow-x:auto;align-items:flex-start;padding-bottom:var(--sp-3);min-height:60vh;scroll-snap-type:x proximity}
 .kcol{flex:1 1 210px;min-width:200px;max-width:340px;background:var(--muted);border-radius:var(--r);padding:var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-2);max-height:calc(100vh - 210px);scroll-snap-align:start}
 .kcol header{display:flex;justify-content:space-between;align-items:baseline;padding:var(--sp-1) var(--sp-2) 0}
 .kcol.s-done .kcard{opacity:.75} .kcol.s-done .kc-title{text-decoration:line-through;text-decoration-color:var(--muted-foreground)}
@@ -3241,6 +3235,20 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #viewer .viewer-assist .va-del mark{background:none;color:var(--status-failed);text-decoration:line-through;font-weight:var(--fw-semibold)}
 #viewer .viewer-assist .va-add mark{background:none;color:var(--status-done);text-decoration:underline;font-weight:var(--fw-semibold)}
 #viewer .viewer-assist .va-hunk .btn[aria-pressed=true]{background:var(--accent);border-color:var(--border-strong)}
+/* 1.260.0: the legal references beside the open document, grouped by answer (345-viewer-references.js) */
+#viewer .viewer-assist .va-thread p{margin:0}
+#viewer .viewer-assist .vr-sum progress{width:100%;margin-top:var(--sp-2);accent-color:var(--brand)}
+#viewer .viewer-assist .vr-group h4{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);font-size:var(--fs-2)}
+#viewer .viewer-assist .vr-group[data-verdict=missing] h4 .i{color:var(--status-failed)}
+#viewer .viewer-assist .vr-group[data-verdict=check] h4 .i{color:var(--status-waiting)}
+#viewer .viewer-assist .vr-group[data-verdict=found] h4 .i{color:var(--status-done)}
+#viewer .viewer-assist .vr-group ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--sp-2)}
+#viewer .viewer-assist .vr-item{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm);overflow-wrap:anywhere}
+#viewer .viewer-assist [data-verdict=missing] .vr-item{border-color:var(--status-failed)}
+#viewer .viewer-assist .vr-label{font-weight:var(--fw-medium)}
+#viewer .viewer-assist .vr-item q{display:block;padding:var(--sp-1) 0;color:var(--muted-foreground)}
+#viewer .viewer-assist .vr-item a{display:inline-flex;align-items:center;gap:var(--sp-1)}
+#viewer .viewer-assist .vr-acts{padding:var(--sp-3) var(--sp-4) var(--sp-2);border-top:1px solid var(--border)}
 @media (max-width:1279px){#viewer:not(.full) .viewer-main{position:relative}#viewer:not(.full) .viewer-assist{position:absolute;inset:0;z-index:2;width:auto;border-left:0}}
 /* a phone, while writing: the tools at the very bottom, over the keyboard; the rest comes back with reading */
 @media (max-width:767px){#viewer:has(.mde-tools:not([hidden])) :is(.viewer-actions,.viewer-status,#viewer-pii,#viewer-versions){display:none}}
@@ -3875,7 +3883,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
    - the content sits at --asst-form-w; a setting is a row of the group card, its control on the right at --asst-ctl-w
      (a container query: a narrow column keeps them stacked);
    - the Save bar is the socle's floating bar (popover, shadow-lg). */
-:root{--asst-nav-w:264px; --asst-form-w:960px; --asst-ctl-w:320px; --asst-find-w:280px}
+:root{--asst-home-col:320px; --asst-nav-w:264px; --asst-form-w:960px; --asst-ctl-w:320px; --asst-find-w:280px}
 /* the four pages: full bleed, the top bar, the navigation and the content */
 :is(#view-settings,#view-memory,#view-privacy,#view-activity).page{padding:0;gap:0}
 :is(#view-settings,#view-memory,#view-privacy,#view-activity) > .page-head{position:sticky;top:0;z-index:4;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;
@@ -3979,8 +3987,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   :is(#view-settings,#view-memory,#view-privacy,#view-activity) > .page-head{min-height:var(--h-topbar-mobile);padding:var(--sp-2) var(--sp-4)}
   #view-settings #set-search,#view-memory #search-q,#view-memory .mem-search{width:100%}
   #view-memory .mem-search{flex-basis:100%}
-  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:var(--sp-2) var(--sp-4) var(--sp-3)}
-  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page{justify-content:center;gap:0;padding:0 var(--sp-1);font-size:var(--fs-2)}
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{padding:var(--sp-2) var(--sp-4) var(--sp-3)}
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page{flex:1 1 auto;justify-content:center;gap:0;padding:0 var(--sp-1);font-size:var(--fs-2)}
   :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page svg.i{display:none}
   :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-page span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav .an-secs{grid-column:1 / -1;display:flex}
@@ -4030,9 +4038,13 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-tasks .au-templates .briefing-card>div:first-child>p{grid-column:1/-1;margin:0;font-size:var(--fs-2);color:var(--muted-foreground)}
 #view-tasks .au-templates .briefing-card>.row{gap:var(--sp-2);align-items:center}
 #view-tasks .au-templates .briefing-card label{font-size:var(--fs-2);color:var(--muted-foreground)}
-#view-tasks .au-templates .watch-card>summary{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3);list-style:none;border-radius:var(--r-sm)}
+#view-tasks .au-templates .watch-card>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-2) var(--sp-3);list-style:none;border-radius:var(--r-sm)}
 #view-tasks .au-templates .watch-card>summary::-webkit-details-marker{display:none}
 #view-tasks .au-templates .watch-card>summary>span:not(.au-tile){grid-column:1/-1;font-size:var(--fs-2);color:var(--muted-foreground)}
+/* the address names these lists too (#tasks, #jobs): the browser goes to them, which must stay the top of the page */
+:is(#view-tasks #tasks,#view-jobs #jobs){scroll-margin-top:999vh}
+#view-tasks .au-templates .watch-card>summary>svg.i{color:var(--muted-foreground)}
+#view-tasks .au-templates .watch-card[open]>summary>svg.i{transform:rotate(180deg)}
 #view-tasks .au-templates .watch-card[open]{grid-column:1/-1}
 #view-tasks .au-templates .watch-card .fields{gap:var(--sp-2);margin:0}
 #view-tasks .au-templates .watch-card .fields label{font-size:var(--fs-2);color:var(--muted-foreground)}
@@ -4601,6 +4613,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .talia-get-row h4{margin:0 0 var(--sp-2)}
 .talia-get-row p{margin:var(--sp-2) 0 0}
 .talia-get-qr{width:calc(var(--sp-6) * 6);margin-top:var(--sp-2)}
+.talia-get-row [role=status],.talia-get-row a+span{display:block;margin-top:var(--sp-1)}
+.talia-get-steps{margin:var(--sp-3) 0 0;padding-left:var(--sp-5);display:grid;gap:var(--sp-2);color:var(--muted-foreground)} .talia-get-steps code{overflow-wrap:anywhere;color:var(--foreground)}
 .talia-pc-pair{margin-top:var(--sp-3)}
 .talia-pc-cmd-row{align-items:center;gap:var(--sp-2);flex-wrap:nowrap}
 .talia-pc-cmd{flex:1 1 auto;min-width:0;word-break:break-all;font-size:var(--fs-1);padding:var(--sp-1) var(--sp-2);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
@@ -4913,6 +4927,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #trade-form :is(.trade-change,.trade-steps){width:100%;padding:var(--sp-3) var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--muted);font-size:var(--fs-3)}
 #trade-form :is(.trade-change,.trade-steps) ul{margin:var(--sp-2) 0 0;padding:0;list-style:none;display:grid;gap:var(--sp-2)}
 #trade-form .trade-change p{margin:var(--sp-2) 0 0}
+/* 1.260.0: the made-up matter to try the assistant on */
+.demo-card{margin-top:var(--sp-4);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);font-size:var(--fs-3)}
+.demo-card p{margin:0;flex:1 1 var(--w-popover)}
 #trade-form .trade-steps li{display:flex;align-items:center;gap:var(--sp-2)}
 #trade-form .trade-steps li.done{color:var(--muted-foreground)}
 #trade-form .trade-steps li.done svg{color:var(--status-done)}
@@ -4930,7 +4947,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :root.simple #view-activity :is(.asst-sec:not([data-asec=spending]),#budget,#calib,#quotas,.asst-link,#indicators){display:none!important}
 :root.simple #channels .channel:not([data-id=webpush]):is([data-state="not configured"],[data-id=ntfy]){display:none!important}
 :root.simple :is(#eu-tiers,#eu-about,.connect[data-ready=no] .row){display:none!important}
-:root:not(.simple) .simple-only{display:none!important}
+:root:not(.simple) .simple-only,:root.simple :is(.tech-only,#space-menu .gen-tier){display:none!important}
 /* the mailbox in three questions: the servers only for a service that is not in the list */
 :root.simple #view-settings .group-card.mail-other .field:is([data-key$=_IMAP_HOST],[data-key$=_IMAP_PORT],[data-key$=_SMTP_HOST],[data-key$=_SMTP_PORT]){display:block!important}
 :root.simple #view-settings .group-card.mail-other details.adv{display:block!important}
@@ -4944,6 +4961,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .hm-first-head :is(h3,p){margin:0}
 .hm-first ul{list-style:none;margin:var(--sp-4) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--w-popover)),1fr));gap:var(--sp-3) var(--sp-6)}
 .hm-first li{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-3)}
+.hm-first li a{padding:var(--sp-2) 0}
 .hm-first li svg{flex:none;color:var(--muted-foreground)}
 .hm-first li.done{color:var(--muted-foreground)} .hm-first li.done svg{color:var(--success)}
 
@@ -4995,3 +5013,97 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .coll-last:empty,#coll-new[hidden]{display:none}
 #more-colleagues[hidden]{display:none!important}
 #coll-title{overflow-wrap:anywhere}
+
+/* my account (1.256.0) */
+.acct{display:flex;flex-direction:column;gap:var(--sp-6);width:100%;max-width:var(--w-sheet);margin:0 auto}
+.acct>section{display:flex;flex-direction:column;gap:var(--sp-2)}
+.acct h3{margin:0;font-size:var(--fs-2);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+.acct .card{gap:0;margin:0;padding:0 var(--sp-4)}
+.acct-who{display:flex;align-items:center;gap:var(--sp-3)}
+.acct-who .avatar{width:var(--contact-avatar-lg);height:var(--contact-avatar-lg);border-radius:var(--r-pill);font-size:var(--fs-4)}
+.acct-who div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.acct-who b{font-size:var(--fs-4);font-weight:var(--fw-semibold)}
+.acct-rows{list-style:none;margin:0;padding:0}
+.acct-row{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-btn-lg);padding:var(--sp-3) 0;color:inherit;text-decoration:none}
+.acct-rows li+li,.acct-row+.acct-row,.ai-gauge+.acct-rows{border-top:1px solid var(--border)}
+.acct-row>.i{flex:none;color:var(--muted-foreground)}
+.acct-row label{flex:1}
+.acct-t{display:flex;flex-direction:column;flex:1;min-width:0;overflow-wrap:anywhere}
+.acct-t b{font-weight:var(--fw-medium)}
+.acct-t small,.acct-v{font-size:var(--fs-2);color:var(--muted-foreground)}
+.acct-v{flex:none}
+.acct-v.on{color:var(--status-done)}
+a.acct-row:hover b{color:var(--brand)}
+.acct-acts{padding:var(--sp-3) 0;border-top:1px solid var(--border)}
+.acct .ai-gauge{margin:0;padding:var(--sp-4) 0;border:0;background:none}
+.acct-tip{display:flex;gap:var(--sp-2);margin:0;padding:var(--sp-3) 0;border-bottom:1px solid var(--border)}
+.acct-tip .i{flex:none;color:var(--warning)}
+.acct-err{margin:0;padding:var(--sp-3) 0;color:var(--muted-foreground)}
+#acct-logout{align-self:flex-start}
+
+/* the firm's common library (1.259.0) */
+.comm-where{align-self:flex-start;margin-bottom:var(--sp-3);max-width:100%}
+.comm-where button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comm-tools{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.comm-tools .crumbs{flex:1;min-width:0}
+.comm-tools .crumbs li+li::before{content:'›';color:var(--muted-foreground);margin:0 var(--sp-2)}
+#view-library .comm-where{margin:var(--sp-3) var(--sp-3) 0}
+.comm-list.drop{outline:2px dashed var(--brand);outline-offset:-2px}
+.comm-list .placeholder,.comm-doc .placeholder{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3)}
+.comm-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.comm-title{flex:1 1 var(--w-menu);min-width:0;overflow-wrap:anywhere}
+.comm-title :is(h3,p){margin:0}
+.comm-others{margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);background:var(--brand-soft)}
+.comm-body{min-height:50vh}
+
+.comm-body .extracted{white-space:pre-wrap;overflow-wrap:anywhere}
+.comm-thumb{display:block;max-width:100%;max-height:60vh;margin:0 auto var(--sp-4);border:1px solid var(--border);border-radius:var(--r)}
+.comm-versions{margin-top:var(--sp-4)}
+:is(.comm-versions ul,.comm-lines,.comm-pick){list-style:none;margin:0;padding:0}
+:is(.comm-versions,.comm-lines) li{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.comm-form{display:flex;flex-direction:column;gap:var(--sp-3)}
+.comm-form :is(h3,p){margin:0;overflow-wrap:anywhere}
+.comm-form label{display:flex;flex-direction:column;gap:var(--sp-1)}
+.comm-people{display:flex;flex-direction:column;gap:var(--sp-2);margin:0;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm)}
+.comm-people label{flex-direction:row;align-items:center;justify-content:space-between}
+.comm-pick,.comm-lines{max-height:50vh;overflow:auto}
+.comm-pick .btn{width:100%;justify-content:flex-start}
+@media (max-width:760px){.comm-tools{flex-wrap:wrap}.comm-tools .crumbs{flex-basis:100%}.comm-tools .search{flex:1}}
+
+/* what a manager decides for the firm (1.257.0, web/app/505-house.js) */
+.coll-house{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-6)}
+.coll-house h3{margin:0;font-size:var(--fs-3);font-weight:var(--fw-semibold)}
+.coll-house .card{gap:0;margin:0;padding:0 var(--sp-4)}
+.coll-house button.acct-row{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.coll-house button.acct-row:disabled{cursor:default}
+.coll-value:empty{display:none}
+.coll-value{max-height:50dvh;overflow-y:auto;gap:var(--sp-3)}
+.coll-value label.check{align-items:flex-start}
+.coll-value .house-names{margin-left:var(--sp-6);width:auto}
+
+/* the settings' front page and what an organisation decided (1.257.0, web/app/485-settings-home.js) */
+.set-home{columns:2 var(--asst-home-col);column-gap:var(--sp-5)}
+.set-home-g{gap:0;margin:0 0 var(--sp-5);break-inside:avoid;padding:var(--sp-4) var(--sp-4) 0}
+.set-home-g h4{margin:0 0 var(--sp-1);font-size:var(--fs-2);line-height:var(--lh-2);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+.set-home-g .acct-v{max-width:40%;text-align:right}
+.set-home-g .acct-row{min-height:var(--h-row)}
+.house-rules{list-style:none;margin:0;padding:0}
+.house-rules li{display:flex;gap:var(--sp-3);padding:var(--sp-3) 0}
+.house-rules li+li{border-top:1px solid var(--border)}
+.house-rules .i{flex:none;margin-top:var(--sp-half);color:var(--muted-foreground)}
+.settings-page.searching .set-sec[data-sec=home],:root:not(.house-ai) #house-ai{display:none!important}
+.house-settings :is(#speed-open,#doctor-run),.house-connectors :is(#conn-install,#store-conn,#mcp-config),.house-sharing #viewer-share{display:none!important}
+.asst-back{display:none}
+/* the simple display: one way in, the front page, instead of four entries that say nearly the same */
+:root.simple .rail .nav a:is([data-view=memory],[data-view=privacy],[data-view=activity]){display:none}
+@media (max-width:760px){
+  /* a phone has room for one level: the front page is the menu, each page leads back to it, the cards of a section on one line */
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-nav{display:none}
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-path:has(.asst-crumb:not(:empty)){flex:1 1 100%}
+  :is(#view-settings,#view-memory,#view-privacy,#view-activity) .asst-path:has(.asst-crumb:not(:empty)) :is(.asst-page,.asst-page + .i){display:none}
+  .asst-path:has(.asst-crumb:not(:empty)) .asst-back{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--h-btn-lg);padding-right:var(--sp-2);color:var(--brand);text-decoration:none}
+  #view-settings:has(.asst-crumb:not(:empty)) :is(#set-health,.set-sec:not([hidden]) > header > h3){position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+  #view-settings:not(.searching):has(.asst-crumb:not(:empty)) #set-search{display:none}
+  #view-settings .set-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #view-settings .set-tabs .tab{flex:none}
+}

@@ -3,7 +3,7 @@ declare(strict_types=1);
 // The manager's page on the assistant's side (src/Web/Colleagues.php, Welcome.php): the request written, confirmed by the sign-in
 // code, and the access link that opens once. What the agent does of a request: tests/more/fleet.php.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{App, Auth, Colleagues, JsonFile, Settings, Welcome};
+use Talixio\{App, Auth, Colleagues, JsonFile, Secrets, Settings, Welcome};
 
 $d = test_dir('colleagues'); $pw = 'a-long-password-123';
 $env = ['TALIXIO_DATA_DIR' => $d, 'TALIXIO_PROVIDER' => 'echo', 'TALIXIO_EMBEDDINGS' => 'off', 'TALIXIO_NOTIFY' => 'none', 'TALIXIO_COLLEAGUES' => '1', 'TALIXIO_THEME_ORG' => 'Cabinet M', 'TALIXIO_TRADE' => 'lawyer'];
@@ -22,7 +22,7 @@ $say = fn(array $done = []) => json_encode(['name' => 'Cabinet M', 'seats' => 3,
 check('colleagues page: before the agent came, nothing to show', $c->page()['ready'] === false && $c->page()['people'] === []);
 check('colleagues page: the agent\'s word is kept, anything else is not', $c->told($say()) && !$c->told('{"people":1,"done":[]}') && !$c->told('no') && $c->page()['ready'] && count($c->page()['people']) === 2 && $c->page()['seats'] === 3);
 $bad = [[], ['do' => ['add']], ['do' => 'remove', 'who' => 'noe'], ['do' => 'suspend', 'who' => 'mia'], ['do' => 'suspend', 'who' => 'nora'], ['do' => 'access'], ['do' => 'access', 'who' => ['noe']], ['name' => 'http://x'] + $ann, ['email' => "a@b.example\nx"] + $ann, ['email' => 'nobody'] + $ann, ['name' => ['Ann']] + $ann, ['email' => ['a@b.example']] + $ann];
-check('colleagues page: only the four requests, for a person of the list who is not a manager', !array_filter($bad, fn($b) => $try(fn() => $c->ask($b)) === '') && JsonFile::read($file) === [], json_encode(array_map(fn($b) => $try(fn() => $c->ask($b)), $bad)));
+check('colleagues page: only the requests of the list, for a person of the list who is not a manager', !array_filter($bad, fn($b) => $try(fn() => $c->ask($b)) === '') && JsonFile::read($file) === [], json_encode(array_map(fn($b) => $try(fn() => $c->ask($b)), $bad)));
 $c->ask($ann + ['seats' => 99, 'manager' => true, 'client' => 'other']); $c->ask($ann); $r = JsonFile::read($file);
 check('colleagues page: a request holds what the agent needs and nothing else; asked twice, written once', count($r) === 1 && array_keys($r[0]) === ['id', 'at', 'do', 'lang', 'name', 'email'] && $r[0]['name'] === 'Ann Lee' && $r[0]['email'] === 'ann@firm.example' && preg_match('/^[0-9a-f]{16}$/', $r[0]['id']) === 1, json_encode($r));
 check('colleagues page: it waits until the agent answers, then leaves the file and its answer shows', count($c->page()['waiting']) === 1 && $c->told($say([$r[0]['id'] => 'ok'])) && JsonFile::read($file) === [] && $c->page()['waiting'] === [] && $c->page()['last']['answer'] === 'ok' && $c->page()['last']['name'] === 'Ann Lee');
@@ -30,13 +30,27 @@ for ($i = 0; $i < 20; $i++) $c->ask(['email' => "p$i@firm.example"] + $ann);
 check('colleagues page: not without end', str_contains($try(fn() => $c->ask(['email' => 'one@firm.example'] + $ann)), 'still waiting'));
 unlink($file);
 
+// ---- 1.257.0: what the manager decides for the firm ----
+$hk = getenv('TALIXIO_SECRET_KEY'); putenv('TALIXIO_SECRET_KEY'); $noKey = getenv('TALIXIO_SECRET_KEY_FILE'); putenv("TALIXIO_SECRET_KEY_FILE=$d/none"); Secrets::reset();
+$law = ['do' => 'law', 'value' => ['id' => 'piste-id', 'secret' => 'piste-secret-1']];
+check('colleagues house: a server that cannot seal a secret writes none', str_contains($try(fn() => $c->ask($law)), 'cannot keep a key') && !str_contains((string)@file_get_contents($file), 'piste-secret-1'));
+putenv('TALIXIO_SECRET_KEY=' . ($key = bin2hex(random_bytes(32)))); Secrets::reset();
+$badHouse = [['do' => 'rules'], ['do' => 'rules', 'value' => ['root' => true]], ['do' => 'rules', 'value' => ['ai' => 'yes']], ['do' => 'law', 'value' => ['id' => 'x', 'secret' => '']], ['do' => 'law', 'value' => ['id' => "a\nb", 'secret' => 's']],
+    ['do' => 'ai', 'value' => ['provider' => 'nobody', 'key' => 'k']], ['do' => 'ai', 'value' => ['provider' => 'mistral', 'key' => '']], ['do' => 'ai', 'value' => ['provider' => 'infomaniak', 'key' => 'k', 'url' => 'http://10.0.0.1/']]];
+check('colleagues house: an unknown rule, a missing key, an address that is not https: refused, nothing written', !array_filter($badHouse, fn($b) => $try(fn() => $c->ask($b)) === '') && JsonFile::read($file) === []);
+$c->ask(['do' => 'rules', 'value' => ['sharing' => true, 'connectors' => ['My CRM'], 'guests' => false], 'who' => 'noe']); $c->ask($law); [$r1, $r2] = JsonFile::read($file);
+check('colleagues house: the rules as the server reads them', array_diff_key($r1, ['id' => 0, 'at' => 0]) === ['do' => 'rules', 'lang' => 'en', 'value' => ['connectors' => ['my_crm'], 'sharing' => true]], json_encode($r1));
+check('colleagues house: a secret waits sealed, for the server alone, and never comes back to the page', !str_contains((string)file_get_contents($file), 'piste-secret-1') && Secrets::openWith($r2['value']['secret'], $key) === 'piste-secret-1'
+    && Secrets::openWith($r2['value']['secret'], bin2hex(random_bytes(32))) !== 'piste-secret-1' && !str_contains(json_encode($c->page()), 'secret'), json_encode($c->page()));
+unlink($file); putenv('TALIXIO_SECRET_KEY' . ($hk === false ? '' : "=$hk")); putenv('TALIXIO_SECRET_KEY_FILE' . ($noKey === false ? '' : "=$noKey")); Secrets::reset();
+
 // ---- through the web: the sign-in code each time ----
 check('colleagues api: not without a session', $api('/api/colleagues')[0] === 401 && $api('/api/colleagues', $ann)[0] === 401);
 $api('/api/login', ['password' => $pw]);
 $st = $api('/api/status')[1];
 check('colleagues api: the status opens the page, the theme names it, and the profession has a word for it', $st['colleagues'] === true && $app->theme()->organisation() === 'Cabinet M' && ((array)$st['trade']['words'])['fr']['My organisation'] === 'Mon cabinet');
 $r = $api('/api/colleagues', $ann);
-check('colleagues api: without two-step sign-in nothing is asked', $r[0] === 403 && $api('/api/colleagues')[1]['code'] === false && !file_exists($file), json_encode($r));
+check('colleagues api: without two-step sign-in nothing is asked', $r[0] === 403 && $api('/api/colleagues')[1]['code'] === '' && !file_exists($file), json_encode($r));
 $secret = Auth::newSecret(); Settings::setTotp($d, $secret);
 // the code of the step before leaves this step's for what follows; it dies when the step turns, so not in its last seconds
 if (($left = 30 - time() % 30) < 5) sleep($left);

@@ -64,7 +64,7 @@ final class Theme
         if (!preg_match('#^data:(image/(?:png|jpeg|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$#', trim($v), $m) || strlen($m[2]) > self::LOGO_MAX * 4 / 3 + 4) return null;
         $bytes = base64_decode($m[2], true);
         if ($bytes === false || $bytes === '' || !str_starts_with($bytes, self::TYPES[$m[1]])) return null;
-        if ($m[1] === 'image/svg+xml' && (!preg_match('/<svg[\s>]/i', $bytes) || preg_match('/<\s*(script|foreignObject|iframe|use\s[^>]*href\s*=\s*["\']?\s*[^#"\'\s])|\son[a-z]+\s*=|javascript:|<!ENTITY/i', $bytes))) return null;
+        if ($m[1] === 'image/svg+xml' && (!preg_match('/<svg[\s>]/i', $bytes) || preg_match('/<\s*(script|foreignObject|iframe|(use|image|feImage)\s[^>]*href\s*=\s*["\']?\s*(?!data:image\/)[^#"\'\s])|\son[a-z]+\s*=|javascript:|<!ENTITY/i', $bytes))) return null;
         return [$m[1], $bytes];
     }
 
@@ -88,8 +88,22 @@ final class Theme
     /** The main colour, '' for Talixio's: the customer's, else the theme's. */
     public function color(): string
     {
-        $c = self::hex($this->cfg->themeColor) ?: self::THEMES[$this->cfg->theme]['color'];
+        return self::colorOf($this->cfg->theme, $this->cfg->themeColor);
+    }
+
+    private static function colorOf(string $theme, string $own): string
+    {
+        $c = self::hex($own) ?: (self::THEMES[$theme]['color'] ?? '');
         return $c === '' ? '' : self::readable($c);
+    }
+
+    /** What an email shows of a look (MailTemplate::page options): this assistant's, or one the server's agent keeps for an assistant (Fleet: name, color, logo). */
+    public function forMail(): array { return self::mailLook($this->cfg->dataDir, ['name' => $this->cfg->theme, 'color' => $this->cfg->themeColor, 'logo' => $this->cfg->themeLogo]); }
+
+    public static function mailLook(string $dataDir, array $look): array
+    {
+        $color = self::colorOf($look['name'] ?? '', $look['color'] ?? '');
+        return ['color' => $color, 'logo' => (new ThemeIcon($dataDir, self::logo($look['logo'] ?? ''), $color))->mail()];
     }
 
     /** The logo's address, with its fingerprint so that a new one replaces the one kept by the browser. '' without a logo. */
@@ -115,7 +129,7 @@ final class Theme
     /** What the page's <html> carries; '' with Talixio's look. */
     public function attributes(): string
     {
-        $color = $this->color(); $logo = $this->logoUrl(); $style = ($color !== '' ? "--tint:$color;" : '') . ($logo !== '' ? "--logo:url('$logo')" : '');
+        $color = $this->color(); $logo = $this->logoUrl(); $style = ($color !== '' ? "--tint:$color;--logo-tile:$color;" : '') . ($logo !== '' ? "--logo:url('$logo')" : '');
         return ($this->cfg->theme !== '' ? " data-skin=\"{$this->cfg->theme}\"" : '') . ($color !== '' ? " class=\"tinted\" data-house=\"$color\"" : '')
             . ($logo !== '' ? ' data-logo="1"' : '') . ($this->organisation() !== '' ? ' data-org="' . htmlspecialchars($this->organisation()) . '"' : '') . ($style !== '' ? ' style="' . htmlspecialchars($style) . '"' : '');
     }
@@ -129,6 +143,9 @@ final class Theme
         $c = $this->color();
         return $c === '' ? '' : ":root{--accent:$c;--accent-ink:#fff}@media (prefers-color-scheme:dark){:root{--accent:color-mix(in srgb,$c 62%,#fff);--accent-ink:#0b1210}}";
     }
+
+    /** The installed app's icon, the tab's and the emails' logo. */
+    public function icon(): ThemeIcon { return new ThemeIcon($this->cfg->dataDir, self::logo($this->cfg->themeLogo), $this->color()); }
 
     /** Sends the logo; open to everyone, as the sign-in page shows it. */
     public function send(): void

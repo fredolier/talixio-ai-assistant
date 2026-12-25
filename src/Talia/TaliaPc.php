@@ -69,14 +69,4 @@ final class TaliaPc
             return ['state' => 'error', 'error' => $e->getMessage(), 'info' => $info];
         }
     }
-
-    /** Why there is none, said to the user. */
-    public static function why(App $app, array $r): string
-    {
-        return match ($r['state'] ?? '') {
-            'off' => I18n::t($app, 'This server does not fetch the Talia builds (TALIXIO_TALIA_BUILD is off, or the server was not installed with install.sh).'),
-            'error' => I18n::t($app, 'The last try to fetch it failed: {why}', ['why' => (string)($r['error'] ?? '?')]),
-            default => I18n::t($app, 'Not fetched yet: it is looked for every 15 minutes.'),
-        };
-    }
 }

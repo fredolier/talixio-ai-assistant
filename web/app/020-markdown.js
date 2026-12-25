@@ -61,6 +61,7 @@ function md(src) {
     .replace(/!\[([^\]]*)\]\(\/files\/(\d+)\)/g, (_, t, id) => keep(`<a href="#" class="cite md-pic" data-file="${id}"><img src="api/files/${id}" alt="${t.replace(/\u0000\d+\u0000/g, '')}" loading="lazy"></a>`))
     .replace(/\[\^([^\]\s]+)\]/g, (m, k) => (notes.has(k) ? keep(`<sup>${notes.get(k).n ||= ++cited}</sup>`) : m))
     .replace(/\[([^\]]+)\]\(\/files\/(\d+)(?:#p(\d+))?\)/g, (_, t, id, pg) => keep(`<a href="#" class="cite" data-file="${id}"${pg ? ` data-page="${pg}"` : ''} title="Open the document${pg ? ' at page ' + pg : ''}">${CITE_SVG}${fmt(t)}</a>`))
+    .replace(/\[([^\]]+)\]\(\/commons\/(\d+)\)/g, (_, t, id) => keep(`<a href="#commons/doc/${id}" class="cite">${CITE_SVG}${fmt(t)}</a>`)) // a document of the firm's common library
     .replace(/\[([^\]]+)\]\((#library(?:\/[^\s)"\u0000]*)?)\)/g, (_, t, h) => keep(`<a href="${h}" class="cite folder">${FOLDER_SVG}${fmt(t)}</a>`)) // a library folder ("where is…?")
     // buttons that open an app on the phone (phone_action, Spotify): custom schemes only from this list
     .replace(/\[([^\]]+)\]\(((?:tel|sms|mailto|geo|spotify|deezer|tg|sgnl|uber|homeassistant):[^\s)"\u0000]+)\)/g, (_, t, h) => link(h, 'action', t.replace(/^▶\s*/, '')))

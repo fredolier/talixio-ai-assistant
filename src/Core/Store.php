@@ -166,6 +166,7 @@ final class Store
         $this->addColumn('tasks', 'job', 'INTEGER'); // a routine that runs this job again, instead of a prompt
         $this->addColumn('tasks', 'allow', "TEXT NOT NULL DEFAULT ''"); // what it may do without asking after reading the web (Routines::allows)
         $this->addColumn('approvals', 'routine', 'INTEGER NOT NULL DEFAULT 0'); // asked by this routine, after reading the web: "always" grants it
+        $this->addColumn('approvals', 'taint', 'INTEGER NOT NULL DEFAULT 0'); // the level of what the work had read when it asked: it holds when the person agrees, in another request
         $this->addColumn('approvals', 'read_at', 'INTEGER'); // read back aloud by Talia (1.110.0): a spoken « yes » answers this one only
         $this->addColumn('approvals', 'read_channel', "TEXT NOT NULL DEFAULT ''");
         $this->addColumn('approvals', 'hold_until', 'INTEGER'); // a « yes » said aloud waits until then; « stop » cancels it (1.116.0)

@@ -26,8 +26,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;           // uploads, chat, share: network
   if (!url.pathname.startsWith(ROOT)) return;                                         // another instance on this site
   if (url.pathname.startsWith(ROOT + 'api/') || url.pathname === ROOT + 'sw.js') return; // live data: never cached
-  if (req.mode === 'navigate') {                                                     // the page: fresh when online
-    e.respondWith(fetch(req).catch(() => caches.match(ROOT, { ignoreSearch: true })));
+  if (req.mode === 'navigate' || url.pathname === ROOT + 'manifest.json') {          // the page, and the installed app's name and icon: fresh when online
+    e.respondWith(fetch(req).catch(() => caches.match(req.mode === 'navigate' ? ROOT : req, { ignoreSearch: true })));
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
@@ -41,7 +41,7 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
   e.waitUntil(Promise.all([
     self.registration.showNotification(d.title || 'Talixio', {
-      body: d.body || '', icon: ROOT + 'icons/icon-192.png', badge: ROOT + 'icons/badge-96.png', data: { url: d.url || '#chat' }, tag: 'talixio', renotify: true,
+      body: d.body || '', icon: ROOT + (d.icon || 'icons/icon-192.png'), badge: ROOT + 'icons/badge-96.png', data: { url: d.url || '#chat' }, tag: 'talixio', renotify: true,
     }),
     self.navigator?.setAppBadge ? (Number.isInteger(d.unread) ? (d.unread > 0 ? self.navigator.setAppBadge(d.unread) : self.navigator.clearAppBadge()) : self.navigator.setAppBadge()).catch(() => {}) : null,
   ]));

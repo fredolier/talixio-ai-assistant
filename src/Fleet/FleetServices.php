@@ -299,7 +299,7 @@ final class FleetServices
         $dom = $set['domain'];
         return ['Image' => self::collaboraImage(), 'Labels' => $labels, 'Env' => [
             "aliasgroup1=https://$dom:443,https://.*\\.$dom:443,http://$dom:80,http://.*\\.$dom:80", // the assistants it may open files from
-            'extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:net.service_root=/collabora --o:admin_console.enable=false --o:welcome.enable=false',
+            'extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:net.proto=IPv4 --o:net.service_root=/collabora --o:admin_console.enable=false --o:welcome.enable=false',
             'dictionaries=fr_FR en_GB en_US de_DE es_ES it_IT'],
             'HostConfig' => $host + ['CapAdd' => ['MKNOD']]]; // its document jails; why no-new-privileges is not here: compose.yml
     }

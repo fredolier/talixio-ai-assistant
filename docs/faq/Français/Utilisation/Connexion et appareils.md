@@ -1,5 +1,9 @@
 # Connexion et appareils
 
+- **Tout sur une page (1.256.0) :** votre nom en bas à gauche → **Mon compte** (sur téléphone, *Plus* → *Mon compte*). Elle montre
+  vos assistants reliés, votre façon de vous connecter et ce qui est activé, vos appareils, ce qu'il reste de votre IA, la
+  langue et le thème. Touchez une ligne pour la changer. « Votre mot de passe suffit pour ouvrir cet assistant » veut dire que
+  rien d'autre ne le protège : ajoutez une clé d'accès ou un code par mail.
 - **Là où vous êtes connecté :** *Confidentialité* → *Connexion et autorisations*
   (ou Réglages → *Sécurité*), onglet **Appareils**. Chaque connexion
   est un appareil, nommé d’après son navigateur et son système (« Chrome sur Android », « Firefox sur Linux »), avec la

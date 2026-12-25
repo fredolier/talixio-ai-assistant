@@ -39,6 +39,12 @@ ACTS.rename = async id => {
     fields: [{ id: 'name', label: say('Name'), value: p.name || '' }, { id: 'email', label: say('Email'), type: 'email', value: p.email || '' }] });
   if (v) { await run(id, 'rename', v); toast(t('Saved.')); }
 };
+ACTS['library-remove'] = async id => {
+  const v = await ask(t('Remove the common library?'), { danger: true, ok: t('Remove'), html: `<p>${say('The people of this client no longer reach the documents they share.')}</p>`,
+    fields: [{ id: 'delete_data', type: 'checkbox', label: say('Also delete its documents. This cannot be undone. Unticked, they stay on the server and come back if the library is made again.') },
+      { id: 'confirm', label: say('Type {id} to confirm', { id }), placeholder: id }] });
+  if (v) { await run(id, 'remove', v); toast(t('Removed.')); }
+};
 ACTS.remove = async id => {
   const p = assistant(id);
   const v = await ask(t('Remove {name}?', { name: nameOf(p) }), { danger: true, ok: t('Remove'), html: `<p>${say('Their assistant disappears from the server.')}</p>`,
@@ -88,9 +94,10 @@ ACTS.logs = async id => {
 
 // ---- someone new, another assistant, one sign-in for several ----
 const ID_RULE = ' pattern="[a-z][a-z0-9\\-]{1,29}" required';
+const slug = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 24);
 /** An identifier made from the name, free on this server: it is in their address, for good. */
 function idFor(name) {
-  const base = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 24) || 'person';
+  const base = slug(name) || 'person';
   for (let n = 1; ; n++) { const id = n > 1 ? `${base}-${n}` : base.length > 1 ? base : base + '-1'; if (!assistant(id)) return id; }
 }
 /** The server refuses an identifier whose former person left their data (409): the administrator says whose it is. */

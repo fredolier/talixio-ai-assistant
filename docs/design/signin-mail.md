@@ -36,6 +36,13 @@ In a client's file, for everybody (`defaults`) or for one person: `signin: {emai
 - Without a mail account or an address the code is not required, since nobody could come in: the deployment's `warnings` and the
   admin page say so.
 
+## The manager's page (1.254.0, `ManagerCode`)
+Without an authenticator app, the emailed code confirms what a manager changes for their people (`client-offers.md`). An open session is
+not enough, nor is an open mailbox beside it: the password is asked first, then a code of its own kind (`MailCode::PEOPLE`, worth nothing at
+sign-in, as a sign-in code is worth nothing there), whose email says what it is for. It opens the changes for ten minutes, in the browser
+that asked, until the password or the address changes. A stolen session within those ten minutes can add or suspend someone; every one
+of these can be undone, and no colleague's link is ever shown.
+
 ## A lost phone
 *Turn off two-step sign-in (lost phone)* and `talixio totp off` removed the authenticator only: the phone's passkey, its open
 session and its notifications stayed. They now change an epoch every way in is made under (`Settings::lostPhone`), and drop the
@@ -45,7 +52,6 @@ An address set by the server stays required after a reset. A phone left unlocked
 give a new password too.
 
 ## Not done
-- The manager's page still wants an authenticator app's code: the emailed one is not accepted there.
 - A ticket from a linked assistant (`/sso`) opens a session without a code: it carries the trust of the assistant it comes from.
 - An assistant that reads the same mailbox can read the codes. They are of no use outside the browser that asked.
 - Tested against a fake mail server and a fake Docker.

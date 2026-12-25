@@ -143,6 +143,17 @@ d'administration : `sudo talixio-assistant apply client.json --check` dit ce qui
 - La page d'administration fonctionne toujours. Pour une personne qui appartient à un client, modifiez aussi le fichier : le
   prochain déploiement remet ce qu'il indique.
 - Les mises à jour viennent avec le paquet (`apt upgrade`, puis `apply` à nouveau), pas de la page d'administration.
+- **Une adresse à lui** (depuis 1.254.0) : `domain` sur un client, par exemple `durand.example.com`. Ses personnes sont alors à
+  `https://durand.example.com/<personne>/` et nulle part ailleurs ; les autres clients et la page d'administration n'y sont pas. Le nom
+  doit mener à ce serveur, et au proxy placé devant s'il y en a un. Une personne qui avait déjà un assistant prend la nouvelle adresse.
+- **Le premier accès par mail** (depuis 1.254.0) : `welcome: fr` ou `en` sur un client. Chaque nouvelle personne reçoit un lien pour
+  choisir son mot de passe, dès que le serveur a sa boîte mail. Au bout d'une semaine sans boîte, envoyez le lien depuis sa page.
+- **Une bibliothèque commune** (depuis 1.259.0) : `library: true` sur un client donne à ses personnes une bibliothèque partagée, à côté de leurs
+  propres documents. L'une d'elles doit avoir `manager: true`. C'est un conteneur de plus, qui ne prend aucune place de l'offre ; la page du
+  client, dans l'administration, montre son état.
+- **Pour sauvegarder tout le serveur** : `/var/lib/docker/volumes`, `/etc/talixio-assistant` et `/var/lib/talixio-assistant`. Sur une machine
+  neuve, remettez-les avant que Docker démarre, installez le paquet et relancez `apply` avec le même fichier : chacun retrouve tout, son
+  mot de passe compris.
 
 ## Plusieurs assistants pour une personne, une seule connexion
 Une personne peut avoir plusieurs assistants : un pour le travail et un privé, par exemple, chacun
@@ -191,6 +202,19 @@ avec les règles de leur niveau de confidentialité).
 - **Après un lien d'accès ou un nouveau mot de passe (1.249.1) :** cet assistant n'ouvre plus les autres tout seul. La première fois,
   l'autre demande sa propre connexion, puis s'il faut le laisser entrer de nouveau. N'acceptez que si c'est vous qui avez renouvelé l'accès.
 - Retirer un lien change les clés des assistants concernés : les tickets faits avant ne marchent plus.
+
+## Règles et formules d'IA (1.257.0)
+- **Réglages → Règles** valent pour tout le serveur. **Règles**, sur la page d'une personne, valent pour elle ; sur la page d'un client, pour
+  tout ce client. Elles s'ajoutent : aucune n'en assouplit une autre. Sans règle, chacun règle tout lui-même.
+- **Seulement ces connecteurs** : personne ne peut ajouter un connecteur ni changer l'adresse d'un autre. Pour laisser chacun en ajouter un, écrivez
+  son site après son nom : `crm@mcp.example.com`. **Toujours demander avant d'agir** suspend aussi ce qui était déjà autorisé : routines, connecteurs
+  de confiance, scripts approuvés.
+- **Réglages → Formules d'IA** : un fournisseur, sa clé, ses modèles et la transcription de la voix. Donnez une formule sur la page d'une
+  personne, ou nommez-la dans le fichier d'un client (`ai_pack`). La personne n'a alors rien à régler et ne peut pas utiliser une autre IA. La
+  clé reste sur le serveur.
+- Sur la page d'un client, vous pouvez aussi coller l'IA qu'il apporte, et son compte de droit français (PISTE).
+- *IA choisie par l'organisation* attend qu'une IA soit donnée : la page le dit.
+- Un changement redémarre quelques secondes les assistants concernés.
 
 ## Bon à savoir
 - Chaque assistant est limité (1 Go et 1,5 processeur par défaut) ; Ollama prend jusqu'à 1,5 Go et la moitié des processeurs ; désactivé dans **Services**, il est arrêté.

@@ -159,7 +159,7 @@ CSS;
     public static function scripted(array $f): bool
     {
         $html = in_array(strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)), ['html', 'htm'], true) || str_contains((string)($f['mime'] ?? ''), 'html');
-        return $html && empty($f['note']) && ($f['origin'] ?? '') !== 'guest' && str_starts_with(rtrim((string)($f['folder'] ?? ''), '/') . '/', '/Agents/');
+        return $html && empty($f['note']) && !FileRepository::outside($f) && str_starts_with(rtrim((string)($f['folder'] ?? ''), '/') . '/', '/Agents/');
     }
 
     /** A saved web page as it looks; served sandboxed without scripts (an agent's page: with its own, 1.115.1). Links open in a new tab. */

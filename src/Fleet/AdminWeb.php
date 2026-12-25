@@ -299,13 +299,14 @@ final class AdminWeb
         if (preg_match('#^/api/instances/([a-z0-9-]+)/(' . Fleet::ACTIONS . ')$#', $path, $mm) && $m === 'POST') {
             [, $id, $act] = $mm;
             if ($act === 'remove' && ($b['confirm'] ?? '') !== $id) $this->fail(400, "Type the identifier ($id) to confirm.");
-            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on', 'server', 'trade', 'ai_monthly', 'without', 'signin', 'lang', 'new'])), 1000);
+            $r = $this->agent('POST', "/instances/$id/$act", array_intersect_key($b, array_flip(['memory_mb', 'cpus', 'delete_data', 'all', 'links', 'name', 'email', 'on', 'server', 'trade', 'ai_monthly', 'without', 'signin', 'lang', 'new', 'rules', 'ai_pack'])), 1000);
             $this->audit("instance $act", ['id' => $id] + ($act === 'remove' ? ['delete_data' => !empty($b['delete_data'])] : []) + ($act === 'limits' ? array_intersect_key($b, array_flip(['memory_mb', 'cpus'])) : [])
                 + ($act === 'rename' ? ['name' => mb_substr(trim((string)($b['name'] ?? '')), 0, 80)] : [])
                 + ($act === 'links' ? ['links' => array_values(array_map('strval', (array)($b['links'] ?? [])))] : [])
                 + ($act === 'sandbox' ? ['on' => !empty($b['on'])] : [])
                 + ($act === 'offer' ? ['trade' => mb_substr((string)($b['trade'] ?? ''), 0, 40), 'ai_monthly' => (float)($b['ai_monthly'] ?? 0), 'without' => implode(',', array_map(fn($f) => mb_substr((string)$f, 0, 20), array_slice((array)($b['without'] ?? []), 0, 20)))] : [])
                 + ($act === 'signin' ? ['rules' => mb_substr((string)json_encode($b['signin'] ?? []), 0, 200)] : [])
+                + ($act === 'rules' ? ['rules' => mb_substr((string)json_encode($b['rules'] ?? []), 0, 400), 'ai_pack' => mb_substr((string)($b['ai_pack'] ?? ''), 0, 40)] : [])
                 + ($act === 'web-server' ? ['server' => mb_substr((string)($b['server'] ?? ''), 0, 20)] : []));
             $this->json($r);
             return;
@@ -316,8 +317,21 @@ final class AdminWeb
             $this->json($r);
             return;
         }
+        if (preg_match('#^/api/clients/([a-z0-9-]+)/house$#', $path, $mm) && $m === 'POST') { // 1.257.0: what a firm decides for its people, set by the administrator
+            $what = mb_substr((string)($b['what'] ?? ''), 0, 20);
+            $r = $this->agent('POST', "/clients/$mm[1]/house", ['what' => $what, 'value' => (array)($b['value'] ?? [])], 1000);
+            $this->audit('rules of a client changed', ['id' => $mm[1], 'what' => $what] + ($what === 'rules' ? ['rules' => mb_substr((string)json_encode($b['value'] ?? []), 0, 400)] : [])); // a key: never
+            $this->json($r);
+            return;
+        }
+        if (preg_match('#^/api/ai-packs/([a-z0-9-]+)$#', $path, $mm) && $m === 'POST') {
+            $r = $this->agent('POST', "/ai-packs/$mm[1]", ['pack' => isset($b['pack']) ? (array)$b['pack'] : null], 1000);
+            $this->audit(isset($b['pack']) ? 'AI pack changed' : 'AI pack removed', ['id' => $mm[1]]);
+            $this->json($r);
+            return;
+        }
         if ($path === '/api/settings' && $m === 'POST') {
-            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts', 'auto_update', 'auto_update_tz', 'auto_update_tell', 'mail'])), 1000);
+            $r = $this->agent('POST', '/settings', array_intersect_key($b, array_flip(['rules', 'law', 'domain', 'mode', 'memory_mb', 'cpus', 'ollama', 'ollama_model', 'google_client_id', 'google_client_secret', 'email_authserv', 'eu_provider', 'eu_key', 'eu_url', 'eu_only', 'eu_lock_mode', 'eu_lock_hosts', 'auto_update', 'auto_update_tz', 'auto_update_tell', 'mail'])), 1000);
             $this->audit('settings changed', ['keys' => array_keys($b)]); // names only, never the values
             $this->json($r);
             return;

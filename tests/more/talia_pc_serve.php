@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.219.0: talia-pc.exe served by the assistant like the Android app (Fred could not find where to get Talia): taken
 // from the pre-release « talia-pc » beside the app's build, checked (sha256, a Windows program), and why it is missing.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{App, TaliaPc};
+use Talixio\App;
 
 $fake = test_dir('talia-pc-fake');
 @mkdir("$fake/talia-pc");
@@ -30,7 +30,7 @@ $app = App::fromEnv();
 $tp = $app->taliaPc();
 check('talia pc serve: looked for beside the app\'s build, in the release talia-pc', $tp->url() === "http://127.0.0.1:$fport/x/talia-pc/talia-pc.json", $tp->url());
 $r = $tp->refresh();
-check('talia pc serve: nothing published yet: why is said', $r['state'] === 'error' && str_contains(TaliaPc::why($app, $r), 'failed'), json_encode($r));
+check('talia pc serve: nothing published yet: why is said', $r['state'] === 'error' && str_contains($r['error'], '404'), json_encode($r));
 $exe = 'MZ' . str_repeat("\x90", 500);
 $publish($exe, '1.219.0');
 $r = $tp->refresh(true);
@@ -42,7 +42,7 @@ $publish('<html>not a program</html>', '1.220.0');
 $r = $tp->refresh(true);
 check('talia pc serve: anything but a Windows program is refused', $r['state'] === 'error' && str_contains($r['error'], 'Windows'), json_encode($r));
 $app->mainCfg->taliaBuild = 'off';
-check('talia pc serve: off, it says why', str_contains(TaliaPc::why($app, $app->taliaPc()->refresh(true)), 'does not fetch'));
+check('talia pc serve: off, nothing is taken', $app->taliaPc()->refresh(true)['state'] === 'off');
 foreach ($saved as $k => $v) $v === false ? putenv($k) : putenv("$k=$v");
 
 // over the web: offered with its version, downloaded signed in only

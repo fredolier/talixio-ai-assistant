@@ -33,4 +33,44 @@ export default async ({ browser, base, check }) => {
     const t = await p.textContent('#talia-get');
     check('get 1.219: missing, each says why, in French', /Pas encore sur ce serveur\. Pas encore récupéré/.test(t) && /ne récupère pas/.test(t) && !await p.isVisible('#talia-get-qr'), t);
   } finally { await ctx.close(); }
+
+  // 1.258.0: from My account to the file received: a Docker server holds nothing yet, the first press makes it fetch the app
+  const offers = { app: { available: false, can: true }, pc: { available: false, can: true } };
+  [ctx, p] = await open({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, acceptDownloads: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' }, offers.app, offers.pc);
+  try {
+    let fail = true;
+    await p.route('**/api/talia/app', async r => {
+      if (r.request().method() !== 'POST') return r.fulfill({ json: offers.app });
+      if (fail) return r.fulfill({ status: 502, json: { error: 'HTTP 404' } });
+      offers.app = { available: true, version: '1.258.0', size: 15e6 }; return r.fulfill({ json: offers.app });
+    });
+    await p.route('**/api/talia/app.apk', r => r.fulfill({ body: 'an apk', headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="talia-1.258.0.apk"' } }));
+    await p.click('#talia-get-later'); // the block goes into Talia's settings: the link must still lead to it
+    await p.evaluate(() => { location.hash = '#account'; }); await p.waitForSelector('#acct-talia a'); await idle(p);
+    check('get 1.258: My account offers Talia, in French', /Télécharger Talia/.test(await p.textContent('#acct-talia')), await p.textContent('#acct-talia'));
+    await p.click('#acct-talia a'); await p.waitForSelector('#talia-get-android button', { state: 'visible', timeout: 5000 });
+    const inView = () => p.evaluate(() => { const r = document.querySelector('#talia-get-android button').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+    check('get 1.258: its line leads straight to the button, though « Later » put it away', await p.isVisible('#talia-sheet') && await inView());
+    if (process.env.GET_SHOTS) await p.screenshot({ path: `${process.env.GET_SHOTS}/telecharger.png` });
+    await p.click('#talia-get-android button'); await p.waitForFunction(() => /404/.test(document.querySelector('#talia-get-android [role=status]').textContent));
+    check('get 1.258: a failure is said, and the button can be pressed again', await p.isEnabled('#talia-get-android button'));
+    fail = false;
+    const got = p.waitForEvent('download', { timeout: 10000 });
+    await p.click('#talia-get-android button');
+    const file = await got;
+    check('get 1.258: one press, and the file arrives', file.url().endsWith('/api/talia/app.apk') && /\.apk$/.test(file.suggestedFilename()), `${file.url()} ${file.suggestedFilename()}`);
+    const steps = await p.textContent('.talia-get-steps');
+    check('get 1.258: the steps on the phone, in French, with the address to give', /Samsung/.test(steps) && /autorisez/.test(steps) && steps.includes(base) && !await p.isVisible('#talia-get-qr'), steps);
+    if (process.env.GET_SHOTS) await p.screenshot({ path: `${process.env.GET_SHOTS}/etapes.png` });
+    await p.click('#talia-sheet-close'); await p.evaluate(() => { location.hash = '#account'; }); await idle(p);
+    if (process.env.GET_SHOTS) { await p.locator('#acct-talia').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.GET_SHOTS}/mon-compte.png` }); }
+    await p.click('#acct-talia a'); await p.waitForSelector('#talia-sheet:not([hidden])', { timeout: 5000 });
+    check('get 1.258: the same link opens it a second time', await inView().catch(() => true));
+    await p.click('#talia-sheet-close'); await p.evaluate(() => { location.hash = '#settings'; }); await p.waitForSelector('#set-home a[data-entry="#talia/get"]'); await idle(p);
+    if (process.env.GET_SHOTS) await p.screenshot({ path: `${process.env.GET_SHOTS}/reglages.png` });
+    await p.click('#set-home a[data-entry="#talia/get"]'); await p.waitForSelector('#talia-sheet:not([hidden])', { timeout: 5000 });
+    check('get 1.258: the settings\' front page leads there too', await p.isVisible('#talia-get-android a'));
+    await p.evaluate(() => { location.hash = '#settings'; }); await p.waitForSelector('#set-home a[data-entry="#talia/get"]', { state: 'visible' }); await idle(p);
+    check('get 1.258: Talia out of sight for a profession, her download is too', await p.evaluate(() => { state.status.trade = { ...state.status.trade, views: ['talia'] }; setHome(); return !document.querySelector('#set-home a[data-entry="#talia/get"]'); }));
+  } finally { await ctx.close(); }
 };

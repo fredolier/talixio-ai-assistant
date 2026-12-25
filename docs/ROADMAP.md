@@ -132,28 +132,48 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left (small): LibreOffice run without access to the data folder nor the network, so that guests' Office files can be
   shown as PDF; a choice not to have guests' images and recordings read by a model.
 
+### The firm's common library (`docs/design/common-library.md`)
+- Done (1.259.0): the library, its rights, search, the assistant's tools, versions, trash, journal, made by the client's file.
+- Left: Word, Excel and PowerPoint edited there with Collabora; a network drive; a folder as a zip; notices when a document changes;
+  no limit of size per person; not tried on a real Docker server yet.
+- Done (1.260.1): a request keeps the confidentiality level of the work that made it, until the approval (`tests/more/approval_level.php`).
+
 ### Client offers (`docs/design/client-offers.md`)
 - Done (1.246.0): features an offer leaves out, refused by the server; a server and its assistants made from a client's file; the
   Debian package `talixio-assistant`.
 - Done (1.248.0): the page where a firm's manager looks after its people, the access link sent to each, the server's mail account.
 - Done (1.249.0): the code by email and the length of a sign-in, set from the file or the admin page (`docs/design/signin-mail.md`); a
   lost phone loses every way in.
-- Left (sign-in): the manager's page accepting the emailed code instead of an authenticator app's only; a trial with a real mail service.
+- Done (1.254.0): the emailed code on the manager's page; an address per client on a shared server; the first access link sent by itself.
+- Left (sign-in): a trial with a real mail service.
 - Done (1.249.1): an access link or a reset no longer opens the linked assistants; data left behind is not handed to the next
   person of the same identifier; a file keeps the names it does not give and restarts only its own assistants.
 - Done (1.253.0): the admin page by person and by client, the access link and the mail account from it (`docs/design/admin.md`).
+- Done (1.256.0): *My account*, the person's own page. Left there: changing one's name or address, asking for more AI.
+- Done (1.257.0): the settings' front page, the rules of an organisation, AI packs, the AI a firm brings, one law account per client (`docs/design/house-rules.md`).
+- Left (rules): how long recordings and conversations are kept, web search allowed or not, learning allowed or not; a rule that a person
+  asks to see lifted; the cost of a pack compared with what the client pays; a trial of each provider with a real key.
+- Set aside: a second « expert » mode in the settings (the simple display and the search are enough); prices or names of offers in the code.
 - Left: publishing the package (a release workflow, then the private apt repository); a trial on a real machine; the « manager »
   switch on the admin page; the date a person was last there, set aside on purpose (it would watch them); linking an assistant to its fleet from the file; a folder shared by a whole firm.
-- To check: a full installation from the package on a real machine (tested against a fake Docker only).
+- To check: a full installation from the package on a real machine (rehearsed in a container with a real Docker, see *Limits*).
+- Left (seen in the rehearsal): on a server from the package, the admin page still offers an update it cannot do; under the Europe lock, the
+  note « No AI model is set up yet » names Claude, Gemini and OpenAI; a new Word file is marked as English; Collabora's free edition opens on its own welcome window.
 
 ### Professions and the AI gauge (`docs/design/trades.md`)
 - Done (1.244.0): a profession chooses what shows, the starting settings and the words, *Lawyer* first; the gauge of the AI
   left; a profession and an AI allowance per person on the admin page.
 - Done (1.247.0): the simple display (nothing technical in sight for a lawyer), the first steps on Today, the mailbox in three
   questions, and a look per customer (five themes, colour, logo, name).
-- Left (look): themes drawn for other professions; the installed app's icon and the emails in the customer's logo and colour; server
-  messages that name a model or a setting; Google and Microsoft sign-in ready for every customer without a step of theirs.
-- Left: other professions; server-written sentences in the profession's words; an allowance that does not count the person's own
+- Left (look): themes drawn for other professions; server messages that name a model or a setting; Google and Microsoft sign-in ready for every customer without a step of theirs.
+- Done (1.255.0): the look on the installed app's icon and name, and in the emails; the server's sentences in the profession's words;
+  the lawyer's pages gone over on a phone.
+- Done (1.260.0): the legal references of a document looked up at their source (`docs/design/law-references.md`).
+- Done (1.260.0): a made-up matter to try the assistant on (`DemoMatter`; its texts in `src/templates/demo/<profession>/`), in French only.
+- Left (references): a document of the common library (copy it to your own first); the European Court of Human Rights and the administrative courts of first instance, which no source here holds; an article
+  of a law, read in its text; the reference shown in the document itself; the same check asked in the conversation or by voice.
+- To check: the references with a real PISTE account (the names of its search fields come from public documentation).
+- Left: other professions; an allowance that does not count the person's own
   key; topping up an allowance; a model without a known price refused when an allowance is given; folders and tasks a new
   matter starts with.
 - To check: the lawyer's profile with a practising lawyer and a real European model; the admin dialog on a real server.
@@ -212,6 +232,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   notice when a team mission started from the chat ends. Left: a mission's result is shown as text only (no link to the
   team's thread); the team's missions started elsewhere than the chat (infra, dev, visibility objectives) keep their own
   notices and are listed here too without being told twice.
+- Done (1.261.0): the files a team mission delivers (agent-network 0.62.0) go to the library (`TeamFiles`). Left: sending a
+  file of the library to the team with a mission (its agents read the library through `assistant-library`, text only).
 - Agent factory frozen (assessor, 2026-12-02): spawning and orchestrating teams of agents is to come from
   talixio-ai-agent-network; the assistant keeps the board, hook, listener and objectives. Decide later: connect to the
   agent network's API, then retire Director/Assessor/Relay/Conductor.
@@ -260,6 +282,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.219.0, Fred could not find where to get Talia): Talia's screen offers the Android app and talia-pc.exe (served
   by the assistant, `TaliaPc`, `/api/talia/pc(.exe)`) with the command that connects the PC, and says why either is
   missing. Left: no installer for the PC (a plain program, no start menu entry); the QR code opens the page, not the APK.
+- Done (1.258.0): the same downloads on a Docker server (`TaliaGet`), taken at the press of the button; links from My account
+  and Settings (`#talia/get`); downloads inside the Android app. Left: each assistant of a server keeps its own copy and
+  its own signing key; Google extends its developer verification to every Android in 2027: an APK that is not registered may
+  then need Android's « advanced flow » to install, so the owner should register the app (or put it on Google Play) before
+  Talia is sold; the installation was not tried on a real phone.
 - Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
   three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
   the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish

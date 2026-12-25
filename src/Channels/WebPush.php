@@ -103,7 +103,7 @@ final class WebPush
     public function notify(string $title, string $text, string $url = '#chat', ?int $unread = null): int
     {
         $subs = $this->app->store->q('SELECT * FROM push_subs')->fetchAll();
-        $payload = json_encode(['title' => $title, 'body' => mb_substr(preg_replace('/[*_`#]/', '', $text), 0, 1500), 'url' => $url] + ($unread === null ? [] : ['unread' => $unread]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $payload = json_encode(['title' => $title, 'body' => mb_substr(preg_replace('/[*_`#]/', '', $text), 0, 1500), 'url' => $url] + ($unread === null ? [] : ['unread' => $unread]) + ($this->app->theme()->icon()->own() ? ['icon' => (new AppManifest($this->app))->icon(192)] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $ok = 0;
         foreach ($subs as $s) {
             try {

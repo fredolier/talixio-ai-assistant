@@ -404,7 +404,7 @@ final class Library
         if (!$keep) self::guard((string)$s['folder']);
         $tmp = tempnam(sys_get_temp_dir(), 'rep');
         if (!is_file($s['path']) || !copy($s['path'], $tmp)) throw new \RuntimeException('could not read the file');
-        try { $files->replace($target, $tmp, (string)$s['mime'], false, $s['origin'] === 'guest' ? 'guest' : ''); }
+        try { $files->replace($target, $tmp, (string)$s['mime'], false, FileRepository::carried($s)); }
         finally { if (is_file($tmp)) @unlink($tmp); }
         if ($s['note']) $this->app->fileRepository()->set($target, ['note' => 1]);
         if (!$keep) $this->absorb($target, $s);
@@ -562,7 +562,7 @@ final class Library
      * $draft (1.229.0): the editing session of a save made by itself while the person types. One version is kept per session
      * (what the file was before it), and the text is read and indexed once the typing pauses (Files::replace).
      */
-    public function saveNote(string $folder, string $name, string $content, ?int $id = null, ?string $rev = null, string $draft = ''): array
+    public function saveNote(string $folder, string $name, string $content, ?int $id = null, ?string $rev = null, string $draft = '', bool $new = false): array
     {
         $files = $this->app->files();
         if ($id !== null) {
@@ -593,7 +593,7 @@ final class Library
             if (!isset(self::TEXT_TYPES[strtolower(pathinfo($name, PATHINFO_EXTENSION))])) $name .= '.md';
             $tmp = tempnam(sys_get_temp_dir(), 'note');
             file_put_contents($tmp, $content);
-            $id = $files->save($tmp, $name, self::textMime($name), $folder, true); // same name: a new version of that file
+            $id = $files->save($tmp, $name, self::textMime($name), $folder, !$new); // same name: a new version of that file; $new: always another one, numbered
             if (self::isNoteName($name)) $this->app->fileRepository()->set($id, ['note' => 1]);
         }
         $files->text($id); // small: index right away
@@ -610,11 +610,11 @@ final class Library
     /** 1.99.0: what a file's content is, to tell whether it changed since it was opened (the bytes on disk, not the time). */
     public static function rev(array $f): string { return is_file((string)$f['path']) ? (string)hash_file('xxh3', (string)$f['path']) : ''; }
 
-    /** Search the library (optionally one folder and its subfolders). $meaning false: keywords only (instant). */
-    public function search(string $query, string $folder = '/', int $limit = 10, bool $meaning = true): array
+    /** Search the library (optionally one folder and its subfolders, or several). $meaning false: keywords only (instant). */
+    public function search(string $query, string|array $folder = '/', int $limit = 10, bool $meaning = true): array
     {
-        $folder = self::normalize($folder);
-        $hits = $this->app->recall()->search($query, $limit, PHP_INT_MAX, ['file', 'transcript'], $folder === '/' ? null : $this->fileIds($folder), null, $meaning);
+        $only = is_array($folder) ? array_merge(...array_map($this->fileIds(...), array_values($folder))) : (self::normalize($folder) === '/' ? null : $this->fileIds(self::normalize($folder)));
+        $hits = $this->app->recall()->search($query, $limit, PHP_INT_MAX, ['file', 'transcript'], $only, null, $meaning);
         $out = [];
         foreach ($hits as $h) {
             $f = $this->app->files()->get((int)$h['ref']);

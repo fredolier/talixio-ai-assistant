@@ -72,6 +72,6 @@ check('talia apk server: « off » stops it', $ta->refresh(true)['state'] === 'o
 $app->mainCfg->taliaBuild = 'ftp://example.org/x.json';
 $app->store->set('talia.build.checked', '0'); @unlink("$w/android/talia.json"); @unlink($ta->path());
 check('talia apk server: only https (or this machine)', $ta->refresh(true)['state'] === 'error');
-check('talia apk server: not on a server without install.sh unless asked', (function () { putenv('TALIXIO_TALIA_BUILD'); return (App::fromEnv())->taliaApp()->refresh(true)['state'] === 'off'; })());
+check('talia apk server: not on a server without install.sh nor Docker unless asked', (function () { putenv('TALIXIO_TALIA_BUILD'); return (App::fromEnv())->taliaApp()->refresh(true)['state'] === 'off'; })());
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

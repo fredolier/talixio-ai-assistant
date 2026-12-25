@@ -45,9 +45,12 @@ final class Approvals
         $json = json_encode($args, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         // 1.68.0: the same action asked again while the first request waits is that request (one approval, one notice)
         $same = $st->q("SELECT id FROM approvals WHERE status='pending' AND tool=? AND args=? AND space=? ORDER BY id DESC LIMIT 1", [$tool, $json, $this->app->space])->fetchColumn();
-        if ($same !== false) return (int)$same;
-        $st->q('INSERT INTO approvals(tool, args, summary, status, created, mode, space, channel, routine) VALUES(?,?,?,?,?,?,?,?,?)',
-            [$tool, $json, $summary, 'pending', time(), $mode, $this->app->space, $this->app->channel, $routine]);
+        if ($same !== false) {
+            $st->q('UPDATE approvals SET taint = MAX(taint, ?) WHERE id = ?', [Privacy::$taint, $same]); // asked again after reading something more protected
+            return (int)$same;
+        }
+        $st->q('INSERT INTO approvals(tool, args, summary, status, created, mode, space, channel, routine, taint) VALUES(?,?,?,?,?,?,?,?,?,?)',
+            [$tool, $json, $summary, 'pending', time(), $mode, $this->app->space, $this->app->channel, $routine, Privacy::$taint]);
         $id = (int)$st->db->lastInsertId();
         // one notice per batch: no new email or message while an earlier request (last 30 minutes) still waits
         $waiting = (int)$st->q("SELECT COUNT(*) FROM approvals WHERE status='pending' AND id < ? AND created > ?", [$id, time() - 1800])->fetchColumn();
@@ -219,6 +222,7 @@ final class Approvals
         if ($a['mode'] === 'inline') return $quiet ? I18n::t($this->app, 'Approved #{id}. Continuing.', ['id' => $id]) : I18n::t($this->app, 'Approved: {what}. Continuing.', ['what' => $a['summary']]); // the waiting session carries on
         $before = $this->app->space; $this->app->setSpace((int)$a['space']);
         $was = Privacy::snapshot(); Privacy::trustAgain(); // what this one action reads is recorded with its result
+        Privacy::adopt(['taint' => (int)$a['taint']]); // approved in another request: what the work had read still counts (Privacy::writeDown, sharedWrite)
         $current = self::$current; self::$current = ['tool' => $a['tool'], 'args' => json_decode($a['args'], true) ?: []];
         try { $result = Privacy::approved(fn() => $this->app->tools->execute($a['tool'], json_decode($a['args'], true) ?: [])); } // you approved this one action
         finally { self::$current = $current; $read = Privacy::snapshot(); Privacy::trustAgain(); Privacy::adopt($was); $this->app->setSpace($before); }
@@ -272,7 +276,7 @@ final class Approvals
     {
         $a = $this->get($id);
         $args = json_decode((string)($a['args'] ?? ''), true) ?: [];
-        if ($a && $a['status'] === 'pending') {
+        if ($a && $a['status'] === 'pending' && !HouseRules::on('approvals')) { // 1.257.0: with that rule, this once only
             $c = $this->app->cfg;
             if (in_array($a['tool'], ['fetch_url', 'browser_open'], true) && ($site = Config::siteOf((string)($args['url'] ?? ''))) !== '') {
                 $c->webTrusted = array_values(array_unique([...$c->webTrusted, $site]));

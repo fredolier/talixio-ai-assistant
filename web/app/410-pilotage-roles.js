@@ -39,7 +39,8 @@ function renderPilotMissions(jobs, team, err) {
   const word = st => esc(t(PMISSION_ST[st] || st));
   const teamRows = (team?.missions || []).slice(0, 10).map(m => `<div class="pobj ${cls(m.state)}" data-pmission="team"><div class="pobj-top"><b class="no-i18n">${esc(m.objective.length > 160 ? m.objective.slice(0, 160) + '…' : m.objective)}</b> <span class="pobj-st">${word(m.state)}</span></div>
       <div class="muted small">${esc(t('My agent team'))} · ${esc(pilotAgo(m.created))}${m.tokens_spent ? ' · ' + esc(t('{n} tokens', { n: nf.format(m.tokens_spent) })) : ''}</div>
-      ${m.result ? `<details class="pmission-res"><summary>${esc(t('Result'))}</summary><div class="no-i18n">${esc(m.result)}</div></details>` : ''}</div>`);
+      ${m.result ? `<details class="pmission-res"><summary>${esc(t('Result'))}</summary><div class="no-i18n">${esc(m.result)}</div></details>` : ''}
+      ${m.files?.length ? `<div class="muted small">${esc(t('Files'))} · ${m.files.map(f => `<a class="no-i18n" href="/files/${+f.id}">${esc(f.name)}</a>`).join(', ')}</div>` : ''}</div>`);
   const helpers = jobs.filter(x => !x.directive && x.kind === 'agent').slice(0, 10).map(x => `<div class="pobj ${cls(x.status)}" data-pmission="job"><div class="pobj-top"><b class="no-i18n">${esc(x.title)}</b> <span class="pobj-st">${word(x.status)}</span></div>
       <div class="muted small">${esc(t('Background helper'))} · ${esc(pilotAgo(+x.created))}${x.report && !x.report.deleted ? ` · <a class="no-i18n" href="/files/${x.report.id}">${esc(x.report.name)}</a>` : ''}</div></div>`);
   const notes = [];
