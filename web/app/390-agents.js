@@ -134,12 +134,15 @@ function abWire() {
     if (e.target.id !== 'ab-reply' || e.key !== 'Enter' || e.shiftKey || e.isComposing || !matchMedia('(pointer: fine)').matches) return;
     e.preventDefault(); $('#ab-detail [data-abact=send]')?.click();
   });
+  abFollowWire();
+  $('#ab-cols').addEventListener('toggle', e => { if (e.target.matches('.ab-old')) AB.old = e.target.open; }, true);
   $('#ab-detail').addEventListener('input', e => { if (e.target.id === 'ab-reply') { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px'; } });
   $('#ab-detail').onclick = async e => {
     const b = e.target.closest('[data-abact]'); if (!b || !AB.sel) return;
     const act = b.dataset.abact, id = encodeURIComponent(AB.sel);
     try {
       if (act === 'close') { AB.sel = null; AB.stick = null; abPane('ab-empty'); abRender(); return; }
+      if (act === 'down') { abToEnd(); return; }
       if (act === 'next') { const n = abNextNeed(AB.sel); if (n) abOpen(n.id); return; }
       if (act === 'stop') {
         if (!confirm(t('Stop this session?'))) return;
@@ -168,11 +171,13 @@ function abWire() {
         PL.auto = await post('api/pilot/verdict', { decision_id: b.dataset.did, ok, note });
         toast(ok ? t('Noted, thank you.') : t('Noted: I will take that into account.')); plRenderAuto();
       } else if (act === 'sendsug') {
+        AB.follow = true;
         const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text });
         toast(r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
       }
       else if (act === 'send') {
         const ta = $('#ab-reply'), text = ta.value.trim(); if (!text) return;
+        AB.follow = true; // what you just wrote is shown, wherever you were reading
         const r = await post(`api/agents/s/${id}/reply`, { text }); ta.value = ''; ta.style.height = '';
         toast(r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
       } else {
@@ -270,7 +275,7 @@ function abFit() {
 }
 async function abRefresh() {
   const d = await api('api/agents' + (AB.rev >= 0 ? '?rev=' + AB.rev : ''));
-  if (d.same || d.rev === AB.rev) return;
+  if (d.same || d.rev === AB.rev) { abTick(); return; }
   AB.rev = d.rev; AB.sessions = d.sessions || []; AB.jobs = d.jobs || []; AB.machines = d.machines || []; AB.goals = d.goals || [];
   if (AB.pane === 'ab-new') abNewForm();
   if (AB.pane === 'ab-goal') abGoalRender();

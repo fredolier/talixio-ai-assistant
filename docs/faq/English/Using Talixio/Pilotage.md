@@ -18,12 +18,21 @@ The board updates by itself every few seconds while you look at it.
   message (where its question usually is), or what it is doing now. On the right, the session you opened, or the tool you
   opened from the buttons at the top (New session, Connect a machine, Autonomy, What I know; ✕ closes it). On a phone,
   the list takes the screen, and what you open covers it with a ‹ to come back.
+  Sessions finished for more than an hour are folded under one line (*3 finished sessions*), with the branch left by those of
+  your agent team (since 1.274.0).
 - **Allow / Deny straight from the list.** A permission card carries its own *Allow* and *Deny* buttons: no need to open
   the session.
 - **Click a card** (or Enter on it) to read the session's thread on the right (your prompts, its answers, formatted as
   written, with lists, headings and code; permission requests; what you sent from here and when it was delivered) and
   to answer it in the box pinned at the bottom (on a computer, Enter sends and Shift+Enter makes a new line). A session you opened from
   *Needs you* stays there while you read it, instead of jumping to Quiet under your eyes.
+  - **See that it works** (1.274.0): above the reply box, three moving dots and *Working for 4 min*, with what it runs when it
+    tells. After five minutes without news the dots stop and the time of its last sign shows: a long command, or a session
+    that was cut.
+  - **Staying at the end** (1.274.0): the conversation opens on the last message and follows what is written. Scroll up to
+    read and it stays still; *New messages* takes you back to the end.
+  - **Background task finished** or **failed**: a note Claude Code writes to itself when a command it left running ends. Tap
+    the line to see which. Nothing is asked of you.
   - **Reply**: the text goes to the session. A session that finished its turn is woken by it and goes on working; a session
     still busy gets it at the end of its current turn. The note after sending says which (*Sent* or *Queued*).
     In the thread, your reply shows once: *queued*, then *delivered* once the session has it.

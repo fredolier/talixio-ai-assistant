@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.274.0 (2026-12-25)
+- **You see that an agent works.** On Pilotage → Agents, an open session says it above the reply box, with three moving dots: "Working
+  for 4 min", and what it runs when it tells. Silent for five minutes, the dots stop and it says when its last sign came.
+- **An agent's conversation stays at its end.** On a phone it opened at the top each time. It now opens on the last message and
+  follows what is written, the keyboard open too. Scroll up to read and nothing moves: a button leads back, and says when something came.
+- **What Claude Code writes to itself is no longer shown as your words.** A background command that ends is one line, to unfold. It is
+  no longer counted as your answer to the agent either, and no longer cancels a stop you asked for.
+- The list is shorter: sessions finished for more than an hour are folded under one line, with the branch each left. A session of your
+  agent team says so once, no longer "fleet · fleet".
+
 ## 1.273.0 (2026-12-25)
 - **"+ Git repository"** on Pilotage → Agents: every repository your agent team can reach, GitHub and GitLab, with a search. Open one,
   and "open a session on it" is enough; close it, or mark it as a client's. No terminal, no line to write.
