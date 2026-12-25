@@ -1,11 +1,11 @@
 // 1.260.0: the legal references of the open file. The button shows for someone the law concerns; the panel groups the answers of the
 // (fake) sources, says what is found, missing or to check by hand, never "valid"; it follows the file and fits a phone.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
-import { answers, freePort, startWeb } from './server.mjs';
+import { answers, cleared, freePort, startWeb } from './server.mjs';
 
 const BRIEF = `# Conclusions en réponse
 
@@ -105,6 +105,6 @@ export default async ({ browser, root, check }) => {
     check('references 1260: someone the law does not concern has no button', plain);
     check('references 1260: no error in the page', !errors.length, errors.join(' | '));
   } finally {
-    await ctx.close(); procs.forEach(x => x.kill()); rmSync(dir, { recursive: true, force: true });
+    await ctx.close(); await cleared(procs, dir);
   }
 };

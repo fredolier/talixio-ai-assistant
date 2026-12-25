@@ -17,8 +17,15 @@ La première fois, votre serveur va chercher le fichier : quelques secondes, pui
 3. **Un Samsung refuse ?** Le *Bloqueur automatique* arrête les applis qui ne viennent pas d'un magasin : Paramètres →
    *Sécurité et confidentialité* → *Bloqueur automatique*, désactivez-le, installez, puis réactivez-le. Il peut aussi arrêter les mises
    à jour de Talia : même geste.
-4. Au premier lancement, Talia demande l'adresse de votre assistant : elle est écrite sous le bouton, avec *Copier*.
-   Connectez-vous ensuite comme dans le navigateur.
+4. Talia s'ouvre toute seule sur votre assistant. Connectez-vous comme dans le navigateur. Si elle demande l'adresse, elle est
+   écrite sous le bouton, avec *Copier*.
+
+### Changer l'adresse
+Si Talia montre une mauvaise page, ou si votre assistant a déménagé :
+- dans Talia : la roue dentée, *Mes appareils*, **Changer l'adresse de l'assistant** (aussi sur la page de connexion) ;
+- ou gardez le doigt sur l'icône de Talia, sur l'écran d'accueil, puis **Changer d'adresse**.
+
+Talia ne garde une adresse que si un assistant y répond. Pas besoin de désinstaller.
 
 Quand une nouvelle version existe, l'appli la propose dans les réglages de Talia, *Mes appareils*.
 
@@ -29,6 +36,8 @@ Quand une nouvelle version existe, l'appli la propose dans les réglages de Tali
 2. Touchez *Connecter ce PC* et lancez la commande affichée dans un terminal, dans le dossier du programme (elle sert une fois,
    pendant 2 minutes).
 3. Lancez `talia-pc` : il écoute « Talia » et répond à voix haute.
+
+Mauvaise adresse, ou un autre assistant : relancez la commande de *Connecter ce PC*, elle remplace la première.
 
 ## Sur iPhone
 Il n'y a pas encore d'appli : Talia s'utilise dans le navigateur.

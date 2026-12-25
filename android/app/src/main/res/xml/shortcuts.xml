@@ -5,4 +5,9 @@
         <intent android:action="com.talixio.talia.SPEAK" android:targetPackage="com.talixio.talia"
             android:targetClass="com.talixio.talia.MainActivity" />
     </shortcut>
+    <shortcut android:shortcutId="address" android:enabled="true"
+        android:shortcutShortLabel="@string/server_change">
+        <intent android:action="com.talixio.talia.ADDRESS" android:targetPackage="com.talixio.talia"
+            android:targetClass="com.talixio.talia.MainActivity" />
+    </shortcut>
 </shortcuts>

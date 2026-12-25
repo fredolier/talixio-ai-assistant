@@ -12,7 +12,10 @@ a WebView, signed in like in the browser, plus what a WebView cannot do by itsel
 - a permanent notification « Talia · Touch to speak » (1.124.0), in the shade and on the lock screen: a touch opens Talia
   over the lock screen, listening. Posted by the app itself: no service, nothing runs in the background.
 
-On first launch it asks for the assistant's address (`https://…`). Its version is the assistant's `VERSION`.
+The assistant writes its own address into the app it serves (`assets/assistant.txt`, `ApkSigner::ADDRESS`): the first launch
+opens on it. A build without it asks. An address typed is kept only when `<address>/manifest.json` holds the member `talixio`
+(`AssistantAddress.check`); it can be changed from Talia's settings and the sign-in page (`TaliaNative.changeAddress()`), a long
+press on the icon, and whenever the page cannot be reached or is not an assistant's. Its version is the assistant's `VERSION`.
 
 ## Building
 

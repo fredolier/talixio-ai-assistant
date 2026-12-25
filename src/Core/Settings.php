@@ -185,6 +185,11 @@ final class Settings
                 ['TALIXIO_DECISION_KEY', 'Decision model key', 'secret', 'Sent as a Bearer token. Empty if your server has none.'],
                 ['TALIXIO_DECISION_MODEL', 'Decision model name', 'text', 'e.g. kev-latest. Empty = the server\'s default.'],
             ]],
+            'inventory' => ['Models that stop', 'Providers retire their models. Once a day, the assistant asks a model inventory (Talixio Cloud Inventory) which of its models stop, what replaces them and what they cost now. Only the names and prices of the models are sent.', [
+                ['TALIXIO_INVENTORY_URL', 'Model inventory address', 'url', 'e.g. https://inventory.example.com. Empty = off.'],
+                ['TALIXIO_INVENTORY_KEY', 'Model inventory key', 'secret', 'A read-only key, made on the inventory\'s « Clés API » page.'],
+                ['TALIXIO_MODEL_SWITCH', 'When a model in use stops', 'select', 'Replace it: only by an equivalent model of the same provider, in the same region and at a close price, two weeks before the end; otherwise you are asked. You are always told, and can go back.', ['auto' => 'replace it when an equivalent exists', 'ask' => 'always ask me']],
+            ]],
             'tasks' => ['Tasks', 'The tasks board of each space.', [
                 ['TALIXIO_TASK_REMINDER', 'Reminder the day before a due date', 'text', 'At this time (e.g. 18:00), a notification lists the tasks due tomorrow, per space. Empty = off.'],
                 ['TALIXIO_TASKS_GOOGLE', 'Tasks marked "show in my calendar" go to Google Calendar or Outlook', 'select', 'When Google Calendar or Outlook is connected: added as all-day events (start to due date) and kept up to date. Otherwise use the private calendar link (Tasks → Calendar).', ['1' => 'on', '0' => 'off']],
@@ -266,7 +271,7 @@ final class Settings
     /** Where each group shows on the Settings page (its sections, in order). */
     public const SECTIONS = [
         'assistant' => 'essentials', 'trade' => 'essentials', 'theme' => 'essentials', 'tasks' => 'essentials',
-        'brain' => 'model', 'budget' => 'model', 'prediction' => 'model',
+        'brain' => 'model', 'budget' => 'model', 'prediction' => 'model', 'inventory' => 'model',
         'notify' => 'channels', 'email' => 'channels', 'signal' => 'channels', 'telegram' => 'channels',
         'mailbox' => 'accounts', 'calendar' => 'accounts', 'spotify' => 'accounts', 'legifrance' => 'accounts', 'team' => 'accounts', 'infra' => 'accounts', 'dolibarr' => 'accounts', 'business' => 'accounts',
         'search' => 'library', 'documents' => 'library', 'models' => 'model', 'learning' => 'learning',

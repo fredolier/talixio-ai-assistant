@@ -3,6 +3,7 @@
 // TALIXIO_FRANKENPHP or the PATH). Anything else stops the run: a typo must not quietly test php -S twice.
 import net from 'node:net';
 import { spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const testServer = (() => {
@@ -21,3 +22,16 @@ export function startWeb(root, port, dataDir, env) {
 /** A free port of this machine, and the wait until something answers on it: for a suite with a server of its own. */
 export const freePort = () => new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
 export const answers = async port => { for (let i = 0; i < 200; i++) { if (await new Promise(r => { const c = net.connect(port, '127.0.0.1', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); })) return; await new Promise(r => setTimeout(r, 50)); } };
+
+/**
+ * Stops a suite's servers, then removes its folder. A server told to stop still finishes what it was writing (FrankenPHP
+ * takes a moment): the folder goes only once they are gone, and again if a program they started writes in it meanwhile.
+ */
+export async function cleared(servers, dir) {
+  await Promise.all(servers.map(s => s.exitCode !== null || s.signalCode !== null ? null : new Promise(done => {
+    const late = setTimeout(() => s.kill('SIGKILL'), 5000);
+    s.once('exit', () => { clearTimeout(late); done(); });
+    s.kill();
+  })));
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+}

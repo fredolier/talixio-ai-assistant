@@ -3855,8 +3855,8 @@ check('europe: AKI stays in Germany — only TL5 (German-resident) models are ch
     count($tiersAki) === 3 && !array_filter($tiersAki, fn($m) => stripos($m, 'tl5') === false), json_encode($tiersAki));
 $tiersAkiNo = \Talixio\Sovereign::choose('aki', ['gpt-oss-120b', 'gemma4-26b']); // no TL5 in the list: fall back to what the key has, with the card's warning
 check('europe: AKI without any TL5 model still picks from what the key lists', count(array_filter($tiersAkiNo)) === 3, json_encode($tiersAkiNo));
-$tiersMi = \Talixio\Sovereign::choose('mistral', ['mistral-small-latest', 'mistral-medium-latest', 'mistral-large-latest', 'mistral-embed', 'ministral-3b-latest']);
-check('europe: on Mistral, Small does the everyday work and Medium takes over for the hard turns', $tiersMi === ['fast' => 'mistral-small-latest', 'standard' => 'mistral-small-latest', 'deep' => 'mistral-medium-latest'], json_encode($tiersMi));
+$tiersMi = \Talixio\Sovereign::choose('mistral', ['mistral-small-latest', 'mistral-medium-latest', 'mistral-large-latest', 'mistral-5-flash', 'mistral-5-0-flash', 'mistral-embed', 'ministral-3b-latest']);
+check('europe: on Mistral, Small does the housekeeping, Mistral 5 Flash the everyday work and Large the hard turns', $tiersMi === ['fast' => 'mistral-small-latest', 'standard' => 'mistral-5-flash', 'deep' => 'mistral-large-latest'], json_encode($tiersMi));
 $escBefore = [$app->cfg->escalate, $app->cfg->tiers['standard']->model, $app->cfg->tiers['deep']->model];
 $ag = new \Talixio\Agent($app);
 $app->cfg->escalate = 'on'; $app->cfg->tiers['standard']->model = 'small'; $app->cfg->tiers['deep']->model = 'medium';

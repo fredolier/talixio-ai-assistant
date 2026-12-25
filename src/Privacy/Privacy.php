@@ -426,6 +426,7 @@ final class Privacy
         $level = $this->effective();
         $allowed = self::$allowOnce || $purpose === 'notify' // notifications say nothing at these levels
             || $purpose === 'billing' // reads the provider's own cost figures, sends no content
+            || $purpose === 'inventory' // names and prices of models (ModelUpdates), sends no content
             || $level === 'internal'
             || ($level === 'confidential' && in_array($purpose, ['model', 'vision'], true) && $svc['id'] === $this->modelService() && $this->modelBlocked('confidential') === null)
             || ($level === 'confidential' && in_array($purpose, ['embeddings', 'transcription'], true) && self::isSovereign($svc['id'])) // stays in Europe, business terms
@@ -497,7 +498,7 @@ final class Privacy
     private static function label(array $svc, string $purpose): string
     {
         return ['search' => 'Web search', 'web' => 'Reading a web page', 'transcription' => 'Transcription', 'embeddings' => 'Search by meaning',
-            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'assistants' => 'Other assistants', 'transfer' => 'Transfer', 'office' => 'Document editor (Collabora)', 'agents' => 'My agent team'][$purpose] ?? ucfirst($purpose);
+            'connector' => 'Connector', 'calendar' => 'Calendar', 'music' => 'Music', 'chat' => 'Chat app', 'model' => 'Model', 'vision' => 'Reading images', 'billing' => 'Reading costs', 'inventory' => 'Model inventory', 'assistants' => 'Other assistants', 'transfer' => 'Transfer', 'office' => 'Document editor (Collabora)', 'agents' => 'My agent team'][$purpose] ?? ucfirst($purpose);
     }
 
     private function log(string $service, string $purpose, int $bytes, string $level, bool $blocked, string $host = '', bool $euWould = false): void

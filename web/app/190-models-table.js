@@ -14,6 +14,7 @@ function mbRender() {
       <span class="muted small">${esc(state.mb.scope === 'global' ? t('Applied everywhere, unless a space overrides it.') : t('Inherited usages follow the global default; overridden ones are specific to this space.'))}</span>
       <button class="btn sm" id="mb-refresh" style="margin-left:auto">↻ ${esc(t('Refresh now'))}</button>
     </div>
+    <div id="mb-updates"></div>
     <div class="usages" id="mb-usages"></div>
     <div id="mb-strip"></div>
     <div class="filters">
@@ -52,7 +53,7 @@ function mbRender() {
       <span><b>${esc(t('Trust'))}</b> <span class="tl tl1">1</span> ${esc(t('consumer (China)'))} · <span class="tl tl2">2</span> ${esc(t('free/public'))} · <span class="tl tl3">3</span> ${esc(t('pro'))} · <span class="tl tl4">4</span> ${esc(t('no retention'))} · <span class="tl tl5">5</span> ${esc(t('sovereign (GDPR)'))} · <span class="tl tlL">${esc(t('loc'))}</span> ${esc(t('local'))}</span>
     </div>
     <p class="note small muted">${esc(t('Prices in $ per million tokens (voice: $/min, image: $/image, embeddings: $/Mtok). Indicative — check with the provider. “≈ / message”: ~20,000 tokens read + 1,000 written. “~” marks an estimated price.'))}</p>`;
-  mbRenderUsages(); mbRenderRows();
+  mbRenderUpdates(); mbRenderUsages(); mbRenderRows();
   $('#mb-scope').onchange = async e => { state.mb.scope = e.target.value === 'global' ? 'global' : +e.target.value; state.mb.routing = await mbFetchRouting(); mbRender(); };
   $('#mb-q').oninput = e => { state.mb.q = e.target.value; mbRenderRows(); };
   $('#mb-ftype').onchange = e => { state.mb.ftype = e.target.value; mbRenderRows(); };
@@ -204,7 +205,7 @@ function mbRenderRows() {
       : `<button class="btn sm btn-primary" data-connect="${esc(m.prov)}">${esc(t('Connect'))}</button>`;
     const est = m.est ? '<span class="mb-est" title="' + esc(t('Estimated price')) + '">~</span>' : '';
     return `<tr class="${blocked ? 'blocked' : ''} ${conn ? '' : 'offrow'}">
-      <td><div class="mname"><span class="flag">${p.flag}</span><span class="no-i18n">${esc(m.name)}${m.deprecated ? ' <span class="mb-dep" title="' + esc(t('Being retired')) + '">⚠</span>' : ''}<div class="prov muted small no-i18n">${esc(p.name)}${conn ? '' : ' · ' + t('not connected')}</div></span></div></td>
+      <td><div class="mname"><span class="flag">${p.flag}</span><span class="no-i18n">${esc(m.name)}${m.deprecated ? ' <span class="mb-dep" title="' + esc(m.ends ? t('It stops on {date}.', { date: mbDay(m.ends) }) : t('Being retired')) + '">⚠</span>' : ''}<div class="prov muted small no-i18n">${esc(p.name)}${conn ? '' : ' · ' + t('not connected')}</div></span></div></td>
       <td><span class="ty ${m.type.toLowerCase()}"><span class="g"></span>${esc(t(m.type === 'LLM' ? 'LLM' : m.type === 'Vision' ? 'Vision' : m.type === 'Voice' ? 'Voice' : m.type === 'Image' ? 'Image' : m.type === 'Forecast' ? 'Forecast' : m.type === 'Decision' ? 'Decisions' : 'Embeddings'))}</span></td>
       <td class="num"><span class="rank"><span class="rbar"><i style="width:${m.rank * 10}%"></i></span><span class="rnum no-i18n">${m.rank}</span></span></td>
       <td><span class="tl ${mbTlClass(p.tl)}" title="${esc(t(p.kind))}">${esc(mbTlText(p.tl))}</span></td>

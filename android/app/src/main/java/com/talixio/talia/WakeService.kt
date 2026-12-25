@@ -192,6 +192,8 @@ class WakeService : Service() {
             c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("wake", true).putString("origin", origin).apply()
             c.startForegroundService(Intent(c, WakeService::class.java).putExtra("origin", origin))
         }
+        /** The assistant's address changed: its models are read there from the next start (those loaded keep listening). */
+        fun moved(c: Context, origin: String) { c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("origin", origin).apply() }
         fun stop(c: Context) { c.startService(Intent(c, WakeService::class.java).setAction(STOP)) }
         fun resume(c: Context) { if (running) c.startService(Intent(c, WakeService::class.java).setAction(RESUME)) }
     }

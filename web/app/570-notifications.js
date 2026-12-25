@@ -24,6 +24,27 @@ $('#notif-clear').onclick = async () => {
   try { await post('api/notifications/clear'); state.notifUnread = 0; await loadNotifications(); } catch (e) { toast(e.message); }
 };
 
+/**
+ * 1.265.0: Talixio installed and already open, then opened by a link (a scanned QR code, a mail) or a shortcut: the browser
+ * only brings the window to the front and gives the address here (manifest.json, launch_handler: focus-existing). Without
+ * this, nothing happened. The window's own first address comes too: it is where the page is already.
+ */
+let launchSeen = false;
+function launched(target) {
+  const first = !launchSeen; launchSeen = true;
+  const u = new URL(target, document.baseURI);
+  if (u.origin !== location.origin || (first && u.href === OPENED_AT) || u.searchParams.get('source') === 'app') return; // the icon: where the person was
+  if (u.pathname !== location.pathname || $('#shell').hidden || u.hash.startsWith('#pair=')) { // another assistant, or not signed in yet: the page opens anew
+    const same = u.pathname + u.search === location.pathname + location.search;
+    location.href = u.href; if (same) location.reload();
+    return;
+  }
+  history.replaceState(null, '', u.pathname + u.search + location.hash);
+  if (u.hash) location.hash = u.hash;
+  handleLaunch();
+}
+window.launchQueue?.setConsumer(p => { if (p.targetURL) launched(p.targetURL); });
+
 /** Shared from another app, or launched from a shortcut. */
 async function handleLaunch() {
   const params = new URLSearchParams(location.search);

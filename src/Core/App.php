@@ -53,6 +53,7 @@ final class App
         if ($this->store->get('data_dir', '') !== $cfg->dataDir) $this->relocate(); // the data was moved (Docker, another server)
         if ($cfg->provider === 'gemini') GeminiModels::apply($cfg, $this->store);
         if ($cfg->provider === 'sovereign') Sovereign::apply($cfg, $this->store);
+        $this->modelUpdates()->apply($cfg);
         $this->ws = new Workspace($cfg->workspaceDir());
         $this->embeddings = new Embeddings($this->embedCfg());
         $this->embeddings->mask = $this->embedMask();
@@ -101,6 +102,7 @@ final class App
         $c = $this->mainCfg->forAccount($a);
         if ($c->provider === 'gemini') GeminiModels::apply($c, $this->store, "gemini_models_$id");
         if ($c->provider === 'sovereign') Sovereign::apply($c, $this->store, "sovereign_models_$id");
+        $this->modelUpdates()->apply($c);
         return $this->accountCfg[$id] = $c;
     }
 
@@ -116,7 +118,7 @@ final class App
         $b = $this->binding($usage === 'vision' ? 'vision' : $name);
         if ($b !== null && ($c = $this->accountConfig($b['account'])) !== null) {
             $tier = $c->tier($name);
-            if ($b['model'] !== '') { $tier = clone $tier; $tier->model = $b['model']; }
+            if ($b['model'] !== '') { $tier = clone $tier; $tier->model = $this->modelUpdates()->currentFor($c, $b['model']); $tier->asked = ''; }
             return [$c, $tier];
         }
         return [$this->cfg, $this->cfg->tier($name)];
@@ -150,7 +152,7 @@ final class App
         if ($mode === null) return $this->mainCfg;
         $c = clone $a;
         $c->transcribe = $mode;
-        $c->transcribeModel = $mode === 'local' ? ($this->mainCfg->transcribe === 'local' ? $this->mainCfg->transcribeModel : '') : $b['model']; // keep the whisper model chosen for the main settings
+        $c->transcribeModel = $mode === 'local' ? ($this->mainCfg->transcribe === 'local' ? $this->mainCfg->transcribeModel : '') : $this->modelUpdates()->currentFor($a, $b['model']); // keep the whisper model chosen for the main settings
         if ($mode === 'gemini' && $b['account'] !== '') $c->geminiKey = $a->openaiKey; // an AI account keeps the Gemini key as its OpenAI-compatible one
         return $c;
     }
@@ -196,6 +198,9 @@ final class App
         $this->embeddings->mask = $this->embedMask();
     }
 
+    /** A model was replaced, or put back (ModelUpdates). */
+    public function modelsChanged(): void { $this->modelUpdates()->apply($this->mainCfg); $this->accountsChanged(); }
+
     /** Forget the account configurations built so far (an account was changed). */
     public function accountsChanged(): void { $this->accountCfg = []; $this->cfg = $this->configFor($this->space); $this->routingChanged(); }
 
@@ -239,7 +244,7 @@ final class App
     public function billing(): Billing { return new Billing($this); }
     public function calibration(): Calibration { return new Calibration($this); }
     public function pricing(): Pricing { return $this->pricingFor($this->cfg); }
-    public function pricingFor(Config $c): Pricing { return new Pricing($c->prices, $c->localModels() || $c->provider === 'echo'); }
+    public function pricingFor(Config $c): Pricing { return new Pricing($c->prices, $c->localModels() || $c->provider === 'echo', fn(string $m) => $this->modelUpdates()->price(ModelCatalog::providerOf($c), $m)); }
     public function notifier(): Notifier { return new Notifier($this); }
     public function email(): Email { return new Email($this); }
     public function files(): Files { return new Files($this); }
@@ -299,6 +304,7 @@ final class App
     public function accounts(): Accounts { return new Accounts($this); }
     public function spaces(): Spaces { return new Spaces($this); }
     public function routing(): Routing { return new Routing($this); }
+    public function modelUpdates(): ModelUpdates { return new ModelUpdates($this); }
     public function catalogue(): ModelCatalog { return new ModelCatalog($this); }
     public function links(): Links { return new Links($this); }
     public function federation(): Federation { return new Federation($this); }

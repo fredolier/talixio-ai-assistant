@@ -34,6 +34,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `175-speed.js` | Settings → Speed: the server's own figures, to compare and copy |
 | `180-models-providers.js` | Model & budget: the tabs, the accounts of the providers, the budget |
 | `190-models-table.js` | Model & budget: the catalogue's table, the model of each use |
+| `195-models-updates.js` | Model & budget: the models that stop, what replaces them |
 | `200-settings-services.js` | Signing in with Claude, moving to another server, Spotify, Google, Outlook |
 | `210-connectors.js` | Connectors (MCP), their store, the sandbox and its scripts |
 | `220-settings-security.js` | Two-step sign-in, devices, passkeys |
@@ -62,6 +63,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `390-agents.js` | The agent board: wiring, refresh, team, new session |
 | `400-agents-sessions.js` | The agent board: objectives, a session's card and its thread |
 | `410-pilotage-roles.js` | Pilotage: objectives and missions, roles, knowledge |
+| `412-developments.js` | Pilotage: the developments given to my agent team, who codes each |
 | `420-talia.js` | Talia: tones, voices, its state, its thread |
 | `430-talia-cards.js` | Talia: lists, decisions, gestures, what is held |
 | `440-talia-turn.js` | Talia: listening, a turn, the answer read aloud |

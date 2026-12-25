@@ -57,8 +57,9 @@ final class ModelCatalog
         ['name' => 'gemini-2.5-flash', 'prov' => 'google', 'type' => 'LLM', 'rank' => 7, 'pin' => 0.30, 'pout' => 2.50, 'est' => true],
         // Mistral (France) — billed in EUR, shown as USD-equivalent
         ['name' => 'mistral-small-latest',  'prov' => 'mistral', 'type' => 'LLM',    'rank' => 5, 'pin' => 0.15, 'pout' => 0.60, 'est' => true],
-        ['name' => 'mistral-medium-latest', 'prov' => 'mistral', 'type' => 'LLM',    'rank' => 7, 'pin' => 1.50, 'pout' => 7.50, 'est' => true],
-        ['name' => 'mistral-large-latest',  'prov' => 'mistral', 'type' => 'LLM',    'rank' => 8, 'pin' => 0.50, 'pout' => 1.50, 'est' => true],
+        ['name' => 'mistral-5-flash',       'prov' => 'mistral', 'type' => 'LLM',    'rank' => 7, 'pin' => 0.21, 'pout' => 0.60, 'est' => true],
+        ['name' => 'mistral-medium-latest', 'prov' => 'mistral', 'type' => 'LLM',    'rank' => 7, 'pin' => 1.50, 'pout' => 7.50, 'est' => true, 'deprecated' => true],
+        ['name' => 'mistral-large-latest',  'prov' => 'mistral', 'type' => 'LLM',    'rank' => 8, 'pin' => 0.70, 'pout' => 2.10, 'est' => true], // Large 4
         ['name' => 'pixtral-large',         'prov' => 'mistral', 'type' => 'Vision', 'rank' => 7, 'pin' => 2.00, 'pout' => 6.00, 'est' => true, 'deprecated' => true],
         ['name' => 'Voxtral',               'id' => 'voxtral-mini-latest', 'prov' => 'mistral', 'type' => 'Voice',  'rank' => 5, 'unit' => 0.003, 'unitKind' => 'min', 'cur' => '$', 'est' => true],
         // Scaleway (France) — billed in EUR
@@ -70,25 +71,26 @@ final class ModelCatalog
         // Infomaniak (Switzerland) — billed in CHF
         ['name' => 'Apertus 70B',    'prov' => 'infomaniak', 'type' => 'LLM', 'rank' => 6, 'pin' => 0.87, 'pout' => 3.10, 'est' => true],
         ['name' => 'Ministral 3 14B','prov' => 'infomaniak', 'type' => 'LLM', 'rank' => 5, 'pin' => 0.33, 'pout' => 0.44, 'est' => true],
-        // AKI.IO (Germany) — the provider's documented catalogue. `id` is the exact API model string. The `tl5` ids
-        // (Deepseek V4.1 Flash, Kolibri 1) are processed in Germany and kept by Sovereign::choose; the others can be
-        // served from Alibaba Cloud in Singapore. Embeddings (bge-m3, qwen3-vl-embedding-8b) are omitted — no usage
-        // runs on them. Prices are estimates. EOL models are flagged deprecated.
-        ['name' => 'GPT-OSS 120B',                     'id' => 'gpt-oss-120b',                 'prov' => 'aki', 'type' => 'LLM',   'rank' => 7, 'pin' => 0.15, 'pout' => 0.55, 'est' => true],
-        ['name' => 'Deepseek V4.1 Flash',              'id' => 'deepseek-v4.1-flash-1017-tl5', 'prov' => 'aki', 'type' => 'LLM',   'rank' => 8, 'pin' => 0.28, 'pout' => 0.42, 'est' => true],
-        ['name' => 'GLM 5.3 754B',                     'id' => 'glm5.3-754b',                  'prov' => 'aki', 'type' => 'LLM',   'rank' => 9, 'pin' => 0.40, 'pout' => 1.60, 'est' => true],
-        ['name' => 'Mistral 4 119B',                   'id' => 'mistral4-119b',                'prov' => 'aki', 'type' => 'LLM',   'rank' => 8, 'pin' => 0.25, 'pout' => 1.00, 'est' => true],
-        ['name' => 'Gemma 4 26B',                      'id' => 'gemma4-26b',                   'prov' => 'aki', 'type' => 'LLM',   'rank' => 6, 'pin' => 0.10, 'pout' => 0.30, 'est' => true],
-        ['name' => 'Qwen 3.8 27B',                     'id' => 'qwen3.8-27b',                  'prov' => 'aki', 'type' => 'LLM',   'rank' => 6, 'pin' => 0.12, 'pout' => 0.36, 'est' => true],
-        ['name' => 'Kolibri 1 TL5',                    'id' => 'kolibri-1-tl5',                'prov' => 'aki', 'type' => 'LLM',   'rank' => 5, 'pin' => 0.08, 'pout' => 0.24, 'est' => true],
+        // AKI.IO (Germany) — `id` is the exact API model string, from AKI's API docs (available LLM models); prices and end
+        // dates from aki.io/models (25/12/2026), billed in EUR and shown here at 1 € = 1.087 $. Only the TL5 ids (processed
+        // in Germany) are listed: price() also finds the older names without the suffix. Embeddings are omitted — no usage
+        // runs on them. Models with an announced end are flagged deprecated (Sovereign::RETIRED replaces them).
+        ['name' => 'Deepseek V4.1 Flash 1214', 'id' => 'deepseek-v4.1-flash-1214-tl5', 'prov' => 'aki', 'type' => 'LLM', 'rank' => 8, 'pin' => 0.33, 'pout' => 1.30, 'est' => true],
+        ['name' => 'Deepseek V4.1 Flash 1017 (EOL 07.01.27)', 'id' => 'deepseek-v4.1-flash-1017-tl5', 'prov' => 'aki', 'type' => 'LLM', 'rank' => 8, 'pin' => 0.27, 'pout' => 1.09, 'est' => true, 'deprecated' => true],
+        ['name' => 'GLM 5.3 (EOL 15.01.27)', 'id' => 'glm5.3-tl5', 'prov' => 'aki', 'type' => 'LLM', 'rank' => 9, 'pin' => 1.09, 'pout' => 3.80, 'est' => true, 'deprecated' => true],
+        ['name' => 'GPT-OSS 120B (EOL 07.01.27)', 'id' => 'gpt-oss-120b-tl5', 'prov' => 'aki', 'type' => 'LLM', 'rank' => 7, 'pin' => 0.16, 'pout' => 0.60, 'est' => true, 'deprecated' => true],
+        ['name' => 'Mistral Small 4 119B (EOL 07.01.27)', 'id' => 'mistral4-119b-tl5', 'prov' => 'aki', 'type' => 'LLM', 'rank' => 8, 'pin' => 0.22, 'pout' => 0.65, 'est' => true, 'deprecated' => true],
+        ['name' => 'Qwen 3.8 27B (EOL 07.01.27)', 'id' => 'qwen3.8-27b-tl5', 'prov' => 'aki', 'type' => 'LLM', 'rank' => 6, 'pin' => 0.16, 'pout' => 0.71, 'est' => true, 'deprecated' => true],
+        ['name' => 'Gemma 4 26B', 'id' => 'gemma4-26b-tl5', 'prov' => 'aki', 'type' => 'LLM', 'rank' => 6, 'pin' => 0.11, 'pout' => 0.54, 'est' => true],
+        ['name' => 'Kolibri 1', 'id' => 'kolibri-1-tl5', 'prov' => 'aki', 'type' => 'LLM', 'rank' => 5, 'pin' => 0.16, 'pout' => 0.60, 'est' => true],
         ['name' => 'Qwen 3.6 35B A3B (EOL 31.10.26)',  'id' => 'qwen3.6-35b',                  'prov' => 'aki', 'type' => 'LLM',   'rank' => 6, 'pin' => 0.12, 'pout' => 0.36, 'est' => true, 'deprecated' => true],
         ['name' => 'Apertus 70B (EOL 31.10.26)',       'id' => 'apertus-chat-70b',             'prov' => 'aki', 'type' => 'LLM',   'rank' => 6, 'pin' => 0.80, 'pout' => 3.00, 'est' => true, 'deprecated' => true],
         ['name' => 'Flux.2 [klein]',                   'id' => 'flux2-klein',                  'prov' => 'aki', 'type' => 'Image', 'rank' => 5, 'unit' => 0.015, 'unitKind' => 'img', 'cur' => '€', 'est' => true],
         ['name' => 'Qwen Image',                       'id' => 'qwen-image',                   'prov' => 'aki', 'type' => 'Image', 'rank' => 6, 'unit' => 0.02,  'unitKind' => 'img', 'cur' => '€', 'est' => true],
         ['name' => 'Qwen Image Edit',                  'id' => 'qwen-image-edit',              'prov' => 'aki', 'type' => 'Image', 'rank' => 6, 'unit' => 0.02,  'unitKind' => 'img', 'cur' => '€', 'est' => true],
         ['name' => 'Z-Image Turbo',                    'id' => 'z-image-turbo',                'prov' => 'aki', 'type' => 'Image', 'rank' => 5, 'unit' => 0.01,  'unitKind' => 'img', 'cur' => '€', 'est' => true],
-        // DeepSeek (China) — peak/off-peak pricing; off-peak shown
-        ['name' => 'deepseek-chat', 'prov' => 'deepseek', 'type' => 'LLM', 'rank' => 8, 'pin' => 0.28, 'pout' => 0.42, 'est' => true],
+        // DeepSeek (China) — peak/off-peak pricing; off-peak shown. deepseek-chat ended on 24/07/2026 (api-docs.deepseek.com/updates)
+        ['name' => 'deepseek-chat', 'prov' => 'deepseek', 'type' => 'LLM', 'rank' => 8, 'pin' => 0.28, 'pout' => 0.42, 'est' => true, 'deprecated' => true],
         // ElevenLabs — voice, billed per character (≈ per minute shown)
         ['name' => 'ElevenLabs v3', 'prov' => 'elevenlabs', 'type' => 'Voice', 'rank' => 7, 'unit' => 0.10, 'unitKind' => 'min', 'cur' => '$', 'est' => true],
         // Local (Ollama / llama.cpp) — no marginal cost
@@ -147,7 +149,8 @@ final class ModelCatalog
             $by = [];
             foreach (self::MODELS as $m) if ($m['type'] === 'LLM' && isset($m['pin'], $m['pout'])) $by[strtolower($m['id'] ?? $m['name'])] ??= ['pin' => (float)$m['pin'], 'pout' => (float)$m['pout'], 'long' => $m['long'] ?? null];
         }
-        return $by[strtolower((string)preg_replace('/-20\d{6}$/', '', $model))] ?? null;
+        $key = strtolower((string)preg_replace('/-20\d{6}$/', '', $model));
+        return $by[$key] ?? $by["$key-tl5"] ?? null; // AKI.IO's older names, without the TL5 suffix
     }
 
     /**
@@ -282,6 +285,20 @@ final class ModelCatalog
         if ($c->localModels()) return 'local';
         if ($c->provider === 'sovereign') return $c->sovereign;
         return self::BY_PROVIDER[$c->provider] ?? null;
+    }
+
+    /** The listed price of this provider's model, in dollars per million tokens. @return array{in:float,out:float}|null */
+    public static function priceAt(string $provider, string $model): ?array
+    {
+        foreach (self::MODELS as $m) if ($m['prov'] === $provider && isset($m['pin'], $m['pout']) && strcasecmp($m['id'] ?? $m['name'], $model) === 0) return ['in' => (float)$m['pin'], 'out' => (float)$m['pout']];
+        return null;
+    }
+
+    /** The type of a listed model (LLM, Embedding…), or null when the list does not have it. */
+    public static function typeOf(string $provider, string $model): ?string
+    {
+        foreach (self::MODELS as $m) if ($m['prov'] === $provider && strcasecmp($m['id'] ?? $m['name'], $model) === 0) return $m['type'];
+        return self::classify($model);
     }
 
     /** The seed provider ids, for validation elsewhere. @return list<string> */

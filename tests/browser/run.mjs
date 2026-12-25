@@ -1,12 +1,12 @@
 // Browser tests of the web app: a real Chromium drives the page against a local server with the "echo" model.
 // Run: node tests/browser/run.mjs   (needs Playwright; prints the share of app.js the run executed)
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import net from 'node:net';
-import { startWeb, testServer } from './server.mjs';
+import { cleared, startWeb, testServer } from './server.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -45,7 +45,7 @@ await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 const ctx = { browser, page, base, check, errors, root, data };
 // palette (redesign D4) runs last: its « New note » adds a note to the library, which the flows must not see
-const suites = ['smoke', 'design', 'shell', 'files', 'csv', 'explorer', 'explorer193', 'mdedit1226', 'mdengine1227', 'mdpage1228', 'autosave1229', 'pictures1230', 'propose1232', 'oneeditor1233', 'pdf', 'pdf195', 'office196', 'docedit198', 'assist1105', 'fs1106', 'coedit199', 'references1260', 'signin1992', 'signin1100', 'devices1102', 'passkeys1108', 'signinmail1249', 'account1256', 'admin1253', 'talia1115', 'talia1116', 'talia1123', 'talia1132', 'cards1126', 'gestures1129', 'quotas1130', 'watchers1135', 'indicators1139', 'wake1164', 'voice1166', 'talia1167', 'get1219', 'presence1220', 'turns1222', 'decisions1223', 'lists1224', 'wide1225', 'comfort1235', 'home1236', 'trade1244', 'simple1247', 'phone1255', 'speedcheck', 'dash1238', 'answer1238', 'guests', 'team1208', 'tasks', 'chat', 'apps', 'mail', 'assistant', 'automations', 'colleagues1248', 'house1257', 'commons1259', 'inbox', 'pilotage', 'a11y', 'flows', 'palette'];
+const suites = ['smoke', 'design', 'shell', 'files', 'csv', 'explorer', 'explorer193', 'mdedit1226', 'mdengine1227', 'mdpage1228', 'autosave1229', 'pictures1230', 'propose1232', 'oneeditor1233', 'pdf', 'pdf195', 'office196', 'docedit198', 'assist1105', 'fs1106', 'coedit199', 'references1260', 'signin1992', 'signin1100', 'devices1102', 'passkeys1108', 'signinmail1249', 'account1256', 'admin1253', 'talia1115', 'talia1116', 'talia1123', 'talia1132', 'cards1126', 'gestures1129', 'quotas1130', 'watchers1135', 'indicators1139', 'wake1164', 'voice1166', 'talia1167', 'get1219', 'presence1220', 'turns1222', 'decisions1223', 'lists1224', 'wide1225', 'comfort1235', 'home1236', 'trade1244', 'simple1247', 'phone1255', 'speedcheck', 'dash1238', 'answer1238', 'guests', 'team1208', 'developments1264', 'tasks', 'chat', 'apps', 'mail', 'assistant', 'automations', 'colleagues1248', 'house1257', 'commons1259', 'inbox', 'pilotage', 'a11y', 'flows', 'palette'];
 try {
   // SUITES=files,explorer runs only those (a quick loop while working; the full run is the one that counts)
   for (const s of suites.filter(s => !process.env.SUITES || process.env.SUITES.split(',').includes(s))) {
@@ -66,6 +66,6 @@ for (const c of cov) {
   if (process.env.MISSED) writeFileSync(process.env.MISSED, missed.join('\n'));
   console.log(`app.js: ${run}/${all} lines run (${(100 * run / all).toFixed(1)}%)`);
 }
-await browser.close(); server.kill(); rmSync(data, { recursive: true, force: true });
+await browser.close(); await cleared([server], data);
 console.log(failed ? `${failed} FAILED, ${passed} passed` : `all passed (${passed})`);
 process.exit(failed ? 1 : 0);
