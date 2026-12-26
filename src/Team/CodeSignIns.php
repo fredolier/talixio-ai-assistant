@@ -9,8 +9,8 @@ namespace Talixio;
  */
 final class CodeSignIns
 {
-    /** Each tool, and the only pages its sign-in may open, whatever the team answers. */
-    private const PAGES = ['gemini' => '#^https://accounts\.google\.com/o/oauth2/[!-~]+$#D', 'claude' => '#^https://(?:claude\.ai|claude\.com|platform\.claude\.com)/[!-~]+$#D'];
+    /** Each tool, and the only pages its sign-in may open, whatever the team answers: the makers' sites also hold pages that anybody publishes. The team checks what Google's says. */
+    private const PAGES = ['gemini' => '#^https://accounts\.google\.com/o/oauth2/auth\?[!-~]+$#D', 'claude' => '#^https://claude\.ai/oauth/authorize\?[!-~]+$#D'];
     private const NAMES = ['gemini' => 'Google', 'claude' => 'Claude'];
     private const STATES = ['signed', 'none', 'unknown', 'waiting', 'choice'];
     private const CODE = '/^[!-~]{1,2000}$/D';
@@ -18,13 +18,21 @@ final class CodeSignIns
     /** The first time, the maker's program comes to the sessions machine before the page is known. */
     private const WAIT = 300;
     private const PATH = '/api/sessions/sign-ins';
+    /** When a code was given whose end nobody has seen yet: Google's sign-in may still end well, and the person is told then. */
+    private const GIVEN = 'team.sign_in_given';
+    private const CLOCKS = 300;
+    /** An answer as short as « 1 » is no secret, and is in every text. */
+    private const SECRET = 8;
 
     public function __construct(private App $app) {}
 
     /** @return list<array{tool:string, state:string, since:int, who:string, fault:string, address:string, asked:string}> */
     public function all(): array
     {
-        return array_values(array_filter(array_map(self::row(...), (array)($this->call('GET', self::PATH)['sign_ins'] ?? []))));
+        $rows = array_values(array_filter(array_map(self::row(...), (array)($this->call('GET', self::PATH)['sign_ins'] ?? []))));
+        $given = (int)$this->app->store->get(self::GIVEN, '0');
+        foreach ($rows as $r) if ($given > 0 && $r['tool'] === 'gemini' && $r['state'] === 'signed' && $r['since'] >= $given - self::CLOCKS) $this->signed($r);
+        return $rows;
     }
 
     /** Begins one: its row holds the address to open. */
@@ -40,10 +48,14 @@ final class CodeSignIns
     {
         $tool = $this->tool($tool); $code = trim($code);
         if (!preg_match(self::CODE, $code)) throw new \InvalidArgumentException($this->t('This is not a code: copy it whole from the page, without a space.'));
+        // whatever answers may repeat it
+        $without = fn(string $text) => strlen($code) < self::SECRET ? $text : str_replace($code, '…', $text);
+        if ($tool === 'gemini') $this->app->store->set(self::GIVEN, (string)time());
         try { $row = self::row($this->call('POST', self::PATH . '/code', ['tool' => $tool, 'code' => $code])); }
-        catch (\RuntimeException $e) { throw new \RuntimeException(str_replace($code, '…', $e->getMessage())); } // whatever answered may have repeated it
+        catch (\RuntimeException $e) { throw new \RuntimeException($without($e->getMessage())); }
         if ($row === null) throw new \RuntimeException($this->t('My agent team did not say whether the sign-in worked.'));
-        if ($row['state'] === 'signed') $this->tell($this->t('Sign-in of my agent team changed'), $this->t('Its sessions now run on the {maker} account {who}. If it was not you, disconnect it: Agents, « AI sign-ins ».', ['maker' => self::NAMES[$tool], 'who' => $row['who'] ?: '?']));
+        $row['asked'] = $without($row['asked']);
+        if ($row['state'] === 'signed') $this->signed($row);
         return $row;
     }
 
@@ -52,6 +64,13 @@ final class CodeSignIns
         $tool = $this->tool($tool);
         $this->call('POST', self::PATH . '/forget', ['tool' => $tool]);
         $this->tell($this->t('Sign-in of my agent team removed'), $this->t('Its sessions no longer use the {maker} account.', ['maker' => self::NAMES[$tool]]));
+    }
+
+    /** Tells the person whose account the sessions run on now, once. */
+    private function signed(array $row): void
+    {
+        if ($row['tool'] === 'gemini') $this->app->store->set(self::GIVEN, '0');
+        $this->tell($this->t('Sign-in of my agent team changed'), $this->t('Its sessions now run on the {maker} account {who}. If it was not you, disconnect it: Agents, « AI sign-ins ».', ['maker' => self::NAMES[$row['tool']], 'who' => $row['who'] ?: '?']));
     }
 
     private function tool(string $tool): string

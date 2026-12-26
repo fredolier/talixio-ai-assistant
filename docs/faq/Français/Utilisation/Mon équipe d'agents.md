@@ -312,6 +312,8 @@ Dites ensuite « fais ajouter le total par Gemini sur demo », avec toute la tâ
 
 - Avec un abonnement personnel, Google peut garder, relire et réutiliser pour ses produits ce que Gemini voit. Seuls les **dépôts publics** lui sont donc confiés. La règle `gemini`, sur la ligne d'un
   projet dans le `CODE_PROJECTS` de l'équipe, en autorise un de plus. Le dépôt d'un client, ou celui qui reste en Europe, est toujours refusé.
+- Connectez de préférence un compte qui ne contient rien d'autre de précieux. Pendant son travail, une session tient une copie de la connexion : votre équipe la cherche dans
+  tout ce qui sort et ne laisse rien partir si elle y est, mais elle ne verrait pas une connexion déguisée.
 - Un seul compte : Google n'autorise pas à réunir les abonnements de plusieurs personnes.
 - Votre abonnement a un quota. Au-delà, la session s'arrête et le dit ; ce qu'elle a fait est sur sa branche. Aucun crédit payant n'est employé.
 - **Déconnecter** retire la connexion de la machine de l'équipe, une fois qu'aucune session Gemini ne tourne. Vous pouvez aussi retirer l'accès d'Antigravity dans votre compte Google.

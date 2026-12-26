@@ -26,9 +26,13 @@ $team(['signs' => $list]);
 $all = $signs->all();
 check('sign-ins: whose each one is; another tool or state is left out', array_column($all, 'tool') === ['gemini', 'claude'] && $all[0]['who'] === 'me@example.com' && $all[0]['since'] === 1798000000 && $all[1]['state'] === 'none', json_encode($all));
 check('sign-ins: the page to open', $signs->begin('gemini')['address'] === 'https://accounts.google.com/o/oauth2/auth?a=1');
-foreach (['https://accounts.google.com.evil.example/o/oauth2/auth', 'http://accounts.google.com/o/oauth2/auth', 'javascript:alert(1)', 'https://claude.ai/oauth', "https://accounts.google.com/o/oauth2/auth?a=1\n", ''] as $page) {
+foreach (['https://accounts.google.com.evil.example/o/oauth2/auth', 'http://accounts.google.com/o/oauth2/auth', 'javascript:alert(1)', 'https://claude.ai/oauth', 'https://accounts.google.com/o/oauth2/v2/auth?a=1', "https://accounts.google.com/o/oauth2/auth?a=1\n", ''] as $page) {
     $team(['signs' => $list, 'page' => $page]);
     check('sign-ins: not the maker\'s page, not given to open: ' . json_encode($page), str_contains($why(fn() => $signs->begin('gemini')), 'no sign-in page'));
+}
+foreach (['https://claude.ai/public/artifacts/0b0f' => false, 'https://claude.ai/artifact/0b0f?x=/oauth/authorize?a' => false, 'https://claude.com/?a=1' => false, 'https://claude.ai/oauth/authorize?a=1' => true] as $page => $good) {
+    $team(['signs' => $list, 'page' => $page]);
+    check("sign-ins: Claude's own sign-in page, not one that somebody published there: $page", ($why(fn() => $signs->begin('claude')) === '') === $good);
 }
 $team(['signs' => $list]); $n = count($asked());
 foreach (['', 'a b', "a\nb", 'é', str_repeat('a', 2001)] as $bad) check('sign-ins: not a code, nothing is sent: ' . json_encode(mb_substr($bad, 0, 20)), str_contains($why(fn() => $signs->code('gemini', $bad)), 'not a code'));
@@ -36,6 +40,13 @@ check('sign-ins: another tool, nothing is sent', $why(fn() => $signs->begin('cod
 $said = $why(fn() => $signs->code('gemini', 'refused-code-444'));
 check('sign-ins: a refusal is said without the code it repeats', str_contains($said, 'the sign-in failed') && !str_contains($said, 'refused-code-444'), $said);
 check('sign-ins: what the maker asks next is given to the person', $signs->code('gemini', 'two-plans')['asked'] === 'Select a plan: 1. Pro');
+check('sign-ins: … without the code it repeats', $signs->code('gemini', 'plans-repeated-555')['asked'] === 'You gave …. Select a plan: 1. Pro');
+$told = fn() => count(array_filter($app->notifier()->inbox(), fn($x) => str_contains(json_encode($x), 'me@example.com')));
+$n = $told(); $signs->all();
+check('sign-ins: the one there was before is no news', $told() === $n);
+$late = $list; $late[0]['since'] = time(); $team(['signs' => $late]); $signs->all(); $signs->all();
+check('sign-ins: one that ended after the page was left is told, once', $told() === $n + 1, (string)$told());
+$team(['signs' => $list]);
 
 // —— through the page's own routes ——
 $web = web_app($d, ['TALIXIO_TEAM_URL' => "https://127.0.0.1:$port", 'TALIXIO_TEAM_TOKEN' => 'txa_scoped', 'TALIXIO_TEAM_FINGERPRINT' => $fp, 'TALIXIO_WEB_PASSWORD' => 'pw']);

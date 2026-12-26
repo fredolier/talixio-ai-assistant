@@ -10,6 +10,8 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **Claude's sign-in is renewed on the same page** when it ends, with the same account.
 - On a personal plan, Google may keep and read what Gemini is shown: only public repositories are given to it, unless the team's settings allow one
   more. Never a client's.
+- Your agent team looks for these sign-ins in all that a session sends out, and lets nothing leave when one is in it. Better connect a Google account that
+  holds nothing else you care about.
 
 ## 1.292.0 (2026-12-26)
 - **An objective goes on until its work is in the project.** Once the second session has read it, and only where you allowed merging (Agents →

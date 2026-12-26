@@ -291,6 +291,8 @@ Then say « have Gemini add the total on demo », with the whole task: Gemini wo
 
 - On a personal plan, Google may keep, read and learn from what Gemini is shown. So only **public repositories** are given to it. The rule `gemini` on a project's
   line in the team's `CODE_PROJECTS` allows one more. A client's repository, or one that stays in Europe, is always refused.
+- Better connect an account that holds nothing else you care about. While it works, a session holds a copy of the sign-in: your team looks for it in all that goes out,
+  and lets nothing leave when it is there, but could not see one that was disguised.
 - One account only: Google does not allow the plans of several people to be put together.
 - Your plan has a quota. Past it, the session ends and says so; what it did is on its branch. No paid credit is used.
 - **Disconnect** removes the sign-in from the team's machine, once no Gemini session runs. You can also remove Antigravity's access in your Google account.
