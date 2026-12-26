@@ -178,6 +178,7 @@
             <div class="ab-title"><h3>Your agents</h3><span class="muted small no-i18n" id="ab-sub"></span></div>
             <div class="ab-tools">
               <button type="button" id="ab-new-btn" class="btn small" aria-expanded="false">New session</button>
+              <button type="button" id="ab-repos-btn" class="btn small" aria-expanded="false" title="Choose the repositories your agent team may open Claude Code sessions on, GitHub and GitLab" hidden>+ Git repository</button>
               <button type="button" id="ab-goal-btn" class="btn btn-quiet small" aria-expanded="false" title="Give a session an objective: it keeps going until the checks you set pass, then writes its report">Objectives</button>
               <button type="button" id="ab-connect" class="btn btn-quiet small" aria-expanded="false">Connect a machine</button>
               <button type="button" id="ab-auto-btn" class="btn btn-quiet small" aria-expanded="false">Autonomy</button>
@@ -290,6 +291,13 @@
               <div class="ab-pane-head"><h4>Autonomy</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
               <div class="pl-auto" id="pl-auto"></div></div>
             <div class="ab-tool ab-know" id="ab-know" hidden></div>
+            <div class="ab-tool ab-repos" id="ab-repos" hidden>
+              <div class="ab-pane-head"><h4>Git repositories</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
+              <p class="small muted">Open a repository, and a sentence is enough to start a session on it. A client's stays out of Claude.</p>
+              <input type="search" id="ab-repos-q" placeholder="Find a repository" aria-label="Find a repository">
+              <div id="ab-repos-body"></div>
+              <p class="small muted">One is missing? Your team's git token does not reach it. A token is only typed on the team's machine, never here nor in a conversation.</p>
+            </div>
             </div>
           </div>
         </section>

@@ -240,9 +240,24 @@ for your approval: your sentence is the go-ahead.
 - Said in other words, the assistant understands too, and asks for your approval first.
 
 What it takes, once: version 0.71.0 of the team, one Claude sign-in on the sessions machine (`sudo bash fleet-live-login.sh`), and
-one line in the team's `CODE_PROJECTS` that opens all your repositories: `mine=https://github.com/<you>/*|companion|pr=draft`. Write a
-client's repository on a line of its own, with `client`: it is then never opened this way. A restart of the sessions machine ends
+the repositories you open below. One line in the team's `CODE_PROJECTS` opens a whole account at once:
+`mine=https://github.com/<you>/*|companion|pr=draft`; write a client's repository on a line of its own, with `client`: it is then never opened this way. A restart of the sessions machine ends
 the sessions; ask for them again.
+
+### Which repositories
+Pilotage → Agents, **+ Git repository** (version 0.75.0 of the team): every repository the team's git tokens reach, on GitHub and GitLab.
+Look for one by its name, then:
+
+- **Open**: sessions may be opened on it. Each works on its own branch, and merging stays yours.
+- **Close**: no new session. Those already open go on until you stop them.
+- **A client's**: closed, and marked so. Opening it later asks you once more, since its code would go through your Claude account.
+
+You can also say it: « add the repository cards », « close cards to sessions », « cards belongs to a client ». You approve first, on the screen.
+
+- « Set in the team's own settings »: a line of `CODE_PROJECTS` refuses it, and only that line changes it.
+- Opening a GitLab repository may use the token you gave for another project: the question says which. If it is your personal token, it can
+  write to every branch: protect `main` in GitLab.
+- A repository is missing? No token reaches it. A new token is typed on the team's machine, never in the assistant nor in a conversation.
 
 ## Models and routes
 The same tab lists the team's **routes**: a route names several models in order of preference (for example a European

@@ -412,6 +412,9 @@ final class Web
             $path === '/api/team' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->approvals() + ['missions' => $this->app->teamFiles()->with(array_slice($t->missions(), 0, 20)), 'library' => $this->app->teamLibrary()->stats()]),
             // 1.160.0: a code session on the team, started or gone on with by the person
             $path === '/api/team/code' && $m === 'POST' => $this->team(fn($t) => ['configured' => true, 'mission' => $t->codeSession((string)($b['project'] ?? ''), (string)($b['brief'] ?? ''), (string)($b['branch'] ?? ''))]),
+            // 1.273.0: the repositories the team may open sessions on, chosen by the person
+            $path === '/api/team/repositories' && $m === 'GET' => $this->team(fn() => ['configured' => true] + $this->app->codeRepositories()->all()),
+            $path === '/api/team/repositories' && $m === 'POST' => $this->team(fn() => $this->app->codeRepositories()->set((string)($b['address'] ?? ''), (string)($b['state'] ?? ''))),
             $path === '/api/team/dev' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $this->app->teamDev()->page()), // 1.264.0: the developments given to the team
             $path === '/api/team/dev' && $m === 'POST' => $this->team(fn($t) => $this->app->teamDev()->startAll((array)($b['developments'] ?? []))),
             $path === '/api/team/dev/models' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->languageModels()),

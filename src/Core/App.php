@@ -316,6 +316,7 @@ final class App
     public function team(): AgentNetwork { return $this->team ??= new AgentNetwork($this); }
     public function teamLibrary(): TeamLibrary { return new TeamLibrary($this); }
     public function teamDev(): TeamDev { return new TeamDev($this); }
+    public function codeRepositories(): CodeRepositories { return new CodeRepositories($this); } // 1.273.0: the repositories they may be opened on
     public function codeSessions(): CodeSessions { return new CodeSessions($this); } // 1.271.0: the Claude Code sessions the team keeps open
     public function teamFiles(): TeamFiles { return new TeamFiles($this); }
     public function teamMissions(): TeamMissions { return new TeamMissions($this); }

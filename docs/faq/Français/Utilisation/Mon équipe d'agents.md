@@ -259,9 +259,26 @@ demi-minute plus tard environ. Aucun accord n'est demandé : votre phrase suffit
 - Dit autrement, l'assistant comprend aussi, et demande d'abord votre accord.
 
 Ce qu'il faut, une seule fois : la version 0.71.0 de l'équipe, une connexion Claude sur la machine des sessions
-(`sudo bash fleet-live-login.sh`), et une ligne dans le `CODE_PROJECTS` de l'équipe qui ouvre tous vos dépôts :
-`mine=https://github.com/<vous>/*|companion|pr=draft`. Donnez sa propre ligne au dépôt d'un client, avec `client` : il n'est alors jamais
+(`sudo bash fleet-live-login.sh`), et les dépôts que vous ouvrez ci-dessous. Une ligne dans le `CODE_PROJECTS` de l'équipe ouvre tout un
+compte d'un coup : `mine=https://github.com/<vous>/*|companion|pr=draft`. Donnez sa propre ligne au dépôt d'un client, avec `client` : il n'est alors jamais
 ouvert ainsi. Un redémarrage de la machine des sessions les ferme ; redemandez-les.
+
+### Quels dépôts
+Pilotage → Agents, **+ Dépôt Git** (version 0.75.0 de l'équipe) : tous les dépôts que les jetons git de l'équipe atteignent, sur GitHub et
+GitLab. Cherchez-en un par son nom, puis :
+
+- **Ouvrir** : on peut y ouvrir des sessions. Chacune travaille sur sa branche, et la fusion reste à vous.
+- **Fermer** : plus de nouvelle session. Celles qui sont ouvertes continuent tant que vous ne les arrêtez pas.
+- **À un client** : fermé, et marqué ainsi. L'ouvrir plus tard vous le redemande, car son code passerait par votre compte Claude.
+
+Vous pouvez aussi le dire : « ajoute le dépôt cards », « ferme cards aux sessions », « cards est à un client ». Vous donnez d'abord votre
+accord, à l'écran.
+
+- « Fixé dans les réglages de l'équipe » : une ligne de `CODE_PROJECTS` le refuse, et seule cette ligne le change.
+- Ouvrir un dépôt GitLab peut employer le jeton donné pour un autre projet : la question dit lequel. Si c'est votre jeton personnel, il
+  peut écrire sur toutes les branches : protégez `main` dans GitLab.
+- Il manque un dépôt ? Aucun jeton ne l'atteint. Un nouveau jeton se saisit sur la machine de l'équipe, jamais dans l'assistant ni dans une
+  conversation.
 
 ## Modèles et routes
 Le même onglet liste les **routes** de l'équipe : une route nomme plusieurs modèles par ordre de préférence (par exemple

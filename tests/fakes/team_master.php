@@ -109,6 +109,16 @@ while (true) {
         $all = json_decode((string)file_get_contents("$log.sessions"), true);
         if ($method === 'GET' && $path === '/api/sessions') $send(200, ['sessions' => $all['sessions']]);
         elseif ($method === 'GET' && $path === '/api/sessions/projects') $send(200, ['projects' => $all['projects']]);
+        elseif ($path === '/api/sessions/repositories' && isset($all['repositories'])) { // 1.273.0 (agent-network 0.75.0)
+            if ($method === 'GET') $send(200, ['repositories' => $all['repositories'], 'silent' => $all['silent'] ?? []]);
+            else {
+                $d = json_decode($body, true); $hit = null;
+                foreach ($all['repositories'] as &$r) if (is_array($r) && ($r['address'] ?? '') === $d['address']) { $hit = $r['name']; $r['state'] = $d['state']; }
+                unset($r); file_put_contents("$log.sessions", json_encode($all));
+                if ($hit === null) $send(400, ['error' => 'the master\'s git tokens do not reach a repository at this address']);
+                else $send(200, ['name' => $hit, 'address' => $d['address'], 'state' => $d['state']]);
+            }
+        }
         elseif ($method === 'POST' && $path === '/api/sessions') {
             $d = json_decode($body, true); $name = $d['name'] ?? 'companion';
             $there = array_values(array_filter($all['sessions'], fn($s) => ($s['project'] ?? '') === $d['project'] && ($s['name'] ?? '') === $name && $s['state'] === 'running'))[0] ?? null;
