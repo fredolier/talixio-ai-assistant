@@ -40,8 +40,8 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
   Settings). The space switch sits under the assistant's name; your account stays at the bottom. The button next to the
   name still folds the menu down to its icons, and the choice is remembered.
 - **On a tablet or a narrow window** (761 to 1279 pixels wide), the menu shows its icons only; hover one to see its name.
-- **On a phone**, a bar at the bottom holds five entries: Chat, Projects, To handle, Files and **More**. More opens
-  everything else (Search, New, Tasks, Automations, Activity and costs, Pilotage, Apps, Mail to handle, Notifications, People,
+- **On a phone**, a bar at the bottom holds five entries: Chat, Tasks, To handle, Files and **More**. More opens
+  everything else (Search, New, Projects, Automations, Activity and costs, Pilotage, Apps, Mail to handle, Notifications, People,
   Memory, Privacy, Settings, Sign out).
 
 ## Also new for everyone

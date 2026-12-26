@@ -108,7 +108,7 @@ export default async ({ browser, base, check }) => {
     await p.click('.pj-back'); await wait(() => document.querySelector('#pj-pane').hidden);
     await p.click('#pj-pick'); check('projects: on a phone the title opens the list', await p.isVisible('#pj-side'));
     await p.keyboard.press('Escape'); check('projects: Escape closes it, and the focus is back on the title', await p.isHidden('#pj-side') && await p.evaluate(() => document.activeElement.id === 'pj-pick'));
-    await p.click('#more-btn'); check('projects: on a phone, Tasks is in More, Projects in the bar', await p.isVisible('#more-sheet a[data-view=board]') && await p.isVisible('.rail .nav a[data-view=projects]')); await p.keyboard.press('Escape');
+    await p.click('#more-btn'); check('projects: on a phone, Projects is in More, Tasks in the bar', await p.isVisible('#more-sheet a[data-view=projects]') && await p.isVisible('.rail .nav a[data-view=board]') && await p.locator('#more-btn.active').count() === 1); await p.keyboard.press('Escape');
     await p.evaluate(async id => { await post(`api/spaces/${id}/delete`); }, sp.id);
     check('projects: no error in the page', errors.length === 0, errors.join(' | '));
   } finally { await ctx.close(); }

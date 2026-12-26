@@ -40,7 +40,7 @@ Click it to see its steps, its documents (filed in *Files*), what it cost and it
 missions stay two weeks; *Older work, by date* opens the full history of background work.
 
 ## On a phone
-Projects is the second entry of the bar at the bottom; Tasks is in *More*. Touch the title to open the list. A mission takes
+Projects is in *More*, in the bar at the bottom. Touch the title to open the list. A mission takes
 the whole screen, and the back button returns to the conversation.
 
 ## What does not change

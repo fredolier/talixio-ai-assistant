@@ -22,6 +22,7 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - `web/app/492-projects.js`: the page borrows the chat's thread, requests and message box (`pjEnter`, `pjLeave`), so there is one
   conversation engine. The space one comes from is not forgotten (`switchSpace(…, { passing: true })`).
 - The address says what is open: `#projects`, `#projects/table`, `#projects/m/<id>`; the phone's back button closes a mission.
+- On a phone, Tasks keeps its place in the bottom bar and Projects is in *More*.
 
 ## Differences with the mock-up
 - The pane says « It is good » whatever the mission, not a sentence per kind.

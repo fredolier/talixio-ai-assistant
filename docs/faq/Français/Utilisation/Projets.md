@@ -41,7 +41,7 @@ demander. Ensuite :
 filtrer, ou cherchez. Les missions finies restent deux semaines ; *Travaux plus anciens, par date* ouvre tout l'historique.
 
 ## Sur téléphone
-Projets est la deuxième entrée de la barre du bas ; Tâches est dans *Plus*. Touchez le titre pour ouvrir la liste. Une
+Projets est dans *Plus*, dans la barre du bas. Touchez le titre pour ouvrir la liste. Une
 mission prend tout l'écran, et le bouton retour ramène à la conversation.
 
 ## Ce qui ne change pas

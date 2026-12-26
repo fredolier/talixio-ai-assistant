@@ -31,7 +31,7 @@ export default async ({ page, base, check }) => {
         shape.rail === 64 && shape.labels === 0 && shape.textShown === 0 && shape.named === shape.entries.length && views.every(v => shape.entries.includes(v)) && !shape.more, JSON.stringify(shape));
     } else {
       // D6: To handle takes Notifications' place in the bar (ux-architecture.md §3.5); Notifications is in More
-      check('shell next 390: a bottom bar of five: Chat, Projects, To handle, Files, More (1.279.0)', JSON.stringify(shape.entries.slice().sort()) === JSON.stringify(['chat', 'inbox', 'library', 'projects']) && shape.more
+      check('shell next 390: a bottom bar of five: Chat, Tasks, To handle, Files, More', JSON.stringify(shape.entries.slice().sort()) === JSON.stringify(['board', 'chat', 'inbox', 'library']) && shape.more
         && shape.textShown === 4, JSON.stringify(shape));
       const bar = await page.evaluate(() => {
         const items = [...document.querySelectorAll('.rail a[data-view], #more-btn')].filter(a => !a.closest('#more-sheet') && a.getClientRects().length);
@@ -41,7 +41,7 @@ export default async ({ page, base, check }) => {
           order: items.slice().sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(a => a.dataset.view || a.id) };
       });
       check('shell next 390: the five sit in one row at the bottom, in that order, each 40 px or more (U28)',
-        bar.n === 5 && bar.small.length === 0 && bar.row === 1 && bar.bottom === bar.h && JSON.stringify(bar.order) === JSON.stringify(['chat', 'projects', 'inbox', 'library', 'more-btn']), JSON.stringify(bar));
+        bar.n === 5 && bar.small.length === 0 && bar.row === 1 && bar.bottom === bar.h && JSON.stringify(bar.order) === JSON.stringify(['chat', 'board', 'inbox', 'library', 'more-btn']), JSON.stringify(bar));
     }
 
     // every view is reachable: from its entry, or from More; it opens that view; nothing overflows sideways

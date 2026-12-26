@@ -2472,9 +2472,9 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   .shell.collapsed .rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;padding:0 0 env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--border);background:var(--background)}
   .shell.collapsed .rail .nav,.shell.collapsed .rail .nav-group{display:contents}
   .shell.collapsed .rail .nav a{display:none}
-  .shell.collapsed .rail .nav a:is([data-view=chat],[data-view=projects],[data-view=notifications],[data-view=library]),.shell.collapsed .rail .more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);width:auto;min-width:0;height:var(--h-tabbar);padding:0 var(--sp-1);border-radius:0;font-size:var(--fs-1);font-weight:500;line-height:1.35;color:var(--muted-foreground);background:transparent;box-shadow:none}
+  .shell.collapsed .rail .nav a:is([data-view=chat],[data-view=board],[data-view=notifications],[data-view=library]),.shell.collapsed .rail .more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);width:auto;min-width:0;height:var(--h-tabbar);padding:0 var(--sp-1);border-radius:0;font-size:var(--fs-1);font-weight:500;line-height:1.35;color:var(--muted-foreground);background:transparent;box-shadow:none}
   .shell.collapsed .rail .nav a[data-view=chat]{order:1}
-  .shell.collapsed .rail .nav a[data-view=projects]{order:2}
+  .shell.collapsed .rail .nav a[data-view=board]{order:2}
   .shell.collapsed .rail .nav a[data-view=notifications]{order:3}
   .shell.collapsed .rail .nav a[data-view=library]{order:4}
   .shell.collapsed .rail .more-wrap{order:5;min-width:0}

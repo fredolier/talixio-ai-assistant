@@ -10,7 +10,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **Each mission opens beside the conversation**: its steps, documents, cost and cap, what its agent may do. Accept it, ask for a
   correction, start it again, stop it, or file it in a project. On a computer, a table sorts and filters them all.
 - **The menu is clearer.** *Automate* becomes *Delegate*: Projects, Automations, Pilotage. Apps is under *Work*. The one red count is To
-  handle's. On a phone, Projects takes the place of Tasks in the bar; Tasks is in *More*. The *Background work* tab of Automations
+  handle's. On a phone, Tasks keeps its place in the bar; Projects is in *More*. The *Background work* tab of Automations
   is gone: its history opens from the table of Projects.
 - Fixed: a message being written is kept when you change space and come back (it was lost). A team whose roles all failed is now « failed », no
   longer « done ».

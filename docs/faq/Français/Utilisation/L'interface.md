@@ -44,8 +44,8 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
   est retenu.
 - **Sur une tablette ou une fenêtre étroite** (de 761 à 1279 pixels de large), le menu n'affiche que ses icônes ;
   survolez-en une pour voir son nom.
-- **Sur un téléphone**, une barre en bas réunit cinq entrées : Chat, Projets, À traiter, Fichiers et **Plus**. Plus
-  ouvre tout le reste (Rechercher, Nouveau, Tâches, Automatisations, Activité et coûts, Pilotage, Apps, Mails à traiter,
+- **Sur un téléphone**, une barre en bas réunit cinq entrées : Chat, Tâches, À traiter, Fichiers et **Plus**. Plus
+  ouvre tout le reste (Rechercher, Nouveau, Projets, Automatisations, Activité et coûts, Pilotage, Apps, Mails à traiter,
   Notifications, Contacts, Mémoire, Confidentialité, Réglages, Se déconnecter).
 
 ## Nouveau aussi pour tout le monde
