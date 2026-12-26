@@ -4,7 +4,7 @@
 // large), field borders at 3:1 (the socle's --input), a name on every control, 40 px targets on a phone, one main landmark
 // named after the page, aria-current on the current entry of the navigation. With the keyboard, at 1440 and 390: a skip
 // link first, then every stop shows a focus ring; the dialogs and menus (palette, New, account, space, card editor, move
-// sheet, reader, Pilotage's settings, More) open on Enter, take the focus, close on Escape and give it back. Reduced motion
+// sheet, reader, the agents' settings, More) open on Enter, take the focus, close on Escape and give it back. Reduced motion
 // leaves nothing moving; at 200 % zoom (1280 px wide, so 640 px of page) nothing is lost sideways.
 // Then the journey: sign in, chat, send a message, the palette, Tasks, a new task, Files, a file, To handle, Pilotage,
 // Settings › Appearance and its technical details, by the keyboard wherever the page allows it.
@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
 
-const VIEWS = ['home', 'chat', 'inbox', 'notifications', 'board', 'library', 'tasks', 'jobs', 'mail', 'people', 'apps', 'pilotage', 'memory', 'privacy', 'activity', 'settings', 'talia'];
+const VIEWS = ['home', 'chat', 'inbox', 'notifications', 'board', 'library', 'tasks', 'jobs', 'mail', 'people', 'apps', 'agents', 'rules', 'memory', 'privacy', 'activity', 'settings', 'talia'];
 const FOLDER = '/A11y D14';
 
 /** The checks run in the page: everything visible, one pass. */
@@ -169,7 +169,7 @@ export default async (ctx) => {
     // ---- dialogs and menus: Enter opens, the focus goes in, Escape shuts and gives it back ----
     const DIALOGS = [['palette', 'chat', '#input', '#palette[open]', 'Control+k'], ['New menu', 'chat', '#new-btn', '#new-menu:not([hidden])'], ['account menu', 'chat', '#account-btn', '#account-menu:not([hidden])'],
       ['space menu', 'chat', '#rail-space-btn', '#rail-space-menu:not([hidden])'], ['card editor', 'board', '#view-board .kcard', '#card-dialog[open]'], ['move sheet', 'board', '#view-board .kcard .kmore', '#move-sheet[open]'],
-      ['reader', 'library', '#view-library .lib-row[data-id]', '#viewer:not([hidden])'], ['Pilotage settings', 'pilotage', '#ab-set-btn', '#ab-set-menu:not([hidden])'], ['More', 'chat', '#more-btn', '#more-sheet:not([hidden])', 'Enter', true]];
+      ['reader', 'library', '#view-library .lib-row[data-id]', '#viewer:not([hidden])'], ['Agents settings', 'agents', '#ab-set-btn', '#ab-set-menu:not([hidden])'], ['More', 'chat', '#more-btn', '#more-sheet:not([hidden])', 'Enter', true]];
     for (const w of [1440, 1024, 390]) {
       await page.setViewportSize({ width: w, height: w < 500 ? 844 : 900 });
       for (const [n, v, opener, open, key = 'Enter', phone] of DIALOGS) {
@@ -376,7 +376,7 @@ async function journey({ browser, base, check }) {
     await palette('To handle');
     check('a11y journey: the palette goes to To handle', await p.evaluate(() => !document.getElementById('view-inbox').hidden && document.querySelector('.rail a[data-view=inbox]').getAttribute('aria-current') === 'page'));
     await palette('Pilotage');
-    check('a11y journey: then to Pilotage', await p.evaluate(() => !document.getElementById('view-pilotage').hidden && document.querySelector('main').getAttribute('aria-label') === document.querySelector('.rail .nav a[data-view=pilotage] span').textContent));
+    check('a11y journey: then to Agents, by its former name', await p.evaluate(() => !document.getElementById('view-agents').hidden && document.querySelector('main').getAttribute('aria-label') === document.querySelector('.rail .nav a[data-view=agents] span').textContent));
     await palette('Essentials');
     check('a11y journey: the palette opens Settings › Essentials', await p.evaluate(() => !document.getElementById('view-settings').hidden && location.hash.includes('essentials')));
     const tab = await tabTo('#view-settings [role=tab]');

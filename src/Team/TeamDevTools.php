@@ -26,7 +26,7 @@ final class TeamDevTools
             fn(array $a) => 'Give my agent team the development objective ' . self::shown($a, self::SHOWN));
         $this->tools->register('team_dev_group', 'Give my agent team several developments at once, in parallel, with one approval (« lance ces trois développements », « fais coder la même chose par Claude Code '
             . 'et par notre agent pour comparer »): each like team_dev_objective, with its own project, name, objective and criterion. They must not touch the same files of a project: '
-            . 'put what depends on another in one development. At most ' . TeamDev::MAX_GROUP . ' (« both » counts for two). They show on Pilotage → Objectives. The user approves first.',
+            . 'put what depends on another in one development. At most ' . TeamDev::MAX_GROUP . ' (« both » counts for two). They show in Projects. The user approves first.',
             ['developments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => self::fields(), 'required' => self::REQUIRED]]], ['developments'],
             fn(array $a) => $this->give('Give my agent team several developments', (array)($a['developments'] ?? [])),
             function (array $a) {
@@ -66,6 +66,6 @@ final class TeamDevTools
         catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
         $lines = array_map(fn($o) => "development objective « {$o['title']} » given to the team as mission {$o['id']}; « où en est l'objectif {$o['title']} » follows it.", $r['started']);
         foreach ($r['refused'] as $x) $lines[] = "NOT started: « {$x['title']} »: {$x['why']}";
-        return implode("\n", $lines) . "\nThe user is told when each one ends; they show on Pilotage → Objectives.";
+        return implode("\n", $lines) . "\nThe user is told when each one ends; they show in Projects.";
     }
 }

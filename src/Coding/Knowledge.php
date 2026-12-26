@@ -395,7 +395,7 @@ final class Knowledge
         $gr = $this->app->store->q("SELECT text FROM fk_rules WHERE status = 'confirmed' AND project = '' ORDER BY decided DESC LIMIT 15")->fetchAll(\PDO::FETCH_COLUMN);
         if ($gr) $out[] = "\n## Rules the user confirmed for all projects\n" . implode("\n", array_map(fn($t) => "- $t", $gr));
         $wait = count($this->rules('proposed'));
-        if ($wait) $out[] = "\n$wait deduced rule(s) wait for the user's decision in Pilotage → Agents → What I know (not applied until confirmed).";
+        if ($wait) $out[] = "\n$wait deduced rule(s) wait for the user's decision in Agents → What I know (not applied until confirmed).";
         if (!$ps) $out[] = 'Nothing yet: knowledge builds up as sessions report on the board and you answer them.';
         return implode("\n", $out);
     }

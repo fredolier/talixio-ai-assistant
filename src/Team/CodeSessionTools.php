@@ -12,7 +12,7 @@ final class CodeSessionTools
 
     public function register(): void
     {
-        $this->tools->register('team_session_open', 'Open a Claude Code session that stays open on one of my agent team\'s repositories, which the user then talks to in the Claude app (Remote Control) or on Pilotage → Agents: '
+        $this->tools->register('team_session_open', 'Open a Claude Code session that stays open on one of my agent team\'s repositories, which the user then talks to in the Claude app (Remote Control) or in Agents: '
             . '« lance-moi une session sur le projet X », « ouvre une session pour X en remote ». As many as wanted, several per project, each with its name and its own branch fleet/<name>. '
             . 'For a piece of work to do alone and hand over as a branch, use team_code_session instead. The project may be said loosely: the team\'s list is searched. The user approves first.',
             ['project' => ['type' => 'string', 'description' => 'the repository, as the user said it'], 'name' => ['type' => 'string', 'description' => 'optional: a short name for the session, its subject; the same name again takes up that session\'s conversation'],

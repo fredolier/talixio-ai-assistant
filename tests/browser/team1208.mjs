@@ -10,8 +10,7 @@ export default async ({ page, check }) => {
   let answer = { configured: false };
   await page.route('**/api/team/overview', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) }));
   try {
-    await page.evaluate(() => { location.hash = '#pilotage'; }); await idle(page);
-    await page.evaluate(() => showPilotTab('agents')); await idle(page);
+    await page.evaluate(() => { location.hash = '#agents'; }); await idle(page);
     check('team strip: hidden while the team is not connected', await page.evaluate(() => document.querySelector('#ab-team').hidden));
     answer = OVERVIEW;
     await page.evaluate(() => abTeam(true)); await page.waitForSelector('#ab-team:not([hidden])', { timeout: 5000 });

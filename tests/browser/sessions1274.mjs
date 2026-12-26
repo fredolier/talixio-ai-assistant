@@ -26,10 +26,10 @@ export default async ({ browser, base, check, root, data }) => {
   const refresh = async () => { await p.evaluate(() => abRefresh()); await idle(p); await p.waitForTimeout(60); };
   const thread = () => p.innerText('#ab-detail .ab-thread');
   try {
-    await p.goto(`${base}/#pilotage`); await p.waitForSelector('#login:not([hidden]), #shell:not([hidden])', { timeout: 10000 });
+    await p.goto(`${base}/#agents`); await p.waitForSelector('#login:not([hidden]), #shell:not([hidden])', { timeout: 10000 });
     if (await p.isVisible('#password')) { await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); }
     await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
-    await p.click('#view-pilotage .ptab[data-ptab=agents]'); await p.waitForSelector(`[data-ab="${ID}"]`, { timeout: 8000 }); await idle(p);
+await p.waitForSelector(`[data-ab="${ID}"]`, { timeout: 8000 }); await idle(p);
 
     const card = await p.innerText(`[data-ab="${ID}"]`);
     check('sessions 1.274: the card says for how long it works, and the team once', /au travail depuis 4 min/.test(card) && /équipe d'agents/.test(card) && !/fleet/.test(card), card);

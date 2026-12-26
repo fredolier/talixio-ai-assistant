@@ -8,7 +8,7 @@ const MEM_HELP = {
   'HEARTBEAT.md': 'Checklist for periodic checks (needs TALIXIO_HEARTBEAT_MINUTES). It only messages you when something needs attention.',
 };
 async function loadSkills() {
-  const skills = (await api('api/skills')).skills.filter(k => k.kind !== 'role'); // roles are managed in Pilotage → Roles (and the assessor cannot be deleted): audit U13
+  const skills = (await api('api/skills')).skills.filter(k => k.kind !== 'role'); // roles are managed in Agents → Roles (and the assessor cannot be deleted): audit U13
   state.memInfo.skills = skills.length; renderMemNav();
   const box = $('#skills'); box.innerHTML = '';
   if (!skills.length) { box.innerHTML = '<div class="placeholder">No skills yet. After multi-step tasks it writes down how it did them, so next time is faster and closer to what you want.</div>'; return; }

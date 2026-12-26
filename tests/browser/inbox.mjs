@@ -189,9 +189,9 @@ export default async (ctx) => {
     check('inbox next: Mark as read on a notification marks it read, and it leaves the list', !!nr && !await page.$(nid), String(nr));
     // a waiting agent: Answer opens its session on the board
     await page.click('#inbox-list .ix-row[data-kind=agent][data-id="claude-code:d6wait"] [data-a=open]');
-    await page.waitForFunction(() => location.hash === '#pilotage' && document.querySelector('#ab-detail:not([hidden])')?.dataset.id === 'claude-code:d6wait', null, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => location.hash === '#agents' && document.querySelector('#ab-detail:not([hidden])')?.dataset.id === 'claude-code:d6wait', null, { timeout: 8000 }).catch(() => {});
     const ag = await page.evaluate(() => ({ hash: location.hash, id: document.querySelector('#ab-detail')?.dataset.id, shown: !document.querySelector('#ab-detail')?.hidden, reply: !!document.getElementById('ab-reply') }));
-    check('inbox next: Answer on an agent\'s question opens its session in Pilotage, with the reply box', ag.hash === '#pilotage' && ag.id === 'claude-code:d6wait' && ag.shown && ag.reply, JSON.stringify(ag));
+    check('inbox next: Answer on an agent\'s question opens its session in Agents, with the reply box', ag.hash === '#agents' && ag.id === 'claude-code:d6wait' && ag.shown && ag.reply, JSON.stringify(ag));
     await idle(page);
     // a row's title opens its source
     await page.evaluate(() => { location.hash = '#inbox'; }); await idle(page);

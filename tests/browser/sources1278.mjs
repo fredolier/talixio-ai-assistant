@@ -21,10 +21,10 @@ export default async ({ browser, base, check, root, data }) => {
   const refresh = async () => { await p.evaluate(() => { AB.rev = -1; return abRefresh(); }); await idle(p); await p.waitForTimeout(60); };
   const asked = []; p.on('dialog', d => { asked.push(d.message()); d.accept(); });
   try {
-    await p.goto(`${base}/#pilotage`); await p.waitForSelector('#login:not([hidden]), #shell:not([hidden])', { timeout: 10000 });
+    await p.goto(`${base}/#agents`); await p.waitForSelector('#login:not([hidden]), #shell:not([hidden])', { timeout: 10000 });
     if (await p.isVisible('#password')) { await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); }
     await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
-    await p.click('#view-pilotage .ptab[data-ptab=agents]'); await p.waitForSelector(`[data-ab="${ID}"]`, { timeout: 8000 }); await idle(p);
+await p.waitForSelector(`[data-ab="${ID}"]`, { timeout: 8000 }); await idle(p);
     await p.click(`[data-ab="${ID}"]`); await p.waitForSelector('#ab-detail .ab-src'); await idle(p);
     const card = () => p.innerText('#ab-detail .ab-src');
     check('sources 1.278: the answer says the priority and the task it comes from', /Vient de/.test(await card()) && /Vos priorités.*La refonte de la boutique/s.test(await card()) && /demandé à cette session/.test(await card()), await card());

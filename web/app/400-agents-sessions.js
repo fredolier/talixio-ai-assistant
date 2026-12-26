@@ -171,16 +171,16 @@ function abFleetGo(s) {
     <span><button type="button" class="btn small btn-primary" data-abact="fleetgo">${esc(t('Start a session on this branch'))}</button> <span class="muted small">${esc(t('A new session of your agent team reads the branch\'s last commits and this brief, then pushes the branch again.'))}</span></span></div>`;
 }
 // while the Agents tab is on screen, the 4-second poll keeps the board live
-function abVisible() { return !$('#view-pilotage').hidden && $('.ptab[data-ptab="agents"]')?.getAttribute('aria-selected') === 'true' && !document.hidden; }
+function abVisible() { return !$('#view-agents').hidden && !$('#ppanel-agents').hidden && !document.hidden; }
 
 async function pilotAgents() {
-  abTeam(true);
+  abTeam(true); pilotDevelopments();
   abWire(); if (!AB.pane) abPane('ab-empty'); requestAnimationFrame(abFit); abRefresh().catch(e => toast(e.message)); // the relay's cockpit under the board went in 1.45.0
 }
-// the Pilotage menu badge + the Agents-subtab badge: sessions in « Needs you » (1.43.0)
+// the Agents menu badge + the one of its first tab, on each page of Agents: sessions in « Needs you » (1.43.0)
 function setFleetBadge() {
   const n = state.agentsNeed || 0, txt = n > 99 ? '99+' : String(n);
-  for (const sel of ['#pilot-rail-badge', '#pilot-tab-agents']) {
-    const el = $(sel); if (!el) continue; el.hidden = !n; el.textContent = n ? txt : '';
+  for (const el of document.querySelectorAll('#pilot-rail-badge, .ag-need')) {
+    el.hidden = !n; el.textContent = n ? txt : '';
   }
 }

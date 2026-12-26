@@ -15,8 +15,8 @@ function tradeHide() {
   st.textContent = off.length ? `:is(${off.map(v => `a[data-view="${v}"],a[href="#${v}"]`).join(',')}){display:none!important}` : '';
   document.querySelectorAll('.rail .nav-group').forEach(g => { g.hidden = [...g.querySelectorAll('a[data-view]')].every(a => off.includes(a.dataset.view)); });
   $('#new-menu [data-id="new:contact"]').hidden = off.includes('people');
-  $('#home-agents').closest('.hm-sec').hidden = off.includes('pilotage');
-  document.querySelectorAll('#view-activity .pilot-xlink').forEach(p => { p.hidden = off.includes('pilotage'); });
+  $('#home-agents').closest('.hm-sec').hidden = off.includes('agents');
+  document.querySelectorAll('#view-activity .pilot-xlink').forEach(p => { p.hidden = off.includes('agents'); });
 }
 /** With each status. The words of this language changed since the page opened: the page is read again, once, at its start only. */
 function tradeStatus(tr) {

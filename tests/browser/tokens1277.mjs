@@ -1,4 +1,4 @@
-// 1.277.0: Pilotage → Agents → « + Git repository » → « Git access »: whose each token is, one given with the password, refused, removed.
+// 1.277.0: Agents → « + Git repository » → « Git access »: whose each token is, one given with the password, refused, removed.
 import { idle } from './flows.mjs';
 
 export default async ({ page, check }) => {
@@ -18,8 +18,8 @@ export default async ({ page, check }) => {
   await page.route('**/api/team/git-tokens/remove', r => { sent.push(r.request().postDataJSON()); list[2] = row('gitlab.com', { fault: 'no token' }); return json(r, { ok: true }); });
   const rows = page.locator('#gt-list .rp-row'), token = 'glpat-0123456789_abcdef';
   try {
-    await page.evaluate(() => { location.hash = '#pilotage'; }); await idle(page);
-    await page.click('#ptab-agents'); await page.evaluate(() => abTeam(true));
+    await page.evaluate(() => { location.hash = '#agents'; }); await idle(page);
+    await page.evaluate(() => abTeam(true));
     await page.click('#ab-repos-btn'); await page.click('#ab-tokens-git summary'); await rows.first().waitFor();
     const said = await rows.allTextContents();
     check('git tokens: whose each one is, one that ends soon, one of a project alone, one missing, one refused, as text', said.length === 4 && /acme.*make a new one/s.test(said[0]) && said[1].includes('anki') && said[2].includes('No token') && said[3].includes('<b>') && await page.locator('#gt-list .rp-row b b').count() === 0, said.join('|'));

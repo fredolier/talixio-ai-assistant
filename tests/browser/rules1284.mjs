@@ -22,7 +22,7 @@ export default async ({ page, base, check, data, root }) => {
   try {
     php(SEED);
     await p.goto(`${base}/#rules`); await p.waitForSelector('.ar-row'); await idle(p);
-    check('rules 1.284: in the menu, under Assistant', await p.locator('.rail .nav a[data-view=rules].active').count() === 1);
+    check('rules 1.284: a page of Agents: the menu and the bar say so (1.287.0)', await p.locator('.rail .nav a[data-view=agents].active').count() === 1 && await p.locator('#view-rules .ag-tabs [aria-current=page]').getAttribute('data-ag') === 'rules');
     check('rules 1.284: each group, in order', JSON.stringify(await p.locator('.ar-list h3').allInnerTexts()) === JSON.stringify(['The questions they ask', 'On your machines', 'What came back most', 'In your name', 'Your standing rules', 'Always yours']),
       JSON.stringify(await p.locator('.ar-list h3').allInnerTexts()));
     check('rules 1.284: a rule says who set it and how often it asked', /Set at the start · asked 2 times/.test(await row('branch').innerText()), await row('branch').innerText());
@@ -63,7 +63,7 @@ export default async ({ page, base, check, data, root }) => {
     check('rules 1.284: on a phone, nothing sticks out and each choice is under the thumb', wide.over <= 1 && wide.small === 0, JSON.stringify(wide));
     await p.click('#more-btn'); check('rules 1.284: ... in More', await p.isVisible('#more-sheet a[data-view=rules]'));
     // in French: no text of the page is left as it was in English
-    const texts = q => q.evaluate(() => [...document.querySelectorAll('#view-rules :is(h2, h3, p, button, option, small, .ar-t b, .ar-t>span)')].filter(e => !e.children.length && !e.classList.contains('no-i18n')).map(e => e.textContent.trim()).filter(Boolean));
+    const texts = q => q.evaluate(() => [...document.querySelectorAll('#view-rules :is(h2, h3, p, button, option, small, .ar-t b, .ar-t>span)')].filter(e => !e.children.length && !e.closest('.no-i18n, .ag-top')).map(e => e.textContent.trim()).filter(Boolean));
     const english = await texts(p); await p.evaluate(() => setLang('fr')); await p.waitForSelector('.ar-row'); await idle(p);
     const left = (await texts(p)).filter(x => english.includes(x));
     check('rules 1.284: in French, every word', left.length === 0 && await p.locator('#ar-title').innerText() === 'Droits des agents', left.join(' | '));

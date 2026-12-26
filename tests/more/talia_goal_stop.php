@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // 1.120.0 (B-2; PRD R105): stop one objective by name, by voice or typed: « arrête l'objectif migration ». The objective and
-// its agent stop (it can be resumed from Pilotage); several matches or none are said, nothing is stopped then.
+// its agent stop; several matches or none are said, nothing is stopped then.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{Agent, App, QuickAnswers};
 

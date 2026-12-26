@@ -71,7 +71,7 @@
     <a href="#notifications" data-view="notifications"><span>Notifications</span><b id="notif-count" class="rail-badge" hidden></b></a>
     <a href="#mail" data-view="mail" class="secondary"><span>Mail</span></a>
     <a href="#people" data-view="people" class="secondary"><span>People</span></a>
-    <a href="#pilotage" data-view="pilotage"><span>Pilotage</span><span class="badge rail-badge" id="pilot-rail-badge" hidden></span></a>
+    <a href="#agents" data-view="agents"><span>Agents</span><span class="badge rail-badge" id="pilot-rail-badge" hidden></span></a>
     <div class="more-wrap">
       <button id="more-btn" class="more" type="button" aria-haspopup="menu" aria-expanded="false"><span>More</span></button>
       <div id="more-sheet" class="space-menu more-menu" role="menu" aria-label="More" hidden>
@@ -162,19 +162,17 @@
       </form>
     </section>
 
-    <section id="view-pilotage" class="view page wide" hidden>
-      <header class="page-head">
-        <h2>Pilotage</h2>
-        <p class="muted small">Steer your assistant’s own work — its agents, roles and objectives — in one place. Speak to it; it’s more natural.</p>
-      </header>
-      <nav class="pilot-tabs" role="tablist" aria-label="Pilotage">
-        <button type="button" class="ptab" data-ptab="kb" role="tab" id="ptab-kb" aria-controls="ppanel-kb"><span>Knowledge base</span><span class="ptab-src no-i18n" id="pilot-tab-kbsrc"></span></button>
-        <button type="button" class="ptab" data-ptab="agents" role="tab" id="ptab-agents" aria-controls="ppanel-agents"><span>Agents</span><span class="ptab-badge no-i18n" id="pilot-tab-agents" hidden></span></button>
-        <button type="button" class="ptab" data-ptab="roles" role="tab" id="ptab-roles" aria-controls="ppanel-roles"><span>Roles</span><span class="ptab-n no-i18n" id="pilot-tab-roles"></span></button>
-        <button type="button" class="ptab" data-ptab="chantiers" role="tab" id="ptab-chantiers" aria-controls="ppanel-chantiers"><span>Objectives</span><span class="ptab-n no-i18n" id="pilot-tab-chantiers"></span></button>
-      </nav>
+    <section id="view-agents" class="view page wide" hidden>
+      <div class="ag-top">
+        <h2>Agents</h2>
+        <nav class="ag-tabs" aria-label="Agents">
+          <a class="ptab" href="#agents" data-ag="agents"><span>Sessions and machines</span><span class="ptab-badge no-i18n ag-need" hidden></span></a>
+          <a class="ptab" href="#rules" data-ag="rules"><span>Rights</span></a>
+          <a class="ptab" href="#agents/roles" data-ag="roles"><span>Roles</span></a>
+        </nav>
+      </div>
 
-      <div class="pilot-panel" data-ppanel="agents" id="ppanel-agents" role="tabpanel" aria-labelledby="ptab-agents" hidden>
+      <div class="pilot-panel" data-ppanel="agents" id="ppanel-agents" hidden>
         <section class="ab" id="ab" aria-label="Your agents">
           <div class="ab-head">
             <div class="ab-title"><h3>Your agents</h3><span class="muted small no-i18n" id="ab-sub"></span></div>
@@ -313,32 +311,15 @@
             </div>
           </div>
         </section>
-      </div>
-
-      <div class="pilot-panel" data-ppanel="chantiers" id="ppanel-chantiers" role="tabpanel" aria-labelledby="ptab-chantiers" hidden>
-        <div class="pobj-head"><p class="muted small">An objective runs until it is met: on a repository, a session on one of your machines works until its checks pass; without one, a team of roles works on it.</p>
-          <div class="pobj-new"><button type="button" class="btn" id="pobj-new-repo">New objective on a repository</button><button type="button" class="btn btn-quiet" id="pobj-new-team">New objective without a repository</button></div></div>
-        <h4 class="pobj-h">On a repository</h4>
-        <div id="pilot-goals" class="pobj-list"></div>
         <div id="pdev" hidden>
-          <div class="pobj-head"><h4 class="pobj-h" id="pdev-h">With my agent team</h4><button type="button" class="btn" id="pdev-new">New developments</button></div>
+          <div class="pobj-head"><h3 id="pdev-h">Developments of my agent team</h3><button type="button" class="btn" id="pdev-new">New developments</button></div>
           <form id="pdev-form" class="pdev-form" hidden></form>
           <div id="pdev-list" class="pobj-list"></div>
         </div>
-        <h4 class="pobj-h">Without a repository</h4>
-        <div id="pilot-chantiers" class="list dir-list"></div>
-        <h4 class="pobj-h" id="pobj-missions-h">Missions</h4>
-        <p class="muted small">Work handed off from the chat: to my agent team, or to a background helper. A notice comes when each one ends.</p>
-        <div id="pilot-missions" class="pobj-list"></div>
-        <p class="muted small pilot-xlink"><a href="#activity">See full activity and costs</a> ▸ <span>every agent and tool, not only the director’s.</span></p>
       </div>
 
-      <div class="pilot-panel" data-ppanel="roles" id="ppanel-roles" role="tabpanel" aria-labelledby="ptab-roles" hidden>
+      <div class="pilot-panel" data-ppanel="roles" id="ppanel-roles" hidden>
         <div id="pilot-roles"></div>
-      </div>
-
-      <div class="pilot-panel" data-ppanel="kb" id="ppanel-kb" role="tabpanel" aria-labelledby="ptab-kb" hidden>
-        <div id="pilot-kb"></div>
       </div>
     </section>
 
@@ -1015,7 +996,7 @@
     </section>
     <section id="view-activity" class="view page" hidden>
       <header class="page-head"><h2>Activity</h2><p class="muted">Spending, model usage and every tool the assistant used. Costs are estimates from list prices.</p>
-        <p class="muted small pilot-xlink"><a href="#pilotage">Steer agents, roles and objectives in Pilotage</a> ▸ <span>the director’s own slice of this activity.</span></p></header>
+        <p class="muted small pilot-xlink"><a href="#projects">Follow what you entrusted in Projects</a> ▸ <span>the director’s own slice of this activity.</span></p></header>
       <div id="ai-gauge"></div>
       <div id="budget" class="budget"></div>
       <details id="calib" class="calib"><summary class="muted small" id="calib-text"></summary>
@@ -1069,7 +1050,7 @@
         <nav class="talia-dock" aria-label="Talia">
           <a id="talia-todo" class="talia-dock-a"><span class="talia-dock-i" aria-hidden="true"></span><span>For you</span><b id="talia-todo-n" class="talia-n no-i18n" hidden></b></a>
           <span id="talia-dock-orb" class="talia-dock-orb"></span>
-          <a id="talia-goals" class="talia-dock-a" href="#pilotage"><span class="talia-dock-i" aria-hidden="true"></span><span>Objectives</span></a>
+          <a id="talia-goals" class="talia-dock-a" href="#projects"><span class="talia-dock-i" aria-hidden="true"></span><span>Objectives</span></a>
         </nav>
       </div>
       <div class="talia-canvas">

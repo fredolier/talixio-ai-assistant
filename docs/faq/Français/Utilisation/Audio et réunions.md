@@ -26,7 +26,7 @@
   cartes de décision), les questions des agents (une ligne par option) et les gestes que vous seul faites (bordure en
   pointillés, la commande à copier). Son chiffre compte les trois. *Objectifs* montre chaque objectif, où il en est
   (état, tour, vérifications qui passent) et *Arrêter* pour celui qui tourne, plus les objectifs des équipes. *Tout dans
-  « À traiter »* et *Tout dans Pilotage* ouvrent les pages complètes ; Échap ou *Fermer* referme la liste. Un nouveau
+  « À traiter »* et *Tout dans Projets* ouvrent les pages complètes ; Échap ou *Fermer* referme la liste. Un nouveau
   son, « fait », ne sonne qu'une fois une action vraiment faite (une demande validée, les dix secondes écoulées, un geste
   noté fait). Les vibrations suivent les sons : une courte quand Talia écoute, deux courtes quand c'est à vous, une
   longue en erreur, une ferme quand c'est fait (Réglages de Talia → *Vibrations* ; l'appli Android vibre d'elle-même).
@@ -61,7 +61,7 @@
   options, *Vérifier Talia*, les temps et *Talia sur votre téléphone et votre PC* sont derrière le rouage en haut à
   droite (*Réglages de Talia* : Ma façon de parler, Situations, Mes appareils, Diagnostic). La première fois, la carte
   d'installation s'affiche sous la lumière ; *Plus tard* la range dans *Mes appareils*. En bas : *À toi* (demandes et
-  questions des agents qui vous attendent, avec leur nombre) et *Objectifs* (Pilotage → Objectifs). L'écran est sombre
+  questions des agents qui vous attendent, avec leur nombre) et *Objectifs* (*Projets*). L'écran est sombre
   même quand le système est clair ; il n'est clair que si vous choisissez le thème clair. Plus bas, « sous l'orbe »
   veut dire désormais dans les *Réglages de Talia*.
 - **Talia** (essai en 1.114.0, écran en 1.115.0 ; Plus → Talia, ou Assistant → Talia dans la barre latérale) : touchez

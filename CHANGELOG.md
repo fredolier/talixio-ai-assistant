@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.287.0 (2026-12-26)
+- **Agents takes the place of Pilotage** (menu *Delegate*; *More* on a phone), with three pages: *Sessions and machines*, *Rights*, *Roles*.
+  *Agents' rights* is now one of them, so the menu has one entry less. Old links to Pilotage still open the board.
+- **Objectives and missions are followed in one place, Projects.** Starting an objective on a repository stays on the board; the developments of
+  your agent team, and starting several at once, are under it.
+- The knowledge base tab is gone: *Files* shows the same.
+- Stopping an objective no longer says it can be resumed: a stopped one cannot.
+
 ## 1.286.0 (2026-12-26)
 - **Agents' rights: let your agent team merge its own work, repository by repository.** Off at the start. Once on, the team merges what a session
   finished when every check passed; never in a client's repository, nor a change to the checks, the agents' rules or a secret. You are told of each

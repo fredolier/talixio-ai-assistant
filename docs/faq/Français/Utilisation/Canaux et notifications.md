@@ -36,13 +36,13 @@ même quand le résumé n'en montre que le début (*… more characters: see the
 qu'après ce début font deux demandes.
 
 ## Vos agents de code
-Le tableau des agents (Pilotage → Agents) compte les sessions dans *À vous* sur l'entrée **Pilotage** et sur l'onglet
-**Agents**. **Me notifier**, en haut du tableau, choisit ce qui est aussi envoyé en notification : *Demandes
+Le tableau des agents compte les sessions dans *À vous* sur l'entrée **Agents** et sur sa
+première page. **Me notifier**, en haut du tableau, choisit ce qui est aussi envoyé en notification : *Demandes
 d'autorisation* (par défaut), *Autorisations et tours terminés*, ou *Aucun*.
 
 ## Rapports de vos agents
-Depuis la 1.45.0, vos agents de code rendent compte sur le tableau (Pilotage → Agents). Le nombre rouge sur l'entrée
-**Pilotage** compte les sessions dans *À vous* ; le réglage **Me notifier** du tableau choisit ce qui arrive sur votre
+Depuis la 1.45.0, vos agents de code rendent compte sur le tableau (Agents). Le nombre rouge sur l'entrée
+**Agents** compte les sessions dans *À vous* ; le réglage **Me notifier** du tableau choisit ce qui arrive sur votre
 téléphone (voir plus haut). L'interrupteur *Rapports de la flotte* de l'orchestrateur cloud est parti avec lui.
 
 ## Telegram

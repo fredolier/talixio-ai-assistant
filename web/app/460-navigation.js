@@ -1,17 +1,19 @@
 // The address (route), your other assistants, the account menu, the menu on the left.
 
-const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, commons: loadCommons, tasks: loadTasks, mail: loadMail, people: loadPeople, colleagues: loadColleagues, account: loadAccount, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, pilotage: loadPilotage, talia: loadTalia };
+const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, library: loadLibrary, commons: loadCommons, tasks: loadTasks, mail: loadMail, people: loadPeople, colleagues: loadColleagues, account: loadAccount, jobs: loadJobs, apps: loadApps, memory: loadMemory, settings: loadSettings, activity: loadActivity, privacy: loadPrivacy, agents: loadAgentsPage, talia: loadTalia };
 function route() {
   const fm = location.hash.match(/^#file\/(\d+)(?:\/p(\d+))?$/); // a document link from a mail
   if (fm) { openCited(+fm[1], +fm[2] || 0); return; }
   if (/^#chat\/_projects\b/.test(location.hash)) history.replaceState(null, '', '#projects'); // a notice's address
+  if (/^#pilotage\b/.test(location.hash)) history.replaceState(null, '', '#agents'); // its address before 1.287.0: notices, bookmarks
   const h = location.hash.slice(1) === 'channels' ? 'settings' : location.hash.slice(1).split('/')[0];
   const v = (h in VIEWS) ? h : 'chat';
   for (const k of Object.keys(VIEWS)) $('#view-' + k).hidden = k !== v;
   document.querySelectorAll('.rail a').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   if (v === 'jobs') document.querySelector('.rail .nav a[data-view=projects]')?.classList.add('active');
+  if (v === 'rules') document.querySelector('.rail .nav a[data-view=agents]')?.classList.add('active');
   if (v === 'commons') document.querySelector('.rail a[data-view=library]')?.classList.add('active');
-  $('#more-btn').classList.toggle('active', ['tasks', 'rules', 'activity', 'talia', 'home', 'colleagues', 'account'].includes(v));
+  $('#more-btn').classList.toggle('active', ['tasks', 'projects', 'agents', 'rules', 'activity', 'talia', 'home', 'colleagues', 'account'].includes(v));
   taliaMini(v);
   if (document.documentElement.classList.contains('talia-dark') !== (v === 'talia')) { // 1.220.0: Talia's screen is dark unless the light theme is chosen
     document.documentElement.classList.toggle('talia-dark', v === 'talia'); applyTheme();
@@ -249,9 +251,9 @@ $('#rail-toggle').onclick = () => {
 // 1.75.0 (redesign D3): the shell (docs/design/redesign/maquettes/socle). The same rail, its ids and links kept: a Lucide
 // icon before each entry (app.html has no drawing of its own since 1.88.0), the
 // entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
-// fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
+// fifth tab only), and Agents in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
 const NAV_ICONS = { home: 'house', inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
-  projects: 'target', pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', rules: 'hand', privacy: 'shield', settings: 'settings', talia: 'audio-lines', account: accountIcon.account };
+  projects: 'target', agents: 'bot', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', rules: 'hand', privacy: 'shield', settings: 'settings', talia: 'audio-lines', account: accountIcon.account };
 function shellNext() {
   const rail = $('.rail'), more = rail.querySelector('.more-wrap');
   const entry = v => rail.querySelector(`:scope > a[data-view=${v}]`);
@@ -265,13 +267,13 @@ function shellNext() {
   const nav = document.createElement('div'); nav.className = 'nav';
   nav.append(group('', [['notifications']]),
     group('Work', [['chat'], ['board'], ['library'], ['people'], ['mail'], ['apps']]),
-    group('Delegate', [['projects', make('projects', 'Projects')], ['tasks', make('tasks', 'Automations')], ['pilotage']]),
-    group('Assistant', [['memory', make('memory', 'Memory')], ['rules', make('rules', "Agents' rights")], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['talia', make('talia', 'Talia')], ['settings', make('settings', 'Settings')]]));
+    group('Delegate', [['projects', make('projects', 'Projects')], ['tasks', make('tasks', 'Automations')], ['agents']]),
+    group('Assistant', [['memory', make('memory', 'Memory')], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['talia', make('talia', 'Talia')], ['settings', make('settings', 'Settings')]]));
   rail.insertBefore(nav, more);
   for (const a of nav.querySelectorAll('a[data-view]')) a.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[a.dataset.view]));
   $('#more-btn').insertAdjacentHTML('afterbegin', icon('layout-grid'));
-  const pil = Object.assign(make('pilotage', 'Pilotage'), { className: 'only-mobile' }); pil.dataset.view = 'pilotage'; pil.textContent = t('Pilotage');
-  $('#more-sheet a[data-view=activity]').after(pil);
+  const ag = Object.assign(make('agents', 'Agents'), { className: 'only-mobile' }); ag.dataset.view = 'agents'; ag.textContent = t('Agents');
+  $('#more-sheet a[data-view=activity]').after(ag);
   const narrow = matchMedia('(max-width:1279px)'), fit = () => applyRail(narrow.matches || railCollapsed());
   narrow.addEventListener?.('change', fit);
   fit();

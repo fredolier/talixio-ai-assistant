@@ -22,7 +22,7 @@ The **Privacy** page shows:
   - *Keep questions from other assistants*: the questions they asked yours, once answered or failed (90 days);
   - *Keep what other assistants sent*: messages and answers received from them (180 days);
   - *Keep observations and decision journals*: what the assistant noticed, its decision journal and the runs of the
-    roles in Pilotage (365 days);
+    roles in Agents (365 days);
   - *Keep each cost line*: after this, costs are added up per day, model and kind; the totals stay (90 days);
 - *Keep sorted emails* (Settings → *Your mailbox*): what the email sorting keeps of each email, see *Your emails*
   below (90 days);

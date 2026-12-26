@@ -166,7 +166,7 @@ final class Figures
         foreach ($this->app->agentHub()->board()['sessions'] as $s) {
             if (!in_array($s['column'], ['working', 'need'], true)) continue;
             $need = $s['column'] === 'need';
-            $rows[] = ['title' => $s['project'] ?: $s['agent'], 'note' => $need ? $this->t('Waits for your answer') : mb_substr((string)$s['doing'], 0, 140), 'meta' => $s['machine'], 'icon' => $need ? '?' : '●', 'tone' => $need ? 'warn' : 'ok', 'open' => '#pilotage'];
+            $rows[] = ['title' => $s['project'] ?: $s['agent'], 'note' => $need ? $this->t('Waits for your answer') : mb_substr((string)$s['doing'], 0, 140), 'meta' => $s['machine'], 'icon' => $need ? '?' : '●', 'tone' => $need ? 'warn' : 'ok', 'open' => '#agents'];
         }
         foreach ($this->app->store->jobsWithStatus('running') as $j) $rows[] = ['title' => $j['title'], 'note' => $this->t('Mission'), 'icon' => '●', 'tone' => 'ok', 'open' => '#jobs'];
         return ['kind' => 'list', 'items' => array_slice($rows, 0, 30), 'empty' => $this->t('No agent is working right now.')];

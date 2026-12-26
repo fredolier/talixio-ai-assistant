@@ -4,7 +4,7 @@
 // Redesign D6 (ux-architecture.md §3.2-3.5, §5 row 4; the socle's shell.html): one page (#inbox) lists what
 // waits for the user: approvals, agents' questions (the board's « Needs you »), mail to deal with (to answer, to do) and
 // unread notifications, with tabs by kind and one badge on its entry (the phone bar's third tab). Each row opens its source
-// (the chat, the session in Pilotage, the Mail view, the notification's link) and keeps the source's own actions, through
+// (the chat, the session in Agents, the Mail view, the notification's link) and keeps the source's own actions, through
 // the routes those pages call: nothing new on the server. The Notifications and Mail
 // views stay, reachable here (the notifications' entry under this one, in More on a phone).
 const IX = { tab: 'all', items: [], mailN: 0, mailAt: 0, sig: '', loading: null, team: false, teamN: 0, teamAt: 0, say: new Map(), saying: null };
@@ -33,7 +33,7 @@ function inboxTeamCount() {
   api('api/team').then(d => { IX.team = !!d.configured; IX.teamN = (d.approvals || []).length; inboxBadge(); inboxTeamTab(); }).catch(() => {});
 }
 function inboxTeamTab() { const b = $('#inbox-tab-team'); if (b) b.hidden = !IX.team;
-  const a = $('#inbox-tab-agents'); if (a) a.hidden = tradeOff().includes('pilotage') && !state.agentsNeed; }
+  const a = $('#inbox-tab-agents'); if (a) a.hidden = tradeOff().includes('agents') && !state.agentsNeed; }
 /** Called after every badge update: the inbox's badge follows, and the page reloads when a count it shows changed. */
 function inboxChanged() {
   inboxBadge(); inboxMailCount(); inboxTeamCount();
@@ -252,7 +252,7 @@ function teamMoreRender() {
     ${!md ? '' : md.error ? `<p class="inbox-intro no-i18n" role="status">${esc(md.error)}</p>` : (md.routes || []).length ? `<ul class="team-list">${md.routes.map(route).join('')}</ul>`
       : `<p class="muted small">${esc(t('No route yet: every agent uses its own model (default: {m}). Routes are set in the master\'s configuration.', { m: md.default || '—' }))}</p>`}
     ${head('team-h-code', 'Code sessions')}
-    <p class="muted small">${esc(t('A Claude Code session on one of the team\'s projects, in a disposable container: it works on a branch fleet/… and pushes only that branch; merging stays yours. It shows on Pilotage → Agents.'))}</p>
+    <p class="muted small">${esc(t('A Claude Code session on one of the team\'s projects, in a disposable container: it works on a branch fleet/… and pushes only that branch; merging stays yours. It shows in Agents.'))}</p>
     <form class="team-code" id="team-code"><label>${esc(t('Project'))}<input name="project" required maxlength="60" autocomplete="off" placeholder="demo"></label>
       <label>${esc(t('Branch to go on with (optional)'))}<input name="branch" maxlength="90" autocomplete="off" placeholder="fleet/…"></label>
       <label class="team-code-brief">${esc(t('Brief'))}<textarea name="brief" rows="3" required maxlength="8000" placeholder="${esc(t('What the session should do, tests included…'))}"></textarea></label>
@@ -300,7 +300,7 @@ function teamMoreRender() {
     e.preventDefault(); const f = e.target, b = f.querySelector('[type=submit]'); b.disabled = true;
     try {
       await post('api/team/code', { project: f.project.value, branch: f.branch.value, brief: f.brief.value });
-      toast(t('Given to the team: the session shows on Pilotage → Agents when it starts.')); f.reset(); loadInbox().catch(() => {});
+      toast(t('Given to the team: the session shows in Agents when it starts.')); f.reset(); loadInbox().catch(() => {});
     } catch (err) { toast(err.message); } finally { b.disabled = false; }
   };
   for (const b of box.querySelectorAll('[data-revoke]')) b.onclick = async () => {
@@ -347,7 +347,7 @@ function inboxRow(it) {
     const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n">${esc(q.ask)}</span>`;
     const meta = ixStatus('waiting', perm ? 'hand' : 'bot', perm ? t('Asks for permission') : t('Waits for your answer'))
       + (abMeta(x) ? `<span class="no-i18n">${esc(abMeta(x))}</span>` : '') + `<span>${esc(pilotAgo(x.updated))}</span>`;
-    li.innerHTML = row('bot', '#pilotage', abTitle(x), sub, meta, perm ? btn('open', t('Open'), 'btn-quiet') + btn('deny', t('Deny')) + btn('allow', t('Allow'), 'btn-primary', 'check')
+    li.innerHTML = row('bot', '#agents', abTitle(x), sub, meta, perm ? btn('open', t('Open'), 'btn-quiet') + btn('deny', t('Deny')) + btn('allow', t('Allow'), 'btn-primary', 'check')
       : btn('open', t('Open'), 'btn-quiet') + btn('write', t(q.opts.length ? 'Another answer' : 'Reply'), q.opts.length ? '' : 'btn-primary', 'message-square'));
     if (q?.opts.length) li.querySelector('.ix-meta').insertAdjacentHTML('beforebegin', `<div class="ix-opts" role="group" aria-label="${esc(t('Answer with one of its options:'))}">${q.opts.map(([k, v]) =>
       `<button type="button" class="btn${k === q.best ? ' best' : ''}" data-say="${esc(k + ') ' + v)}"><b class="no-i18n">${esc(k)}</b><span class="no-i18n">${esc(v)}</span>${k === q.best ? `<em>${esc(t('recommended'))}</em>` : ''}</button>`).join('')}</div>`);
@@ -371,8 +371,7 @@ function inboxRow(it) {
   return li;
 }
 function inboxOpenAgent(id) {
-  try { localStorage.setItem('pilotTab', 'agents'); } catch {}
-  paletteGo('pilotage').then(() => abOpen(id));
+  paletteGo('agents').then(() => abOpen(id));
 }
 /** 1.238.0: the answer is written in the row itself; what is being written survives a redraw of the list. */
 function inboxWrite(it, li, text = '') {
@@ -431,7 +430,7 @@ function inboxNext() {
     <div id="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-all"><p id="inbox-team-error" class="inbox-intro no-i18n" role="status" hidden></p><div id="inbox-bulk" class="inbox-bulk" hidden></div><ul id="inbox-list" class="inbox-list"></ul><div id="team-more" class="team-more" hidden></div>
       <div id="inbox-empty" class="empty" hidden><span class="tile">${icon('inbox')}</span><div class="empty-title">${esc(t('Nothing to handle'))}</div>
         <p class="empty-text">${esc(t('When the assistant or an agent needs you, it shows here.'))}</p><a class="btn small" href="#notifications">${icon('history')}${esc(t('All notifications'))}</a></div></div>
-    <p class="inbox-foot"><a href="#notifications">${esc(t('All notifications'))}</a><a href="#mail">${esc(t('All mail'))}</a><a href="#pilotage">${esc(t('Agent board'))}</a>
+    <p class="inbox-foot"><a href="#notifications">${esc(t('All notifications'))}</a><a href="#mail">${esc(t('All mail'))}</a><a href="#agents">${esc(t('Agent board'))}</a>
       <button id="inbox-all-read" class="btn btn-quiet small" type="button" hidden>${icon('check')}${esc(t('Mark all read'))}</button></p>`;
   sec.querySelector('h2').textContent = t('To handle');
   sec.querySelector('[role=tablist]').setAttribute('aria-label', t('Filter'));
@@ -455,7 +454,7 @@ function inboxNext() {
   $('#more-sheet a[data-view=mail]').after(m);
   // 1.235.0: on a phone, More is a sheet of tiles, each with its icon, the most used first
   const sheet = $('#more-sheet'), end = $('#more-install');
-  for (const v of ['talia', 'projects', 'tasks', 'pilotage', 'rules', 'mail', 'people', 'apps', 'notifications', 'activity', 'memory', 'privacy', 'settings', 'account']) {
+  for (const v of ['talia', 'projects', 'tasks', 'agents', 'mail', 'people', 'apps', 'notifications', 'activity', 'memory', 'privacy', 'settings', 'account']) {
     const e = sheet.querySelector(`a[data-view=${v}]`); if (!e) continue;
     const s = e.querySelector('span') || Object.assign(document.createElement('span'), { textContent: e.textContent });
     e.textContent = ''; e.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[v])); e.append(s); end.before(e);

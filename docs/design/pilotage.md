@@ -1,4 +1,25 @@
-# Pilotage — the director's cockpit (phased build)
+# Agents (Pilotage before 1.287.0)
+
+## Since 1.287.0
+**Projects** is where what the agents do is followed and steered (`projects.md`). What they run on is **Agents**, one entry of
+*Delegate*, three pages under one bar (`.ag-top`, the page shown marked by `agMark`):
+
+| Address | View | Loader |
+|---|---|---|
+| `#agents` | `#view-agents`, `[data-ppanel=agents]`: the board, then the developments of the agent team | `loadAgentsPage` → `pilotAgents`, `pilotDevelopments` |
+| `#rules` | `#view-rules` (`agent-rules.md`) | `loadRules` |
+| `#agents/roles` | `#view-agents`, `[data-ppanel=roles]` | `loadAgentsPage` → `pilotRoles` |
+
+- `#pilotage` is sent on to `#agents` by `route()`: notices already sent and bookmarks.
+- Gone: the Objectives tab (its three lists are in Projects; the directives' priority and workers in `#jobs`) and the Knowledge base
+  tab, with `GET /api/library/kb` (Files shows the same).
+- The feature a profession or an offer turns off is still named `pilotage` (`Trade::FEATURES`): it is written in the clients' files.
+
+Everything below is the history of the page, kept for its reasons.
+
+---
+
+# History: Pilotage — the director's cockpit (phased build)
 
 > Status: design + build plan, Oct 2026. Forward plan. This is the **human-facing
 > UI** over machinery that is already shipped: the Director (directives/worksites),
@@ -31,7 +52,7 @@
 > - **Chantiers** are launched from the chat composer ("Parler au pilote"), so there
 >   is no "+ Nouveau chantier" header button.
 
-## 0. Where it lives in the code (moved from CLAUDE.md in 1.68.1)
+## 0. Where it lived in the code (until 1.286.0; the roles API stands)
 
 `#view-pilotage`, 4 tabs (`.ptab[data-ptab]` → `.pilot-panel[data-ppanel]`):
 **kb, agents (pilot), roles, chantiers** (the « chantiers » tab is labelled **Objectives** since 1.165.0, J3-1: the

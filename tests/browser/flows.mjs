@@ -33,9 +33,9 @@ export const track = () => {
     return '';
   };
 };
-// In the new interface (D10) Autonomy, What I know, Notify me and Permissions sit in Pilotage's settings menu: open it first, and shut it after a choice (it lies over the session's head).
+// In the new interface (D10) Autonomy, What I know, Notify me and Permissions sit in the board's settings menu: open it first, and shut it after a choice (it lies over the session's head).
 const abSet = async page => { if (await page.isHidden('#ab-set-menu')) await page.click('#ab-set-btn'); };
-const abShut = async page => { if (!await page.isHidden('#ab-set-menu')) await page.click('#view-pilotage .page-head h2'); };
+const abShut = async page => { if (!await page.isHidden('#ab-set-menu')) await page.click('#view-agents .ag-top h2'); };
 // The scripts and style sheets the page loads by itself (an editor imported on first use) are seen from here.
 const loading = new WeakMap();
 const loads = page => {
@@ -766,7 +766,7 @@ const flows = {
     await ctx.close();
   },
   async keyboard({ page, check }) {
-    // audit 5.5: a menu takes the keyboard when it opens, the arrows move in it; Pilotage's tabs name their panels
+    // audit 5.5: a menu takes the keyboard when it opens, the arrows move in it; the pages of Agents are links
     await go(page, 'chat');
     await page.focus('#account-btn'); await page.keyboard.press('Enter'); await idle(page);
     const first = await page.evaluate(() => [document.activeElement?.closest('#account-menu') !== null, document.activeElement?.getAttribute('role'), document.activeElement?.textContent.trim()]);
@@ -775,9 +775,9 @@ const flows = {
     const next = await page.evaluate(() => document.activeElement?.textContent.trim());
     check('keyboard: the arrow moves to the next item', next !== first[2] && await page.evaluate(() => document.activeElement?.closest('#account-menu') !== null), next);
     await page.keyboard.press('Escape'); await idle(page);
-    await go(page, 'pilotage');
-    const tabs = await page.evaluate(() => [...document.querySelectorAll('.ptab')].every(t => { const p = document.getElementById(t.getAttribute('aria-controls') || '-'); return p && p.getAttribute('role') === 'tabpanel'; }));
-    check('keyboard: each Pilotage tab names the panel it shows', tabs);
+    await go(page, 'agents');
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-agents .ag-tabs a')].map(a => a.getAttribute('href') + (a.getAttribute('aria-current') ? '*' : '')).join(' '));
+    check('keyboard: the three pages of Agents are links, the one shown is said', tabs === '#agents* #rules #agents/roles', tabs);
   },
   async previewTracking({ browser, base, check }) {
     // audit S16: a saved page or an email with a picture from outside: previewing it loads nothing from outside.
@@ -963,8 +963,7 @@ const flows = {
 
   async agentBoard({ page, check, data, browser, base }) {
     // 1.36.0: a coding agent reports itself through the hook script; the board shows its own words and sends answers back
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=agents]');
+    await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     check('agent board: three columns, Needs you, Working and Quiet', (await page.$$('#ab-cols .ab-col')).length === 3);
     if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
@@ -1007,10 +1006,10 @@ const flows = {
     check('agent board: the finished turn shows in Needs you, word for word, with its folder and machine',
       /Shall I deploy\?/.test(need) && /webshop/.test(need) && /testbox/.test(need), need);
     // 1.43.0: the rail and Agents-tab badges count what is in Needs you, and clear when it is looked at
-    await page.waitForFunction(() => document.querySelector('#pilot-tab-agents').textContent === String(document.querySelectorAll('#ab-cols [data-col=need] .ab-card').length), null, { timeout: 6000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('#view-agents .ag-need').textContent === String(document.querySelectorAll('#ab-cols [data-col=need] .ab-card').length), null, { timeout: 6000 }).catch(() => {});
     const nCards = (await page.$$('#ab-cols [data-col=need] .ab-card')).length;
-    check('agent board: the tab and rail badges count the sessions that need you', nCards > 0 && await page.textContent('#pilot-tab-agents') === String(nCards) && await page.textContent('#pilot-rail-badge') === String(nCards),
-      `${nCards} / ${await page.textContent('#pilot-tab-agents')} / ${await page.textContent('#pilot-rail-badge')}`);
+    check('agent board: the tab and rail badges count the sessions that need you', nCards > 0 && await page.textContent('#view-agents .ag-need') === String(nCards) && await page.textContent('#pilot-rail-badge') === String(nCards),
+      `${nCards} / ${await page.textContent('#view-agents .ag-need')} / ${await page.textContent('#pilot-rail-badge')}`);
     check('agent board: /api/status says the same', (await api(page, 'api/status')).agents_need === nCards);
     await abSet(page); await page.selectOption('#ab-notify', 'all'); await idle(page); await abShut(page);
     check('agent board: Notify me is kept', (await api(page, 'api/agents')).notify === 'all');
@@ -1103,8 +1102,7 @@ const flows = {
       + "$a=\\Talixio\\App::fromEnv(); $ids=array_column($a->knowledge()->decisions('', '', 'you', 3), 'id');"
       + "$a->store->q(\"INSERT INTO fk_rules(project, topic, text, status, evidence, created) VALUES('', 'deploy', 'Never deploy before Monday.', 'proposed', ?, ?)\", [json_encode($ids), time()]);"],
       { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=agents]');
+    await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     await abSet(page); await page.click('#ab-know-btn');
     await page.waitForSelector('#ab-know .ab-kproj', { timeout: 6000 });
@@ -1146,8 +1144,7 @@ const flows = {
     const { readFileSync, existsSync } = await import('node:fs');
     // 1.42.0: the autonomy controls must work without the old relay cockpit's wiring (plWire), which is going away
     const plWired = await page.evaluate(() => { const was = PL.wired; PL.wired = true; return was; });
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=agents]');
+    await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     await page.evaluate(() => post('api/pilot', { enabled: true })); // 1.51.0: switched on, every level still on « ask »
     await abSet(page); await page.click('#ab-auto-btn');
@@ -1203,8 +1200,7 @@ const flows = {
   },
   async agentOptions({ page, check, data }) {
     // 1.52.0: the options an agent offers (its decision card) become one-click answers
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=agents]');
+    await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
     await page.fill('#ab-machine', 'optbox');
@@ -1226,8 +1222,7 @@ const flows = {
   },
   async agentPerm({ page, check, data }) {
     // 1.53.0: a permission says what it does, and « Always allow » hands Claude Code the rule it suggested, through the real hook script
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=agents]');
+    await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
     await page.fill('#ab-machine', 'permbox');
@@ -1278,8 +1273,7 @@ const flows = {
     const { mkdirSync, chmodSync } = await import('node:fs');
     const work = join(data, 'lab', 'shop'), lh = join(data, 'lab', '.talixio');
     mkdirSync(work, { recursive: true }); mkdirSync(lh, { recursive: true });
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=agents]');
+    await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
     await page.fill('#ab-machine', 'labbox');
@@ -1330,8 +1324,7 @@ sleep 300
     const { mkdirSync, chmodSync, readFileSync: rf, existsSync: ex } = await import('node:fs');
     const work = join(data, 'lab2', 'site'), lh = join(data, 'lab2', '.talixio');
     mkdirSync(work, { recursive: true }); mkdirSync(lh, { recursive: true });
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=agents]');
+    await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
     await page.fill('#ab-machine', 'resumebox');
@@ -1406,8 +1399,7 @@ ev SessionEnd ",\\"reason\\":\\"other\\""
     const postj = (path, body) => page.evaluate(([p, b]) => fetch(p, { method: 'POST', headers: { 'X-Talixio': '1', 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json()), [path, body]);
     const was = (d => ({ analyse: (d.policy ?? d).analyse, enabled: (d.policy ?? d).enabled }))(await api(page, 'api/pilot'));
     await postj('api/pilot', { analyse: false, enabled: false }); // the assistant does not read the turns here: no model in this harness
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=agents]');
+    await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
     await page.fill('#ab-machine', 'goalbox');
@@ -1479,20 +1471,19 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     } finally { lis.kill(); await postj('api/pilot', { analyse: was.analyse !== false, enabled: !!was.enabled }); }
   },
   async pilotage({ page, check, root, data }) {
-    // the director's cockpit: four tabs over machinery already shipped, voice-first
+    // the director's cockpit: the agents: their board, their rights, their roles
     // seed one non-protected role so the catalogue has a card to group, specialize and run the lifecycle on
     execFileSync('php', ['-r', "require '" + join(root, 'src/autoload.php') + "';"
       + "\\Talixio\\App::fromEnv()->skills()->save('browser-role','A role for the browser test','Do the browser thing.',['kind'=>'role']);"],
       { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
-    await go(page, 'pilotage');
-    check('pilotage: the view shows', await page.isVisible('#view-pilotage'));
-    check('pilotage: it is reachable from the rail', await page.isVisible('.rail a[data-view=pilotage]'));
-    check('pilotage: Agents is the opening tab, with the board', await page.isVisible('.pilot-panel[data-ppanel=agents] #ab'));
-    check('pilotage: there is no permanent talk-to-the-pilot card any more', !(await page.$('#view-pilotage .pilot-talk')));
+    await go(page, 'agents');
+    check('pilotage: the view shows', await page.isVisible('#view-agents'));
+    check('pilotage: it is reachable from the rail', await page.isVisible('.rail a[data-view=agents]'));
+    check('pilotage: the board is the opening page, with the board', await page.isVisible('.pilot-panel[data-ppanel=agents] #ab'));
+    check('pilotage: there is no permanent talk-to-the-pilot card any more', !(await page.$('#view-agents .pilot-talk')));
     // 1.45.0: the cloud orchestrator's cockpit (pairing, Journal, Passes, its agents and status) is gone from under the board
     check('pilotage: the retired cloud orchestrator cockpit is gone', !(await page.$('#ab-legacy')) && !(await page.$('#pilot-orch-connect')) && !(await page.$('#pl-tabs')) && !(await page.$('#pilot-notify')));
     check('pilotage: the retired Status file button is gone', !(await page.$('#pilot-status-btn')) && !(await page.$('#pilot-status-dl')));
-    check('pilotage: the Knowledge-base tab carries a source badge slot', (await page.$$('.ptab[data-ptab=kb] .ptab-src')).length === 1);
     // the autonomy settings live on the board
     if (await page.isHidden('#ab-auto')) { await abSet(page); await page.click('#ab-auto-btn'); }
     await page.waitForSelector('#pl-auto .pl-lv', { timeout: 6000 });
@@ -1503,10 +1494,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('pilotage: the autonomy settings are saved on the server', pol.enabled === true && pol.levels.L2.mode === 'tell' && pol.levels.L4.mode === 'ask' && pol.priorities.join('|') === 'Client work first|Internal tools later');
     const st = await api(page, 'api/status');
     check('pilotage: the status poll no longer carries the relay\'s unread count', !('fleet_unread' in st));
-    // tab switching reveals the Objectives board (the board's objectives and the Director's directives)
-    await page.click('#view-pilotage .ptab[data-ptab=chantiers]'); await idle(page);
-    check('pilotage: Objectives tab opens', await page.isVisible('.pilot-panel[data-ppanel=chantiers]'));
-    await page.click('#view-pilotage .ptab[data-ptab=roles]');
+    await page.click('#view-agents .ptab[data-ag=roles]');
     await page.waitForSelector('#pilot-roles .pnode', { timeout: 6000 });
     check('pilotage: Roles tab opens the specialization map (slice 2)', await page.isVisible('.pilot-panel[data-ppanel=roles]'));
     check('pilotage: each role is a clickable node carrying an acceptance ring',
@@ -1572,14 +1560,6 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await page.waitForSelector('#pilot-roles .pspec-name:text-is("Veille")', { timeout: 8000 });
     check('pilotage: a created role lands in the map as a node under its specialization card',
       (await page.textContent('#pilot-roles')).includes('meeting-notes') && await page.isVisible('#pilot-roles .pspec-name:text-is("Veille")'));
-    // slice 5: the KB tab is a read-only glance (counts + hub pull + a link into Library), not a one-line pointer
-    await go(page, 'pilotage');
-    await page.click('#view-pilotage .ptab[data-ptab=kb]');
-    await page.waitForSelector('#pilot-kb .pkb .pkb-grid', { timeout: 6000 });
-    check('pilotage: KB glance shows stat tiles and a link into Library',
-      (await page.$$('#pilot-kb .pkb-stat')).length === 3
-      && !!(await page.$('#pilot-kb .pkb-hub'))
-      && !!(await page.$('#pilot-kb a[href^="#library"]')));
     // slice 5: the space switch lifted to the top of the rail shares the one builder and lists the spaces
     check('pilotage: a space switch sits at the top of the rail', await page.isVisible('#rail-space-btn'));
     await page.click('#rail-space-btn');
@@ -1755,19 +1735,20 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
   },
   async mobile({ page, check }) {
     await page.setViewportSize({ width: 400, height: 800 });
-    for (const v of ['chat', 'pilotage', 'library', 'board', 'settings']) {
+    for (const v of ['chat', 'agents', 'library', 'board', 'settings']) {
       await go(page, v);
       check(`mobile: ${v} fits the screen`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     }
-    // the Pilotage tab row must keep its height on mobile (it's a flex child of the scrolling column; overflow-x:auto must not let it collapse to 0)
-    await go(page, 'pilotage');
-    check('mobile: the Pilotage tabs stay visible (all four, row not collapsed)',
-      await page.evaluate(() => document.querySelector('.pilot-tabs').getBoundingClientRect().height > 20
-        && [...document.querySelectorAll('.ptab')].every(b => b.getBoundingClientRect().height > 20))
-      && (await page.$$('.pilot-tabs .ptab')).length === 4);
-    await page.click('#view-pilotage .ptab[data-ptab=roles]');
+    // the row of the three pages must keep its height on mobile (it's a flex child of the scrolling column; overflow-x:auto must not let it collapse to 0)
+    await go(page, 'agents');
+    check('mobile: the tabs of Agents stay visible (all three, row not collapsed)',
+      await page.evaluate(() => document.querySelector('#view-agents .ag-tabs').getBoundingClientRect().height > 20
+        && [...document.querySelectorAll('#view-agents .ptab')].every(b => b.getBoundingClientRect().height > 20))
+      && (await page.$$('#view-agents .ag-tabs .ptab')).length === 3);
+    for (const shut of await page.$$('#ab-pane :is([data-abact=close], [data-pane-close])')) if (await shut.isVisible()) { await shut.click(); await idle(page); } // a session left open covers the screen
+    await page.click('#view-agents .ptab[data-ag=roles]');
     await page.waitForSelector('.pilot-panel[data-ppanel=roles]:not([hidden])', { timeout: 4000 });
-    check('mobile: tapping a Pilotage tab switches panels', await page.isHidden('.pilot-panel[data-ppanel=agents]'));
+    check('mobile: tapping a tab of Agents switches panels', await page.isHidden('.pilot-panel[data-ppanel=agents]'));
     // the account chip is hidden on mobile, so the "⋯ More" menu is the only path to Settings/Privacy/Sign out — it must stay on-screen
     await go(page, 'chat');
     await page.click('#more-btn');

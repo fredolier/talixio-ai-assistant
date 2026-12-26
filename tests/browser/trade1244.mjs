@@ -17,7 +17,7 @@ export default async ({ browser, base, check, shot }) => {
     await ready();
     const menu = () => p.evaluate(() => [...document.querySelectorAll('.rail .nav a')].filter(a => a.getClientRects().length).map(a => a.dataset.view).join());
     const before = await menu();
-    check('trade 1.244: without a profession everything shows, with the usual words', await seen('pilotage') && await seen('apps') && await p.evaluate(() => t('New space')) === 'Nouvel espace' && await p.evaluate(() => state.status.gauge === null));
+    check('trade 1.244: without a profession everything shows, with the usual words', await seen('agents') && await seen('apps') && await p.evaluate(() => t('New space')) === 'Nouvel espace' && await p.evaluate(() => state.status.gauge === null));
 
     await go('#settings/essentials'); await p.waitForSelector('#trade-form', { state: 'attached' });
     await p.evaluate(() => [...document.querySelectorAll('.set-sec[data-sec=essentials] .set-tabs .tab')].find(b => /Votre métier/.test(b.textContent)).click());
@@ -26,15 +26,15 @@ export default async ({ browser, base, check, shot }) => {
     check('trade 1.244: before saving, it says what will change', /Inviter des personnes/.test(pre.change) && !pre.apps && pre.law, JSON.stringify(pre));
     await snap('choisir');
     await reloaded(() => p.click('#trade-form [type=submit]'));
-    check('trade 1.244: lawyer: the menu keeps what concerns them', !await seen('pilotage') && !await seen('apps') && await seen('mail') && await seen('library'), await menu());
+    check('trade 1.244: lawyer: the menu keeps what concerns them', !await seen('agents') && !await seen('apps') && await seen('mail') && await seen('library'), await menu());
     check('trade 1.244: lawyer: a space is a matter, people are clients and contacts', await p.evaluate(() => t('New space') === 'Nouvelle affaire' && document.querySelector('.rail .nav a[data-view=people]').textContent.trim() === 'Clients et contacts'));
     await p.waitForSelector('#trade-form'); await snap('metier');
     check('trade 1.244: what is left to do is listed, each with its page', await p.evaluate(() => document.querySelectorAll('.trade-steps a').length >= 3));
     check('trade 1.244: the settings of what is out of sight are too, the others stay', await p.evaluate(() => !document.querySelector('#view-settings .group-card[data-id=infra]') && !document.querySelector('#view-settings .group-card[data-id=trade]') && !!document.querySelector('#view-settings .group-card[data-id=legifrance]')));
     await go('#chat'); await p.keyboard.press('Control+k'); await p.waitForSelector('#palette[open]');
-    check('trade 1.244: nor in the search', await p.evaluate(() => { const x = document.querySelector('#palette').textContent; return !/Pilotage/.test(x) && /Fichiers|Bibliothèque/.test(x); }));
+    check('trade 1.244: nor in the search', await p.evaluate(() => { const x = document.querySelector('#palette').textContent; return !/Agents/.test(x) && /Fichiers|Bibliothèque/.test(x); }));
     await p.keyboard.press('Escape');
-    await go('#pilotage'); check('trade 1.244: its address still opens it', await p.isVisible('#view-pilotage'));
+    await go('#pilotage'); check('trade 1.244: its address, the former one too, still opens it', await p.isVisible('#view-agents'));
 
     // the gauge
     const g = x => ({ kind: 'included', used: 0.42, state: 'ok', period: 'month', resets: Math.floor(Date.now() / 1000) + 9 * 86400, ends: null, questions: 120, ...x });
@@ -56,7 +56,7 @@ export default async ({ browser, base, check, shot }) => {
     await p.setViewportSize({ width: 412, height: 891 }); await go('#settings/essentials'); await p.waitForSelector('#trade-form'); await idle(p);
     const fit = await p.evaluate(() => { const v = document.querySelector('#view-settings'); return v.scrollWidth - v.clientWidth; });
     check('trade 1.244: 412 px: nothing wider than the page', fit <= 1, String(fit)); await snap('telephone');
-    await p.click('#more-btn'); check('trade 1.244: nor in More', await p.evaluate(() => ![...document.querySelectorAll('#more-sheet a')].some(a => a.getClientRects().length && ['pilotage', 'apps'].includes(a.dataset.view))));
+    await p.click('#more-btn'); check('trade 1.244: nor in More', await p.evaluate(() => ![...document.querySelectorAll('#more-sheet a')].some(a => a.getClientRects().length && ['agents', 'apps'].includes(a.dataset.view))));
     await p.keyboard.press('Escape'); await p.setViewportSize({ width: 1440, height: 900 });
 
     await go('#settings/essentials'); await p.waitForSelector('#trade-form'); await p.check('#trade-form [name=trade][value=""]');

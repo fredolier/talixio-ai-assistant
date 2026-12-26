@@ -33,12 +33,12 @@ run). A request always holds the whole command or code, even when its summary sh
 see the details*): two commands that differ only after that start are two requests.
 
 ## Your coding agents
-The agent board (Pilotage → Agents) counts the sessions in *Needs you* on the **Pilotage** entry and on the **Agents**
-tab. **Notify me**, at the top of the board, chooses what is also sent as a notification: *Permission requests* (the
+The agent board (Agents) counts the sessions in *Needs you* on the **Agents** entry and on its
+first page. **Notify me**, at the top of the board, chooses what is also sent as a notification: *Permission requests* (the
 default), *Permissions and finished turns*, or *Nothing*.
 
 ## Reports from your agents
-Since 1.45.0 your coding agents report on the board (Pilotage → Agents). The red count on the **Pilotage** entry counts
+Since 1.45.0 your coding agents report on the board (Agents). The red count on the **Agents** entry counts
 the sessions in *Needs you*; the board's **Notify me** setting chooses what reaches your phone (see above). The cloud
 orchestrator's *Fleet reports* switch went with it.
 

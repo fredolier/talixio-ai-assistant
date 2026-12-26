@@ -25,12 +25,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.284.0, `docs/design/agent-rules.md`): 3. *Agents' rights*, the page and the same by talking.
 - Done (1.286.0): the agent team merges its own work, repository by repository (with agent-network 0.85.0).
 - Left on the rights: a stricter rule for one project; the brief and rules of the agent team's sessions on the same page.
-- Left: the roles and the machines out of Pilotage, then Pilotage goes.
+- Done (1.287.0): Pilotage is gone: *Agents* (sessions and machines, rights, roles); objectives and missions in Projects only.
+- Left there: starting an objective on a repository from Projects, with its checks; the board's *Autonomy* pane repeats the levels of the
+  rights' page: keep one.
 - Done (1.282.0): finished missions leave the list and come back; a session named by its work.
 - Left: rename a mission by hand.
 - Left, from the readers of the mock-up: due dates; « Asks you » by default for a profession bound to secrecy; what waits on Today,
   To handle and Projects counted the same way; an objective's question and a proposed team in To handle too.
-- Faults seen, not fixed: stopping an objective says it can be resumed, which it cannot; « its session is gone » and the names of
+- Faults seen, not fixed: « its session is gone » and the names of
   the roles stay in English.
 
 ### Sources of a proposed answer (1.278.0)

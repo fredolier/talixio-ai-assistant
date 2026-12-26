@@ -4,7 +4,7 @@ namespace Talixio;
 
 /**
  * The repositories my agent team may open Claude Code sessions on (1.273.0, agent-network 0.75.0, decision 97): every one its git
- * tokens reach, on GitHub and GitLab, opened, closed or marked as a client's from Pilotage → Agents or by a sentence. The
+ * tokens reach, on GitHub and GitLab, opened, closed or marked as a client's from Agents or by a sentence. The
  * master keeps the choice and its rules; no address and no token is typed here.
  */
 final class CodeRepositories

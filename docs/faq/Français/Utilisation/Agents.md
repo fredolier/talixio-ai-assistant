@@ -1,14 +1,15 @@
-# Pilotage
+# Agents
 
-**Pilotage** (dernière entrée du menu) est le poste de pilotage du directeur : il montre ce qui tourne pour vous au-delà de la
-conversation. Il a quatre onglets.
+**Agents** (menu, *Déléguer* ; sur téléphone, dans *Plus*) réunit ce qui fait tourner vos agents. Ce qu'ils font se suit dans **Projets**.
+Depuis la 1.287.0, il remplace *Pilotage*, en trois pages :
+- **Sessions et machines** : les sessions de code, vos machines, vos dépôts, les développements de votre équipe d'agents.
+- **Droits** : ce que les agents font seuls. Voir *Droits des agents*.
+- **Rôles** : les assistants spécialisés avec lesquels le directeur travaille.
 
-## Base de connaissance
-Un coup d'œil sur la bibliothèque de l'espace courant : ce qu'elle contient et son état. La recherche et le rangement restent
-dans *Fichiers*.
+Où est passé le reste : les objectifs et les missions sont dans **Projets** ; les compteurs de la base de connaissance, dans **Fichiers**.
 
-## Agents
-L'onglet **Agents** est un tableau en direct des agents de code qui travaillent sur vos machines (Claude Code pour
+## Sessions et machines
+Cette page est un tableau en direct des agents de code qui travaillent sur vos machines (Claude Code pour
 l'instant). Chaque session s'y signale **elle-même**, par un petit script de hook : ce que vous y avez tapé, son dernier
 message **mot pour mot**, les autorisations qu'elle demande, sa fin. Aucun modèle ne relaie ni ne réécrit rien, et les
 heures affichées sont les vraies. Le tableau se met à jour tout seul toutes les quelques secondes tant que vous le regardez.
@@ -269,7 +270,7 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   derniers mots de chaque session, qu'il traite comme écrits par d'autres. Il peut répondre à une session pour vous
   (`agent_answer` : une réponse, autoriser ou refuser), en démarrer une sur une machine qui écoute (`agent_start`) et en
   arrêter une (`agent_stop`), et vous demande votre accord avant, à chaque fois.
-- **La pastille** sur Pilotage dans le menu et sur l'onglet Agents compte les sessions dans *À vous*. Elle
+- **La pastille** sur Agents dans le menu et sur cette page compte les sessions dans *À vous*. Elle
   diminue à mesure que vous les ouvrez.
 - **Votre forfait Claude** (1.109.0) : à côté du compte en haut du tableau, la part consommée de votre forfait Claude
   Pro/Max, sur 5 heures et sur la semaine, avec la part de la semaine déjà écoulée (d'après la dernière ligne d'état qui
@@ -440,29 +441,15 @@ tendance, spécialisation et actions *évaluer, publier, améliorer (A/B), archi
   est protégé : il n'a aucune action de cycle de vie.
 
 ## Objectifs
-Depuis la 1.165.0, cet onglet s'appelle **Objectifs** (il s'appelait « Missions »). Un objectif court jusqu'à ce qu'il
-soit atteint, avec ou sans dépôt :
+Un objectif court jusqu'à ce qu'il soit atteint. Tous se suivent dans **Projets**, quel que soit celui qui s'en charge.
 
-- **Sur un dépôt :** une session Claude Code sur l'une de vos machines travaille dans un dossier de projet jusqu'à ce
-  que vos vérifications passent, puis écrit son rapport. Chaque carte montre son état, son tour, combien de
-  vérifications passent et **Ouvrir sur le tableau**, qui l'ouvre dans l'onglet Agents. **Nouvel objectif sur un dépôt**
-  ouvre le même formulaire.
-- **Sans dépôt :** les missions du directeur, une équipe de rôles qui travaille en parallèle (une veille, une
-  conférence, une étude). Chaque carte montre sa priorité, son avancement et son coût, ses agents dessous. **Nouvel
-  objectif sans dépôt** met « Nouvel objectif, sans dépôt : » dans la zone de saisie : dites ce que vous voulez, le
-  directeur l'organise.
-- **Avec mon équipe d'agents** (1.264.0, si elle est connectée) : les développements confiés à l'équipe, plusieurs à la fois si vous
-  voulez, codés par Claude Code ou par l'agent de l'équipe. Voir *Mon équipe d'agents*.
-- **Missions** (1.226.0) : le travail que la discussion confie quand elle dit « mission » : une mission donnée à **mon
-  équipe d'agents** (son état, son âge, ses jetons, et son **Résultat** à déplier une fois finie) et un **assistant en
-  arrière-plan** (une étude ou une recherche menée par un sous-agent, avec sa note de rapport une fois écrite ; **Tous les
-  travaux en arrière-plan** ouvre l'historique des travaux). Le titre compte celles en cours. Quand une mission se termine, une
-  notification le dit : le rapport d'un assistant arrive dans la discussion, celle d'une mission d'équipe donne le début
-  de son résultat. Si mon équipe d'agents n'est pas connectée, la section le dit : les missions vont alors aux assistants
-  en arrière-plan.
+- **Sur un dépôt :** **Objectifs**, en haut du tableau, ouvre le formulaire : une session Claude Code sur l'une de vos machines
+  travaille dans un dossier de projet jusqu'à ce que vos vérifications passent, puis écrit son rapport.
+- **Sans dépôt** (une veille, une conférence, une étude) : dites-le dans Projets ou dans la discussion, le directeur l'organise avec une
+  équipe de rôles. Sa priorité et ses agents sont dans *Travaux en arrière-plan*.
+- **Avec mon équipe d'agents**, si elle est connectée : **Nouveaux développements**, sous le tableau, en lance plusieurs à la fois.
+  Voir *Mon équipe d'agents*.
 
 À la voix ou dans le chat, les deux répondent aux mêmes mots : « où en est l'objectif veille ? », « compte rendu de
 l'objectif conférence », « où en sont mes objectifs ? », « arrête l'objectif veille ». Quand deux objectifs portent ce
-nom, Talia demande lequel et n'arrête rien.
-
-Sur téléphone, les onglets défilent horizontalement.
+nom, Talia demande lequel et n'arrête rien. Un objectif arrêté ne repart pas : donnez-en un nouveau.

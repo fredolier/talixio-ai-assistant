@@ -116,7 +116,7 @@ check('agent tokens: the board says why there is no command over http', ($r['_co
 $v = (string)file_get_contents(dirname(__DIR__, 2) . '/CHANGELOG.md');
 check('agent tokens: the version note tells the owner to reinstall each machine, then revoke the shared token', str_contains($v, '## 1.72.3 (')
     && preg_match('/## 1\.72\.3 .*?reinstall.*?Revoke the shared token/s', $v) === 1);
-foreach (['English/Using Talixio/Pilotage.md' => ['token of its own', 'Revoke the shared token'], 'Français/Utilisation/Pilotage.md' => ['jeton à elle', 'Révoquer le jeton partagé']] as $f => $words) {
+foreach (['English/Using Talixio/Agents.md' => ['token of its own', 'Revoke the shared token'], 'Français/Utilisation/Agents.md' => ['jeton à elle', 'Révoquer le jeton partagé']] as $f => $words) {
     $t = (string)@file_get_contents(dirname(__DIR__, 2) . "/docs/faq/$f");
     check("agent tokens: the FAQ ($f) explains it", $t !== '' && !array_filter($words, fn($w) => !str_contains($t, $w)), $f);
 }

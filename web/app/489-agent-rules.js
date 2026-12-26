@@ -11,6 +11,7 @@ const arName = r => AR_OWN.includes(r.group) ? r.name : t(r.name);
 const arAsked = n => n === null ? '' : n ? pN('asked once', 'asked {n} times', n) : t('never asked');
 
 async function loadRules() {
+  agMark('rules');
   try { AR.d = await api('api/agents/rules'); $('#ar-error').hidden = true; } catch (e) { $('#ar-error').textContent = e.message; $('#ar-error').hidden = false; if (!AR.d) $('#ar-list').textContent = ''; return; }
   arDraw();
   if (!AR.d.team) return;
@@ -81,10 +82,11 @@ async function arTalk() {
 function agentRulesNext() {
   const sec = document.createElement('section');
   sec.id = 'view-rules'; sec.className = 'view ar-view'; sec.hidden = true; sec.setAttribute('aria-labelledby', 'ar-title');
-  sec.innerHTML = `<header class="am-bar"><div><h2 id="ar-title" tabindex="-1">${esc(t("Agents' rights"))}</h2><p>${esc(t('What your agents may do alone, and what they ask you first.'))}</p></div><button type="button" id="ar-talk" class="btn">${icon('message-square')}${esc(t('Go over them together'))}</button></header>
+  sec.innerHTML = `<header class="am-bar"><div><h3 id="ar-title" tabindex="-1">${esc(t("Agents' rights"))}</h3><p>${esc(t('What your agents may do alone, and what they ask you first.'))}</p></div><button type="button" id="ar-talk" class="btn">${icon('message-square')}${esc(t('Go over them together'))}</button></header>
     <p id="ar-error" class="error" role="status" hidden></p>
     <div class="ar-cols"><div id="ar-list" class="ar-list"><div class="skeleton"></div></div><aside class="ar-side"><section id="ar-top"></section><section id="ar-log" hidden></section></aside></div>`;
-  $('#view-pilotage').before(sec);
+  sec.prepend($('#view-agents .ag-top').cloneNode(true)); // the same bar on the three pages
+  $('#view-agents').before(sec);
   VIEWS.rules = loadRules;
   $('#ar-talk').onclick = () => arTalk().catch(e => toast(e.message));
   $('#ar-list').onclick = e => { const b = e.target.closest('[data-set]'); if (b) arSet(b.closest('.ar-row'), b.dataset.set); };

@@ -42,12 +42,12 @@ words whole: if it is still too wide, scroll it sideways.
 The 🎙️ button next to the message box (*Dictate*) types what you say: press it, speak, press it again. What you said is
 transcribed and added to the box, after what is already there, so you can read it over before sending; the recording is
 not kept. (The microphone button next to it is different: it records a voice note or a meeting.) The same 🎙️ is on
-other text boxes too, such as the autonomy priorities in Pilotage. It needs a recent browser over HTTPS, access to the
+other text boxes too, such as the autonomy priorities in Agents. It needs a recent browser over HTTPS, access to the
 microphone, and transcription turned on (see *Audio and meeting recordings*).
 
 ## The menu
 On a computer, the menu on the left has eight entries: **Chat**, **Tasks**, **Files** (the library), **Apps**,
-**Notifications**, **Mail**, **People** and, last, **Pilotage** (see *Pilotage*).
+**Notifications**, **Mail**, **People** and, last, **Agents** (see *Agents*).
 - **⋯ More** holds **Automations** (all that runs without being asked again) and **Activity and costs**.
 - Your name at the bottom opens the **account menu**: *My account*, Settings, Usage (Activity and costs), Language,
   Theme, *Install app* when your browser offers it, *Get help* (this FAQ) and Sign out.
