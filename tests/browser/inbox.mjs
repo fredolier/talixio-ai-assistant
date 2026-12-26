@@ -86,7 +86,7 @@ export default async (ctx) => {
             small: rs.filter(r => r.height < 40 || r.width < 40).length, row: new Set(rs.map(r => Math.round(r.top))).size,
             label: document.querySelector('.rail a[data-view=inbox] > span:not(.rail-badge)')?.textContent };
         });
-        check('inbox next 390: the phone bar is Chat, Tasks, To handle, Files, More (ux-architecture §3.5)', JSON.stringify(bar.order) === JSON.stringify(['chat', 'board', 'inbox', 'library', 'more-btn'])
+        check('inbox next 390: the phone bar is Chat, Projects, To handle, Files, More (ux-architecture §3.5)', JSON.stringify(bar.order) === JSON.stringify(['chat', 'projects', 'inbox', 'library', 'more-btn'])
           && bar.small === 0 && bar.row === 1 && (bar.label || '').length <= 12, JSON.stringify(bar));
         await page.click('#more-btn');
         const it = await page.$('#more-sheet a[data-view=notifications]');

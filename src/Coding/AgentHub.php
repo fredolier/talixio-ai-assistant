@@ -533,6 +533,14 @@ final class AgentHub
             'connected' => $this->connected(), 'notify' => $this->notifyMode(), 'perms' => $this->permMode(), 'goals' => $this->goals()->all(), 'usage' => $this->usageNow(), 'costs' => $this->costs()] + $this->tokens();
     }
 
+    /** 1.279.0: the sessions that moved since then, for the Projects page: the board's shape, what each cost and what it was asked. */
+    public function recent(int $since, int $limit): array
+    {
+        $rows = $this->app->store->q("SELECT s.*, c.cost, (SELECT text FROM agent_events e WHERE e.session = s.id AND e.who = 'you' AND e.kind IN ('started', 'prompt') ORDER BY e.id LIMIT 1) AS asked
+            FROM agent_sessions s LEFT JOIN agent_cost c ON c.id = s.id WHERE s.updated >= ? ORDER BY s.updated DESC LIMIT ?", [$since, $limit])->fetchAll();
+        return array_map(fn($s) => $this->shape($s) + ['cost' => $s['cost'] === null ? null : (float)$s['cost'], 'asked' => (string)$s['asked']], $rows);
+    }
+
     /**
      * 1.109.0: a status line's reading of the plan (POST /api/agents/usage): the 5-hour and 7-day windows, 0-100, and when
      * each resets. Kept as a history (the cost of a closed point is measured from it later), the latest shown on the board.

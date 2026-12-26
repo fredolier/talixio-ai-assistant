@@ -1,0 +1,48 @@
+# Projects
+
+**Projects** (menu, *Delegate*) is where you follow and steer everything you entrust to agents, in one conversation: the
+assistant's research jobs, teams of roles, objectives, coding sessions on your machines, and the missions of your agent team.
+(1.279.0)
+
+## Words
+- A **mission** is one piece of work given to an agent. A **project** is a name that groups several missions.
+- An **agent** carries a mission out. An **automation** is what runs by itself at set times: it has its own page.
+
+## The conversation
+- It opens on **where everything stands**: the questions first, answered right there, then what is to read, what is stuck, what is under
+  way and what ended since yesterday.
+- Write what you want done, several subjects at once if you like. Each one goes to an agent.
+- **Talk about it**, on a mission, puts its name on your next message, so the assistant knows which one you mean.
+- This conversation is its own: your chat, its spaces and your drafts stay as they were.
+- It starts at the confidentiality level of your assistant. Missions of a more confidential space do not appear in its answers, though you see them in the list.
+
+## Where a mission stands
+| State | Meaning |
+|---|---|
+| Question | its agent waits for your answer or your permission |
+| To read | it has ended and you have not read it yet |
+| Stuck | it stopped before the end; the reason is written |
+| Under way | an agent is working on it, or it waits its turn |
+| Finished, Stopped | read, or stopped |
+
+The thin bar shows the steps done, only when the agent counts them.
+
+## One mission
+Click it to see its steps, its documents (filed in *Files*), what it cost and its cap, and what its agent may do without asking. Then:
+- **It is good**: it leaves what waits for you.
+- **Ask for a correction**: say what is wrong; the work goes on from there, in the same project.
+- **Go on**: a mission that stopped, at its cost cap for instance, starts again from what it had.
+- **Stop the mission**: asked twice, because a mission cannot be paused.
+- **Its project**, above the title: click it to file the mission under another name, or a new one.
+
+## The table (on a computer)
+**Table** shows every mission in rows: state, project, steps, cost, last sign. Click a column to sort, a state to filter, or search. Ended
+missions stay two weeks; *Older work, by date* opens the full history of background work.
+
+## On a phone
+Projects is the second entry of the bar at the bottom; Tasks is in *More*. Touch the title to open the list. A mission takes
+the whole screen, and the back button returns to the conversation.
+
+## What does not change
+Nothing is sent, published or deleted without your agreement, and each request is approved on its own. **Pilotage** is still there,
+with the roles, the machines and the agents' autonomy.

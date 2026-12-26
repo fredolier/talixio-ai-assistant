@@ -2,9 +2,9 @@
 
 // ---- spaces: separate conversations ----
 state.space = 0; state.spaces = [];
-const spaceOf = id => state.spaces.find(x => x.id === id) || state.spaces[0] || { id: 0, name: 'General', slug: 'general', folder: '', color: '' };
+const spaceOf = id => state.spaces.find(x => x.id === id) || (state.projects?.id === id ? state.projects : null) || state.spaces[0] || { id: 0, name: 'General', slug: 'general', folder: '', color: '' };
 async function loadSpaces(asked) { // asked: the request the start already sent
-  try { const d = await (asked || api('api/spaces')); state.spaces = d.spaces; state.spaceColors = d.colors; } catch { state.spaces = state.spaces.length ? state.spaces : [{ id: 0, name: 'General', slug: 'general', folder: '', color: '', unread: 0 }]; }
+  try { const d = await (asked || api('api/spaces')); state.spaces = d.spaces; state.projects = d.projects; state.spaceColors = d.colors; } catch { state.spaces = state.spaces.length ? state.spaces : [{ id: 0, name: 'General', slug: 'general', folder: '', color: '', unread: 0 }]; }
   renderSpaceHead();
 }
 /** The composer's hint: the attached document to ask about, or the space and its confidentiality. */
@@ -13,7 +13,7 @@ function inputPlaceholder() {
   const doc = state.pending.length === 1 && state.pending[0].id ? state.pending[0].info.name : '';
   $('#input').placeholder = doc ? t('Ask about {a}…', { a: doc }) : lvl === 'secret' ? t('Secret · nothing leaves the server')
     : lvl === 'confidential' ? t('Confidential · only the AI model receives your messages')
-    : !sp.id ? t('Message {a}…', { a: state.status?.name || 'Talixio' }) : t('Message in {a}…', { a: sp.name });
+    : sp.id && sp.id === state.projects?.id ? t('Entrust, ask…') : !sp.id ? t('Message {a}…', { a: state.status?.name || 'Talixio' }) : t('Message in {a}…', { a: sp.name });
 }
 function renderSpaceHead() {
   const sp = spaceOf(state.space), general = !sp.id;
@@ -36,7 +36,7 @@ function renderSpaceHead() {
 /** The space switch lifted to the top of the rail: the current space's dot (its own colour) and name, reachable from any view. */
 function renderRailSpace() {
   const btn = $('#rail-space-btn'); if (!btn) return;
-  const sp = spaceOf(state.space), general = !sp.id;
+  const sp = spaceOf(PJ.on ? PJ.back : state.space), general = !sp.id;
   btn.querySelector('.space-dot').style.background = general ? 'var(--brand)' : (sp.color || 'var(--muted-foreground)');
   const name = btn.querySelector('.rail-space-name');
   name.textContent = general ? 'General' : sp.name;
@@ -46,15 +46,18 @@ function showOtherUnread(n) { const b = $('#space-unread'); b.hidden = !n; b.tex
 /** The last messages of a space: enough to fill the screen at once, « Show earlier messages » brings the others. */
 const openingMessages = id => api(`api/messages?space=${id}&limit=60&read=1`);
 const savedSpace = () => { try { return +(localStorage.getItem(LSK + 'talixio.space') || 0); } catch { return 0; } };
-async function switchSpace(id, opts = {}) {
+async function switchSpace(id, opts = {}) { // passing: the Projects page takes the thread for a while, the space to come back to does not change
+  if (PJ.on && !opts.passing) PJ.back = id;
+  if ($('#input').value.trim()) saveDraft(); // typed a moment ago: kept with the space it was typed in
   state.space = id;
-  try { localStorage.setItem(LSK + 'talixio.space', String(id)); } catch {}
+  if (!opts.passing) try { localStorage.setItem(LSK + 'talixio.space', String(id)); } catch {}
   const sp = spaceOf(id);
   if (!opts.keepHash && location.hash.split('/')[0] === '#chat') history.replaceState(null, '', id ? `#chat/${sp.slug}` : '#chat');
   renderSpaceHead();
   state.lastId = 0; state.firstLoaded = 0; $('#thread').innerHTML = '';
-  $('#input').value = ''; state.pending = []; renderPending(); autosize();
+  $('#input').value = ''; state.pending = []; renderPending(false); autosize();
   const first = await (opts.first || openingMessages(id));
+  if (state.space !== id) return; // another one was opened meanwhile
   state.firstId = first.first_id;
   appendMessages(first.messages);
   restoreDraft();
@@ -72,7 +75,7 @@ function closeSpaceMenus() {
 }
 function buildSpaceMenu(menu) {
   const active = state.spaces.filter(x => !x.archived), archived = state.spaces.filter(x => x.archived);
-  const item = x => `<button class="space-item${x.id === state.space ? ' current' : ''}" role="menuitem" type="button" data-id="${x.id}">
+  const item = x => `<button class="space-item${x.id === (PJ.on ? PJ.back : state.space) ? ' current' : ''}" role="menuitem" type="button" data-id="${x.id}">
       <i style="background:${esc(x.color || 'var(--muted-foreground)')}"></i><span class="name">${esc(x.id ? x.name : 'General')}${x.folder ? ` <span class="folder">${esc(x.folder)}</span>` : ''}</span>${x.unread ? `<span class="badge">${x.unread}</span>` : ''}</button>`;
   menu.innerHTML = active.map(item).join('')
     + '<hr>' + (state.space ? '<button class="space-item" type="button" data-act="edit">Edit this space…</button>'
@@ -81,7 +84,7 @@ function buildSpaceMenu(menu) {
     + '<button class="space-item" type="button" data-act="new">+ New space</button>'
     + '<button class="space-item" type="button" data-act="import">Import a space…</button>'
     + (archived.length ? `<details><summary class="muted small" style="padding:6px 10px">Archived (${archived.length})</summary>${archived.map(item).join('')}</details>` : '');
-  menu.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { closeSpaceMenus(); switchSpace(+b.dataset.id); });
+  menu.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { closeSpaceMenus(); if (PJ.on) location.hash = '#chat'; switchSpace(+b.dataset.id); });
   menu.querySelector('[data-act=new]').onclick = () => { closeSpaceMenus(); openSpaceEditor(null); };
   menu.querySelector('[data-act=import]').onclick = () => { closeSpaceMenus(); $('#space-import').value = ''; $('#space-import').click(); };
   menu.querySelector('[data-act=edit]')?.addEventListener('click', () => { closeSpaceMenus(); openSpaceEditor(spaceOf(state.space)); });

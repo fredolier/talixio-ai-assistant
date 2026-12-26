@@ -1,0 +1,49 @@
+# Projets
+
+**Projets** (menu, *Déléguer*) est l'endroit où suivre et diriger tout ce que vous confiez à des agents, dans une seule
+conversation : les recherches de l'assistant, les équipes de rôles, les objectifs, les sessions de code sur vos machines et
+les missions de votre équipe d'agents. (1.279.0)
+
+## Les mots
+- Une **mission** est un travail confié à un agent. Un **projet** est un nom qui regroupe plusieurs missions.
+- Un **agent** mène une mission. Une **automatisation** est ce qui tourne tout seul à heure fixe : elle a sa propre page.
+
+## La conversation
+- Elle s'ouvre sur **où tout en est** : les questions d'abord, auxquelles vous répondez sur place, puis ce qui est à lire, bloqué, en
+  cours, et terminé depuis hier.
+- Écrivez ce que vous voulez faire avancer, plusieurs sujets à la fois si vous voulez. Chacun est confié à un agent.
+- **En parler**, sur une mission, met son nom sur votre prochain message : l'assistant sait de laquelle vous parlez.
+- Cette conversation est à part : votre chat, ses espaces et vos brouillons restent comme ils étaient.
+- Elle part du niveau de confidentialité de votre assistant. Les missions d'un espace plus confidentiel n'apparaissent pas dans ses réponses, mais vous les voyez dans la liste.
+
+## Où en est une mission
+| État | Sens |
+|---|---|
+| Question | son agent attend votre réponse ou votre autorisation |
+| À lire | elle est finie et vous ne l'avez pas encore lue |
+| Bloqué | elle s'est arrêtée avant la fin ; la raison est écrite |
+| En cours | un agent y travaille, ou elle attend son tour |
+| Terminé, Arrêté | lue, ou arrêtée |
+
+La barre fine montre les étapes faites, seulement quand l'agent les compte.
+
+## Une mission
+Cliquez dessus pour voir ses étapes, ses documents (rangés dans *Fichiers*), son coût et son plafond, et ce que son agent peut faire sans
+demander. Ensuite :
+- **C'est bon** : elle quitte ce qui vous attend.
+- **Demander une correction** : dites ce qui ne va pas ; le travail repart de là, dans le même projet.
+- **Reprendre** : une mission arrêtée, par son plafond de coût par exemple, repart de ce qu'elle avait.
+- **Arrêter la mission** : demandé deux fois, car une mission ne se met pas en pause.
+- **Son projet**, au-dessus du titre : cliquez pour ranger la mission sous un autre nom, ou un nouveau.
+
+## Le tableau (sur ordinateur)
+**Tableau** montre toutes les missions en lignes : état, projet, étapes, coût, dernier signe. Cliquez une colonne pour trier, un état pour
+filtrer, ou cherchez. Les missions finies restent deux semaines ; *Travaux plus anciens, par date* ouvre tout l'historique.
+
+## Sur téléphone
+Projets est la deuxième entrée de la barre du bas ; Tâches est dans *Plus*. Touchez le titre pour ouvrir la liste. Une
+mission prend tout l'écran, et le bouton retour ramène à la conversation.
+
+## Ce qui ne change pas
+Rien n'est envoyé, publié ou supprimé sans votre accord, et chaque demande se valide une par une. **Pilotage** est toujours là, avec
+les rôles, les machines et l'autonomie des agents.

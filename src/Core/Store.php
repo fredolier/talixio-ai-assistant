@@ -137,6 +137,9 @@ final class Store
             archived INTEGER NOT NULL DEFAULT 0, last_read INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)");
         foreach (['messages', 'tasks', 'summaries', 'jobs', 'approvals', 'docs'] as $t) $this->addColumn($t, 'space', 'INTEGER NOT NULL DEFAULT 0');
         $this->addColumn('spaces', 'code', "TEXT NOT NULL DEFAULT ''"); // prefix of the space's task codes (MAI-12)
+        $this->addColumn('spaces', 'kind', "TEXT NOT NULL DEFAULT ''"); // 1.279.0: 'projects' = the conversation of the Projects page (Spaces::projects)
+        // 1.279.0: what the person decided about a mission, whoever carries it out: the project it belongs to, when they read its result
+        $this->db->exec("CREATE TABLE IF NOT EXISTS mission_marks(id TEXT PRIMARY KEY, project TEXT NOT NULL DEFAULT '', read INTEGER NOT NULL DEFAULT 0)");
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_space ON messages(space, id)');
         $this->addColumn('summaries', 'level', 'INTEGER NOT NULL DEFAULT 1'); // 1 stretch, 2 week, 3 month
         $this->addColumn('summaries', 'merged_into', 'INTEGER');               // set once folded into a higher level

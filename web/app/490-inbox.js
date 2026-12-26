@@ -419,7 +419,7 @@ async function inboxAct(it, a, b, text = '') {
     } else if (kind === 'mail') await post(`api/mail/${x.uid}/done`);
     else { const r = await post('api/notifications/read', { id: x.id }); state.notifUnread = r.unread; }
   } catch (e) { toast(e.message); }
-  await ($('#view-home')?.hidden === false ? loadHome() : loadInbox()).catch(e => toast(e.message));
+  await (pjShown() ? pjLoad() : $('#view-home')?.hidden === false ? loadHome() : loadInbox()).catch(e => toast(e.message));
 }
 function inboxNext() {
   const sec = document.createElement('section');
@@ -454,7 +454,7 @@ function inboxNext() {
   $('#more-sheet a[data-view=mail]').after(m);
   // 1.235.0: on a phone, More is a sheet of tiles, each with its icon, the most used first
   const sheet = $('#more-sheet'), end = $('#more-install');
-  for (const v of ['talia', 'pilotage', 'tasks', 'mail', 'people', 'apps', 'notifications', 'activity', 'memory', 'privacy', 'settings', 'account']) {
+  for (const v of ['talia', 'board', 'tasks', 'pilotage', 'mail', 'people', 'apps', 'notifications', 'activity', 'memory', 'privacy', 'settings', 'account']) {
     const e = sheet.querySelector(`a[data-view=${v}]`); if (!e) continue;
     const s = e.querySelector('span') || Object.assign(document.createElement('span'), { textContent: e.textContent });
     e.textContent = ''; e.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[v])); e.append(s); end.before(e);

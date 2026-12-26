@@ -4,17 +4,14 @@ const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, 
 function route() {
   const fm = location.hash.match(/^#file\/(\d+)(?:\/p(\d+))?$/); // a document link from a mail
   if (fm) { openCited(+fm[1], +fm[2] || 0); return; }
+  if (/^#chat\/_projects\b/.test(location.hash)) history.replaceState(null, '', '#projects'); // a notice's address
   const h = location.hash.slice(1) === 'channels' ? 'settings' : location.hash.slice(1).split('/')[0];
   const v = (h in VIEWS) ? h : 'chat';
   for (const k of Object.keys(VIEWS)) $('#view-' + k).hidden = k !== v;
   document.querySelectorAll('.rail a').forEach(a => a.classList.toggle('active', a.dataset.view === v));
-  // Routines and Background jobs share one rail entry ("Automations") and switch via the in-page subtabs.
-  if (v === 'tasks' || v === 'jobs') document.querySelector('.rail a[data-view=tasks]')?.classList.add('active');
+  if (v === 'jobs') document.querySelector('.rail .nav a[data-view=projects]')?.classList.add('active');
   if (v === 'commons') document.querySelector('.rail a[data-view=library]')?.classList.add('active');
-  document.querySelectorAll('.subtabs a').forEach(a => {
-    const on = a.dataset.view === v; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false');
-  });
-  $('#more-btn').classList.toggle('active', ['tasks', 'jobs', 'activity', 'talia', 'home', 'colleagues', 'account'].includes(v));
+  $('#more-btn').classList.toggle('active', ['tasks', 'activity', 'talia', 'home', 'colleagues', 'account'].includes(v));
   taliaMini(v);
   if (document.documentElement.classList.contains('talia-dark') !== (v === 'talia')) { // 1.220.0: Talia's screen is dark unless the light theme is chosen
     document.documentElement.classList.toggle('talia-dark', v === 'talia'); applyTheme();
@@ -24,6 +21,7 @@ function route() {
   if (v !== 'commons') commLeave();
   if (v === 'library') commSwitch('library');
   if (v !== 'board') { clearTimeout(loadBoard.t); }
+  if (v !== 'projects') pjLeave(); // the chat's thread and message box go home
   VIEWS[v]?.().catch(e => toast(e.message));
   if (v === 'chat') {
     const slug = (location.hash.match(/^#chat\/([\w-]+)/) || [])[1];
@@ -253,7 +251,7 @@ $('#rail-toggle').onclick = () => {
 // entries in labelled groups, Automations, Memory, Privacy, Usage and Settings as entries of their own (More is the phone's
 // fifth tab only), and Pilotage in More on a phone. Icons only from 761 to 1279 px, whatever the toggle says.
 const NAV_ICONS = { home: 'house', inbox: 'inbox', chat: 'message-square', board: 'square-check-big', library: 'folder', apps: 'layers', notifications: 'bell', mail: 'mail', people: 'users',
-  pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings', talia: 'audio-lines', account: accountIcon.account };
+  projects: 'target', pilotage: 'gauge', tasks: 'workflow', jobs: 'activity', activity: 'chart-column', memory: 'brain', privacy: 'shield', settings: 'settings', talia: 'audio-lines', account: accountIcon.account };
 function shellNext() {
   const rail = $('.rail'), more = rail.querySelector('.more-wrap');
   const entry = v => rail.querySelector(`:scope > a[data-view=${v}]`);
@@ -266,8 +264,8 @@ function shellNext() {
   };
   const nav = document.createElement('div'); nav.className = 'nav';
   nav.append(group('', [['notifications']]),
-    group('Work', [['chat'], ['board'], ['library'], ['people'], ['mail']]),
-    group('Automate', [['tasks', make('tasks', 'Automations')], ['pilotage'], ['apps']]),
+    group('Work', [['chat'], ['board'], ['library'], ['people'], ['mail'], ['apps']]),
+    group('Delegate', [['projects', make('projects', 'Projects')], ['tasks', make('tasks', 'Automations')], ['pilotage']]),
     group('Assistant', [['memory', make('memory', 'Memory')], ['privacy', make('privacy', 'Privacy')], ['activity', make('activity', 'Usage')], ['talia', make('talia', 'Talia')], ['settings', make('settings', 'Settings')]]));
   rail.insertBefore(nav, more);
   for (const a of nav.querySelectorAll('a[data-view]')) a.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[a.dataset.view]));

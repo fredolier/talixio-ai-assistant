@@ -215,7 +215,7 @@ async function poll() {
   if (!document.hidden && Date.now() - (state.statusAt || 0) > 30000) refreshStatus(); // new notifications, worker state
   if (state.sending || !watched) return;
   try {
-    const looking = !document.hidden && location.hash.split('/')[0] !== '#' && $('#view-chat').hidden === false;
+    const looking = !document.hidden && location.hash.split('/')[0] !== '#' && ($('#view-chat').hidden === false || pjShown());
     const d = await api(`api/messages?space=${state.space}&after=${state.lastId}${looking ? '&read=1' : ''}`);
     appendMessages(d.messages, true); showOtherUnread(d.unread);
   } catch {}

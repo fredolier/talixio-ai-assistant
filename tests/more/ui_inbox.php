@@ -23,7 +23,7 @@ check('ui inbox: app.css has the inbox section, once, after the shell (D3)', $at
 $sec = $at === false ? '' : substr($raw, $at + strlen($head));
 if (preg_match('~\n/\* ={3}~', $sec, $m, PREG_OFFSET_CAPTURE)) $sec = substr($sec, 0, $m[0][1]); // up to the next section, if one follows
 $css = preg_replace('~/\*.*?\*/~s', '', $sec);
-$css = str_replace(':is(#view-inbox,#view-home) ', '#view-inbox ', $css); // 1.236.0: « Today » shows the same rows
+$css = str_replace(':is(#view-inbox,#view-home,#view-projects) ', '#view-inbox ', $css); // 1.236.0: « Today » shows the same rows; 1.279.0: Projects too
 check('ui inbox: every brace of the section is closed', $css !== '' && substr_count($css, '{') === substr_count($css, '}'));
 
 $sels = []; $medias = [];

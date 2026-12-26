@@ -52,8 +52,8 @@ On a computer, the menu on the left has eight entries: **Chat**, **Tasks**, **Fi
 - Your name at the bottom opens the **account menu**: *My account*, Settings, Usage (Activity and costs), Language,
   Theme, *Install app* when your browser offers it, *Get help* (this FAQ) and Sign out.
 
-On a phone, the bottom bar shows **Chat**, **Tasks**, **Files**, **Notifications** and **Pilotage**. **⋯ More** holds the
-rest: Automations, Activity and costs, **Apps**, **Mail to handle**, **People**, **My account**, **Settings**,
+On a phone, the bottom bar shows **Chat**, **Projects**, **To handle** and **Files**. **⋯ More** holds the
+rest: Tasks, Automations, Activity and costs, **Apps**, **Mail to handle**, **People**, **My account**, **Settings**,
 *Install app* (when offered) and **Sign out**. There is no account menu on a phone: the theme is also in
 **Settings → Essentials → Appearance**, and the language and the theme are both in *More* → **My account**. *Get help* is only in the
 account menu on a computer.

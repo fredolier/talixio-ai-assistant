@@ -14,6 +14,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Projects (1.279.0, `docs/design/projects.md`)
+- Done (1.279.0): the first of four lots: the page (conversation, list, table, one mission), the menu *Delegate*.
+- Left: 2. one list of automations (On a schedule, Periodic checks, Watchers), made from a sentence. 3. *Agents' rights* (roles, machines,
+  autonomy) on a page of its own, then Pilotage goes. 4. The conversation speaks first when a mission ends or asks; a conversation per project.
+- Left, from the readers of the mock-up: due dates; « Asks you » by default for a profession bound to secrecy; what waits on Today,
+  To handle and Projects counted the same way; an objective's question and a proposed team in To handle too.
+- Faults seen, not fixed: stopping an objective says it can be resumed, which it cannot; « its session is gone » and the names of
+  the roles stay in English; the lines of Watchers are cramped on a computer.
+
 ### Sources of a proposed answer (1.278.0)
 - Done (1.278.0): your latest words over older sources, « Comes from » on the card with *Forget*, what was set aside in *Autonomy* (`Sources`).
 - Left: Talia's spoken card does not say the sources; an objective's resume follows your latest words but does not show its sources; a

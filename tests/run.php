@@ -1441,8 +1441,8 @@ check('conductor: poll finishes the session, aggregates the directive and record
 $app->tools->run('conductor_dispatch', ['role' => 'coder-x', 'task' => 'break', 'goal' => 'Attempt the impossible']);
 $cjid2 = (int)$s->q("SELECT MAX(id) FROM jobs WHERE kind='conductor'")->fetchColumn();
 $cli->fail(array_key_last($cli->sessions), 'the session failed'); $app->conductor()->poll();
-check('conductor: a failed session marks the worker failed and still finalises its directive',
-    $s->job($cjid2)['status'] === 'failed' && $s->directive((int)$s->job($cjid2)['directive'])['status'] === 'done');
+check('conductor: a failed session marks the worker failed and closes its directive, which is failed too: nothing in it succeeded (1.279.0)',
+    $s->job($cjid2)['status'] === 'failed' && $s->directive((int)$s->job($cjid2)['directive'])['status'] === 'failed');
 $app->tools->run('conductor_dispatch', ['role' => 'coder-x', 'task' => 'long', 'goal' => 'A long job']);
 $cjid3 = (int)$s->q("SELECT MAX(id) FROM jobs WHERE kind='conductor'")->fetchColumn(); $h3 = array_key_last($cli->sessions);
 $app->tools->run('directive_steer', ['id' => (int)$s->job($cjid3)['directive'], 'action' => 'cancel']); $app->conductor()->poll();
