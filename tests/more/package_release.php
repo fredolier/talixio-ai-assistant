@@ -19,10 +19,10 @@ check('package release: a published version is left as it is', (bool)preg_match(
 $d = test_dir('package-release');
 $sh = function (string $cmd) use ($d): array { exec("cd " . escapeshellarg($d) . " && $cmd 2>&1", $out, $rc); return [$rc, implode("\n", $out)]; };
 if ($sh('command -v dpkg-deb && command -v git')[0] !== 0) { echo "SKIP package release: no dpkg-deb or git here\n"; return; }
-foreach (['packaging', 'deploy/docker', 'tests', 'docs/design', '.github'] as $x) mkdir("$d/repo/$x", 0777, true);
+foreach (['packaging', 'deploy/docker', 'tests', 'tools', 'docs/design', 'docs/audit', 'docs/faq', '.github'] as $x) mkdir("$d/repo/$x", 0777, true);
 foreach (['build-deb.sh', 'talixio-assistant'] as $f) copy("$root/packaging/$f", "$d/repo/packaging/$f");
 file_put_contents("$d/repo/VERSION", "9.8.7\n"); file_put_contents("$d/repo/deploy/docker/install-stack.sh", "#!/bin/sh\n");
-foreach (['tests/t.php', 'docs/design/d.md', '.github/w.yml', 'kept.php'] as $f) file_put_contents("$d/repo/$f", "x\n");
+foreach (['tests/t.php', 'tools/t.mjs', 'docs/design/d.md', 'docs/audit/a.md', 'docs/ROADMAP.md', 'docs/a-new-note.html', 'docs/faq/f.md', 'CLAUDE.md', '.github/w.yml', 'kept.php'] as $f) file_put_contents("$d/repo/$f", "x\n");
 $git = 'git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false';
 [$rc, $o] = $sh("cd repo && git init -q && git add -A && $git commit -qm one");
 check('package release: (a small repository)', $rc === 0, $o);
@@ -32,4 +32,6 @@ $file = 'talixio-assistant_9.8.7_all.deb'; // the name talixio-debian's list of 
 check('package release: one commit gives one file, whenever it is built', $rc === 0 && is_file("$d/a/$file") && hash_file('sha256', "$d/a/$file") === hash_file('sha256', "$d/b/$file"), $o);
 [, $list] = $sh("dpkg-deb --contents a/$file");
 check('package release: it carries the application and the command, all root\'s', str_contains($list, 'lib/talixio-assistant/kept.php') && str_contains($list, './usr/sbin/talixio-assistant') && !preg_match('#^\S+ (?!root/root)#m', $list), $list);
-check('package release: neither the tests nor the working notes', !preg_match('#talixio-assistant/(tests|docs/design|\.github|packaging)/#', $list), $list);
+check('package release: neither the tests nor the tools', !preg_match('#talixio-assistant/(tests|tools|\.github|packaging)/#', $list), $list);
+// what is published is never replaced: an internal note would stay there for good
+check('package release: of the documents, the FAQ and nothing else', str_contains($list, 'talixio-assistant/docs/faq/f.md') && !preg_match('#talixio-assistant/(docs/(?!faq/)\S|CLAUDE\.md)#', $list), $list);

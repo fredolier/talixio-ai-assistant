@@ -32,6 +32,11 @@ jobs:
           packaging/build-deb.sh again
           cd dist && sha256sum ./*.deb | sed 's# \./# #' > SHA256SUMS && cat SHA256SUMS
           cd ../again && sha256sum --check ../dist/SHA256SUMS
+      - name: No working note in it
+        run: |
+          dpkg-deb --contents dist/*.deb > contents.txt
+          grep -q 'talixio-assistant/docs/faq/' contents.txt
+          if grep -E 'talixio-assistant/(docs/[^f/]|docs/f[^a]|CLAUDE\.md)' contents.txt; then exit 1; fi
       - name: Install it, and ask what it would do for a client
         run: |
           sudo apt-get update
