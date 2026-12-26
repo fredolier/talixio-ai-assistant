@@ -291,6 +291,7 @@ final class AgentHub
             case 'Notification':
                 $msg = (string)($e['message'] ?? '');
                 if ($msg !== '') $this->log($id, 'agent', 'notice', $msg);
+                if (in_array($e['notification_type'] ?? '', ['merged', 'merge_refused'], true)) $this->app->merges()->said($e['notification_type'], (array)($e['merge'] ?? []), self::label($s)); // 1.286.0
                 if (($e['notification_type'] ?? '') === 'idle_prompt' && $s['state'] === 'working') $set += ['state' => 'waiting'];
                 break;
             case 'Stop':

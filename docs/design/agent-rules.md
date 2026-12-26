@@ -23,6 +23,7 @@ agent back, and loosen or tighten it, on a page or by asking for it in the chat.
 | `act.<tool>`, `shell` | `Settings` (`TALIXIO_AUTO_APPROVE`, `TALIXIO_SHELL`) |
 | `said.<ref>` | the standing rules, `Pilot::source` |
 | `grant.<task>.<hash>` | what one automation may do, `Routines::revoke` |
+| `merge.<hash>` | one repository of the agent team, kept and applied by the team (`Merges`) |
 | `other`, `kept.<n>` | shown, never changed |
 
 Each says who set it, how often it made the agents ask in 30 days, and its choices. The last 50 changes are kept.
@@ -34,7 +35,19 @@ sends whatever is checked out. What still asks: the main branch, a name without 
 deletion, `--no-verify`, `--amend`, `add --force`, a variable, another folder, another remote, `.claude/`. « Ask me every time » and an
 organisation's rule « always ask » win over it. `git push origin a/b:refs/heads/a/b` is accepted too, and depends on no setting of the repository. `git commit` runs the hooks the project already has, as it does when a person allows it.
 
+Commands are read the way bash reads them. Under zsh (macOS), the differences were not tried.
+
 It changes nothing for a session of the agent team: the team sends the branch itself after each answer.
+
+## Merging (1.286.0, agent-network 0.85.0)
+One rule for each repository of the agent team, **off** until the person turns it on. The team holds the rule, reads the checks at the forge and
+merges: no model decides it, and the assistant never merges. The team refuses it for a client's repository and what is kept for European models,
+and never merges a change to the checks, the agents' rules or a secret. `GET`/`POST /api/sessions/repositories` carry `merge` and `merge_locked`.
+- The page reads these rules apart (`/api/agents/rules/merge`): the team asks each forge first, and the rest must not wait.
+- What was merged or refused arrives as a `Notification` event (`merged`, `merge_refused`, with `merge`: url, commit, branch, reason). It is
+  shown, and the person is told of a merge; it changes no rule. Any session that reports to the board can send one: it is a message, not a proof.
+- Allowing it is confirmed, and says that what a merge starts (a publication, an installation) starts too.
+- A repository closed to sessions, or not decided yet, is not listed. A team before 0.85.0: the page says to update it.
 
 ## By talking
 `agents_rules` reads the list; `agents_rules_change` changes up to five rules after one yes, on a request that names
@@ -43,5 +56,5 @@ asks, even when other actions are allowed in advance: an agent, a web page or an
 
 ## Left out on purpose
 - No grouped approval of commands, money, installs or code.
-- No setting for a merge, the main branch, a deployment, money over a budget.
+- No setting for the main branch, a merge by an agent on the person's own machine, a deployment, money over a budget.
 - The roles and the machines stay in Pilotage until they get their place (`docs/ROADMAP.md`, Projects).

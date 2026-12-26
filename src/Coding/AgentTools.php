@@ -34,10 +34,11 @@ final class AgentTools
             . 'ids and values as agents_rules gives them. A rule that cannot be changed stays the user\'s: say so, do not look for a way around it.',
             ['changes' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'value' => ['type' => 'string']], 'required' => ['id', 'value']]]], ['changes'],
             function (array $a) {
+                if (preg_grep('/^merge\./', array_column($a['changes'], 'id')) && ($g = $this->tools->outsideRuntime('Choose where my agent team may merge')) !== null) return $g;
                 $done = [];
                 foreach ($a['changes'] as $c) {
                     try { $done[] = $this->app->agentRules()->set((string)$c['id'], (string)$c['value'], 'assistant')['name'] . ': ' . $c['value']; }
-                    catch (\InvalidArgumentException | HouseRefused $e) { return 'error: ' . $e->getMessage() . ($done ? ' Changed before that: ' . implode('; ', $done) : ' Nothing was changed.'); }
+                    catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage() . ($done ? ' Changed before that: ' . implode('; ', $done) : ' Nothing was changed.'); }
                 }
                 return 'changed: ' . implode('; ', $done);
             },

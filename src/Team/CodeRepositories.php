@@ -20,7 +20,7 @@ final class CodeRepositories
     public function __construct(private App $app) {}
 
     /**
-     * @return array{repositories:list<array{name:string, path:string, address:string, forge:string, state:string, via:string, locked:bool, active:string}>, silent:list<array{forge:string, reason:string}>}
+     * @return array{repositories:list<array{name:string, path:string, address:string, forge:string, state:string, via:string, locked:bool, active:string, merge:?bool, merge_locked:string}>, silent:list<array{forge:string, reason:string}>}
      */
     public function all(): array
     {
@@ -32,7 +32,8 @@ final class CodeRepositories
             $state = (string)($r['state'] ?? '');
             $list[] = ['name' => (string)$r['name'], 'path' => (string)preg_replace('/\.git$/D', '', trim((string)parse_url($address, PHP_URL_PATH), '/')), 'address' => $address,
                 'forge' => (string)parse_url($address, PHP_URL_HOST), 'state' => in_array($state, self::SHOWN, true) ? $state : 'closed', 'via' => AgentNetwork::clean($r['via'] ?? '', 60),
-                'locked' => !empty($r['locked']), 'active' => AgentNetwork::clean($r['active'] ?? '', 30)];
+                'locked' => !empty($r['locked']), 'active' => AgentNetwork::clean($r['active'] ?? '', 30),
+                'merge' => isset($r['merge']) ? $r['merge'] === true : null, 'merge_locked' => AgentNetwork::clean($r['merge_locked'] ?? '', 30)]; // null: a master before 0.85.0
         }
         $silent = array_map(fn($s) => ['forge' => AgentNetwork::clean($s['forge'] ?? '', 100), 'reason' => AgentNetwork::clean($s['reason'] ?? '', 300)], array_values(array_filter((array)($said['silent'] ?? []), 'is_array')));
         return ['repositories' => $list, 'silent' => $silent];
@@ -42,9 +43,21 @@ final class CodeRepositories
     public function set(string $address, string $state): array
     {
         if (!in_array($state, self::STATES, true)) throw new \InvalidArgumentException('state: ' . implode(', ', self::STATES));
-        if (!preg_match(self::ADDRESS, $address)) throw new \InvalidArgumentException($this->t('« {name} » is not the address of a repository.', ['name' => mb_substr($address, 0, 100)]));
+        $this->address($address);
         $r = $this->call('POST', ['address' => $address, 'state' => $state]);
         return ['name' => AgentNetwork::clean($r['name'] ?? '', 60), 'address' => $address, 'state' => $state];
+    }
+
+    /** May the sessions on this repository merge their own pull request? The team refuses it on some (1.286.0, agent-network 0.85.0). */
+    public function setMerge(string $address, bool $on): void
+    {
+        $this->address($address);
+        $this->call('POST', ['address' => $address, 'merge' => $on]);
+    }
+
+    private function address(string $said): void
+    {
+        if (!preg_match(self::ADDRESS, $said)) throw new \InvalidArgumentException($this->t('« {name} » is not the address of a repository.', ['name' => mb_substr($said, 0, 100)]));
     }
 
     /** The one repository these words name (« anki », « talixio/site »); an InvalidArgumentException says why there is none. */

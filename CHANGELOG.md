@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.286.0 (2026-12-26)
+- **Agents' rights: let your agent team merge its own work, repository by repository.** Off at the start. Once on, the team merges what a session
+  finished when every check passed; never in a client's repository, nor a change to the checks, the agents' rules or a secret. You are told of each
+  merge, and the last ones are listed with their pull request. The same by talking. Needs version 0.85.0 of your agent team.
+
 ## 1.284.0 (2026-12-26)
 - **Agents' rights: every rule imposed on your agents, on one page** (menu *Assistant*; *More* on a phone). Each says in plain words what it
   holds back, who set it and how often it made them ask, with the choice beside it. The last changes are written down.
