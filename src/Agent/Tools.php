@@ -567,7 +567,8 @@ final class Tools
     {
         $this->register('schedule_task',
             "A routine (not a to-do: those go on the tasks board): schedule a prompt that you will run later and send the result to the user (reminders, recurring reports, follow-ups). `when`: the schedule in plain words, in local time ({$this->app->cfg->timezone}), e.g. 'every weekday at 8:00', 'every monday and thursday at 18:30', 'on the 1st of every month at 9:00', 'tomorrow at 14:30', 'in 20 minutes', 'tous les jours à 7h'. The reply lists the next runs: check them against what the user asked. The prompt is an instruction to your future self, written as if the user asked it then, e.g. 'Remind the user to call the dentist.' or 'Give me the weather in Lyon for today.' tier: the model that runs it: fast for simple reminders, standard (default) for briefings, deep only for demanding reports.",
-            ['title' => ['type' => 'string'], 'prompt' => ['type' => 'string'], 'when' => ['type' => 'string', 'description' => 'the schedule in plain words'], 'tier' => ['type' => 'string', 'enum' => Tier::NAMES]],
+            ['title' => ['type' => 'string'], 'prompt' => ['type' => 'string'], 'when' => ['type' => 'string', 'description' => 'the schedule in plain words'], 'tier' => ['type' => 'string', 'enum' => Tier::NAMES],
+             'only_news' => ['type' => 'boolean', 'description' => 'true: the user is told only when a run finds something new (« tell me if… »)']],
             ['title', 'prompt'], fn(array $a) => $this->schedule($a));
         $this->register('list_tasks', 'List routines (scheduled prompts). The to-do tasks are on the board: board_list.', [], [], fn() => $this->listTasks());
         $this->register('cancel_task', 'Delete a scheduled task by id.', ['id' => ['type' => 'integer']], ['id'],
@@ -1851,6 +1852,7 @@ final class Tools
         } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
         $tier = in_array($a['tier'] ?? '', Tier::NAMES, true) ? $a['tier'] : 'standard';
         $id = $this->app->store->addTask($a['title'], $a['prompt'], $w['cron'], $w['next'], $tier, $this->app->space);
+        if (!empty($a['only_news'])) $this->app->store->updateTask($id, ['quiet' => 1]);
         return "scheduled task #$id \"{$a['title']}\" ($tier tier" . ($this->app->space ? ', answers in this space' : '') . '): '
             . When::preview($w['cron'], $w['next']) . " ({$this->app->cfg->timezone}). It will run this prompt: \"{$a['prompt']}\". "
             . 'If the runs are not what the user asked, cancel_task and schedule it again.';

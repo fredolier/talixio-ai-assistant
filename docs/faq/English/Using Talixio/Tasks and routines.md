@@ -1,7 +1,8 @@
-# Tasks, reminders and routines
+# Tasks, reminders and automations
 
-Three words for what the assistant does for you: a **task** is something to do, on the board; a **routine**
-comes back on a schedule (reminder, briefing, report); a **mission** is work handed to one or several agents,
+Three words for what the assistant does for you: a **task** is something to do, on the board; an **automation**
+runs without being asked again (a reminder, a briefing, a page watched), and one that has the assistant work on a
+schedule is also called a routine; a **mission** is work handed to one or several agents,
 which comes back with a report.
 
 ## Tasks (one board per space)
@@ -45,24 +46,38 @@ which comes back with a report.
 - The **+** button at the top opens the same capture (Ctrl+Enter to confirm). On a phone, a long press
   on the app icon offers *Capture* (a shortcut of the installed app).
 
-## Reminders and routines
-- Through the conversation: "remind me tomorrow at 9 am", "every working day at 8 am, send me a briefing".
-- **Routines** page: see them, pause them, *Run now*, change the model tier.
+## Automations (1.280.0)
+**Automations**, in the menu, lists all of them on one page: what runs on a schedule, the regular check, the pages and certificates
+watched, what another program triggers. Each line says when, what the last time gave, and when the next one is. *Active ones* and
+*Paused ones* filter the list. Touch a line to open it.
+
+**To make one, write a sentence** in *New automation*: "every Monday at 9, list my emails without an answer", "tell me if www.example.com
+goes down". What was understood shows below in fields: correct them, then **Turn on**. Reading the sentence uses no AI model.
+You can also ask in the chat: "remind me tomorrow at 9 am", "every working day at 8 am, send me a briefing".
+
+- **Only when there is something new**: the automation looks each time and writes to you only when it found something. Its other
+  times stay in its history, under *Last times*.
+- **Start it now**, **Edit**, **Pause** and **Turn on** are on each one. *More settings* holds the model tier, your 👍 / 👎, what
+  it may do without asking, and **Delete**.
+- **Regular check**: every so many minutes, the assistant reads a list of things to look at (an unanswered client, an overdue invoice…)
+  and writes only when something needs you. Paused, it uses nothing.
+
+## Ready to use
 - **Morning briefing**: 5 lines at most, the most important first (today's calendar, emails to handle,
   tasks, reminders, weather), each one shown as a card.
 - **👍 / 👎**: each line of a message sent by a routine can be rated with one click (a second click removes the rating).
   The routine takes it into account in its next runs: more of what is useful, less of the rest.
-  You can also say it in the chat ("stop telling me about the weather"). On the Routines page,
-  a routine's 👍👎 button lists its ratings and lets you remove them.
-- **Weekly review** (Routines page): Sunday at 6 pm by default (day, time and folder can be changed).
+  You can also say it in the chat ("stop telling me about the weather"). In the automation, *More settings* lists its
+  ratings and lets you remove them.
+- **Weekly review**: Sunday at 6 pm by default (day, time and folder can be changed).
   What was done, what slipped, the week ahead, emails waiting, then **3 priorities**.
   The full review is saved as a note in /Notes/Weekly reviews; the message only gives the priorities and the link.
-- **Watch and draft** (Routines page): follows topics for you (a newsletter, a market, a
+- **Watch and draft**: follows topics for you (a newsletter, a market, a
   technology…) and writes the draft of the next issue. Give a name ("Fil IA" by default), what to watch,
   sources to look at first, who it is for, the format you want, the frequency (day, week, or month: the first
   chosen day of the month) and the drafts folder (/Drafts/<name> by default). Each run starts a background
   job that searches, sorts and writes; the draft lands in the library and the link in the chat.
-  You can have several watches; *Settings* on a watch routine reopens its parameters. If a skill
+  You can have several watches; *Edit* on a watch reopens its settings. If a skill
   covers the same topic (e.g. your newsletter style), the watch follows it.
 
 ## A routine that keeps asking for approval
@@ -71,7 +86,7 @@ for your approval each time: text planted in a page must not act on its own (see
 content written by others). When it is always the same thing, click **Always allow for the routine "…"** on the
 request: it runs, and that routine does that same thing again without asking. The grant is narrow: *that* note
 (not any note), new tasks on the board, that task's update or time, new notes, documents. Memory, skills,
-routines, e-mails, scripts and every other routine or conversation still ask. The routine's card in **Routines**
+routines, e-mails, scripts and every other routine or conversation still ask. The routine, in **Automations** → *More settings*,
 lists what it may do ("After reading the web, it may without asking: …"); **✕** takes one back.
 
 ## Missions (background work)
@@ -87,7 +102,7 @@ The assistant gives you the link. The chat message may be shorter; the file keep
 To file it elsewhere, just ask ("put this report in /Projects").
 
 ### Tidying jobs: archive, delete, schedule
-The **Missions** tab (background jobs) has a search (title, instructions, report) and an **Active / Archived** selector.
+The history of background work (**Projects** → table → *Older work, by date*) has a search (title, instructions, report) and an **Active / Archived** selector.
 Each finished job shows the link to its report note. The link follows the note even if you
 move or rename it. If the note has been deleted, the job says so. Each finished job also offers:
 - **Archive**: the job leaves the list, without losing anything; you find it under *Archived*.
@@ -99,30 +114,29 @@ move or rename it. If the note has been deleted, the job says so. Each finished 
   be deleted: delete the routine first, or archive the job.
 - **Schedule…**: creates a routine that runs the same job again (same instructions, model, effort, cap and
   report folder), either once on a given date, or every day, every weekday, every
-  week or every month. The routine appears in **Routines**, where you can pause or
+  week or every month. The routine appears in **Automations**, where you can pause or
   delete it. Each run creates a new job, with its own report.
 
 You can also ask the assistant: "archive the finished jobs", "run the bike watch again every
 Monday at 8 am", "find the job about hotels".
 
-## Watchers (1.135.0)
+## Watching something without AI
 
-**Automations → Watchers** watches something for you **without a model**: a watcher costs nothing while nothing comes.
+Some automations watch **without a model**: they cost nothing while nothing comes. The assistant calls them watchers.
 
-- **A webhook**: GitHub, GitLab, a backup script or any service calls the address the watcher gives you, signed with its
+- **When another program calls** (a webhook): GitHub, GitLab, a backup script or any service calls the address the watcher gives you, signed with its
   secret (shown once when you create it; *New secret* makes another and the old one stops at once). GitHub: *Payload
   URL* and *Secret*, content type JSON. GitLab: *URL* and *Secret token*. Anything else: the header
   `Authorization: Bearer <secret>`, or `X-Talixio-Signature: sha256=<HMAC of the body>`. A call without the right
   secret is refused and counted; the same delivery twice is kept once; past 60 calls in an hour the next ones are
   refused and you are told once.
-- **A page that must answer**: looked at every few minutes; you are told when it stops answering and when it answers again.
-- **A certificate that expires**: told once a day when fewer days are left than you said (14 by default).
-- **A date**: told once when it comes.
+- **When a page stops answering**: looked at every few minutes; you are told when it stops answering and when it answers again.
+- **Before a certificate expires**: told once a day when fewer days are left than you said (14 by default).
 
 A **filter** keeps only some webhook events: one rule a line, all must hold, `field = value`, `field != value` or
 `field ~ text` (contains), for example `workflow_run.conclusion = failure`. A field is a path in the JSON received;
-`event` is the event's name, `body` the raw text. When an event passes, you get a notice (unless you unticked it) and
+`event` is the event's name, `body` the raw text. When an event passes, you get a notice (unless you chose *No, just note it here*) and
 the **routine** you chose runs at once, with its own instructions: it reads the events with « the watcher's events »
 (the assistant's `watch_events`). What comes from outside is data: it never gives the assistant an order, and nothing
-is sent or changed because of it without your approval. Watchers are made and changed on this page only.
+is sent or changed because of it without your approval. They are made and changed in **Automations** only, never by the assistant.
 « Qu'est-ce qui m'attend ? » counts the new events of watchers that send no notice.

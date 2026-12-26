@@ -1,10 +1,7 @@
-// Redesign D11 (docs/design/redesign/maquettes/pages/automatiser/: automatisations.html, travaux.html): Automations
-// (#tasks) and Jobs (#jobs) at 1440, 1024 and 390 px, light and dark. The top bar
-// carries the page's name and its tabs (Scheduled · Periodic checks; the periodic checks moved here from Usage), the
-// ready-to-use templates sit in a grid above « Your automations », each page has a short header and one empty state, the
-// job rows show their state with an icon and their cost against the cap. Nothing overflows the page sideways, the text reads
-// at 4.5:1, the focus shows, a finger's targets are 40 px or more on a phone, and the pages' own actions still work.
-// 1.88.0 (D15b): the old pages' reference (automations-old.json) went with Classic.
+// Redesign D11 (docs/design/redesign/maquettes/pages/automatiser/travaux.html) and 1.280.0 (docs/design/automations.md): how
+// Automations (#tasks) and background work (#jobs) look at 1440, 1024 and 390 px, light and dark. Nothing overflows sideways,
+// the text reads at 4.5:1, the focus shows, a finger's targets are 40 px or more on a phone; the job rows show their state with
+// an icon and their cost against the cap, and their actions work. What Automations does is in automations1280.mjs.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { idle } from './flows.mjs';
@@ -72,41 +69,23 @@ export default async ({ page, base, check, root, data }) => {
   for (const w of [1024, 390, 1440]) { // 1440 last: its actions archive a job
     const phone = w === 390;
     await page.setViewportSize({ width: w, height: phone ? 844 : 900 });
-    await page.goto(`${base}/?au=${w}#tasks`); await page.waitForSelector('#tasks .task', { timeout: 10000 }); await idle(page);
-
-    // the structure: a top bar with the name and the tabs, a short header, the templates in a grid, the rows
-    const st = await page.evaluate(() => {
-      const v = document.querySelector('#view-tasks'), bar = v.querySelector('.au-bar');
-      const tabs = [...v.querySelectorAll('.au-tabs [role=tab]')];
-      const tpl = [...v.querySelectorAll('.au-templates > .briefing-card')].map(c => c.id);
-      const tops = tpl.map(id => Math.round(document.getElementById(id).getBoundingClientRect().top));
-      return { bar: !!bar && bar.getBoundingClientRect().top - v.getBoundingClientRect().top < 2 && [...bar.children].every(c => c.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 0.5), title: v.querySelector('.au-name')?.textContent.trim(),
-        tabs: tabs.map(t => t.textContent.replace(/\s+/g, ' ').trim()), sel: tabs.map(t => t.getAttribute('aria-selected')), h2: !!v.querySelector('.page-head h2')?.getClientRects().length,
-        head: v.querySelector('.page-head p')?.textContent.trim().length || 0, tpl, tops, rows: v.querySelectorAll('#tasks .task').length,
-        st: [...v.querySelectorAll('#tasks .task .au-st')].map(s => s.textContent.trim()), icons: v.querySelectorAll('.au-bar svg.i, .au-templates svg.i, #tasks svg.i').length,
-        ask: !!v.querySelector('.au-bar .au-ask'), h3: [...v.querySelectorAll('.au-h')].map(h => h.textContent.trim()) };
-    });
-    check(`automations next ${w}: a top bar holds the page's name and the tabs Scheduled · Periodic checks · Watchers (1.135.0)`,
-      st.bar && st.title === 'Automations' && st.tabs.length === 3 && /^On a schedule/.test(st.tabs[0]) && st.tabs[1] === 'Periodic checks' && st.tabs[2] === 'Watchers' && st.sel.join() === 'true,false,false' && st.ask, JSON.stringify(st));
-    check(`automations next ${w}: a short header (the title is in the bar), the three templates in a grid, then « Your automations »`,
-      !st.h2 && st.head > 20 && st.head < 140 && st.tpl.join() === 'briefing-card,weekly-card,watch-card' && (w !== 1440 || new Set(st.tops).size === 1)
-      && st.h3.slice(0, 2).join() === 'Ready to use,Your automations', JSON.stringify(st));
-    check(`automations next ${w}: each automation shows its state (Planned or Paused) and the page draws Lucide icons`,
-      st.rows >= 3 && st.st.length === st.rows && st.st.includes('Paused') && st.st.includes('Planned') && st.icons >= 8, JSON.stringify({ st: st.st, icons: st.icons }));
+    await page.goto(`${base}/?au=${w}#tasks`); await page.waitForSelector('.am-row', { timeout: 10000 }); await idle(page);
 
     for (const theme of ['light', 'dark']) {
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-      const key = `automations next ${w} ${theme}`;
+      const key = `automations ${w} ${theme}`;
       const bad = { wide: [], low: [], small: [], emoji: [] };
       const take = async (where, rootSel) => { const a = await page.evaluate(audit, { phone, root: rootSel }); if (a.sw > a.cw) a.wide.unshift(`page ${a.sw} > ${a.cw}`); for (const k of Object.keys(bad)) bad[k].push(...a[k].map(x => `${where}: ${x}`)); };
       await page.evaluate(() => { location.hash = '#tasks'; }); await idle(page);
-      await page.click('#view-tasks .au-tabs [data-au-tab=sched]'); await idle(page);
-      await take('scheduled', '#view-tasks');
-      await page.click('#watch-card > summary'); await idle(page);
-      await take('watch form', '#view-tasks');
-      await page.click('#watch-card > summary'); await idle(page);
-      await page.click('#view-tasks .au-tabs [data-au-tab=checks]'); await idle(page);
-      await take('checks', '#view-tasks');
+      await take('list', '#view-tasks');
+      await page.click('.am-row:has-text("D11 Competitor")'); await page.waitForSelector('#am-pane .pj-acts'); await page.click('#am-pane details > summary'); await idle(page);
+      await take('one', '#view-tasks');
+      await page.click('#am-pane [data-am=edit]'); await idle(page);
+      await take('its form', '#view-tasks');
+      await page.evaluate(() => { location.hash = '#tasks/new'; }); await page.waitForSelector('#af-say'); await idle(page);
+      await take('new', '#view-tasks');
+      await page.click('.am-idea'); await page.waitForSelector('.am-card'); await idle(page);
+      await take('understood', '#view-tasks');
       await page.evaluate(() => { location.hash = '#jobs'; }); await page.waitForSelector('#jobs .task.job', { timeout: 10000 }); await idle(page);
       await take('jobs', '#view-jobs');
       await page.click('#jobs .task.job > details > summary'); await idle(page);
@@ -117,17 +96,17 @@ export default async ({ page, base, check, root, data }) => {
       check(`${key}: no emoji drawing left in the pages' chrome (Lucide icons instead)`, bad.emoji.length === 0, [...new Set(bad.emoji)].slice(0, 6).join(' | '));
       if (phone) check(`${key}: the targets are 40 px or more`, bad.small.length === 0, [...new Set(bad.small)].slice(0, 8).join(' | '));
 
-      // the focus ring on a tab, on a row's button and on a job's summary, reached with the keyboard
+      // the focus ring on the actions, on a row and on a job's summary, reached with the keyboard
       const ring = [];
-      await page.evaluate(() => { location.hash = '#tasks'; }); await idle(page); await page.click('#view-tasks .au-tabs [data-au-tab=sched]'); await idle(page);
-      for (const sel of ['#view-tasks .au-tabs [data-au-tab=sched]', '#tasks .task [data-a=run]']) {
+      await page.evaluate(() => { location.hash = '#tasks'; }); await page.waitForSelector('.am-row'); await idle(page);
+      for (const sel of ['#am-new', '#am-filters button[data-f=on]', '.am-row']) {
         await page.focus(sel); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); ring.push(await ringOn(page, sel));
       }
       await page.evaluate(() => { location.hash = '#jobs'; }); await page.waitForSelector('#jobs .task.job'); await idle(page);
       for (const sel of ['#jobs .task.job > details > summary', '#jobs-search']) {
         await page.focus(sel); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); ring.push(await ringOn(page, sel));
       }
-      check(`${key}: the focus ring shows on a tab, a row's button, a job's details and the search`, ring.every(ringOk), JSON.stringify(ring.filter(r => !ringOk(r))));
+      check(`${key}: the focus ring shows on the actions, a row, a job's details and the search`, ring.every(ringOk), JSON.stringify(ring.filter(r => !ringOk(r))));
     }
     await page.evaluate(() => { delete document.documentElement.dataset.theme; });
 
@@ -144,29 +123,10 @@ export default async ({ page, base, check, root, data }) => {
     check(`jobs next ${w}: a job stopped by its cap offers Continue in its row`, jb.capped, JSON.stringify(jb));
 
     if (w === 1440) {
-      // the actions: the tabs, Check now, Pause and Resume, the Jobs link, Ask in the chat, the search, Archive
-      await page.evaluate(() => { location.hash = '#tasks'; }); await idle(page);
-      await page.click('#view-tasks .au-tabs [data-au-tab=checks]'); await idle(page);
-      const ck = await page.evaluate(() => ({ sel: document.querySelector('#view-tasks [data-au-tab=checks]').getAttribute('aria-selected'), hb: document.querySelectorAll('#view-tasks #heartbeats .hb').length,
-        run: !!document.querySelector('#view-tasks #hb-run')?.getClientRects().length, sched: !!document.querySelector('#briefing-card').getClientRects().length, latest: document.querySelector('#view-tasks .au-checks .au-h')?.textContent.trim() }));
-      check('automations next: the Periodic checks tab shows the checks (moved from Usage) and hides the scheduled ones', ck.sel === 'true' && ck.hb >= 4 && ck.run && !ck.sched && ck.latest === 'Latest checks', JSON.stringify(ck));
-      const runReq = page.waitForRequest(r => r.url().includes('api/heartbeat/run') && r.method() === 'POST', { timeout: 5000 }).then(() => true).catch(() => false);
-      await page.click('#hb-run'); const sent = await runReq; await idle(page);
-      check('automations next: Check now asks for a check', sent);
-      await page.click('#view-tasks .au-tabs [data-au-tab=sched]'); await idle(page);
-      const row = page.locator('#tasks .task', { hasText: 'D11 Competitor prices' });
-      await row.locator('[data-a=toggle]').click(); await idle(page);
-      const paused = await page.evaluate(async () => (await api('api/tasks')).tasks.find(t => t.title === 'D11 Competitor prices').enabled);
-      const shown = (await page.locator('#tasks .task', { hasText: 'D11 Competitor prices' }).locator('.au-st').textContent()).trim();
-      await page.locator('#tasks .task', { hasText: 'D11 Competitor prices' }).locator('[data-a=toggle]').click(); await idle(page);
-      const back = await page.evaluate(async () => (await api('api/tasks')).tasks.find(t => t.title === 'D11 Competitor prices').enabled);
-      check('automations next: Pause pauses an automation (its state says so) and Resume brings it back', !+paused && shown === 'Paused' && !!+back, JSON.stringify({ paused, shown, back }));
-      await page.click('#view-tasks .au-ask'); await page.waitForSelector('#view-chat:not([hidden])', { timeout: 4000 }).catch(() => {}); await idle(page);
-      check('automations next: Ask in the chat opens the chat with the composer focused', await page.evaluate(() => location.hash.startsWith('#chat') && document.activeElement?.id === 'input'));
-      await page.evaluate(() => { location.hash = '#tasks'; }); await idle(page);
+      // the actions: the link from Projects, the search, Archive
       await page.evaluate(() => { location.hash = '#projects/table'; }); await idle(page); // 1.279.0: opened from Projects
       await page.click('#pj-table .pj-history a'); await page.waitForSelector('#view-jobs:not([hidden]) #jobs .task.job', { timeout: 5000 }); await idle(page);
-      check('automations next: the older work is a link under the table of Projects', await page.evaluate(() => location.hash === '#jobs'));
+      check('automations: the older work is a link under the table of Projects', await page.evaluate(() => location.hash === '#jobs'));
       await page.fill('#jobs-search', 'invoicing tools'); await page.waitForFunction(() => document.querySelectorAll('#jobs .task.job').length === 1, null, { timeout: 5000 }).catch(() => {}); await idle(page);
       const one = await page.evaluate(() => [...document.querySelectorAll('#jobs .task.job h3')].map(h => h.textContent));
       check('jobs next: the search filters the rows', one.length === 1 && /invoicing/.test(one[0]), JSON.stringify(one));
@@ -180,25 +140,23 @@ export default async ({ page, base, check, root, data }) => {
       check('jobs next: a search with no match shows one empty state', none.length === 1 && /No job matches/.test(none[0]), JSON.stringify(none));
       await page.fill('#jobs-search', ''); await idle(page);
       await page.route('**/api/jobs?*', r => r.fulfill({ json: { jobs: [], directives: [], tags: {}, archived_count: 0, archive_days: 30 } }));
-      await page.route('**/api/tasks', r => r.fulfill({ json: { tasks: [] } }));
+      await page.route('**/api/automations', r => r.fulfill({ json: { items: [], models: ['briefing', 'weekly', 'watch', 'checks'], now: 0 } }));
       await page.evaluate(() => { jobsFilter.q = ''; jobsFilter.archived = false; return loadJobs(); }); await idle(page);
       const empty = await page.evaluate(() => { const e = [...document.querySelectorAll('#view-jobs .placeholder, #view-jobs .empty')].filter(e => e.getClientRects().length);
         return { n: e.length, text: e.map(x => x.textContent.replace(/\s+/g, ' ').trim()), btn: !!e[0]?.querySelector('.btn-primary svg.i'), hint: !!document.querySelector('#directives .dir-hint') }; });
       check('jobs next: with no job and no directive the page has one empty state, which names the teams and offers Ask in the chat',
         empty.n === 1 && empty.hint && /No background jobs yet/.test(empty.text[0]) && /No directives yet/.test(empty.text[0]) && empty.btn, JSON.stringify(empty));
       await page.evaluate(() => { location.hash = '#tasks'; }); await idle(page);
-      const tEmpty = await page.evaluate(() => { const e = [...document.querySelectorAll('#view-tasks .placeholder, #view-tasks .empty')].filter(e => e.getClientRects().length);
-        return { n: e.length, text: e.map(x => x.textContent.replace(/\s+/g, ' ').trim()), btn: !!e[0]?.querySelector('.btn-primary'), tpl: !!document.querySelector('#briefing-card').getClientRects().length }; });
-      check('automations next: with nothing scheduled the page has one empty state with Ask in the chat, under the templates', tEmpty.n === 1 && /Nothing scheduled yet/.test(tEmpty.text[0]) && tEmpty.btn && tEmpty.tpl, JSON.stringify(tEmpty));
-      await page.unroute('**/api/jobs?*'); await page.unroute('**/api/tasks');
+      const tEmpty = await page.evaluate(() => { const e = [...document.querySelectorAll('#view-tasks .placeholder')].filter(e => e.getClientRects().length); return { n: e.length, ideas: e[0]?.querySelectorAll('.am-idea').length, pane: !document.querySelector('#am-pane').hidden }; });
+      check('automations: with nothing yet, one empty state with sentences to try', tEmpty.n === 1 && tEmpty.ideas === 3 && !tEmpty.pane, JSON.stringify(tEmpty));
+      await page.unroute('**/api/jobs?*'); await page.unroute('**/api/automations');
       if (process.env.TALIXIO_SHOTS) await page.screenshot({ path: join(process.env.TALIXIO_SHOTS, 'empty-tasks.png'), fullPage: true });
     }
     if (process.env.TALIXIO_SHOTS) for (const theme of ['light', 'dark']) {
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-      for (const [v, tab] of [['tasks', 'sched'], ['tasks', 'checks'], ['jobs', '']]) {
+      for (const v of ['tasks', 'jobs']) {
         await page.evaluate(v => { location.hash = '#' + v; }, v); await idle(page);
-        if (tab) { await page.click(`#view-tasks .au-tabs [data-au-tab=${tab}]`); await idle(page); }
-        await page.screenshot({ path: join(process.env.TALIXIO_SHOTS, `${v}${tab ? '-' + tab : ''}-${w}-${theme}.png`), fullPage: true });
+        await page.screenshot({ path: join(process.env.TALIXIO_SHOTS, `${v}-${w}-${theme}.png`), fullPage: true });
       }
       await page.evaluate(() => { delete document.documentElement.dataset.theme; });
     }

@@ -139,7 +139,7 @@ function homeDone(d) {
   homePart('home-done', [d.finished, d.routines], box => {
     const row = (at, text, href, ic) => `<li>${icon(ic)}<span class="hm-when no-i18n">${esc(homeClock(at))}</span><a class="hm-what no-i18n" href="${href}">${esc(text)}</a></li>`;
     box.closest('.hm-sec').hidden = !d.finished.length && !d.routines.length;
-    box.innerHTML = `<ul class="hm-list">${d.finished.map(j => row(j.finished, j.title, '#projects/m/job-' + j.id, j.status === 'done' ? 'circle-check-big' : 'circle-x')).join('')}${d.routines.map(r => row(r.next_run, r.title || plClip(r.prompt, 80), '#tasks', 'clock')).join('')}</ul>`;
+    box.innerHTML = `<ul class="hm-list">${d.finished.map(j => row(j.finished, j.title, '#projects/m/job-' + j.id, j.status === 'done' ? 'circle-check-big' : 'circle-x')).join('')}${d.routines.map(r => row(r.next_run, r.title || plClip(r.prompt, 80), '#tasks/t' + r.id, 'clock')).join('')}</ul>`;
   });
 }
 function homeNext() {

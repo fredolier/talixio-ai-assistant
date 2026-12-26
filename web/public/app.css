@@ -781,10 +781,6 @@ button.mark:disabled{cursor:default}
 .sres mark{background:var(--brand-soft);color:inherit;border-radius:var(--r-sm)}
 
 /* periodic checks, tier choice */
-.heartbeats{display:flex;flex-direction:column;gap:var(--sp-2);max-height:420px;overflow-y:auto}
-.hb{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);align-items:center;padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
-.hb p{flex-basis:100%;margin:0;font-size:var(--fs-3);white-space:pre-wrap}
-.hb.quiet p{color:var(--muted-foreground)}
 .job .actions .cap{display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-2);color:var(--muted-foreground)}
 .job .actions .cap input{width:4.8em}
 
@@ -2262,10 +2258,10 @@ label.check,label.radio{display:inline-flex;align-items:flex-start;gap:var(--sp-
 .badge-warning{color:var(--status-waiting);background:var(--status-waiting-bg)}
 .badge-danger,.pill.failed{color:var(--status-failed);background:var(--status-failed-bg)}
 /* 1.226.3: a state said with its icon (a request, an app, a routine, a job): one chip, wherever it is */
-:is(.status:where(:not(#status)),.au-st,.au-jst .pill,#heartbeats .pill,.ix-status){display:inline-flex;align-items:center;gap:var(--sp-1);flex:none;height:var(--h-status);padding:0 var(--sp-2) 0 var(--sp-1);border:0;border-radius:var(--r-sm);
+:is(.status:where(:not(#status)),.au-jst .pill,.ix-status){display:inline-flex;align-items:center;gap:var(--sp-1);flex:none;height:var(--h-status);padding:0 var(--sp-2) 0 var(--sp-1);border:0;border-radius:var(--r-sm);
   font-size:var(--fs-2);font-weight:var(--fw-medium);letter-spacing:normal;text-transform:none;line-height:1;white-space:nowrap}
-:is(.status:where(:not(#status)),.au-st,.au-jst .pill,#heartbeats .pill,.ix-status) svg.i{width:var(--icon-sm);height:var(--icon-sm)}
-:is(.status:where(:not(#status)),.au-st,.ix-status){color:var(--status-idle);background:var(--status-idle-bg)}
+:is(.status:where(:not(#status)),.au-jst .pill,.ix-status) svg.i{width:var(--icon-sm);height:var(--icon-sm)}
+:is(.status:where(:not(#status)),.ix-status){color:var(--status-idle);background:var(--status-idle-bg)}
 :is(.status-waiting,.ix-status.waiting){color:var(--status-waiting);background:var(--status-waiting-bg)}
 .status-done{color:var(--status-done);background:var(--status-done-bg)}
 
@@ -4000,7 +3996,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 /* Privacy and Usage: a section per block, under a title of the socle's size */
 :is(#view-privacy,#view-activity) .set-main{gap:var(--sp-10)}
 :is(#view-privacy,#view-activity) .asst-sec{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0;scroll-margin-top:calc(var(--h-topbar) + var(--sp-4))}
-:is(#view-privacy,#view-activity) .asst-sec > h3,#view-activity .asst-sec > .hb-head h3{margin:0;font-size:var(--fs-5);line-height:var(--lh-5);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug)}
+:is(#view-privacy,#view-activity) .asst-sec > h3{margin:0;font-size:var(--fs-5);line-height:var(--lh-5);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug)}
 :is(#view-privacy,#view-activity) .asst-sec > p.muted{margin:0;font-size:var(--fs-3);color:var(--muted-foreground)}
 :is(#view-privacy,#view-activity) .asst-link{margin:0}
 :is(#view-privacy,#view-activity) .asst-link .btn{gap:var(--sp-2)}
@@ -4038,72 +4034,42 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-settings .set-save{margin:0 var(--sp-3) var(--sp-3)}
 }
 /* === section: automations (D11) === */
-/* Redesign D11: Automations (#view-tasks) and Jobs (#view-jobs), from docs/design/redesign/maquettes/pages/automatiser
-   (automatisations.html, travaux.html). automationsNext() in app.js builds the top bar (.au-bar: the page's name, the
-   tabs On a schedule · Periodic checks · Watchers and Ask in the chat, or the way back to Projects and Archive finished), the templates' grid (.au-templates), the periodic checks' panel (.au-checks, the nodes of Usage moved
-   here) and, per row, the icon (.au-ic), the state (.au-st, .au-jst) and a job's cost against its cap (.au-cost).
-   - Layout and the pages' own parts only: buttons, fields, tabs, badges and progress bars are the components' (D2).
-   - Every selector carries one of the two views; sizes are tokens (the mockup's values in :root).
-   - 1279 px and less: the templates stack; 760 px and less: the tabs take a second row of the bar, the rows stack their
-     state and actions under the title, and every target is 44 px (--h-btn-lg). */
+/* Redesign D11: background work (#view-jobs), from docs/design/redesign/maquettes/pages/automatiser/travaux.html. jobsNext()
+   builds the top bar (.au-bar: the way back to Projects, the page's name, Archive finished) and each row's icon (.au-ic),
+   state (.au-jst) and cost against its cap (.au-cost). Every selector carries the view; sizes are tokens. 760 px and less:
+   the rows stack their state and actions under the title, and every target is 44 px (--h-btn-lg).
+   Automations is the section « automations, one list ». */
 :root{--au-w-cost:96px; --au-w-search:360px; --au-w-filter:200px; --au-tile:36px; --au-tile-hb:44px; --au-intro:72ch}
-:is(#view-tasks,#view-jobs).page{padding:0 var(--sp-6) var(--sp-8);gap:var(--sp-4)}
+#view-jobs.page{padding:0 var(--sp-6) var(--sp-8);gap:var(--sp-4)}
 /* the top bar: the page's name, its tabs, one action */
-:is(#view-tasks,#view-jobs) .au-bar{position:sticky;top:0;z-index:2;flex:none;display:flex;align-items:center;gap:var(--sp-2);min-height:var(--h-topbar);margin:0 calc(-1 * var(--sp-6));padding:0 var(--sp-3) 0 var(--sp-5);background:var(--background);border-bottom:1px solid var(--border)}
-:is(#view-tasks,#view-jobs) .au-name{margin-right:var(--sp-3);font-size:var(--fs-4);line-height:var(--lh-4);font-weight:var(--fw-semibold)}
-#view-tasks .au-tabs{order:1;align-self:stretch;display:flex;align-items:stretch;gap:var(--sp-1);border-bottom:0}
-#view-tasks .au-tabs .tab{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:0}
-#view-tasks .au-count{display:inline-flex;align-items:center;justify-content:center;min-width:var(--h-badge);height:var(--h-badge);padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--muted);color:var(--foreground);font-size:var(--fs-1);font-weight:var(--fw-semibold)}
-#view-tasks .au-count:empty{display:none}
-:is(#view-tasks .au-ask,#view-jobs #jobs-archive-all){order:8;margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-2)}
+#view-jobs .au-bar{position:sticky;top:0;z-index:2;flex:none;display:flex;align-items:center;gap:var(--sp-2);min-height:var(--h-topbar);margin:0 calc(-1 * var(--sp-6));padding:0 var(--sp-3) 0 var(--sp-5);background:var(--background);border-bottom:1px solid var(--border)}
+#view-jobs .au-name{margin-right:var(--sp-3);font-size:var(--fs-4);line-height:var(--lh-4);font-weight:var(--fw-semibold)}
+#view-jobs #jobs-archive-all{order:8;margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-2)}
 /* a short header: one sentence, the title is in the bar */
-:is(#view-tasks,#view-jobs) .page-head h2{display:none}
-:is(#view-tasks,#view-jobs) .page-head p{max-width:var(--au-intro);margin:var(--sp-2) 0 0;font-size:var(--fs-3);color:var(--muted-foreground)}
-:is(#view-tasks,#view-jobs) .au-h{margin:var(--sp-2) 0 0;font-size:var(--fs-4);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug)}
-:is(#view-tasks,#view-jobs) .au-tile{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--au-tile);height:var(--au-tile);border-radius:var(--r-sm);border:1px solid var(--border);background:var(--muted);color:var(--foreground)}
+#view-jobs .page-head h2{display:none}
+#view-jobs .page-head p{max-width:var(--au-intro);margin:var(--sp-2) 0 0;font-size:var(--fs-3);color:var(--muted-foreground)}
+#view-jobs .au-h{margin:var(--sp-2) 0 0;font-size:var(--fs-4);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-snug)}
+#view-jobs .au-tile{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--au-tile);height:var(--au-tile);border-radius:var(--r-sm);border:1px solid var(--border);background:var(--muted);color:var(--foreground)}
 /* the two tabs of Automations */
-#view-tasks[data-au-tab=checks]>:not(.au-bar,.au-checks){display:none}
-#view-tasks:not([data-au-tab=checks])>.au-checks{display:none}
 /* the ready-to-use templates, three across */
-#view-tasks .au-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);align-items:stretch}
-#view-tasks .au-templates .briefing-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:var(--sp-3);min-width:0;margin:0;padding:var(--sp-4);border-radius:var(--r)}
-#view-tasks .au-templates .briefing-card>div:first-child{flex:1 1 auto;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3)}
-#view-tasks .au-templates .briefing-card b{font-size:var(--fs-3);font-weight:var(--fw-semibold)}
-#view-tasks .au-templates .briefing-card>div:first-child>p{grid-column:1/-1;margin:0;font-size:var(--fs-2);color:var(--muted-foreground)}
-#view-tasks .au-templates .briefing-card>.row{gap:var(--sp-2);align-items:center}
-#view-tasks .au-templates .briefing-card label{font-size:var(--fs-2);color:var(--muted-foreground)}
-#view-tasks .au-templates .watch-card>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-2) var(--sp-3);list-style:none;border-radius:var(--r-sm)}
-#view-tasks .au-templates .watch-card>summary::-webkit-details-marker{display:none}
-#view-tasks .au-templates .watch-card>summary>span:not(.au-tile){grid-column:1/-1;font-size:var(--fs-2);color:var(--muted-foreground)}
 /* the address names these lists too (#tasks, #jobs): the browser goes to them, which must stay the top of the page */
-:is(#view-tasks #tasks,#view-jobs #jobs){scroll-margin-top:999vh}
-#view-tasks .au-templates .watch-card>summary>svg.i{color:var(--muted-foreground)}
-#view-tasks .au-templates .watch-card[open]>summary>svg.i{transform:rotate(180deg)}
-#view-tasks .au-templates .watch-card[open]{grid-column:1/-1}
-#view-tasks .au-templates .watch-card .fields{gap:var(--sp-2);margin:0}
-#view-tasks .au-templates .watch-card .fields label{font-size:var(--fs-2);color:var(--muted-foreground)}
+#view-jobs #jobs{scroll-margin-top:999vh}
 /* the rows: a card of lines, the icon, the name and what it does, the state, the actions */
-:is(#view-tasks #tasks,#view-jobs #jobs){gap:0;border:1px solid var(--border);border-radius:var(--r);background:var(--card);overflow:hidden}
-:is(#view-tasks #tasks,#view-jobs #jobs):empty,:is(#view-tasks #tasks,#view-jobs #jobs):has(>.placeholder){border:0;background:transparent;overflow:visible}
-:is(#view-tasks #tasks,#view-jobs #jobs)>.task{display:grid;column-gap:var(--sp-3);row-gap:var(--sp-1);align-items:center;margin:0;padding:var(--sp-3) var(--sp-4);border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;opacity:1}
-:is(#view-tasks #tasks,#view-jobs #jobs)>.task:last-child{border-bottom:0}
-:is(#view-tasks #tasks,#view-jobs #jobs)>.task:hover{background:var(--accent)}
-:is(#view-tasks,#view-jobs) .task .au-ic{grid-area:ic;display:inline-flex;align-items:center;justify-content:center;width:var(--sp-6);color:var(--muted-foreground)}
-:is(#view-tasks,#view-jobs) .task>div:not([class]){grid-area:main;min-width:0}
-:is(#view-tasks,#view-jobs) .task h3{margin:0;font-size:var(--fs-3);font-weight:var(--fw-medium);line-height:var(--lh-3);overflow-wrap:anywhere}
-:is(#view-tasks,#view-jobs) .task .when{gap:var(--sp-1) var(--sp-3);font-size:var(--fs-2);color:var(--muted-foreground)}
-:is(#view-tasks,#view-jobs) .task .when .chip{padding:0;border:0;background:transparent;font-size:var(--fs-2);color:var(--muted-foreground)}
-:is(#view-tasks,#view-jobs) .task .when .space-chip{display:inline-flex;align-items:center;gap:var(--sp-1);cursor:pointer}
-:is(#view-tasks,#view-jobs) .task>.actions{grid-area:act;display:flex;flex-wrap:wrap;gap:var(--sp-1);justify-content:flex-end;align-items:center;max-width:none}
-:is(#view-tasks,#view-jobs) .task>.actions:empty{display:none}
-:is(#view-tasks,#view-jobs) .task :is([data-a=delete],.au-danger){color:var(--destructive)}
-#view-tasks #tasks>.task{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"ic main st act" ". prompt prompt prompt" ". allow allow allow" ". fb fb fb"}
-#view-tasks #tasks>.task.paused h3{color:var(--muted-foreground)}
-#view-tasks #tasks>.task .prompt{grid-area:prompt;margin:0;font-size:var(--fs-2);color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#view-tasks #tasks>.task .routine-allow{grid-area:allow;margin:0;font-size:var(--fs-2)}
-#view-tasks #tasks>.task .feedback-list{grid-area:fb;font-size:var(--fs-2)}
+#view-jobs #jobs{gap:0;border:1px solid var(--border);border-radius:var(--r);background:var(--card);overflow:hidden}
+#view-jobs #jobs:empty,#view-jobs #jobs:has(>.placeholder){border:0;background:transparent;overflow:visible}
+#view-jobs #jobs>.task{display:grid;column-gap:var(--sp-3);row-gap:var(--sp-1);align-items:center;margin:0;padding:var(--sp-3) var(--sp-4);border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;opacity:1}
+#view-jobs #jobs>.task:last-child{border-bottom:0}
+#view-jobs #jobs>.task:hover{background:var(--accent)}
+#view-jobs .task .au-ic{grid-area:ic;display:inline-flex;align-items:center;justify-content:center;width:var(--sp-6);color:var(--muted-foreground)}
+#view-jobs .task>div:not([class]){grid-area:main;min-width:0}
+#view-jobs .task h3{margin:0;font-size:var(--fs-3);font-weight:var(--fw-medium);line-height:var(--lh-3);overflow-wrap:anywhere}
+#view-jobs .task .when{gap:var(--sp-1) var(--sp-3);font-size:var(--fs-2);color:var(--muted-foreground)}
+#view-jobs .task .when .chip{padding:0;border:0;background:transparent;font-size:var(--fs-2);color:var(--muted-foreground)}
+#view-jobs .task .when .space-chip{display:inline-flex;align-items:center;gap:var(--sp-1);cursor:pointer}
+#view-jobs .task>.actions{grid-area:act;display:flex;flex-wrap:wrap;gap:var(--sp-1);justify-content:flex-end;align-items:center;max-width:none}
+#view-jobs .task>.actions:empty{display:none}
+#view-jobs .task :is([data-a=delete],.au-danger){color:var(--destructive)}
 /* a state: an icon and its word, always */
-#view-tasks .au-st{grid-area:st;justify-self:start}
 /* Jobs: the state, the cost against the cap, the details */
 #view-jobs #jobs>.task.job{grid-template-columns:auto minmax(0,1fr) auto var(--au-w-cost) auto;grid-template-areas:"ic main st cost act" ". det det det det"}
 #view-jobs .task.job .au-jst{grid-area:st}
@@ -4129,50 +4095,30 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-jobs #directives .au-note{display:flex;align-items:flex-start;gap:var(--sp-2);font-size:var(--fs-2);color:var(--muted-foreground)}
 #view-jobs #directives .au-note q{color:var(--foreground)}
 /* one empty state per page */
-:is(#view-tasks,#view-jobs) .au-empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-10) var(--sp-6);border:1px dashed var(--border-strong);border-radius:var(--r);text-align:center;color:var(--muted-foreground)}
-:is(#view-tasks,#view-jobs) .au-empty .au-tile{width:var(--tile-lg);height:var(--tile-lg);border-radius:var(--r);margin:0 0 var(--sp-2)}
-:is(#view-tasks,#view-jobs) .au-empty h3{margin:0;font-size:var(--fs-5);line-height:var(--lh-5);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-tight);color:var(--foreground)}
-:is(#view-tasks,#view-jobs) .au-empty p{max-width:var(--w-empty);margin:0;font-size:var(--fs-3)}
-:is(#view-tasks,#view-jobs) .au-empty p.au-teams{font-size:var(--fs-2)}
-:is(#view-tasks,#view-jobs) .au-empty q{color:var(--foreground)}
-:is(#view-tasks,#view-jobs) .au-empty .btn{margin:var(--sp-2) 0 0;gap:var(--sp-2)}
+#view-jobs .au-empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-10) var(--sp-6);border:1px dashed var(--border-strong);border-radius:var(--r);text-align:center;color:var(--muted-foreground)}
+#view-jobs .au-empty .au-tile{width:var(--tile-lg);height:var(--tile-lg);border-radius:var(--r);margin:0 0 var(--sp-2)}
+#view-jobs .au-empty h3{margin:0;font-size:var(--fs-5);line-height:var(--lh-5);font-weight:var(--fw-semibold);letter-spacing:var(--tracking-tight);color:var(--foreground)}
+#view-jobs .au-empty p{max-width:var(--w-empty);margin:0;font-size:var(--fs-3)}
+#view-jobs .au-empty p.au-teams{font-size:var(--fs-2)}
+#view-jobs .au-empty q{color:var(--foreground)}
+#view-jobs .au-empty .btn{margin:var(--sp-2) 0 0;gap:var(--sp-2)}
 /* the periodic checks, moved from Usage */
-#view-tasks .au-checks{display:flex;flex-direction:column;gap:var(--sp-4);margin:var(--sp-2) 0 0}
-#view-tasks .au-hb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-4);margin:0;padding:var(--sp-4)}
-#view-tasks .au-hb .au-tile{width:var(--au-tile-hb);height:var(--au-tile-hb);color:var(--brand)}
-#view-tasks .au-hb .hb-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2) var(--sp-3);margin:0}
-#view-tasks .au-hb .hb-head h3{margin:0;font-size:var(--fs-3);font-weight:var(--fw-semibold)}
-#view-tasks .au-hb #hb-info{margin:var(--sp-1) 0 0;font-size:var(--fs-2)}
-#view-tasks #heartbeats{max-height:none;overflow:hidden;gap:0;border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
-#view-tasks #heartbeats>p{margin:0;padding:var(--sp-4)}
-#view-tasks #heartbeats .hb{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"st when note" ". . tools";align-items:center;gap:var(--sp-1) var(--sp-4);padding:var(--sp-3) var(--sp-4);border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent}
-#view-tasks #heartbeats .hb:last-child{border-bottom:0}
-#view-tasks #heartbeats .hb>.pill{grid-area:st;justify-self:start}
-#view-tasks #heartbeats .hb>span:nth-of-type(2){grid-area:when;font-size:var(--fs-2);color:var(--muted-foreground);white-space:nowrap}
-#view-tasks #heartbeats .hb>p{grid-area:note;font-size:var(--fs-3);color:var(--foreground)}
-#view-tasks #heartbeats .hb>span:nth-of-type(3){grid-area:tools;font-size:var(--fs-2);color:var(--muted-foreground)}
 @media (max-width:1279px){
-  #view-tasks .au-templates{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:760px){
-  :is(#view-tasks,#view-jobs).page{padding:0 var(--sp-4) var(--sp-6);gap:var(--sp-3)}
-  :is(#view-tasks,#view-jobs) .au-bar{flex-wrap:wrap;row-gap:0;min-height:var(--h-topbar-mobile);margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-1) 0 var(--sp-3)}
-  #view-tasks .au-tabs{order:10;flex:1 1 100%;margin:0 calc(-1 * var(--sp-1)) 0 calc(-1 * var(--sp-3));padding:0 var(--sp-1);border-top:1px solid var(--border)}
-  #view-tasks .au-tabs .tab{min-height:var(--h-btn-lg)}
-  :is(#view-tasks .au-ask,#view-jobs #jobs-archive-all){width:var(--h-btn-lg);height:var(--h-btn-lg);padding:0;justify-content:center}
-  :is(#view-tasks .au-ask,#view-jobs #jobs-archive-all)>span{display:none}
-  :is(#view-tasks,#view-jobs) .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
-  :is(#view-tasks,#view-jobs) :is(details>summary,.routine-allow button){display:flex;align-items:center;min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
-  #view-tasks .au-templates .watch-card>summary{display:grid}
+  #view-jobs.page{padding:0 var(--sp-4) var(--sp-6);gap:var(--sp-3)}
+  #view-jobs .au-bar{flex-wrap:wrap;row-gap:0;min-height:var(--h-topbar-mobile);margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-1) 0 var(--sp-3)}
+  #view-jobs #jobs-archive-all{width:var(--h-btn-lg);height:var(--h-btn-lg);padding:0;justify-content:center}
+  #view-jobs #jobs-archive-all>span{display:none}
+  #view-jobs .btn{height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
+  #view-jobs :is(details>summary,.routine-allow button){display:flex;align-items:center;min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
   #view-jobs .task.job>details>summary{display:flex;min-height:var(--h-btn-lg)}
-  :is(#view-tasks #tasks,#view-jobs #jobs)>.task{padding:var(--sp-3)}
-  #view-tasks #tasks>.task{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic main" ". st" ". act" ". prompt" ". allow" ". fb"}
+  #view-jobs #jobs>.task{padding:var(--sp-3)}
   #view-jobs #jobs>.task.job{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"ic main main" ". st cost" ". act act" ". det det"}
   #view-jobs .task.job .au-jst{justify-self:start}
-  :is(#view-tasks,#view-jobs) .task>.actions{justify-content:flex-start}
+  #view-jobs .task>.actions{justify-content:flex-start}
   #view-jobs .au-search{flex-basis:100%;max-width:none}
-  #view-tasks #heartbeats .hb{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"st when" "note note" "tools tools"}
-  :is(#view-tasks,#view-jobs) .au-empty{padding:var(--sp-8) var(--sp-4)}
+  #view-jobs .au-empty{padding:var(--sp-8) var(--sp-4)}
 }
 /* === section: inbox (D6) === */
 /* Redesign D6 (ux-architecture.md §3.2-3.5, §5 row 4; the socle's shell.html and components.html): « To handle », a page
@@ -4577,26 +4523,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .quotas .quota-more input{width:8em}
 .quotas td.quota-low b{color:var(--status-waiting)}
 .quotas td.quota-over b{color:var(--destructive)}
-/* === section: watchers (1.135.0) === */
-#view-tasks[data-au-tab=watchers]>:not(.au-bar,.au-watchers){display:none}
-#view-tasks:not([data-au-tab=watchers])>.au-watchers{display:none}
-#view-tasks .au-watchers{display:flex;flex-direction:column;gap:var(--sp-4);margin:var(--sp-2) 0 0}
-#view-tasks .au-watchers .au-hb-body p{margin:var(--sp-1) 0 0}
-.au-watchers .wt-new{margin:0;padding:var(--sp-3) var(--sp-4)}
-.au-watchers .wt-new>summary{display:flex;align-items:center;gap:var(--sp-2);cursor:pointer;font-weight:var(--fw-semibold)}
-.au-watchers .wt-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--talia-col),1fr));gap:var(--sp-3);margin-top:var(--sp-3)}
-.au-watchers .wt-form label{display:flex;flex-direction:column;gap:var(--sp-1);margin:0;font-size:var(--fs-2)}
-.au-watchers .wt-form .wt-wide{grid-column:1/-1}
-.au-watchers .wt-form .wt-check{flex-direction:row;align-items:center;gap:var(--sp-2)}
-.au-watchers .wt-form .row{grid-column:1/-1}
-.au-watchers .wt-secret{margin:0;padding:var(--sp-4);border-color:var(--status-waiting)}
-.au-watchers .wt-kv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--sp-3);margin:var(--sp-2) 0}
-.au-watchers .wt-kv code,.au-watchers .wt-url{word-break:break-all}
-.au-watchers .wt-url{display:block;margin-top:var(--sp-1);color:var(--muted-foreground)}
-.au-watchers .wt-list{display:flex;flex-direction:column;gap:var(--sp-2)}
-.au-watchers .wt-events{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-2)}
-.au-watchers .wt-ev{padding:var(--sp-1) 0;border-bottom:1px solid var(--border)}
-.au-watchers .wt-ev.new b{color:var(--brand)}
 /* === section: indicators (1.139.0) === */
 .indicators{margin:var(--sp-5) 0}
 /* === section: objectives tab (1.165.0) === */
@@ -4986,7 +4912,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .ai-gauge-n span,.ai-gauge-say{font-size:var(--fs-3);color:var(--muted-foreground)}
 /* ---- the simple display a profession asks for (1.247.0, web/app/498-simple.js): what only concerns whoever runs the server ---- */
 :root.simple :is(.field.expert,details.adv,.connect .steps,#set-search,#speed-open,#doctor-run,#speed,#doctor,#eu-stamp,#install-card code,#app-version,#more-version,#status.on,#pair-pc,.pair-cmd-row,#jobs-tags){display:none!important}
-:root.simple #view-tasks .au-tabs{display:none!important}
 :root.simple #space-form :is(label[for=sp-code],#sp-code,label[for=sp-tier],#sp-tier,#sp-account-row,#sp-hub-row){display:none!important}
 :root.simple #view-activity :is(.asst-sec:not([data-asec=spending]),#budget,#calib,#quotas,.asst-link,#indicators){display:none!important}
 :root.simple #channels .channel:not([data-id=webpush]):is([data-state="not configured"],[data-id=ntfy]){display:none!important}
@@ -5360,4 +5285,127 @@ a.acct-row:hover b{color:var(--brand)}
   .pj-about .btn{min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
   .pj-foot{width:calc(100% - 2 * var(--sp-4));padding-bottom:var(--sp-2)}
   .pj-mid .composer{margin-bottom:var(--sp-1)}
+}
+
+/* === section: automations, one list (1.280.0) === */
+/* Automations (web/app/487-automations.js, 488-automation-form.js, docs/design/automations.md): the list, and beside it one of
+   them or the form, in the pane of Projects (.pj-pane). Under 1024 px, one at a time: each takes the page. */
+:root{--w-am-pane:420px; --w-am-say:560px}
+.am-view{display:grid;grid-template-columns:minmax(0,1fr);height:100%;min-height:0;position:relative;background:var(--background)}
+.am-view.with-pane{grid-template-columns:minmax(0,1fr) var(--w-am-pane)}
+.am-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.am-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-topbar);padding:var(--sp-2) var(--sp-5);border-bottom:1px solid var(--border)}
+.am-bar>div{min-width:0}
+.am-bar :is(h2,p){margin:0}
+.am-bar h2{font-size:var(--fs-4);line-height:var(--lh-4);font-weight:var(--fw-semibold)}
+.am-bar p{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.am-bar .btn{flex:none}
+.am-bar .am-short{display:none}
+.am-main>.pj-chips{flex:none;padding:var(--sp-3) var(--sp-5) var(--sp-1)}
+.am-main>.error{margin:var(--sp-3) var(--sp-5) 0}
+.am-list{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-1) var(--sp-3) var(--sp-6)}
+.am-list>.skeleton{margin:var(--sp-3) var(--sp-2)}
+.am-list ul{list-style:none;margin:0;padding:0}
+:is(.am-head,.am-row){display:grid;grid-template-columns:var(--icon) minmax(0,5fr) minmax(0,4fr) minmax(0,5fr) minmax(0,3fr);gap:0 var(--sp-3);align-items:start;padding:var(--sp-3) var(--sp-2)}
+.am-head{position:sticky;top:0;z-index:1;padding-block:var(--sp-2);background:var(--background);border-bottom:1px solid var(--border);font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.am-row{border-bottom:1px solid var(--border);color:var(--foreground);text-decoration:none;font-size:var(--fs-3);line-height:var(--lh-3)}
+.am-row:hover{background:var(--accent)}
+.am-row.on[aria-current]{background:var(--brand-soft)}
+.am-row:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:calc(-1 * var(--ring-width))}
+.am-row>.i{width:var(--icon-sm);height:var(--icon-sm);margin-top:var(--sp-half);color:var(--muted-foreground)}
+.am-row>:is(b,span){min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.am-row b{font-weight:var(--fw-medium)}
+.am-row :is(.am-last,.am-next){color:var(--muted-foreground)}
+.am-row .am-last.bad{color:var(--status-failed)}
+.am-row:is(.off,.done) b{color:var(--muted-foreground)}
+.am-none{margin:0;padding:var(--sp-4) var(--sp-2);font-size:var(--fs-3);color:var(--muted-foreground)}
+.am-empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);padding:var(--sp-10) var(--sp-4);text-align:center}
+.am-empty :is(h3,p){margin:0}
+.am-ideas{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.am-empty .am-ideas{justify-content:center;max-width:var(--w-am-say)}
+.am-idea{height:auto;min-height:var(--h-btn-sm);padding-block:var(--sp-1);white-space:normal;text-align:left}
+
+/* one of them */
+.am-pane p{overflow-wrap:anywhere}
+.am-state{font-size:var(--fs-2);line-height:var(--lh-2);font-weight:var(--fw-medium);color:var(--muted-foreground)}
+.am-state.on{color:var(--brand)}
+.am-pane .am-sub{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.am-pane .pj-sect a{color:var(--brand)}
+.am-pane .pj-sect code{font-family:var(--font-mono);font-size:var(--fs-1);overflow-wrap:anywhere}
+.am-what{white-space:pre-line}
+.am-pane :is(.am-runs,.am-allow,.am-votes ul){list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.am-runs li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--sp-3);font-size:var(--fs-3);line-height:var(--lh-3)}
+.am-runs li>:first-child{color:var(--muted-foreground)}
+.am-runs li>:last-child{overflow-wrap:anywhere}
+.am-runs .error>:last-child{color:var(--status-failed)}
+.am-runs .new>:last-child{font-weight:var(--fw-medium)}
+.am-more{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-2) 0;font-size:var(--fs-3);line-height:var(--lh-3)}
+.am-more p{margin:0}
+.am-tier{display:flex;align-items:center;gap:var(--sp-3);margin:0;max-width:100%}
+.am-tier select{min-width:0}
+:is(.am-allow,.am-votes) li{display:flex;align-items:center;gap:var(--sp-2)}
+.am-votes li .no-i18n{flex:1;min-width:0;overflow-wrap:anywhere}
+.am-pane .am-del{color:var(--destructive)}
+.am-secret{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);margin-top:var(--sp-3);padding:var(--sp-3);border:1px solid var(--status-waiting);border-radius:var(--r-sm);font-size:var(--fs-3);line-height:var(--lh-3)}
+.am-secret p{margin:0;font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.am-kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-2);align-items:center;width:100%}
+.am-kv>span{grid-column:1/-1;font-size:var(--fs-2);color:var(--muted-foreground)}
+.am-kv code{font-family:var(--font-mono);font-size:var(--fs-1);overflow-wrap:anywhere}
+
+/* the form */
+.am-form{display:flex;flex-direction:column;gap:var(--sp-4);margin:0}
+.am-form :is(label,.am-group){display:flex;flex-direction:column;gap:var(--sp-1);margin:0}
+.am-form :is(label>span:first-child,.am-label){font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.am-form :is(input,textarea,select){width:100%;min-width:0}
+.am-form textarea{resize:vertical}
+.am-say>b{color:var(--foreground);font-size:var(--fs-4);line-height:var(--lh-4);font-weight:var(--fw-semibold)}
+.am-form .am-saybox{position:relative;display:block;font-size:inherit;color:inherit}
+.am-saybox textarea{padding-right:var(--sp-12)}
+.am-saybox .btn{position:absolute;right:var(--sp-1);top:var(--sp-1)}
+.am-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-size:var(--fs-3)}
+.am-line p{margin:0}
+.am-form .am-line :is(select,input){flex:1 1 0;width:auto}
+.am-form .am-line>:is(select,p):first-child{flex:1 1 100%}
+.am-form .am-line input[type=number]{flex:0 1 var(--w-pj-steps)}
+.am-card{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0;margin:0;padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r)}
+.am-card legend{float:left;width:100%;padding:0;font-size:var(--fs-4);line-height:var(--lh-4);font-weight:var(--fw-semibold)}
+.am-card>p{margin:calc(-1 * var(--sp-3)) 0 0}
+.am-card details[open]{display:flex;flex-direction:column}
+.am-form .am-card details>label{margin-top:var(--sp-3)}
+.am-card summary{min-height:var(--h-btn-sm);font-size:var(--fs-2);line-height:var(--h-btn-sm);color:var(--muted-foreground);cursor:pointer}
+#af-fields h4{margin:var(--sp-6) 0 var(--sp-1);font-size:var(--fs-2);line-height:var(--lh-2);font-weight:var(--fw-regular);color:var(--muted-foreground)}
+.am-models{list-style:none;margin:0;padding:0}
+.am-models button{display:flex;align-items:flex-start;gap:var(--sp-3);width:100%;padding:var(--sp-3) 0;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--foreground);font:inherit;text-align:left;cursor:pointer}
+.am-models button:hover b{text-decoration:underline}
+.am-models .i{flex:none;margin-top:var(--sp-half);color:var(--muted-foreground)}
+.am-models span{display:flex;flex-direction:column;min-width:0}
+.am-models b{font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-medium)}
+.am-models small{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+
+/* a narrower window: one at a time */
+@media (max-width:1023px){
+  .am-view.with-pane{grid-template-columns:minmax(0,1fr)}
+  .am-pane{position:absolute;inset:0;z-index:5;border-left:0}
+  .am-pane .pj-back{display:inline-flex}
+  .am-pane>.pj-pane-bar{padding:0 var(--sp-2)}
+  .am-pane>:is(.pj-pane-body,.pj-acts){padding-inline:max(var(--sp-4),calc((100% - var(--w-am-say)) / 2))}
+}
+@media (max-width:760px){
+  .am-bar{min-height:var(--h-topbar-mobile);padding:var(--sp-2) var(--sp-4)}
+  .am-bar h2{font-size:var(--fs-5);line-height:var(--lh-5)}
+  .am-bar :is(.am-long,.am-about){display:none}
+  .am-bar .am-short{display:inline}
+  .am-view :is(.btn:not(.icon),.pj-chips button,summary){min-height:var(--h-btn-lg)}
+  .am-view .btn.icon{width:var(--h-btn-lg);height:var(--h-btn-lg)}
+  .am-view summary{line-height:var(--h-btn-lg)}
+  .am-main>.pj-chips{padding-inline:var(--sp-4)}
+  .am-list{padding-inline:0}
+  .am-head{display:none}
+  .am-row{grid-template-columns:var(--icon) minmax(0,1fr);padding:var(--sp-3) var(--sp-4)}
+  .am-row>:is(b,span){grid-column:2}
+  .am-row>span{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+  .am-row b{font-size:var(--fs-4);line-height:var(--lh-4)}
+  .am-row .am-next{display:none}
+  .am-row.off .am-next{display:block}
+  .am-saybox textarea{padding-right:var(--sp-16)}
 }

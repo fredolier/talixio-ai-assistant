@@ -1,21 +1,5 @@
-// Routines, jobs, the teams' directives, the Automations page.
+// The menus' keys, jobs, the teams' directives, the page of background work.
 
-// ---- tasks ----
-async function runTaskNow(t, b) {
-  b.disabled = true; b.textContent = 'Running…';
-  try { const r = await post(`api/tasks/${t.id}/run`); toast('Done: the result is in the chat.'); if (r.space === state.space) poll(); }
-  catch (e) { toast(e.message); }
-  b.disabled = false; b.textContent = window.t(t.title === 'Morning briefing' ? 'Send it now' : 'Run now');
-}
-$('#brief-save').onclick = async () => {
-  try { await post('api/tasks/briefing', { time: $('#brief-time').value, days: $('#brief-days').value }); toast('Morning briefing set up.'); loadTasks(); }
-  catch (e) { toast(e.message); }
-};
-$('#weekly-save').onclick = async () => {
-  try { await post('api/tasks/weekly', { day: +$('#weekly-day').value, time: $('#weekly-time').value, folder: $('#weekly-folder').value.trim() }); toast(t('Weekly review set up.')); loadTasks(); }
-  catch (e) { toast(e.message); }
-};
-folderPicker($('#weekly-folder')); folderPicker($('#watch-folder'));
 // menus (assistant, spaces, More, account): the keyboard goes in when one opens, the arrows move, items say they are (audit U25)
 const menuItems = m => [...m.querySelectorAll('button, a[href], input')].filter(e => !e.disabled && e.offsetParent !== null);
 new MutationObserver(recs => {
@@ -36,37 +20,7 @@ document.addEventListener('keydown', e => {
 });
 // on a phone the board's filters are folded behind a button (audit U9); one that is in use keeps them open
 $('#board-filter-btn').onclick = () => { const f = $('#board-filters'), open = !f.classList.contains('open'); f.classList.toggle('open', open); $('#board-filter-btn').setAttribute('aria-expanded', String(open)); };
-$('#watch-every').onchange = () => { $('#watch-day').hidden = $('#watch-every').value === 'daily'; };
-$('#watch-name').oninput = () => { $('#watch-folder').placeholder = '/Drafts/' + ($('#watch-name').value.trim() || '…'); };
-function fillWatch(w) {
-  $('#watch-id').value = w?.id ?? '';
-  for (const k of ['name', 'topics', 'sources', 'audience', 'format', 'every', 'time', 'folder']) $('#watch-' + k).value = w ? (w[k] ?? '') : ({ name: t('AI watch'), every: 'weekly', time: '08:00' }[k] ?? '');
-  $('#watch-day').value = String(w?.day ?? 1);
-  $('#watch-every').onchange(); $('#watch-name').oninput();
-  $('#watch-save').textContent = t(w ? 'Update' : 'Set up');
-  $('#watch-new').hidden = !w;
-  $('#watch-state').textContent = w ? t('Editing "{name}"', { name: w.name }) : '';
-}
-$('#watch-card').addEventListener('toggle', () => { if (!$('#watch-id').value && !$('#watch-name').value) fillWatch(null); });
-$('#watch-new').onclick = () => fillWatch(null);
-$('#watch-form').onsubmit = async e => {
-  e.preventDefault();
-  const b = { id: $('#watch-id').value || null, day: +$('#watch-day').value };
-  for (const k of ['name', 'topics', 'sources', 'audience', 'format', 'every', 'time', 'folder']) b[k] = $('#watch-' + k).value.trim();
-  try { const { task } = await post('api/tasks/watch', b); toast(t('"{name}" set up: its drafts go to {folder}.', { name: task.title, folder: b.folder || '/Drafts/' + b.name })); state.watches = null; await loadTasks(); fillWatch((state.watches || []).find(w => w.id === task.id)); }
-  catch (err) { toast(err.message); }
-};
-/** What the user rated on a routine's messages, with a way to remove a vote. */
-async function showFeedback(task, box) {
-  if (!box.hidden) { box.hidden = true; return; }
-  try {
-    const { feedback } = await api(`api/tasks/${task.id}/feedback`);
-    box.innerHTML = feedback.length ? `<ul class="plain">${feedback.map(f => `<li>${f.vote > 0 ? '👍' : '👎'} <span>${esc(f.item)}</span>${f.note ? ` <span class="muted">(${esc(f.note)})</span>` : ''} <span class="muted small">${fmtTime(f.ts)}</span> <button class="btn small btn-quiet" type="button" data-id="${f.id}">${esc(t('Remove'))}</button></li>`).join('')}</ul>`
-      : `<p class="muted small">${esc(t('No feedback yet: rate the lines of its messages with 👍/👎 in the chat.'))}</p>`;
-    box.querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => { try { await post(`api/feedback/${b.dataset.id}/delete`); b.closest('li').remove(); } catch (e) { toast(e.message); } });
-    box.hidden = false;
-  } catch (e) { toast(e.message); }
-}
+
 /** What a routine may do without asking after reading the web ("Always allow" on one of its requests). */
 function grantLabel(g) {
   const name = g.name || (g.id ? '#' + g.id : '');
@@ -75,53 +29,6 @@ function grantLabel(g) {
     : g.tool === 'board_log_time' ? (g.id ? t('Log time on the task #{id}', { id: g.id }) : t('Log time on tasks'))
     : g.tool === 'kb_save_note' ? (g.id ? t('Update the note {name}', { name }) : t('Save new notes'))
     : g.tool === 'kb_make_document' ? t('Make documents') : g.key;
-}
-async function loadTasks() {
-  const [{ tasks }, { watches }] = await Promise.all([api('api/tasks'), api('api/tasks/watches')]);
-  state.watches = watches;
-  const weekly = tasks.find(t => t.title === 'Weekly review');
-  if (weekly) {
-    const [mm, hh, , , day] = weekly.cron.split(' ');
-    $('#weekly-time').value = `${hh.padStart(2, '0')}:${mm.padStart(2, '0')}`; $('#weekly-day').value = day;
-    $('#weekly-folder').value = (weekly.prompt.match(/kb_save_note \(folder "([^"]+)"/) || [])[1] || '';
-    $('#weekly-save').textContent = t('Update');
-    $('#weekly-run').hidden = false; $('#weekly-run').onclick = () => runTaskNow(weekly, $('#weekly-run'));
-  }
-  const brief = tasks.find(t => t.title === 'Morning briefing');
-  if (brief) {
-    const [mm, hh, , , days] = brief.cron.split(' ');
-    $('#brief-time').value = `${hh.padStart(2, '0')}:${mm.padStart(2, '0')}`; $('#brief-days').value = days;
-    $('#brief-save').textContent = 'Update';
-    $('#brief-run').hidden = false; $('#brief-run').onclick = () => runTaskNow(brief, $('#brief-run'));
-  }
-  const box = $('#tasks'); box.innerHTML = '';
-  auCount(tasks.length);
-  if (!tasks.length) { box.innerHTML = auEmpty('workflow', 'Nothing scheduled yet', 'Turn on a template above, or just ask in the chat: « remind me tomorrow at 9 to call the bank », « every Friday at 5 pm, list my pending quotes ».'); return; }
-  if (!tasks.length) { box.innerHTML = `<div class="placeholder">${esc(t('Nothing scheduled yet. Ask in chat, e.g.'))} <q>${esc(t('remind me tomorrow at 9 to call the bank'))}</q>.</div>`; return; }
-  for (const t of tasks) {
-    const el = document.createElement('div');
-    el.className = 'task' + (t.enabled ? '' : ' paused');
-    const when = t.cron ? cronHtml(t.cron) : 'Once';
-    const next = t.enabled && t.next_text ? `Next: ${esc(fmtNext(t.next_run))}` : (t.last_run ? `Last ran ${fmtTime(t.last_run)}` : 'Paused');
-    el.innerHTML = `<div><h3>${esc(t.title)}</h3><div class="when"><span class="chip">${when}</span>${t.space_name ? `<span class="chip" title="Answers in this space">${esc(t.space_name)}</span>` : ''}<span>${next}</span></div></div>
-      <div class="actions">${tierSelect(t.tier, 'Model that runs this task')}${watches.some(w => w.id === t.id) ? '<button class="btn small" data-a="watch">Settings</button>' : ''}${t.feedback ? `<button class="btn small btn-quiet" data-a="feedback" title="${esc(window.t('What you rated on its messages'))}">👍👎 ${t.feedback}</button>` : ''}<button class="btn small" data-a="run" title="Run it now">Run now</button><button class="btn small" data-a="toggle">${t.enabled ? 'Pause' : 'Resume'}</button><button class="btn small btn-quiet" data-a="delete">Delete</button></div>
-      <p class="prompt">${esc(t.prompt)}</p>${(t.allow || []).length ? `<div class="routine-allow small"><span class="muted">${esc(window.t('After reading the web, it may without asking:'))}</span>
-        ${t.allow.map(g => `<span class="chip">${esc(grantLabel(g))}<button type="button" class="link" data-rm-grant="${esc(g.key)}" aria-label="${esc(window.t('Remove'))}" title="${esc(window.t('Ask me again'))}">✕</button></span>`).join('')}</div>` : ''}<div class="feedback-list" hidden></div>`;
-    el.querySelector('select').onchange = async e => {
-      try { await post(`api/tasks/${t.id}/tier`, { tier: e.target.value }); toast(`"${t.title}" will run on the ${e.target.value} tier.`); }
-      catch (err) { toast(err.message); e.target.value = t.tier; }
-    };
-    el.querySelectorAll('button').forEach(b => b.onclick = async () => {
-      if (b.dataset.rmGrant) { try { await post(`api/tasks/${t.id}/allow`, { remove: b.dataset.rmGrant }); toast(window.t('It will ask again.')); loadTasks(); } catch (e) { toast(e.message); } return; }
-      if (b.dataset.a === 'run') return runTaskNow(t, b);
-      if (b.dataset.a === 'feedback') return showFeedback(t, el.querySelector('.feedback-list'));
-      if (b.dataset.a === 'watch') { fillWatch(watches.find(w => w.id === t.id)); $('#watch-card').open = true; $('#watch-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-      try { await post(`api/tasks/${t.id}/${b.dataset.a}`); toast(b.dataset.a === 'delete' ? 'Task deleted' : (t.enabled ? 'Task paused' : 'Task resumed')); loadTasks(); }
-      catch (e) { toast(e.message); }
-    });
-    auTaskRow(el, t, watches);
-    box.append(el);
-  }
 }
 
 // ---- jobs ----
@@ -343,45 +250,17 @@ async function loadJobs() {
   if (jobs.some(j => ['queued', 'running'].includes(j.status)) && location.hash === '#jobs') loadJobs.t = setTimeout(() => { if (!document.querySelector('.tag-input')) loadJobs().catch(() => {}); }, 4000);
 }
 
-// ---- Automations and Jobs (redesign D11) ----
-// docs/design/redesign/maquettes/pages/automatiser (automatisations.html, travaux.html). Each page gets
-// a top bar (.au-bar) with its name (the subtab of the page shown; the other page's subtab is a link at its end, so ids,
-// hrefs and the router's .active stay), Automations gets two tabs, On a schedule and Periodic checks (the periodic checks of
-// Usage move here: the same nodes, ids and handlers), the long headers give way to one sentence, the templates sit in a grid
-// above « Your automations », each page has one empty state, and the rows take Lucide icons, a state with its icon and, for a
-// job, the cost against its cap. Only the labels are renamed (Routines → Automations, Missions → Background work).
+// ---- Background work (#jobs, redesign D11) ----
+// docs/design/redesign/maquettes/pages/automatiser/travaux.html: a top bar (.au-bar) with the page's name, one sentence, one
+// empty state, and rows with Lucide icons, a state with its icon and the cost against its cap. The Automations page is
+// 487-automations.js.
 const JOB_ICONS = { done: 'circle-check-big', running: 'loader-circle', failed: 'circle-alert', queued: 'hourglass', cancelled: 'circle-x' };
-let auTab = 'sched';
 /** The one empty state of a page: an icon, a title, a sentence and Ask in the chat. */
 function auEmpty(ic, title, text, extra = '') {
   return `<div class="placeholder au-empty"><span class="au-tile">${icon(ic)}</span><h3>${esc(t(title))}</h3><p>${esc(t(text))}</p>${extra}`
     + `<button type="button" class="btn btn-primary au-ask-chat">${icon('message-square-plus')}<span>${esc(t('Ask in the chat'))}</span></button></div>`;
 }
 const auAsk = () => paletteGo('chat').then(() => $('#input').focus());
-function auCount(n) { const c = $('#view-tasks .au-count'); if (c) c.textContent = n ? String(n) : ''; }
-function auSetTab(tab) {
-  auTab = tab; const v = $('#view-tasks'); v.dataset.auTab = tab;
-  v.querySelectorAll('.au-tabs [data-au-tab]').forEach(b => { const on = b.dataset.auTab === tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-  if (tab === 'checks') loadHeartbeats().catch(e => toast(e.message));
-  if (tab === 'watchers') loadWatchers().catch(e => toast(e.message));
-}
-/** 1.235.0: a routine's hours in words (« every day at 08:00 »); a pattern without simple words stays as written. */
-function cronHtml(cron) {
-  const m = String(cron).trim().match(/^(\d{1,2}) (\d{1,2}) (\*|\d{1,2}) \* (\*|1-5|[0-7])$/), raw = `<code>${esc(cron)}</code>`;
-  if (!m || (m[3] !== '*' && m[4] !== '*')) return `Repeats · ${raw}`;
-  const at = `${m[2].padStart(2, '0')}:${m[1].padStart(2, '0')}`;
-  const say = m[3] !== '*' ? t('On day {d} of the month at {at}', { d: m[3], at }) : m[4] === '*' ? t('Every day at {at}', { at }) : m[4] === '1-5' ? t('On weekdays at {at}', { at })
-    : t('Every {day} at {at}', { day: new Date(2024, 0, 7 + m[4] % 7).toLocaleDateString(LOCALE, { weekday: 'long' }), at });
-  return `<span class="no-i18n" title="${esc(cron)}">${esc(say)}</span>`;
-}
-const fmtNext = ts => new Date(ts * 1000).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-/** Automations: a row's icon (what kind of automation) and its state. */
-function auTaskRow(el, task, watches) {
-  const ic = watches.some(w => w.id === task.id) ? 'globe' : task.title === 'Morning briefing' ? 'sun' : task.title === 'Weekly review' ? 'calendar' : !task.cron ? 'bell' : 'repeat';
-  el.insertAdjacentHTML('afterbegin', `<span class="au-ic">${icon(ic)}</span>`);
-  el.children[1].insertAdjacentHTML('afterend', task.enabled ? `<span class="au-st">${icon('clock')}<span>${esc(t('Planned'))}</span></span>`
-    : `<span class="au-st">${icon('circle-pause')}<span>${esc(t('Paused'))}</span></span>`);
-}
 /** Jobs: the row's icon, its state with an icon, its cost against the cap; what runs it again goes into its details. */
 function auJobRow(el, j) {
   const main = el.firstElementChild, when = main.querySelector('.when'), pill = when.querySelector('.pill');
@@ -414,46 +293,13 @@ function auJobsHint(empty) {
   if (tradeOff().includes('pilotage')) { hint.remove(); return; }
   hint.outerHTML = `<div class="dir-hint au-note">${icon('users')}<span>${teams}</span></div>`;
 }
-function automationsNext() {
-  const tv = $('#view-tasks'), jv = $('#view-jobs');
-  for (const v of [tv, jv]) {
-    const bar = Object.assign(document.createElement('div'), { className: 'au-bar' }); v.prepend(bar);
-    bar.innerHTML = `<strong class="au-name">${esc(t(v === tv ? 'Automations' : 'Background work'))}</strong>`;
-  }
+function jobsNext() {
+  const jv = $('#view-jobs'), bar = Object.assign(document.createElement('div'), { className: 'au-bar' }); jv.prepend(bar);
   // 1.279.0: background work is followed in Projects; its full history keeps its page, opened from there
-  jv.querySelector('.au-bar').insertAdjacentHTML('afterbegin', `<a class="btn btn-quiet small au-back" href="#projects/table">${icon('chevron-left')}<span>${esc(t('Projects'))}</span></a>`);
-  document.addEventListener('click', e => { if (e.target.closest?.('.au-ask-chat, .au-ask')) auAsk(); });
-  // Automations: the tabs, Ask in the chat, a short header, the templates, then the rows
-  const tbar = tv.querySelector('.au-bar');
-  tbar.insertAdjacentHTML('beforeend', `<div class="au-tabs tabs" role="tablist" aria-label="${esc(t('Automations'))}">`
-    + `<button type="button" class="tab" role="tab" data-au-tab="sched" aria-controls="tasks">${esc(t('On a schedule'))} <span class="au-count no-i18n"></span></button>`
-    + `<button type="button" class="tab" role="tab" data-au-tab="checks" aria-controls="heartbeats">${esc(t('Periodic checks'))}</button>`
-    + `<button type="button" class="tab" role="tab" data-au-tab="watchers" aria-controls="watchers">${esc(t('Watchers'))}</button></div>`
-    + `<button type="button" class="btn btn-quiet small au-ask" aria-label="${esc(t('Ask in the chat'))}">${icon('message-square-plus')}<span>${esc(t('Ask in the chat'))}</span></button>`);
-  const tabs = [...tbar.querySelectorAll('.au-tabs [data-au-tab]')];
-  tabs.forEach((b, i) => {
-    b.onclick = () => auSetTab(b.dataset.auTab);
-    b.onkeydown = e => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]; n.focus(); n.click(); };
-  });
-  tv.querySelector('.page-head p').innerHTML = `${esc(t('What the assistant does for you at set times: reminders, briefings, reports, watches.'))} <a href="#board">${esc(t('Things to do are in Tasks.'))}</a>`;
-  const tpl = document.createElement('div'); tpl.className = 'au-templates';
-  $('#briefing-card').before(Object.assign(document.createElement('h3'), { className: 'au-h', textContent: t('Ready to use') }), tpl);
-  for (const [id, ic] of [['briefing-card', 'sun'], ['weekly-card', 'calendar'], ['watch-card', 'globe']]) {
-    const c = $('#' + id); tpl.append(c);
-    c.querySelector('b').insertAdjacentHTML('beforebegin', `<span class="au-tile">${icon(ic)}</span>`);
-  }
-  $('#watch-card b').insertAdjacentHTML('afterend', icon('chevron-down')); // the one card that opens instead of having its button
-  $('#tasks').before(Object.assign(document.createElement('h3'), { className: 'au-h', textContent: t('Your automations') }));
-  // the periodic checks, moved from Usage: the same nodes (#hb-run, #hb-info, #heartbeats keep their handlers)
-  const checks = document.createElement('section'); checks.className = 'au-checks';
-  checks.innerHTML = `<div class="card au-hb"><span class="au-tile">${icon('history')}</span><div class="au-hb-body"></div></div><h3 class="au-h">${esc(t('Latest checks'))}</h3>`;
-  checks.querySelector('.au-hb-body').append($('#view-activity .hb-head'), $('#hb-info'));
-  checks.append($('#heartbeats'));
-  tv.append(checks);
-  tv.append(watchersSection());
-  auSetTab(auTab);
+  bar.innerHTML = `<a class="btn btn-quiet small au-back" href="#projects/table">${icon('chevron-left')}<span>${esc(t('Projects'))}</span></a><strong class="au-name">${esc(t('Background work'))}</strong>`;
+  document.addEventListener('click', e => { if (e.target.closest?.('.au-ask-chat')) auAsk(); });
   // Jobs: Archive finished in the bar, the search with its icon, a short header
-  const all = $('#jobs-archive-all'); all.innerHTML = `${icon('archive')}<span>${esc(t('Archive finished'))}</span>`; all.setAttribute('aria-label', t('Archive finished')); jv.querySelector('.au-bar').append(all);
+  const all = $('#jobs-archive-all'); all.innerHTML = `${icon('archive')}<span>${esc(t('Archive finished'))}</span>`; all.setAttribute('aria-label', t('Archive finished')); bar.append(all);
   const s = $('#jobs-search'), wrap = document.createElement('label'); wrap.className = 'au-search';
   s.before(wrap); wrap.append(s); wrap.insertAdjacentHTML('afterbegin', icon('search'));
   s.placeholder = t('Search a job');

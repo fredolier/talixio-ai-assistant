@@ -179,13 +179,6 @@ final class Jobs
         return $s->task($tid);
     }
 
-    /** A routine made with schedule() is due: start the job again. Returns what to tell the user. */
-    public function runScheduled(array $task): string
-    {
-        $new = $this->rerun((int)$task['job']);
-        return "Job #$new started again: the report will come in the chat when it is done.";
-    }
-
     /** Worker startup: jobs left "running" by a previous worker were killed with it. */
     public const INTERRUPTED = 'Interrupted by a restart.';
 

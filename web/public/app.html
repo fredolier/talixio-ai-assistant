@@ -434,48 +434,7 @@
       <div id="board" class="board"></div>
     </section>
 
-    <section id="view-tasks" class="view page" hidden>
-      <header class="page-head"><h2>Automations</h2>
-        <p class="muted">What the assistant does on a schedule: reminders, briefings, recurring reports. (Things to do are on the <a href="#board">Tasks</a> board.) Ask in chat to create them: <q>remind me tomorrow at 9 to call the bank</q>, <q>every weekday at 8:00 send me a briefing</q>.</p></header>
-      <div class="card briefing-card" id="briefing-card">
-        <div><b>Morning briefing</b><p class="muted small">Your day at a glance: calendar, emails to handle, reminders, weather.</p></div>
-        <div class="row wrap">
-          <label class="small">At <input id="brief-time" class="small" type="time" value="07:30"></label>
-          <select id="brief-days" class="small" aria-label="Days"><option value="1-5">weekdays</option><option value="*">every day</option><option value="1-6">Monday to Saturday</option></select>
-          <button id="brief-save" class="btn btn-primary small" type="button">Set up</button>
-          <button id="brief-run" class="btn small" type="button" hidden>Send it now</button>
-        </div>
-      </div>
-      <div class="card briefing-card" id="weekly-card">
-        <div><b>Weekly review</b><p class="muted small">What was done, what slipped, the week ahead and 3 priorities. The full review is saved as a note.</p></div>
-        <div class="row wrap">
-          <select id="weekly-day" class="small" aria-label="Day"><option value="0">Sunday</option><option value="1">Monday</option><option value="5">Friday</option><option value="6">Saturday</option></select>
-          <label class="small">At <input id="weekly-time" class="small" type="time" value="18:00"></label>
-          <label class="small">In <input id="weekly-folder" class="small" placeholder="/Notes/Weekly reviews" size="18"></label>
-          <button id="weekly-save" class="btn btn-primary small" type="button">Set up</button>
-          <button id="weekly-run" class="btn small" type="button" hidden>Run now</button>
-        </div>
-      </div>
-      <details class="card briefing-card watch-card" id="watch-card">
-        <summary><b>Watch and draft</b><span class="muted small">Follows topics for you (a newsletter, a market, a technology…) and writes the draft of the next issue in your library.</span></summary>
-        <form id="watch-form" class="fields">
-          <input type="hidden" id="watch-id">
-          <label for="watch-name">Name</label><input id="watch-name" class="small" required maxlength="80">
-          <label for="watch-topics">What to watch</label><textarea id="watch-topics" class="small" rows="2" required placeholder="AI news that matters for small businesses: new models, tools, regulation…"></textarea>
-          <label for="watch-sources">Sources to look at first (optional)</label><textarea id="watch-sources" class="small" rows="2" placeholder="Sites, newsletters, people…"></textarea>
-          <label for="watch-audience">For whom (optional)</label><input id="watch-audience" class="small" placeholder="Business owners, not technical">
-          <label for="watch-format">Format of the draft (optional)</label><textarea id="watch-format" class="small" rows="2" placeholder="A title, a 2-line intro, 5 items with a short comment and the link"></textarea>
-          <div class="row wrap">
-            <select id="watch-every" class="small" aria-label="How often"><option value="weekly">every week</option><option value="daily">every day</option><option value="monthly">every month</option></select>
-            <select id="watch-day" class="small" aria-label="Day"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select>
-            <label class="small">At <input id="watch-time" class="small" type="time" value="08:00"></label>
-            <label class="small">Drafts in <input id="watch-folder" class="small" placeholder="/Drafts/Fil IA" size="18"></label>
-          </div>
-          <div class="row wrap"><button id="watch-save" class="btn btn-primary small" type="submit">Set up</button><button id="watch-new" class="btn small btn-quiet" type="button" hidden>New watch</button><span id="watch-state" class="muted small"></span></div>
-        </form>
-      </details>
-      <div id="tasks" class="list"></div>
-    </section>
+    <section id="view-tasks" class="view am-view" aria-labelledby="am-title" hidden></section>
 
     <section id="view-mail" class="view page" hidden>
       <header class="page-head"><h2>Mail to handle</h2>
@@ -1085,9 +1044,6 @@
       <div class="split"><div><h3>This month by tier</h3><div class="table-wrap"><table id="by-tier"><thead><tr><th>Tier</th><th>Calls</th><th>Tokens</th><th>Cost</th></tr></thead><tbody></tbody></table></div></div>
         <div><h3>This month by source</h3><div class="table-wrap"><table id="by-source"><thead><tr><th>Source</th><th>Calls</th><th>Tokens</th><th>Cost</th></tr></thead><tbody></tbody></table></div></div></div>
       <p class="muted small" id="memstats"></p>
-      <div class="row hb-head"><h3>Periodic checks</h3><button id="hb-run" class="btn small" type="button">Check now</button></div>
-      <p class="muted small" id="hb-info"></p>
-      <div id="heartbeats" class="heartbeats"></div>
       <h3>Model problems</h3>
       <p class="muted small">When a model fails, answers nothing or links a document it never saved, what happened and what Talixio did about it.</p>
       <div class="table-wrap"><table id="incidents"><thead><tr><th>When</th><th>Model</th><th>Problem</th><th>Details</th><th>Then</th></tr></thead><tbody></tbody></table></div>

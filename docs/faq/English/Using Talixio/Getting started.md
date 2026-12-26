@@ -48,7 +48,7 @@ microphone, and transcription turned on (see *Audio and meeting recordings*).
 ## The menu
 On a computer, the menu on the left has eight entries: **Chat**, **Tasks**, **Files** (the library), **Apps**,
 **Notifications**, **Mail**, **People** and, last, **Pilotage** (see *Pilotage*).
-- **⋯ More** holds **Automations** (its **Routines** and **Missions** tabs: scheduled tasks and background work) and **Activity and costs**.
+- **⋯ More** holds **Automations** (all that runs without being asked again) and **Activity and costs**.
 - Your name at the bottom opens the **account menu**: *My account*, Settings, Usage (Activity and costs), Language,
   Theme, *Install app* when your browser offers it, *Get help* (this FAQ) and Sign out.
 

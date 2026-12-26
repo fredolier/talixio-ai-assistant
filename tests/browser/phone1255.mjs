@@ -51,9 +51,8 @@ export default async ({ browser, base, check }) => {
     await go('#chat'); await p.click('#space-btn'); await snap('phone-matters');
     check('phone 1.255: the menu of matters asks for no model', await p.evaluate(() => ![...document.querySelectorAll('.gen-tier')].some(e => e.getClientRects().length)));
     await p.keyboard.press('Escape'); await go('#tasks');
-    check('phone 1.255: the legal watch shows that it opens', await p.isVisible('#watch-card>summary>svg'));
-    await p.click('#watch-card>summary'); await p.waitForFunction(() => document.querySelector('#watch-name').value, null, { timeout: 3000 }).catch(() => {});
-    check('phone 1.255: ... with its own name in it', await p.inputValue('#watch-name') === 'Veille juridique', await p.inputValue('#watch-name'));
+    await p.click('#am-new'); await p.click('[data-model=watch]');
+    check('phone 1.255: the legal watch opens with its own name in it', await p.inputValue('#af-form [data-k=title]') === 'Veille juridique', await p.inputValue('#af-form [data-k=title]'));
     let eu = true; // the banner of an assistant without a model, for a lawyer then for anyone else
     await p.route('**/api/status*', async r => { const res = await r.fetch(), b = await res.json(); await r.fulfill({ response: res, json: { ...b, model_problem: 'no key', claude_code: true, eu_model: eu } }); });
     const setup = async () => { await p.reload(); await ready(); await go('#chat'); await p.waitForSelector('#setup-model:not([hidden])', { timeout: 10000 }); return p.innerText('#setup-model'); };

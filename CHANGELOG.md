@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.280.0 (2026-12-26)
+- **Automations is one list.** What ran under three tabs (*On a schedule*, *Periodic checks*, *Watchers*) is one page: when, what the last
+  time gave, the next time. One opens beside the list on a computer, on the whole screen on a phone.
+- **A sentence makes one.** « Every Monday at 9, list my emails without an answer », « tell me if my site goes down »: what was
+  understood shows in fields to correct. No AI model reads it.
+- **Only when there is something new**: an automation can look each time and write only when it found something. The assistant can
+  set it too (`schedule_task`, `only_news`).
+- **What each time gave is kept**, with its cost; the messages already sent make the history of the existing ones.
+- The regular check can be paused, and a paused automation stays paused when it is changed.
+- Nothing of what you had set changes: same times, same instructions, same addresses for the services that call.
+
 ## 1.279.0 (2026-12-26)
 - **Projects: one conversation to steer every agent.** Everything you entrust is in one list, whoever carries it out: research jobs, teams of
   roles, objectives, coding sessions, your agent team. The page opens on where it all stands; you answer the questions there and
