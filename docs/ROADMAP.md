@@ -562,9 +562,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   chat (`CodeSessionAsk`, `CodeSessions`, tools `team_session_*`). Left: signing Claude Code in again from the assistant when the
   sign-in expires; the sessions opened again after a restart of their machine; several machines for sessions, and the load between
   them; a list with buttons on Pilotage → Agents.
+- Done: the team's git tokens, given in « Git access » with the password and passed on without being written here (1.277.0, agent-network
+  0.77.0, `CodeTokens`). Left: signing in to GitHub and GitLab instead of a token (short-lived ones); GitLab's fine-grained tokens, to try.
 - Done: the repositories those sessions may be opened on, chosen on Pilotage → Agents, « + Git repository », or by a sentence (1.273.0,
-  agent-network 0.75.0, `CodeRepositories`). Left: the git token of a new forge, typed on the master's own page (never here: it would go
-  through the assistant); a session opened from the list with one button; whether `main` is protected, said for each repository.
+  agent-network 0.75.0, `CodeRepositories`). Left: a session opened from the list with one button; whether `main` is protected, said for each repository.
 - Done: a session's screen on a phone (1.274.0): the sign that it works, staying at the end, Claude Code's notes to itself told apart
   (`HarnessNote`). Left: what a session open in the Claude app runs right now (agent-network does not say it yet); the first message
   as its title; projects in the manner of Claude's.

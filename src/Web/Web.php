@@ -416,6 +416,10 @@ final class Web
             // 1.273.0: the repositories the team may open sessions on, chosen by the person
             $path === '/api/team/repositories' && $m === 'GET' => $this->team(fn() => ['configured' => true] + $this->app->codeRepositories()->all()),
             $path === '/api/team/repositories' && $m === 'POST' => $this->team(fn() => $this->app->codeRepositories()->set((string)($b['address'] ?? ''), (string)($b['state'] ?? ''))),
+            // 1.277.0: the team's git tokens: given with the password, never given back
+            $path === '/api/team/git-tokens' && $m === 'GET' => $this->team(fn() => ['configured' => true, 'tokens' => $this->app->codeTokens()->all()]),
+            $path === '/api/team/git-tokens' && $m === 'POST' => $this->gitToken((string)($b['forge'] ?? ''), (string)($b['token'] ?? ''), (string)($b['password'] ?? '')),
+            $path === '/api/team/git-tokens/remove' && $m === 'POST' => $this->gitToken((string)($b['forge'] ?? ''), null, (string)($b['password'] ?? '')),
             $path === '/api/team/dev' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $this->app->teamDev()->page()), // 1.264.0: the developments given to the team
             $path === '/api/team/dev' && $m === 'POST' => $this->team(fn($t) => $this->app->teamDev()->startAll((array)($b['developments'] ?? []))),
             $path === '/api/team/dev/models' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->languageModels()),
@@ -2956,6 +2960,14 @@ final class Web
     {
         try { return $fn($this->app->teamLibrary()); }
         catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
+    }
+
+    /** Changes the team's token for a forge, or removes it (null): a stolen session cannot, the password is asked again. */
+    private function gitToken(string $forge, #[\SensitiveParameter] ?string $token, #[\SensitiveParameter] string $password): array
+    {
+        $this->checkSecret($password);
+        if ($token !== null) return $this->team(fn() => $this->app->codeTokens()->give($forge, $token));
+        return $this->team(function () use ($forge) { $this->app->codeTokens()->remove($forge); return ['ok' => true]; });
     }
 
     private function team(callable $fn): array

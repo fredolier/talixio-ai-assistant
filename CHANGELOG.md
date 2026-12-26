@@ -13,6 +13,13 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - Only your own words can set something aside, never what an agent wrote. A priority or rule removed in *Autonomy* also takes the pending
   answers that rested on it.
 
+## 1.277.0 (2026-12-25)
+- **"Git access"**, under "+ Git repository": give, replace or remove the token your agent team uses for GitHub, GitLab or your own forge.
+  A masked field and your password; the team tries the token at its forge, keeps it, and only says whose it is and until when.
+- A token goes through this assistant without being written there, is never shown again, and no conversation takes one. You get a
+  security notice each time one changes.
+- It needs version 0.77.0 of the team.
+
 ## 1.276.0 (2026-12-25)
 - **The server's Debian package can be downloaded.** Each version on the main branch gets its release on GitHub, `v<version>`, with
   `talixio-assistant_<version>_all.deb` and its fingerprint in `SHA256SUMS`. It is built twice, installed and tried before it is

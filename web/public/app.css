@@ -2002,6 +2002,8 @@ div.pl-dict textarea { padding-right: 46px; }
 .ab-goal-form details textarea{margin:6px 0}
 .ab-repos>input{flex:none}
 .ab-repos h5{margin:var(--sp-4) 0 var(--sp-2)}
+#ab-tokens-git{border-top:1px solid var(--border);padding-top:var(--sp-3)}
+.gt-form{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-3)}
 .rp-list{list-style:none;margin:0;padding:0}
 .rp-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-2) 0;border-top:1px solid var(--border)}
 .rp-who{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
