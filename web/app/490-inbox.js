@@ -41,6 +41,7 @@ function inboxChanged() {
   if (v && !v.hidden && !IX.loading && inboxSig() !== IX.sig) loadInbox().catch(() => {});
 }
 async function loadInbox() {
+  if (location.hash === '#inbox/team') { IX.tab = 'team'; history.replaceState(null, '', '#inbox'); } // a notification's address
   IX.loading = (async () => {
     const got = await Promise.allSettled([api('api/approvals'), api('api/agents'), api('api/mail'), api('api/notifications'), api('api/team')]);
     if (got.slice(0, 4).every(g => g.status === 'rejected')) throw got[0].reason;

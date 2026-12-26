@@ -81,6 +81,10 @@ notice says how it went. « Is the fleet up to date? » says which version runs,
 Confidential or Secret space, a forwarded message or during a meeting, the sentence asks for nothing. The same buttons are on the
 team's own page (Settings, What's new; team 0.79.0 or later).
 
+**On the notification (1.283.0).** The one that announces a version carries **Install now** and **Do not install it**: press, and what
+came of it is said in its place. A button is about the version it names: once another one is coming, it changes nothing. An iPhone
+shows no button there: touch the notification, it opens *My agent team*.
+
 ## The team composes itself (Team proposals)
 **Give an objective in your own words (1.239.0).** Explain what you want as you would to a colleague, over one message
 or several: *"sell Talixio online to lawyers: a page, articles, LinkedIn, prospect research, follow-up; nothing goes out

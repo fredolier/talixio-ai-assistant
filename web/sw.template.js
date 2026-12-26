@@ -36,19 +36,36 @@ self.addEventListener('fetch', e => {
   })));
 });
 
+const look = d => ({ body: d.body || '', icon: ROOT + (d.icon || 'icons/icon-192.png'), badge: ROOT + 'icons/badge-96.png' });
+
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
   e.waitUntil(Promise.all([
     self.registration.showNotification(d.title || 'Talixio', {
-      body: d.body || '', icon: ROOT + (d.icon || 'icons/icon-192.png'), badge: ROOT + 'icons/badge-96.png', data: { url: d.url || '#chat' }, tag: 'talixio', renotify: true,
+      ...look(d), data: { url: d.url || '#chat', buttons: d.buttons || [], icon: d.icon },
+      actions: (d.buttons || []).map(b => ({ action: b.id, title: b.title })),
+      tag: d.buttons?.length ? 'talixio-' + d.buttons[0].path : 'talixio', renotify: true, // one that asks for something is not replaced by the next message
     }),
     self.navigator?.setAppBadge ? (Number.isInteger(d.unread) ? (d.unread > 0 ? self.navigator.setAppBadge(d.unread) : self.navigator.clearAppBadge()) : self.navigator.setAppBadge()).catch(() => {}) : null,
   ]));
 });
 
+/** A button of a notification (WebPush::button()): done with the person's session, and what came of it said in its place. */
+async function pressed(notification, button) {
+  const { url, icon } = notification.data;
+  let said = '';
+  try {
+    const res = await fetch(ROOT + button.path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1' }, body: JSON.stringify(button.body) });
+    if (res.status !== 401) { const r = await res.json(); said = r.said || r.error || ''; }
+  } catch { /* no network, or an answer that is not the app's: said below */ }
+  await self.registration.showNotification(notification.title, { ...look({ body: said || button.failed, icon }), data: { url }, tag: notification.tag });
+}
+
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const button = e.action && e.notification.data?.buttons?.find(b => b.id === e.action);
+  if (button) { e.waitUntil(pressed(e.notification, button)); return; }
   const url = new URL(e.notification.data?.url || '#chat', self.registration.scope).href; // relative to this instance
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

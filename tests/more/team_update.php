@@ -53,6 +53,26 @@ $state(['available' => '']);
 check('team update: nothing newer known, its machine looks again', str_contains($say('mets à jour la flotte'), 'looking again') && $lastReq()['path'] === '/api/update/check');
 $state(['mode' => 'off']);
 check('team update: off on its machine, said', str_contains($say('mets à jour la flotte'), 'fleet-auto'));
+// 1.283.0: the buttons of the notification that announces a version
+$ask = new TeamUpdateAsk($app);
+$buttons = TeamUpdateAsk::buttons($app, '0.80.0');
+check('team update: the notification has two buttons that name the version', array_column($buttons, 'id') === ['install', 'stop'] && $buttons[1]['body'] === ['do' => 'stop', 'version' => '0.80.0'], json_encode($buttons));
+$coming = ['mode' => 'auto', 'planned' => '0.80.0', 'planned_at' => 1766700000000];
+$state($coming); $r = $ask->pressed('stop', '0.80.0');
+check('team update: « do not install it » stops the version it names', str_contains($r, 'Stopped') && $lastReq()['path'] === '/api/update/hold', $r);
+$state(['planned' => '0.81.0'] + $coming); $r = $ask->pressed('stop', '0.80.0');
+check('team update: … and no other one', str_contains($r, 'no longer') && $lastReq()['method'] === 'GET', $r);
+$state([]); $r = $ask->pressed('stop', '0.80.0');
+check('team update: … nor when nothing is coming', str_contains($r, 'no longer') && $lastReq()['method'] === 'GET', $r);
+$state(['available' => '0.81.0'] + $coming); $r = $ask->pressed('install', '0.80.0');
+check('team update: « install now » never installs another version than the one it names', str_contains($r, 'Only the latest') && $lastReq()['method'] === 'GET', $r);
+$state($coming); $r = $ask->pressed('install', '0.80.0');
+check('team update: « install now » asks for it', $lastReq()['path'] === '/api/update' && $lastReq()['method'] === 'POST', $r); // refused by the stand-in master: it takes one request only
+foreach ([['erase', '0.80.0'], ['install', '']] as [$do, $v]) {
+    try { $ask->pressed($do, $v); $refused = false; } catch (\InvalidArgumentException) { $refused = true; }
+    check("team update: an answer that is not one of the buttons is refused (« $do », « $v »)", $refused);
+}
+$state($coming); $app->team()->update();
 Privacy::$untrusted = true;
 $state([]); $say('mets à jour la flotte');
 check('team update: other people\'s words at hand, nothing is asked for', $lastReq()['method'] === 'GET' || $lastReq()['path'] !== '/api/update');

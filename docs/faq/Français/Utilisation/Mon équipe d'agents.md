@@ -89,6 +89,10 @@ laquelle est sortie et laquelle va s'installer. Pour une version mise de côté,
 réunion, la phrase ne demande rien. Les mêmes boutons sont dans la page de l'équipe elle-même (Réglages, Nouveautés ; équipe
 0.79.0 ou plus récente).
 
+**Sur la notification (1.283.0).** Celle qui annonce une version porte **Installer maintenant** et **Ne pas l'installer** : appuyez,
+et ce qui en est résulté s'affiche à sa place. Un bouton ne vaut que pour la version qu'il nomme : si une autre a pris sa place, il ne
+change rien. Un iPhone n'y montre pas de bouton : touchez la notification, elle ouvre *Mon équipe d'agents*.
+
 ## L'équipe qui se compose elle-même (Propositions d'équipe)
 **Donnez un objectif avec vos mots (1.239.0).** Expliquez ce que vous voulez comme à un collègue, en un message ou en
 plusieurs : *« vends Talixio en ligne aux avocats : une page, des articles, LinkedIn, la recherche de prospects, le suivi ;
