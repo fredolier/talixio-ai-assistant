@@ -29,15 +29,16 @@ Each says who set it, how often it made the agents ask in 30 days, and its choic
 
 ## The work branch
 « Record its work and send its own branch » is **off** until the person turns it on. It covers `git add`, `git commit` and
-`git push [-u] origin <folder>/<name>`, with nothing but reading around them. The branch is written in the command: a bare `git push`
+`git push [-u] origin <folder>/<name>`, with a closed list of readings around them (`PermCheck::BESIDE`). Anything not on the lists is a no. The branch is written in the command: a bare `git push`
 sends whatever is checked out. What still asks: the main branch, a name without a folder, `refs/…`, a tag, `release/…`, a forced push, a
 deletion, `--no-verify`, `--amend`, `add --force`, a variable, another folder, another remote, `.claude/`. « Ask me every time » and an
-organisation's rule « always ask » win over it. `git commit` runs the hooks the project already has, as it does when a person allows it.
+organisation's rule « always ask » win over it. `git push origin a/b:refs/heads/a/b` is accepted too, and depends on no setting of the repository. `git commit` runs the hooks the project already has, as it does when a person allows it.
 
 It changes nothing for a session of the agent team: the team sends the branch itself after each answer.
 
 ## By talking
-`agents_rules` reads the list; `agents_rules_change` changes several rules after one yes, on a request that names each change. It always
+`agents_rules` reads the list; `agents_rules_change` changes up to five rules after one yes, on a request that names
+each change, the first one on its first line. It always
 asks, even when other actions are allowed in advance: an agent, a web page or an email cannot loosen a rule alone.
 
 ## Left out on purpose

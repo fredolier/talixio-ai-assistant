@@ -40,6 +40,8 @@ final class AgentRules
     ];
     private const ACTIONS = 'TALIXIO_AUTO_APPROVE', SHELL = 'TALIXIO_SHELL';
     private const HABITS = 12;
+    /** Changes in one request, and the length of a name in it: Talia shows its first 600 characters. */
+    private const CHANGES = 5, NAME = 70;
     private const LOG = 'agents.rules_log', LOG_CAP = 50;
 
     public function __construct(private App $app) {}
@@ -102,15 +104,19 @@ final class AgentRules
         return implode("\n", $out);
     }
 
-    /** What a list of changes would do, one line each, for the person who has to agree. @param list<array{id:string, value:string}> $changes */
+    /** What a list of changes would do, for the person who has to agree: how many and the first one on the first line (all that a list or the voice gives), then one line each.
+     * @param list<array{id:string, value:string}> $changes */
     public function preview(array $changes): string
     {
         $t = fn(string $s) => I18n::t($this->app, $s);
-        return $t('Change the rules of your agents') . "\n" . implode("\n", array_map(function (mixed $c) use ($t) {
+        if (count($changes) > self::CHANGES) throw new \InvalidArgumentException('changes: ' . self::CHANGES . ' at most in one call, so that the user can read each of them');
+        $lines = array_map(function (mixed $c) use ($t) {
             if (!is_array($c)) throw new \InvalidArgumentException('changes: a list of {id, value}');
             $r = $this->find((string)($c['id'] ?? ''), (string)($c['value'] ?? ''));
-            return ($r['detail'] === '' ? '' : "{$r['detail']}: ") . $t($r['name']) . ': ' . $t($r['options'][$r['value']] ?? $r['value']) . ' → ' . $t($r['options'][(string)$c['value']]);
-        }, $changes));
+            $name = trim((string)preg_replace('/\s+/u', ' ', ($r['detail'] === '' ? '' : "{$r['detail']}: ") . $t($r['name']))); // an agent's command may hold a line break
+            return mb_strimwidth($name, 0, self::NAME, '…') . ': ' . $t($r['options'][$r['value']] ?? $r['value']) . ' → ' . $t($r['options'][(string)$c['value']]);
+        }, $changes);
+        return $t('Change the rules of your agents') . ' (' . count($lines) . '): ' . $lines[0] . (count($lines) > 1 ? "\n" . implode("\n", array_slice($lines, 1)) : '');
     }
 
     private function log(): array { return json_decode((string)$this->app->store->get(self::LOG), true) ?: []; }

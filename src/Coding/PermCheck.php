@@ -21,6 +21,8 @@ final class PermCheck
     private const GIT_READ = ['status', 'diff', 'log', 'show', 'branch', 'rev-parse', 'ls-files', 'blame', 'grep', 'describe', 'shortlog', 'remote', 'reflog', 'ls-tree', 'cat-file'];
     /** Wrappers Claude Code itself looks past (its permissions documentation). */
     private const WRAP = ['timeout', 'time', 'nice', 'nohup', 'stdbuf', 'command', 'builtin', 'noglob'];
+    /** Shell words that a command may follow: the command is what is judged. */
+    private const KEYWORDS = ['if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{', 'exec', 'coproc'];
     /** A rule on one of these alone would allow anything it runs. */
     private const BROAD = ['sh', 'bash', 'zsh', 'dash', 'python', 'python3', 'php', 'node', 'deno', 'bun', 'perl', 'ruby', 'npx', 'npm', 'pnpm',
         'yarn', 'git', 'sudo', 'env', 'xargs', 'make', 'docker', 'kubectl', 'eval', 'exec', 'source', '.', 'find', 'sed', 'awk', 'cd', 'uv', 'poetry', 'bundle'];
@@ -51,11 +53,9 @@ final class PermCheck
         if (self::namesSettings($cmd)) return ['level' => 'risk', 'why' => 'settings'];
         $read = $parts !== [];
         foreach ($parts as [$seg, $writes]) {
-            $w = self::words($seg);
-            if (!$w) continue;
-            $why = self::risk($w);
+            $why = ($w = self::words($seg)) ? self::risk($w) : '';
             if ($why !== '') return ['level' => 'risk', 'why' => $why];
-            if ($writes || !self::readOnly($w)) $read = false;
+            if ($writes || !self::reads($seg)) $read = false;
         }
         return ['level' => $read ? 'read' : '', 'why' => ''];
     }
@@ -123,20 +123,30 @@ final class PermCheck
         return true;
     }
 
-    /** The body ends at the first line that is the marker alone, as in the shell; nothing but the closing may follow it. */
-    private const QUOTED_TEXT = '/\G"\$\(cat <<\'(\w+)\'\n(?:(?!\1\n)[^\n]*\n)*+\1\n\s*\)"/';
+    /**
+     * The body ends at the first line that is the marker alone; nothing but the closing may follow it. A line that only starts
+     * with the marker is refused: inside $(…), bash also ends the text at « EOF) ».
+     */
+    private const QUOTED_TEXT = '/\G"\$\(cat <<\'(\w+)\'\n(?:(?!\1)[^\n]*\n)*+\1\n\s*\)"/';
+    /** A text given on the next lines (<<EOF, <<-'EOF'): its marker, quoted or not. */
+    private const TEXT_BELOW = '/\G<<(-?)[ \t]*(?:\'(\w+)\'|"(\w+)"|(\w+))(?![^\s;|&<>])/';
 
     /**
-     * The command cut at its shell operators (&&, ||, ;, |, &, newlines) outside quotes: [[segment, writes a file], …];
-     * null when it holds code the card cannot show ($(…), backticks).
+     * The command cut at its shell operators (&&, ||, ;, |, &, newlines) outside quotes: [[segment, writes a file, is a line of a text], …];
+     * null when it holds code the card cannot show ($(…), backticks), or something shells do not all read the same way: $'…', a
+     * comment with more than plain words in it. A text given on the next lines comes line by line, as if each were a command.
      */
     private static function split(string $cmd): ?array
     {
-        $out = []; $cur = ''; $q = ''; $writes = false; $n = strlen($cmd);
+        $out = []; $cur = ''; $q = ''; $writes = false; $n = strlen($cmd); $below = [];
         for ($i = 0; $i < $n; $i++) {
             $c = $cmd[$i];
+            if ($below && $c === "\n" && ($q !== '' || ($cmd[$i - 1] ?? '') === '\\')) return null; // where the text starts does not show
             if ($q === "'") { if ($c === "'") $q = ''; $cur .= $c; continue; }
-            if ($c === '\\' && $i + 1 < $n) { $cur .= $c . $cmd[++$i]; continue; }
+            if ($c === '\\' && $i + 1 < $n) {
+                if ($cmd[$i + 1] === "\n") { if ($below) return null; $i++; continue; } // a line that goes on
+                $cur .= $c . $cmd[++$i]; continue;
+            }
             if ($q === '"') {
                 if ($c === '"') $q = '';
                 elseif ($c === '`' || ($c === '$' && ($cmd[$i + 1] ?? '') === '(')) return null;
@@ -145,7 +155,18 @@ final class PermCheck
             // 1.284.0: "$(cat <<'EOF' … EOF)", how Claude Code writes a message of several lines: quoted this way it is text and runs nothing
             if ($c === '"' && preg_match(self::QUOTED_TEXT, $cmd, $m, 0, $i)) { $cur .= '"text"'; $i += strlen($m[0]) - 1; continue; }
             if ($c === "'" || $c === '"') { $q = $c; $cur .= $c; continue; }
-            if ($c === '`' || ($c === '$' && ($cmd[$i + 1] ?? '') === '(') || ($c === '(' && trim($cur) === '') ) return null;
+            if ($c === '`' || $c === '(' || ($c === '$' && in_array($cmd[$i + 1] ?? '', ['(', "'", '"'], true))) return null;
+            if ($c === '#' && ($cur === '' || ctype_space(substr($cur, -1)))) { // a comment, up to the end of the line
+                $len = strcspn($cmd, "\n", $i);
+                if (strpbrk(substr($cmd, $i, $len), '\'"\\`$;&|<>(){}') !== false) return null;
+                $i += $len - 1; continue;
+            }
+            if ($c === '<' && substr($cmd, $i, 3) === '<<<') { $cur .= '<<<'; $i += 2; continue; }
+            if ($c === '<' && ($cmd[$i + 1] ?? '') === '<') {
+                if (!preg_match(self::TEXT_BELOW, $cmd, $m, PREG_UNMATCHED_AS_NULL, $i)) return null;
+                $below[] = [$m[2] ?? $m[3] ?? $m[4], $m[1] === '-', $m[4] === null];
+                $cur .= ' '; $i += strlen($m[0]) - 1; continue;
+            }
             if ($c === '>' || $c === '<' && ($cmd[$i + 1] ?? '') === '(') {
                 if ($c === '<') return null; // <(…)
                 // 2>&1, >/dev/null, 2>/dev/null are fine; any other > writes a file
@@ -157,27 +178,89 @@ final class PermCheck
                 if ($c === '&' && substr($cur, -1) === '>') { $cur .= $c; continue; } // the & of 2>&1
                 if (trim($cur) !== '') $out[] = [trim($cur), $writes];
                 $cur = ''; $writes = false;
+                if ($c === "\n" && $below) {
+                    foreach ($below as [$mark, $tabs, $quoted]) {
+                        for (;;) {
+                            if (++$i >= $n) return null; // never closed
+                            $line = substr($cmd, $i, strcspn($cmd, "\n", $i)); $i += strlen($line);
+                            if ($tabs) $line = ltrim($line, "\t");
+                            if ($line === $mark) break;
+                            if (!$quoted && strpbrk($line, '`$\\') !== false) return null;
+                            if (trim($line) !== '') $out[] = [trim($line), false, true];
+                        }
+                    }
+                    $below = []; $i--; continue;
+                }
                 if (($c === '|' || $c === '&') && ($cmd[$i + 1] ?? '') === $c) $i++;
                 continue;
             }
             $cur .= $c;
         }
-        if ($q !== '') return null;
+        if ($q !== '' || $below) return null;
         if (trim($cur) !== '') $out[] = [trim($cur), $writes];
         return $out;
     }
 
-    /** The segment's words, quotes removed, past leading VAR=value and the wrappers Claude Code looks past. */
-    private static function words(string $seg): array
+    /** The segment's words as the program receives them, past leading VAR=value and the wrappers Claude Code looks past. */
+    private static function words(string $seg): array { return self::past(array_column(self::tokens($seg), 0)); }
+
+    /**
+     * The segment's words, quotes and backslashes read as the shell does, each with what it may still become: '' (nothing),
+     * 'more' (a brace, or a pattern at its start: other words, options too), 'value' (${X:-…}: a value written in it).
+     * @return list<array{0:string,1:string}>
+     */
+    private static function tokens(string $seg): array
     {
-        preg_match_all('/"(?:\\\\.|[^"\\\\])*"|\'[^\']*\'|\S+/', $seg, $m);
-        return self::past(array_map(fn($x) => ($x[0] === '"' || $x[0] === "'") ? substr($x, 1, -1) : $x, $m[0]));
+        $out = []; $cur = null; $may = ''; $q = ''; $n = strlen($seg);
+        $end = function () use (&$out, &$cur, &$may) { if ($cur !== null) $out[] = [$cur, $may]; $cur = null; $may = ''; };
+        for ($i = 0; $i < $n; $i++) {
+            $c = $seg[$i];
+            if ($q === "'") { if ($c === "'") $q = ''; else $cur .= $c; continue; }
+            if ($c === '$' && ($seg[$i + 1] ?? '') === '{' && !preg_match('/\G\$\{\w+\}/', $seg, $m, 0, $i)) $may = 'value';
+            if ($c === '\\' && $i + 1 < $n) {
+                $x = $seg[++$i];
+                $cur .= $q === '"' && !str_contains('$`"\\', $x) ? $c . $x : $x; continue;
+            }
+            if ($q === '"') { if ($c === '"') $q = ''; else $cur .= $c; continue; }
+            if ($c === "'" || $c === '"') { $q = $c; $cur ??= ''; continue; }
+            if (ctype_space($c)) { $end(); continue; }
+            if (($c === '<' || $c === '>') && $cur !== null && !preg_match('/^([\d&]*|.*[<>&])$/D', $cur)) $end(); // rm>x: the program is rm
+            if ($may === '' && ($c === '{' && ($seg[$i - 1] ?? '') !== '$' || $cur === null && str_contains('*?[', $c))) $may = 'more';
+            $cur .= $c;
+        }
+        $end();
+        return $out;
+    }
+
+    /** Set for one command, or for the shell: what these change is known. Any other name can make a program that reads run one. */
+    private const PLAIN_VARS = '/^((LC_[A-Z]+|LANG|TZ|NO_COLOR|COLUMNS)=[\w.:+-]*|(GIT_PAGER|PAGER)=cat)$/D';
+
+    /** The variables a segment sets, but the harmless ones. */
+    private static function sets(string $seg): array
+    {
+        $all = array_column(self::tokens($seg), 0);
+        return array_values(array_filter(array_slice($all, 0, count($all) - count(self::past($all))), fn($x) => preg_match('/^[A-Za-z_]\w*(\[.*\])?\+?=/s', $x) && !preg_match(self::PLAIN_VARS, $x)));
+    }
+
+    /** Programs an option can make run or write something: their options must all show. */
+    private const OPTIONS_ACT = ['find', 'rg', 'git', 'sort', 'sed', 'tree', 'file', 'date', 'uniq', 'xxd', 'printf', 'hostname'];
+
+    /** Does this segment only read, whatever its variables, patterns and wrappers turn into? */
+    private static function reads(string $seg): bool
+    {
+        $w = self::words($seg);
+        if (self::sets($seg)) return false;
+        if (!$w) return true;
+        $tokens = self::tokens($seg); $may = array_column($tokens, 1);
+        if (in_array('value', $may, true)) return false;
+        if (in_array($w[0], self::OPTIONS_ACT, true) && (in_array('more', $may, true) || in_array('xargs', array_slice(array_column($tokens, 0), 0, count($tokens) - count($w)), true))) return false;
+        return self::readOnly($w);
     }
 
     /** Past leading VAR=value, the wrappers, env and xargs: the command that runs. */
     private static function past(array $w): array
     {
-        while ($w && preg_match('/^[A-Za-z_][A-Za-z0-9_]*=/', $w[0])) array_shift($w);
+        while ($w && (preg_match('/^[A-Za-z_]\w*(\[.*\])?\+?=/s', $w[0]) || in_array($w[0], self::KEYWORDS, true))) array_shift($w);
         while ($w && in_array($w[0], self::WRAP, true)) {
             $wrap = array_shift($w);
             while ($w && ($w[0][0] === '-' || ($wrap === 'timeout' && preg_match('/^\d+(\.\d+)?[smhd]?$/', $w[0])) || ($wrap === 'nice' && is_numeric($w[0])))) array_shift($w);
@@ -227,40 +310,57 @@ final class PermCheck
         return '';
     }
 
-    /** A push of one work branch, spelled out: no option but -u, one name with a folder (claude/fix-menu), to origin. */
-    private const PUSH_BRANCH = '#^git push (?:(?:-u|--set-upstream) )?origin ([A-Za-z0-9][\w.-]*)(?:/[\w.-]+)+$#D';
+    /** A push of one work branch, spelled out: no option but -u, to origin, one name with a folder (claude/fix-menu) or that name on both sides. */
+    private const PUSH_BRANCH = '#^git push (?:(?:-u|--set-upstream) )?origin (([A-Za-z0-9][\w.-]*)(?:/[\w.-]+)+)(?::refs/heads/\1)?$#D';
     /** First parts of a branch's name that are not a work branch: other ways to name main or a tag, and what usually starts a delivery. */
     private const NOT_WORK = ['refs', 'heads', 'tags', 'remotes', 'origin', 'main', 'master', 'release', 'releases', 'hotfix', 'deploy', 'prod', 'production', 'staging', 'live'];
     private const COMMIT_OPTIONS = '/^(-[amqsv]+|--(message|all|quiet|signoff)(=.*)?)$/s';
     private const ADD_OPTIONS = '/^(-[Auv]|--(all|update|verbose)|--)$/';
+    /** What may come along, option by option: a closed list, not all that is known to read. */
+    private const BESIDE = '/^(git status( (-s|-sb|-b|--short|--branch|--porcelain))*|git (diff|log)( (--stat|--cached|--staged|--oneline|--name-only|--name-status|-\d{1,4}|-n \d{1,4}))*|(tail|head)( (-n )?-?\d{1,4})?|ls( -[alh1]+)?)$/D';
+    /** Signs a shell gives a meaning to: the first ones nowhere in the command, the others not outside quotes. A text (QUOTED_TEXT) may hold them all. */
+    private const SIGNS = '\\$`', SIGNS_BARE = '#{}*?[]<>()!~^=%';
 
     /**
      * 1.284.0: does this command only record work and send its own branch? git add, git commit and « git push origin
-     * <folder>/<name> », with what only reads around them. The branch is named in the command: a bare « git push » sends whatever
-     * is checked out, main too. Not a commit that rewrites the last one or skips the project's checks, nor a file git was told to ignore.
+     * <folder>/<name> », with a few exact readings around them (BESIDE). The branch is named in the command: a bare « git push »
+     * sends whatever is checked out, main too. Not a commit that rewrites the last one or skips the project's checks, nor a file
+     * git was told to ignore. Everything not on the list is a no: this one is allowed without anyone looking.
      */
     public static function ownBranch(string $cmd, string $cwd): bool
     {
-        $parts = self::split($cmd);
-        if ($parts === null || self::namesSettings($cmd)) return false;
+        if (self::namesSettings($cmd)) return false;
+        $plain = str_replace(' 2>&1', '', self::textsOut($cmd));
+        if (strpbrk($plain, self::SIGNS) !== false || strpbrk((string)preg_replace('/"[^"]*"|\'[^\']*\'/', '', $plain), self::SIGNS_BARE) !== false) return false;
+        if (!$parts = self::split($plain)) return false;
         $cwd = rtrim($cwd, '/'); $found = false;
-        foreach ($parts as [$seg, $writes]) {
-            $seg = trim((string)preg_replace('/\s2>&1$/', '', $seg));
-            $w = self::words($seg);
-            if (!$w || $writes) return false;
-            if ($w[0] === 'cd') { if ($cwd === '' || count($w) !== 2 || self::inside($cwd, $cwd, $w[1]) === null) return false; continue; }
-            if (!preg_match('/^git (add|commit|push)\b/', $seg, $m)) { if (!self::readOnly($w)) return false; continue; }
-            if (str_contains($seg, '$')) return false; // a variable: what it holds does not show
+        foreach ($parts as [$seg]) {
+            $w = array_column(self::tokens($seg), 0); // not words(): a variable or a wrapper in front is a no
+            if (($w[0] ?? '') === 'cd') { if ($cwd === '' || count($w) !== 2 || rtrim($w[1], '/') !== $cwd) return false; continue; } // its own folder only: a link in it may lead to another repository
+            if (preg_match(self::BESIDE, $seg)) continue;
             $options = array_filter(array_slice($w, 2), fn($x) => $x !== '' && $x[0] === '-');
-            $ok = match ($m[1]) {
-                'push' => preg_match(self::PUSH_BRANCH, $seg, $b) && !in_array(strtolower($b[1]), self::NOT_WORK, true),
+            $ok = ($w[0] ?? '') === 'git' && match ($w[1] ?? '') {
+                'push' => preg_match(self::PUSH_BRANCH, $seg, $b) && !in_array(strtolower($b[2]), self::NOT_WORK, true),
                 'commit' => !preg_grep(self::COMMIT_OPTIONS, $options, PREG_GREP_INVERT),
                 'add' => !preg_grep(self::ADD_OPTIONS, $options, PREG_GREP_INVERT),
+                default => false,
             };
             if (!$ok) return false;
             $found = true;
         }
         return $found;
+    }
+
+    /** The command with each message written as a text (QUOTED_TEXT) replaced by a word, only where no quote is open. */
+    private static function textsOut(string $cmd): string
+    {
+        $out = ''; $q = ''; $n = strlen($cmd);
+        for ($i = 0; $i < $n; $i++) {
+            if ($q === '' && $cmd[$i] === '"' && preg_match(self::QUOTED_TEXT, $cmd, $m, 0, $i)) { $out .= '"text"'; $i += strlen($m[0]) - 1; continue; }
+            if ($cmd[$i] === "'" || $cmd[$i] === '"') $q = $q === '' ? $cmd[$i] : ($q === $cmd[$i] ? '' : $q);
+            $out .= $cmd[$i];
+        }
+        return $out;
     }
 
     /** The agent's own folder (its settings, hooks, commands), named anywhere, even as a redirection's target (1.67.4). */
@@ -276,6 +376,13 @@ final class PermCheck
         return '';
     }
 
+    /** An option of these names, whole or shortened as GNU and git accept it, with or without its value. */
+    private static function option(array $args, string ...$names): bool
+    {
+        foreach ($args as $a) if (preg_match('/^--([a-z][\w-]*)/', $a, $m)) foreach ($names as $n) if (str_starts_with($n, $m[1])) return true;
+        return false;
+    }
+
     private static function readOnly(array $w): bool
     {
         $c = $w[0]; $args = array_slice($w, 1);
@@ -283,18 +390,29 @@ final class PermCheck
             $sub = self::gitSub($args);
             // 1.67.4: a setting given on the command line can run anything (core.fsmonitor, core.pager…); --output writes a file
             foreach ($args as $a) { if ($a === $sub) break; if (preg_match('/^(-c|--config|--exec-path)/', $a)) return false; }
-            if (preg_grep('/^--output/', $args)) return false;
+            if (self::option($args, 'output', 'ext-diff', 'textconv', 'filters', 'open-files-in-pager')) return false;
             if (!in_array($sub, self::GIT_READ, true)) return $sub === 'stash' && in_array('list', $args, true) || $sub === 'config' && array_intersect($args, ['--get', '--list', '-l']);
-            if ($sub === 'branch' && preg_grep('/^-(d|D|m|M|c|C|-delete|-move|-copy|-set-upstream-to|u)$/', $args)) return false;
+            if ($sub === 'grep' && preg_grep('/^-[a-zA-Z]*O/', $args)) return false;
+            if ($sub === 'reflog' && array_intersect($args, ['expire', 'delete', 'drop'])) return false;
+            if ($sub === 'branch' && preg_grep('/^-(-delete|-move|-copy|-force|-set-upstream-to|[a-zA-Z]*[dDmMcCfu])/', $args)) return false;
             if ($sub === 'remote' && array_diff($args, ['remote', '-v', '--verbose', 'show', 'get-url', 'origin'])) return false;
             return true;
         }
         if (!in_array($c, self::READ, true)) return false;
-        if ($c === 'sed' && preg_grep('/^(-i|--in-place)/', $args)) return false;
-        if ($c === 'sed' && !self::sedReads($args)) return false;
-        if (in_array($c, ['sort'], true) && preg_grep('/^-o/', $args)) return false;
-        if (in_array($c, ['env', 'command', 'time'], true) && $args && !preg_match('/^-/', $args[0])) return false; // env X runs X
-        return true;
+        $names = array_filter($args, fn($a) => $a === '' || $a[0] !== '-' && !preg_match('/^[\d&]*[<>]/', $a));
+        return match ($c) {
+            'sed' => !preg_grep('/^-[nErsuz]*i/', $args) && !self::option($args, 'in-place') && self::sedReads($args),
+            'sort' => !preg_grep('/^-[a-zA-Z]*o/', $args) && !self::option($args, 'output', 'compress-program'),
+            'rg' => !self::option($args, 'pre', 'hostname-bin'),
+            'find' => !preg_grep('/^-(fprint|fls)/', $args),
+            'tree' => !preg_grep('/^-[a-zA-Z]*o/', $args),
+            'file' => !preg_grep('/^-[a-zA-Z]*C/', $args) && !self::option($args, 'compile'),
+            'date' => !preg_grep('/^-[a-zA-Z]*s/', $args) && !self::option($args, 'set'),
+            'printf' => !preg_grep('/^-v/', $args),
+            'uniq', 'xxd' => count($names) < 2 && !preg_grep('/^-r/', $args), // a second name is the file it writes
+            'hostname' => !$names,
+            default => true,
+        };
     }
 
     /**
@@ -346,12 +464,14 @@ final class PermCheck
         if ($cwd !== '' && ($cwd[0] !== '/' || self::resolve('/', $cwd) !== $cwd)) $cwd = '';
         if ($tool === 'Bash') {
             $out = []; $base = $cwd;
-            foreach (self::split((string)($in['command'] ?? '')) ?? [] as [$seg, $writes]) {
-                $w = self::words($seg);
-                if (!$w) continue;
+            foreach (self::split((string)($in['command'] ?? '')) ?? [] as $part) {
+                [$seg, $writes] = $part;
+                if (!empty($part[2])) return null; // a text of its own: another one next time
+                $w = self::words($seg); $sets = implode(' ', self::sets($seg));
+                if (!$w) { if ($sets !== '') $out[$sets] = [mb_substr($sets, 0, 200)]; continue; }
                 if ($w[0] === 'cd') { $base = $base !== '' && isset($w[1]) && $w[1][0] !== '-' ? (self::resolve($base, $w[1]) ?? '') : ''; continue; }
-                if (!$writes && self::readOnly($w)) continue;
-                $l = array_map(fn($k) => mb_substr($k, 0, 200) . ($writes ? ' >' : ''), self::ladder($w, $base === '' ? '' : $cwd, $base));
+                if (!$writes && self::reads($seg)) continue;
+                $l = array_map(fn($k) => mb_substr(($sets === '' ? '' : "$sets ") . $k, 0, 200) . ($writes ? ' >' : ''), self::ladder($w, $base === '' ? '' : $cwd, $base));
                 if (!$l) return null;
                 $out[implode("\n", $l)] = $l;
             }

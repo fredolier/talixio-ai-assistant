@@ -30,7 +30,7 @@ final class AgentTools
         $this->tools->register('agents_rules', 'Every rule imposed on the agents and on you, in plain words: what it holds back, who set it, how many times it made them ask the user, the choices. '
             . 'Read it when the user asks to review, loosen or tighten the rules (« revois les règles des agents »), or says that the agents ask too much or refuse something. '
             . 'Then say which three to five cost the user the most questions, what you advise for each and what it lets happen, and what stays theirs.', [], [], fn() => $this->app->agentRules()->text());
-        $this->tools->register('agents_rules_change', 'Change one or several of these rules, all in one call: the user agrees once, on a list that names each change. Only what the user asked for or accepted; '
+        $this->tools->register('agents_rules_change', 'Change one to five of these rules in one call: the user agrees once, on a list that names each change. Only what the user asked for or accepted; '
             . 'ids and values as agents_rules gives them. A rule that cannot be changed stays the user\'s: say so, do not look for a way around it.',
             ['changes' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'value' => ['type' => 'string']], 'required' => ['id', 'value']]]], ['changes'],
             function (array $a) {

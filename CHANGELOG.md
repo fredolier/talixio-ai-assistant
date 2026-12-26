@@ -12,6 +12,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   work branch no longer ask, objectives included. The main branch, a forced push, a tag, a merge and a deployment always ask.
 - **Fewer questions about commits**: a commit message on several lines is no longer taken for hidden code, and the assistant ranks
   recording work and sending a work branch as a technical matter. It no longer adds a prohibition you did not set.
+- **Security: the commands of an agent are read more strictly** before one goes on without you. A few unusual ones that used to pass now ask.
 - *What the agent may do*, on a mission, follows your real rules and leads to the page.
 
 ## 1.283.0 (2026-12-26)
