@@ -210,7 +210,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left (references): a document of the common library (copy it to your own first); the European Court of Human Rights and the administrative courts of first instance, which no source here holds; an article
   of a law, read in its text; the reference shown in the document itself; the same check asked in the conversation or by voice.
 - To check: the references with a real PISTE account (the names of its search fields come from public documentation).
-- Left: other professions; an allowance that does not count the person's own
+- Done (1.294.0): *Wealth adviser* and *Accountant*, each with a made-up client file.
+- Left: other professions (architects next); a meeting's minutes and the list of missing documents as ready-made forms; an allowance that does not count the person's own
   key; topping up an allowance; a model without a known price refused when an allowance is given; folders and tasks a new
   matter starts with.
 - To check: the lawyer's profile with a practising lawyer and a real European model; the admin dialog on a real server.
@@ -306,6 +307,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   model call, the space's level against the model (the likely cause of « no answer » with the Max plan in a
   Confidential space); each turn's transcription time and first word, measured by the server. Left: no timed test call
   of the model from the check (it would cost a turn); the measures are not kept (no history of turns' times).
+- Done (1.293.0): the server's voices are the new Siwis, Gilles, UPMC and Alba (`FleetServices::VOICES`), all usable on a server that is
+  sold. Left: which one is the first choice (still Siwis, not heard by Fred yet); the engine follows the image's Python (3.13), so an
+  image on another Python needs its wheels; not run on an ARM server; `onnxruntime` stays at 1.28.0, later ones report to Microsoft.
 - Wake word, 18/12 measures (synthetic « Talia », 10.7 h of real audio held out): with 23,000 more positives, 82 %
   caught but 175 false wakes/h at 0.5; at most 1/h only at 25 % caught. The small MLP on openWakeWord's features does
   not reach the bar from synthetic voices alone; next: the CI run with 2 M real windows, then real « Talia » recordings

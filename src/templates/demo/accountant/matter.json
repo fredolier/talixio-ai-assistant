@@ -1,0 +1,11 @@
+{
+  "name": "Démonstration (client fictif)",
+  "folder": "/Dossier client de démonstration",
+  "color": "#24513d",
+  "instructions": "Dossier client entièrement fictif, pour essayer l'assistant. Aucune personne, société ni aucun montant n'y est réel, sauf les textes de loi cités. Le cabinet tient les comptes de la SARL Modèle Fournil, une boulangerie, et prépare la clôture.",
+  "tasks": [
+    { "title": "Relancer le client pour les pièces qui manquent", "days": 2 },
+    { "title": "Relire la note de clôture et vérifier ses références", "days": 5 },
+    { "title": "Préparer le rendez-vous de présentation des comptes", "days": 21 }
+  ]
+}

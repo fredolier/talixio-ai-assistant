@@ -7,7 +7,7 @@ every assistant. There is no command to type: the server downloads what it needs
 |---|---|---|---|
 | **Memory search** (Ollama) | assistants find what they know by meaning, without an API key | up to 1.5 GB, all the time | 0.3 to 1.5 GB |
 | **Transcription** (whisper.cpp) | recordings are written down on the server | only while it works | about 0.6 GB |
-| **Talia's voice** (Piper) | three French voices and an English one | only while it works | about 0.3 GB |
+| **Talia's voice** (Piper) | three French voices and an English one | only while it works | about 0.5 GB |
 | **Documents** (Collabora Online) | Word, Excel and PowerPoint edited in the assistants | up to 2 GB, all the time | about 2 GB |
 | **Forecasts** (TimesFM, Chronos-2) | better forecasts of figures | up to 2 GB, all the time | about 4.5 GB |
 
@@ -24,6 +24,21 @@ every assistant. There is no command to type: the server downloads what it needs
   enough, the service is refused before anything is downloaded. When a service does not start, it is
   turned off again and the tab says so.
 - One service is turned on or off at a time.
+
+## Talia's voices
+All made on the server: the text to read never leaves it. These may also be used by a server you sell, as long as their authors are named.
+
+| Voice | Whose | Licence of the voice |
+|---|---|---|
+| **Siwis**, a woman, French | SIWIS corpus, published by the University of Edinburgh | CC BY 4.0 |
+| **Gilles**, a man, French | CSS10 corpus, read by Gilles G. Le Blanc for LibriVox | CC0 |
+| **UPMC**, a woman and a man, French | MaryTTS, UPMC (Jessica and Pierre) | CC BY-SA 4.0 |
+| **Alba**, a woman, English | Alba corpus, published by the University of Edinburgh | CC BY 4.0 |
+
+- The engine is Piper (GPL-3.0, source: github.com/OHF-Voice/piper1-gpl), a newer one since version 1.293.0. On a server where the
+  voice was already on, nothing changes until you turn it off, then on again: the voices are then replaced by their new versions,
+  Gilles is added, and *Tom* stays if it was there.
+- *Tom* is no longer downloaded: its licence (AGPL) does not suit a server that is sold.
 
 ## Turning a service off
 **Turn off** stops it and gives its memory back. Tick *Also free the disk* to delete what was downloaded; otherwise it is

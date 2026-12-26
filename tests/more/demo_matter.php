@@ -34,3 +34,14 @@ check('demo: taken away whole: space, documents, tasks; the person\'s own file s
 check('demo: … again, nothing happens', $demo->remove()['space'] === null);
 $app->library()->saveNote($space['folder'], 'Ici avant.md', 'À moi.');
 check('demo: its folder already used by the person: nothing is mixed in', str_contains($said(fn() => $demo->create()), 'already holds files') && $demo->state()['space'] === null);
+
+// 1.294.0: the client files of the two professions after the lawyer, each with its false reference and what contradicts it
+$false = ['wealth' => ['art. 990-99, Code général des impôts', 'art. 990 I, Code général des impôts'], 'accountant' => ['art. L. 123-99, Code de commerce', 'art. L. 223-21, Code de commerce']];
+foreach ($false as $trade => $cited) {
+    $app->cfg->trade = $trade; $before = $cards(); $s = $demo->create(); $folder = $app->spaces()->get($s['space'])['folder']; $ids = $app->fileRepository()->idsBelow($folder);
+    $texts = array_map(fn($id) => $app->files()->text((int)$id), $ids);
+    check("demo: $trade: five documents, all said to be made up, no day left to fill, three tasks", count($ids) === 5 && $cards() === $before + 3 && count(array_filter($texts, fn($t) => (bool)preg_match('/fictif|inventé/', $t))) === 5 && !str_contains(implode('', $texts), '{day'));
+    $labels = array_column(LawReferences::find(implode("\n\n", $texts)), 'label');
+    check("demo: $trade: its references are read, the false one included", !array_diff($cited, $labels), json_encode($labels, JSON_UNESCAPED_UNICODE));
+    check("demo: $trade: taken away whole", $demo->remove()['space'] === null && $cards() === $before && !$app->library()->exists($folder));
+}

@@ -34,16 +34,46 @@ final class FleetServices
         'qwen3-embedding:0.6b' => 'best quality (Qwen3-Embedding 0.6B, ≈ 1.5 GB)',
     ];
 
-    private const PIPER_URL = 'https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_%s.tar.gz';
-    private const PIPER_SHA = ['x86_64' => 'a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992', 'aarch64' => 'fea0fd2d87c54dbc7078d0f878289f404bd4d6eea6e7444a77835d1537ab88eb'];
-    /** The voices' tag v1.0.0: the later ones hold sounds this release of Piper refuses ("not a single codepoint"). */
-    private const VOICES_URL = 'https://huggingface.co/rhasspy/piper-voices/resolve/375a0fe641dea077c2a47b4e9a056d6da521eed3/';
-    /** path in the voices' repository (without .onnx) => [sha256 of the model, sha256 of its settings] */
+    /**
+     * Piper (GPL-3.0) and what it needs, as published on PyPI: [address, sha256, MB]. The assistants' image brings Python and numpy.
+     * onnxruntime stays below 1.29: from there on, its Linux build holds a sender of usage reports to Microsoft
+     * (events.data.microsoft.com). A newer one is looked at first, and the variable that turns it off stays in the command below.
+     */
+    private const PIPER_PYTHON = '3.13';                // what onnxruntime below is built for: Debian 13's, the image's
+    private const PIPER_WHEELS = [
+        'x86_64' => [
+            'piper' => ['https://files.pythonhosted.org/packages/3d/45/fc821cfc3d380a754f7056aebbaf89d3b836130466842d29870e347c8dd3/piper_tts-1.9.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl', 'd6a62533362dc536efba5a71723a53c12676466904bea0ffe0d9e731b2e212a5', 33],
+            'onnxruntime' => ['https://files.pythonhosted.org/packages/78/b6/8c5396e7894e77c5a7d1e026f3acb9dd39c4b5644e412e37a0055eaa3bc5/onnxruntime-1.28.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl', '54fa221d669282bd8f582708ce4c96010a7e9fb0661f9006b37fe2fedafb73fe', 18],
+        ],
+        'aarch64' => [
+            'piper' => ['https://files.pythonhosted.org/packages/27/b7/0a071d42471e7bcda79338d5277fe7a7bbb1bd3d47f5df5e4b2a471274e3/piper_tts-1.9.2-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.manylinux_2_28_aarch64.whl', '1105913940446b371c4561a2ddbb06b13aacacaa60cffb1301a2ac982780545e', 33],
+            'onnxruntime' => ['https://files.pythonhosted.org/packages/c0/23/b46045c3bf67a9cf54c12f5df0f018a422c65fbb9d6072b10071bebfaae2/onnxruntime-1.28.0-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl', 'f649dd6f6452d12a8059888aa489fe519e062e18793dac72b9efa0f9fdb64135', 16],
+        ],
+    ];
+    private const PATHVALIDATE = ['https://files.pythonhosted.org/packages/9a/70/875f4a23bfc4731703a5835487d0d2fb999031bd415e7d17c0ae615c18b7/pathvalidate-3.3.1-py3-none-any.whl', '5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1fcac4d6ef4bc2e1735f', 1];
+    /**
+     * Unpacks the engine beside the one that serves, then takes its place: an assistant finds one or the other, whole. The
+     * command keeps its address. -P: the voices' folder it starts in is never searched for code.
+     */
+    private const PIPER_SETUP = <<<'SH'
+        set -eu; want="$1"
+        python3 -c 'import sys; sys.exit("%d.%d" % sys.version_info[:2] != sys.argv[1])' "$want" 2>/dev/null && python3 -c 'import numpy' 2>/dev/null \
+            || { echo "this server's image has no Python $want with numpy: update the server, then turn the voice on again"; exit 1; }
+        rm -rf /m/new && mkdir -p /m/new/lib
+        for w in /m/wheels/*.whl; do python3 -m zipfile -e "$w" /m/new/lib; done
+        python3 -m compileall -q /m/new/lib >/dev/null 2>&1 || true
+        printf '#!/bin/sh\nORT_DISABLE_TELEMETRY=1 PYTHONPATH="$(dirname "$0")/lib" exec python3 -P -s -m piper "$@"\n' > /m/new/piper
+        chmod -R a+rX /m/new; chmod 755 /m/new/piper; /m/new/piper --version >/dev/null
+        rm -rf /m/old; [ ! -e /m/piper ] || mv /m/piper /m/old; mv /m/new /m/piper; rm -rf /m/old /m/piper.tar.gz
+        SH;
+    /** The voices' repository at one commit: these four may be used in what is sold, with their authors named (FAQ, Services on the server). */
+    private const VOICES_URL = 'https://huggingface.co/rhasspy/piper-voices/resolve/6992629d6fdfcf57cbf19cae34e747a532a390f6/';
+    /** path in the voices' repository (without .onnx) => [sha256 of the model, sha256 of its settings, MB] */
     private const VOICES = [
-        'fr/fr_FR/siwis/medium/fr_FR-siwis-medium' => ['641d1ab097da2b81128c076810edb052b385decc8be3381814802a64a73baf99', '39479916c2db192b5ac9764daddd0c744d83e023ad890c6976c0633ae4df8959'],
-        'fr/fr_FR/tom/medium/fr_FR-tom-medium' => ['bf65074ccdeeeeaa832e75edb1c0a513c01c9a972bdf085ff8a6e71ea234fd41', '2f7f885ad5a0aad802e3cc24e4f57239febdcb142b4876de5d238094674361cc'],
-        'fr/fr_FR/upmc/medium/fr_FR-upmc-medium' => ['9abb3800c199148897a9ed64e100d224f3de83579f100044174ad19418f1786f', 'e8636ec15dfd5d72db37a02cb5320a20f2b8d339f2a0e4337da64c58a33a5868'],
-        'en/en_GB/alba/medium/en_GB-alba-medium' => ['401369c4a81d09fdd86c32c5c864440811dbdcc66466cde2d64f7133a66ad03b', 'aa965a2f02ecced632c2694e1fc72bbff6d65f265fab567ca945918c73dd89f4'],
+        'fr/fr_FR/siwis/medium/fr_FR-siwis-medium' => ['b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef', '3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43', 60],
+        'fr/fr_FR/gilles/medium/fr_FR-gilles-medium' => ['a1708d16f17f16739921c50bec68178483f5e345d2b98109e3e7043843825cd5', 'e52bc9064a48cea72e32c638b43e761b51160a915dd34be3e63057836e576e8b', 60],
+        'fr/fr_FR/upmc/medium/fr_FR-upmc-medium' => ['5fb1f33170653efe62f5d209d7c89743c5402e24e6010cb0b66cd39ec836e315', 'ee6df9a4ee72b042c0f8dc666bf3045c8a0c126c71b7bc5e45d2c61bcbdf8954', 73],
+        'en/en_GB/alba/medium/en_GB-alba-medium' => ['1f9da809b6da1ef4190bb5dd6cce4f4af803274539e9cf9e0693085150bac3d7', 'ed4b1f015a8aae5eb26d4bdeed7b712c660f5698a0dd954aa6df9c8be60b900b', 60],
     ];
 
     /** memory_mb: held while the service runs (its container's limit); 0 = nothing when idle. disk_mb: what it downloads. */
@@ -52,7 +82,7 @@ final class FleetServices
             'what' => 'Assistants find what they know by meaning, not only by words, without any API key.'],
         'whisper' => ['name' => 'Transcription', 'by' => 'whisper.cpp', 'memory_mb' => 0, 'disk_mb' => 600,
             'what' => 'Recordings are written down on this server: the audio never leaves it.'],
-        'voice' => ['name' => 'Talia\'s voice', 'by' => 'Piper', 'memory_mb' => 0, 'disk_mb' => 330,
+        'voice' => ['name' => 'Talia\'s voice', 'by' => 'Piper', 'memory_mb' => 0, 'disk_mb' => 460,
             'what' => 'Talia speaks with a natural voice made on this server: three French voices and an English one, to choose on Talia\'s screen.'],
         'collabora' => ['name' => 'Documents', 'by' => 'Collabora Online', 'memory_mb' => 2048, 'disk_mb' => 2000,
             'what' => 'Word, Excel and PowerPoint files are edited in the assistants.'],
@@ -202,15 +232,16 @@ final class FleetServices
     {
         [, $info] = $this->fleet->docker('GET', '/info');
         $arch = match (is_array($info) ? (string)($info['Architecture'] ?? '') : '') { 'aarch64', 'arm64' => 'aarch64', default => 'x86_64' };
-        $this->fetch(self::PIPER, sprintf(self::PIPER_URL, $arch), self::PIPER_SHA[$arch], '/m/piper.tar.gz', 25, $progress);
-        $this->helper(self::PIPER, 'rm -rf /m/new && mkdir /m/new && tar -xzf /m/piper.tar.gz --no-same-owner -C /m/new && rm -rf /m/piper && mv /m/new/piper /m/piper && rm -rf /m/new && /m/piper/piper --version >/dev/null', []);
-        foreach (self::VOICES as $path => [$sha, $cfg]) {
+        // the engine first: it reads the voices already there, the old engine does not read these
+        foreach (self::PIPER_WHEELS[$arch] + ['pathvalidate' => self::PATHVALIDATE] as $name => [$url, $sha, $mb]) $this->fetch(self::PIPER, $url, $sha, "/m/wheels/$name.whl", $mb, $progress);
+        $this->helper(self::PIPER, self::PIPER_SETUP, [self::PIPER_PYTHON], null, 'Piper: ');
+        foreach (self::VOICES as $path => [$sha, $cfg, $mb]) {
             $name = basename($path);
             $this->fetch(self::PIPER, self::VOICES_URL . "$path.onnx.json", $cfg, "/m/voices/$name.onnx.json", 1, $progress);
-            $this->fetch(self::PIPER, self::VOICES_URL . "$path.onnx", $sha, "/m/voices/$name.onnx", 62, $progress);
+            $this->fetch(self::PIPER, self::VOICES_URL . "$path.onnx", $sha, "/m/voices/$name.onnx", $mb, $progress);
         }
         $progress('service', 'Trying the voices…');
-        $this->helper(self::PIPER, 'for v in /m/voices/*.onnx; do echo "Talia." | /m/piper/piper -q -m "$v" --output-raw >/dev/null || { echo "$(basename "$v" .onnx) makes no sound"; exit 1; }; done', [], null, 'Piper: ');
+        $this->helper(self::PIPER, 'for v in /m/voices/*.onnx; do echo "Talia." | /m/piper/piper -m "$v" --output-raw >/dev/null || { echo "$(basename "$v" .onnx) makes no sound"; exit 1; }; done', [], null, 'Piper: ');
         $this->fleet->choose(['voice' => true]);
         $this->finish($progress, 'Talia\'s voice is ready: choose it on Talia\'s screen.');
     }

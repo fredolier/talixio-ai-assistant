@@ -10,11 +10,36 @@ final class TradeWords
 {
     public const LANGS = ['en' => 0, 'fr' => 1];
 
-    public const LAWYER = [
+    /** What a profession with the simple display (Trade::TRADES, simple) says of the assistant itself: no machine, no model. */
+    public const SIMPLE = [
         'No AI model is set up yet' => ['Your AI is not chosen yet', 'Votre IA n’est pas encore choisie'],
         'No AI model is set up yet, so I cannot answer. In Settings → AI model: choose an AI hosted in Europe, then paste the key its provider gives you.' => [
             'Your AI is not chosen yet, so I cannot answer. In Settings → AI: choose one hosted in Europe, then paste the key its provider gives you.',
             'Votre IA n’est pas encore choisie : je ne peux pas répondre. Dans Réglages → IA, choisissez-en une hébergée en Europe, puis collez la clé que son fournisseur vous donne.'],
+        'People' => ['Clients and contacts', 'Clients et contacts'],
+        'My organisation' => ['My firm', 'Mon cabinet'],
+        'Name of your organisation' => ['Name of the firm', 'Nom du cabinet'],
+        'Every 15 minutes: to answer / to do / to read / low priority (Mail page, morning briefing). Learns from your corrections; the fast model only when unsure.' => [
+            'To answer, to do, to read, or can wait: on the Mail page and in the morning briefing. It learns when you move an email.',
+            'À répondre, à faire, à lire, ou peut attendre : dans la page Mails et le briefing du matin. Il apprend quand vous déplacez un mail.'],
+        'At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team\'s open missions. Said once, again after a week. Empty = off. No model call.' => [
+            'At this time (e.g. 09:00), a notification lists what is left hanging: emails to answer, tasks past their date, requests. Empty = off.',
+            'À cette heure (par ex. 09:00), une notification liste ce qui traîne : mails à répondre, tâches en retard, demandes. Vide = désactivé.'],
+        'Your own mailbox (e.g. first.last@example.com): reads without marking as read, writes drafts, sends only after your approval.' => [
+            'The assistant sorts your emails and prepares your replies. Nothing leaves without your approval.',
+            'L’assistant trie vos mails et prépare vos réponses. Rien ne part sans votre accord.'],
+        'Tell me if my site goes down' => ['Every Friday at 5 pm, list the deadlines of the coming week', 'Chaque vendredi à 17 h, liste les échéances de la semaine à venir'],
+        'Model' => ['AI', 'IA'],
+        'Model and budget' => ['Your AI', 'Votre IA'],
+        'The assistant\'s brain, and how much it may spend.' => [
+            'The AI that reads your questions and documents. Choose one hosted in Europe.',
+            'L’IA qui lit vos questions et vos documents. Choisissez-la hébergée en Europe.'],
+        'Channels' => ['Notifications', 'Notifications'],
+        'Where the assistant reaches you, and where you can write to it.' => ['How the assistant lets you know.', 'Comment l’assistant vous prévient.'],
+    ];
+
+    /** A space is a matter. */
+    public const LAWYER = self::SIMPLE + [
         'AI watch' => ['Legal watch', 'Veille juridique'],
         'add a task: repaint the kitchen before December, about 2 days' => ['add a task: file the reply brief before January 15, about 2 days', 'ajoute une tâche : déposer les conclusions en réponse avant le 15 janvier, environ 2 jours'],
         'Space' => ['Matter', 'Affaire'],
@@ -36,31 +61,12 @@ final class TradeWords
         'A separate conversation for one subject, with its own documents folder, instructions and notes. It doesn\'t see your other spaces unless you ask.' => [
             'A separate conversation for one matter, with its own documents folder, instructions and notes. It doesn\'t see your other matters unless you ask.',
             'Une conversation à part pour une affaire, avec son dossier de documents, ses consignes et ses notes. Elle ne voit pas vos autres affaires, sauf si vous le demandez.'],
-        'People' => ['Clients and contacts', 'Clients et contacts'],
-        'My organisation' => ['My firm', 'Mon cabinet'],
-        'Name of your organisation' => ['Name of the firm', 'Nom du cabinet'],
-        'Every 15 minutes: to answer / to do / to read / low priority (Mail page, morning briefing). Learns from your corrections; the fast model only when unsure.' => [
-            'To answer, to do, to read, or can wait: on the Mail page and in the morning briefing. It learns when you move an email.',
-            'À répondre, à faire, à lire, ou peut attendre : dans la page Mails et le briefing du matin. Il apprend quand vous déplacez un mail.'],
         'Google Calendar or Outlook: follow the steps, fill in your app\'s ID and secret in the fields below, save, then press "Connect". Other calendars: iCal links to read, CalDAV to add events. Events are always added after your approval.' => [
             'Your appointments and hearings, read by the assistant; it adds one only after your approval.',
             'Vos rendez-vous et vos audiences, lus par l’assistant ; il n’en ajoute un qu’avec votre accord.'],
-        'At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team\'s open missions. Said once, again after a week. Empty = off. No model call.' => [
-            'At this time (e.g. 09:00), a notification lists what is left hanging: emails to answer, tasks past their date, requests. Empty = off.',
-            'À cette heure (par ex. 09:00), une notification liste ce qui traîne : mails à répondre, tâches en retard, demandes. Vide = désactivé.'],
         'What waits for you, in every space: approvals, agents’ questions, mail to deal with and unread notifications. Each one opens where it comes from.' => [
             'What waits for you, in every matter: approvals, emails to deal with and unread notifications.',
             'Ce qui vous attend, dans toutes vos affaires : validations, mails à traiter et notifications non lues.'],
-        'Your own mailbox (e.g. first.last@example.com): reads without marking as read, writes drafts, sends only after your approval.' => [
-            'The assistant sorts your emails and prepares your replies. Nothing leaves without your approval.',
-            'L’assistant trie vos mails et prépare vos réponses. Rien ne part sans votre accord.'],
-        'Model' => ['AI', 'IA'],
-        'Model and budget' => ['Your AI', 'Votre IA'],
-        'The assistant\'s brain, and how much it may spend.' => [
-            'The AI that reads your questions and documents. Choose one hosted in Europe.',
-            'L’IA qui lit vos questions et vos documents. Choisissez-la hébergée en Europe.'],
-        'Channels' => ['Notifications', 'Notifications'],
-        'Where the assistant reaches you, and where you can write to it.' => ['How the assistant lets you know.', 'Comment l’assistant vous prévient.'],
         'The services the assistant uses for you: your mailbox, calendar, music and other tools.' => [
             'Your mailbox, your calendar and the legal databases.',
             'Votre boîte mail, votre agenda et les bases de droit.'],
