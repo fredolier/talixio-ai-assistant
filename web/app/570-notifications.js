@@ -1,6 +1,8 @@
 // The notifications page, what another app or a shortcut opened.
 
 // ---- notifications: everything sent to the phone and the other channels, kept in the app ----
+/** The text of a notice. The whole notice is one link: an address in its text stays text, since a link inside a link breaks both. */
+const notifBody = text => md(text).replace(/<a\b[^>]*>/g, '<span>').replace(/<\/a>/g, '</span>');
 async function loadNotifications() {
   const d = await api('api/notifications');
   state.notifUnread = d.unread; setBadge();
@@ -11,7 +13,7 @@ async function loadNotifications() {
   for (const n of d.notifications) {
     const sp = n.space ? state.spaces.find(x => x.id === n.space) : null;
     const li = document.createElement('li'); li.className = 'notif' + (n.read_at ? '' : ' unread');
-    li.innerHTML = `<a href="${esc(n.url)}"><div class="notif-head">${sp ? `<span class="notif-space no-i18n"><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${esc(sp.name)}</span>` : ''}<b class="no-i18n">${esc(n.title)}</b><time datetime="${new Date(n.created * 1000).toISOString()}">${fmtTime(n.created)}</time></div><div class="notif-body md no-i18n">${md(n.body)}</div></a>`;
+    li.innerHTML = `<a href="${esc(n.url)}"><div class="notif-head">${sp ? `<span class="notif-space no-i18n"><i style="background:${esc(sp.color || 'var(--muted-foreground)')}"></i>${esc(sp.name)}</span>` : ''}<b class="no-i18n">${esc(n.title)}</b><time datetime="${new Date(n.created * 1000).toISOString()}">${fmtTime(n.created)}</time></div><div class="notif-body md no-i18n">${notifBody(n.body)}</div></a>`;
     li.querySelector('a').addEventListener('click', () => { if (!n.read_at) post('api/notifications/read', { id: n.id }).then(r => { state.notifUnread = r.unread; setBadge(); }).catch(() => {}); });
     list.append(li);
   }

@@ -106,8 +106,8 @@
   et un avis vous prévient quand il est dû ; « qu'est-ce qui m'attend ? » et le point du matin le comptent. Dites
   « lis-moi le geste » pour l'entendre (la commande reste à l'écran, avec un bouton pour la copier), puis « geste fait »
   une fois fait (dans les 30 minutes), ou touchez *Fait*. Depuis 1.137.0, un geste peut être dû sur un événement plutôt
-  qu'à une heure : « rappelle-moi de fusionner quand le pipeline est vert » le lie à un veilleur (Automatisations →
-  Veilleurs, voir *Tâches et routines*), et l'avis arrive quand ce veilleur reçoit son événement ; une session d'agent
+  qu'à une heure : « rappelle-moi de fusionner quand le pipeline est vert » le lie à un veilleur (dans
+  Automatisations, voir *Tâches et routines*), et l'avis arrive quand ce veilleur reçoit son événement ; une session d'agent
   écrit `on:<nom du veilleur>` à la place des minutes. Si le veilleur est supprimé, le geste devient dû aussitôt, il
   n'est pas oublié.
 - **Cartes** (1.126.2) : quand Talia répond avec des chiffres, l'écran les montre en carte sous la réponse parlée : un

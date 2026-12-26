@@ -48,7 +48,7 @@ final class Gestures
         $due = max(0, (int)($g['due'] ?? 0));
         $watch = 0;
         if (($on = trim((string)($g['on'] ?? ''))) !== '') { // « when the pipeline is green »: due when that watcher fires
-            $w = $this->app->watchers()->find($on) ?? throw new \InvalidArgumentException(I18n::t($this->app, 'No watcher named « {name} » (Automations → Watchers).', ['name' => mb_substr($on, 0, 80)]));
+            $w = $this->app->watchers()->find($on) ?? throw new \InvalidArgumentException(I18n::t($this->app, 'No watcher named « {name} » (see Automations).', ['name' => mb_substr($on, 0, 80)]));
             $watch = $w['id']; $due = self::ON_EVENT;
         }
         $st = $this->app->store;

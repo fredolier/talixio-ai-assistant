@@ -10,7 +10,7 @@ namespace Talixio;
  * reads the box with watch_events). An incoming event is data from outside: its signature is checked, its rate is
  * limited, a repeat is dropped, and it never carries an instruction nor starts an act by itself.
  *
- * Who makes a watcher (R213, open): you, in Automations → Watchers. The public receiver lives here, in the assistant
+ * Who makes a watcher (R213, open): you, in Automations (1.280.0: in its one list). The public receiver lives here, in the assistant
  * (R215/R216): POST /api/watch/<token>, signed with the watcher's secret.
  */
 final class Watchers
@@ -279,10 +279,24 @@ final class Watchers
                 continue;
             }
             if ((int)$w['checked'] > $now - 60 * (int)$w['every']) continue;
-            $this->app->store->q('UPDATE watchers SET checked = ? WHERE id = ?', [$now, $w['id']]);
-            try { $w['kind'] === 'page' ? $this->page($w) : $this->cert($w, $now); }
+            try { $this->probe($w, $now); }
             catch (\Throwable $e) { Log::warn("watcher {$w['id']}: {$e->getMessage()}"); }
         }
+    }
+
+    /** Looks at a page or a certificate now, for the person who asks; false for one that waits for an event. */
+    public function look(int $id): bool
+    {
+        $w = $this->raw($id) ?? throw new NotFound('No such watcher.');
+        if (!in_array($w['kind'], ['page', 'cert'], true)) return false;
+        try { $this->probe($w, time()); } catch (\RuntimeException $e) { throw new \InvalidArgumentException($e->getMessage()); }
+        return true;
+    }
+
+    private function probe(array $w, int $now): void
+    {
+        $this->app->store->q('UPDATE watchers SET checked = ? WHERE id = ?', [$now, $w['id']]);
+        $w['kind'] === 'page' ? $this->page($w) : $this->cert($w, $now);
     }
 
     /** A page: up (2xx/3xx) or down. It fires when that changes, and the first time if it is down. */
@@ -330,6 +344,6 @@ final class Watchers
         $lines = [];
         foreach ($this->all() as $w) $lines[] = "#{$w['id']} {$w['name']} ({$w['kind']}" . ($w['enabled'] ? '' : ', paused') . "): {$w['fired']} event(s)" . ($w['new'] ? ", {$w['new']} new" : '')
             . ($w['last_fired'] ? ', last ' . date('Y-m-d H:i', $w['last_fired']) : '') . ($w['task'] ? ", wakes routine #{$w['task']}" : '');
-        return $lines ? implode("\n", $lines) : 'No watcher yet (Automations → Watchers).';
+        return $lines ? implode("\n", $lines) : 'No watcher yet (Automations).';
     }
 }

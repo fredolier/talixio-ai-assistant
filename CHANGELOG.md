@@ -9,6 +9,19 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **Your agent team updates itself the night after a new version is announced**, instead of a day later (team 0.79.0 or later). The notice
   and *To handle → My agent team* name the version that is coming, which may be one before the latest.
 
+## 1.280.0 (2026-12-26)
+- **Automations is one list.** What ran under three tabs (*On a schedule*, *Periodic checks*, *Watchers*) is one page: when, what the last
+  time gave, the next time. One opens beside the list on a computer, on the whole screen on a phone.
+- **A sentence makes one.** « Every Monday at 9, list my emails without an answer », « tell me if my site goes down »: what was
+  understood shows in fields to correct. No AI model reads it.
+- **Only when there is something new**: an automation can look each time and write only when it found something. The assistant can
+  set it too (`schedule_task`, `only_news`).
+- **What each time gave is kept**, with its cost; the messages already sent make the history of the existing ones.
+- The regular check can be paused, and a paused automation stays paused when it is changed.
+- Fixed: a message being written could be lost when you changed space just after typing, or while an answer was on its way in another space.
+- Fixed: on the Notifications page, a notice with a web address in its text was cut into several links, some of them empty.
+- Nothing of what you had set changes: same times, same instructions, same addresses for the services that call.
+
 ## 1.279.0 (2026-12-26)
 - **Projects: one conversation to steer every agent.** Everything you entrust is in one list, whoever carries it out: research jobs, teams of
   roles, objectives, coding sessions, your agent team. The page opens on where it all stands; you answer the questions there and

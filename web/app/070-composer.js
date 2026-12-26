@@ -50,7 +50,7 @@ function chatSearch() {
 const SPIN = icon('loader-circle');
 
 async function send(opts = {}) {
-  const input = $('#input'), item = opts.item; // item: a message that waited in line (1.40.0)
+  const input = $('#input'), item = opts.item, from = draftKey(), typed = input.value.trim(); // item: a message that waited in line (1.40.0)
   let text = item ? item.text : input.value.trim();
   const files = item ? item.files : opts.files || state.pending.filter(f => f.id).map(f => f.id);
   if (!text && !files.length) return;
@@ -118,7 +118,7 @@ async function send(opts = {}) {
     pending.remove(); live.remove();
     appendMessages(done.messages);
     loadApprovals();
-    if (!item) clearDraft();
+    if (!item) clearDraft(from, typed);
     ok = true;
   } catch (e) {
     live.remove();
@@ -203,7 +203,10 @@ function saveDraft() {
     else localStorage.removeItem(draftKey());
   } catch {}
 }
-function clearDraft() { try { localStorage.removeItem(draftKey()); } catch {} }
+/** The draft of what was sent goes; one written since the send, or in another space opened meanwhile, stays. */
+function clearDraft(key = draftKey(), sent = null) {
+  try { if (sent === null || (JSON.parse(localStorage.getItem(key) || 'null')?.text ?? '').trim() === sent) localStorage.removeItem(key); } catch {}
+}
 function restoreDraft() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch {}

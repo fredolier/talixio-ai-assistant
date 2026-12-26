@@ -48,6 +48,7 @@ const openingMessages = id => api(`api/messages?space=${id}&limit=60&read=1`);
 const savedSpace = () => { try { return +(localStorage.getItem(LSK + 'talixio.space') || 0); } catch { return 0; } };
 async function switchSpace(id, opts = {}) { // passing: the Projects page takes the thread for a while, the space to come back to does not change
   if (PJ.on && !opts.passing) PJ.back = id;
+  clearTimeout(saveDraft.t); // due after the switch, it would write this box's text over the draft of the space being opened
   if ($('#input').value.trim()) saveDraft(); // typed a moment ago: kept with the space it was typed in
   state.space = id;
   if (!opts.passing) try { localStorage.setItem(LSK + 'talixio.space', String(id)); } catch {}

@@ -16,12 +16,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ### Projects (1.279.0, `docs/design/projects.md`)
 - Done (1.279.0): the first of four lots: the page (conversation, list, table, one mission), the menu *Delegate*.
-- Left: 2. one list of automations (On a schedule, Periodic checks, Watchers), made from a sentence. 3. *Agents' rights* (roles, machines,
+- Done (1.280.0, `docs/design/automations.md`): 2. one list of automations (On a schedule, Periodic checks, Watchers), made from a sentence.
+- Left on automations: a sentence that names two times or an event the assistant would have to look for (« when a client writes ») becomes a
+  routine that looks every so often, it does not listen; the regular check has one list for the whole assistant, not one a space.
+- Left: 3. *Agents' rights* (roles, machines,
   autonomy) on a page of its own, then Pilotage goes. 4. The conversation speaks first when a mission ends or asks; a conversation per project.
 - Left, from the readers of the mock-up: due dates; « Asks you » by default for a profession bound to secrecy; what waits on Today,
   To handle and Projects counted the same way; an objective's question and a proposed team in To handle too.
 - Faults seen, not fixed: stopping an objective says it can be resumed, which it cannot; « its session is gone » and the names of
-  the roles stay in English; the lines of Watchers are cramped on a computer.
+  the roles stay in English.
 
 ### Sources of a proposed answer (1.278.0)
 - Done (1.278.0): your latest words over older sources, « Comes from » on the card with *Forget*, what was set aside in *Autonomy* (`Sources`).
@@ -420,7 +423,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (`gesture_prepare`), reminded when due, read aloud without the command, marked done by him; nothing runs them.
 - Left from J3-6: Talixio Code's own « À vous » gestures are not imported. (Done in 1.137.0: « the right time » can be a
   watcher's event, the pipeline turning green, instead of a time.)
-- Done: J3-8 (1.135.0): the watchers, without a model (Automations → Watchers): a webhook signed with the watcher's
+- Done: J3-8 (1.135.0): the watchers, without a model (Automations): a webhook signed with the watcher's
   secret (GitHub, GitLab, Bearer or HMAC), a page that must answer, a certificate that expires, a date; a filter;
   repeats dropped, 60 an hour; a notice and the chosen routine run at once (its own prompt; it reads `watch_events`,
   marked as outside content). R213 and R215 taken the safe way, to confirm with Fred: you alone make watchers; the

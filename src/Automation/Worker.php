@@ -108,14 +108,17 @@ final class Worker
             }
             $store->updateTask((int)$t['id'], $t['cron'] ? ['next_run' => $next, 'last_run' => $now] : ['enabled' => 0, 'next_run' => null, 'last_run' => $now]);
             if (!empty($t['job'])) { // a scheduled job: start it, its report comes when it is done
-                try { $app->jobs()->runScheduled($t); }
+                try { $app->automations()->run($t); }
                 catch (\Throwable $e) { $this->guard("task {$t['id']}", fn() => $app->notifier()->notify($t['title'], I18n::t($app, 'The scheduled job could not start: {e}', ['e' => $e->getMessage()]), (int)($t['space'] ?? 0), type: 'reminder')); }
                 continue;
             }
-            $this->guard("task {$t['id']}", fn() => $app->notifier()->notify($t['title'], $app->agent()->runTask($t['title'], $t['prompt'], (string)($t['tier'] ?? 'standard'), (int)($t['space'] ?? 0), (int)$t['id']), (int)($t['space'] ?? 0), Agent::$lastLevel, type: 'reminder'));
+            $this->guard("task {$t['id']}", function () use ($app, $t) {
+                $say = $app->automations()->run($t); // '' when it had nothing new to say
+                if ($say !== '') $app->notifier()->notify($t['title'], $say, (int)($t['space'] ?? 0), Agent::$lastLevel, type: 'reminder');
+            });
         }
         $every = $app->cfg->heartbeatMinutes * 60;
-        if (!$paused && $every > 0 && $now - (int)$store->get('heartbeat_last', '0') >= $every && $app->ws->hasContent('HEARTBEAT.md')) {
+        if (!$paused && $every > 0 && !$app->automations()->checksPaused() && $now - (int)$store->get('heartbeat_last', '0') >= $every && $app->ws->hasContent('HEARTBEAT.md')) {
             $store->set('heartbeat_last', (string)$now);
             $this->guard('heartbeat', function () use ($app) {
                 $msg = $app->agent()->heartbeat();

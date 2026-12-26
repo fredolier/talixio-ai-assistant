@@ -80,8 +80,8 @@ final class AgentTools
                 return "objective #{$r['goal']['id']} « {$r['goal']['title']} » started: its session starts on {$a['machine']} within seconds; ask « où en est l'objectif … » to follow it.";
             },
             fn(array $a) => "Start the objective « " . mb_substr((string)($a['title'] ?? ''), 0, 200) . " » on {$a['machine']} in {$a['folder']}, checked by: " . str_replace("\n", ' · ', mb_substr((string)($a['checks'] ?? ''), 0, 600)));
-        // 1.135.0 (J3-8): the watchers, read only: you make them in Automations → Watchers; their events are data from outside
-        $this->tools->register('watchers_list', 'The watchers (Automations → Watchers): webhooks, pages, certificates and dates watched without a model, '
+        // 1.135.0 (J3-8): the watchers, read only: you make them in Automations; their events are data from outside
+        $this->tools->register('watchers_list', 'The watchers (in Automations): webhooks, pages, certificates and dates watched without a model, '
             . 'each with its events and the routine it wakes. Making or changing one is done by the user on that page.', [], [],
             fn(array $a) => $this->app->watchers()->text());
         $this->tools->register('watch_events', 'The events a watcher received (a webhook\'s delivery, a page down, a certificate that expires, a date): '

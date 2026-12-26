@@ -97,7 +97,7 @@
   « qu'est-ce qui m'attend ? » and the morning point count it. Say « lis-moi le geste » to hear it (the command stays on
   the screen, with a button to copy it), then « geste fait » once done (within 30 minutes), or tap *Done*. Since
   1.137.0 a gesture can be due on an event instead of a time: « rappelle-moi de fusionner quand le pipeline est vert »
-  ties it to a watcher (Automations → Watchers, see *Tasks and routines*), and the notice comes when that watcher
+  ties it to a watcher (in Automations, see *Tasks and routines*), and the notice comes when that watcher
   receives its event; an agent session writes `on:<watcher name>` in place of the minutes. Delete the watcher and the
   gesture becomes due at once, not forgotten.
 - **Cards** (1.126.2): when Talia answers with figures, the screen shows them as a card under the spoken answer: a

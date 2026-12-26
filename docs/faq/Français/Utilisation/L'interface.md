@@ -155,20 +155,16 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 
 ## Automatisations et Travaux
 
-- **Routines** s'appelle **Automatisations**, et **Missions** s'appelle **Travaux** ; les pages et leurs adresses ne
-  changent pas. Depuis la 1.279.0, les travaux se suivent dans **Projets** ; leur historique s'ouvre sous son tableau.
-- **Automatisations** a deux onglets. **Programmées** (avec le nombre d'automatisations) montre les modèles prêts à
-  l'emploi (Briefing du matin, Revue hebdomadaire, Veille et brouillon) sur trois colonnes, puis **Vos
-  automatisations**, une par ligne avec son état, **Prévue** ou **En pause**, et ses boutons. **Vérifications
-  périodiques**, jusqu'ici sous Utilisation, devient le second onglet : ses réglages, **Vérifier maintenant** et les
-  dernières vérifications. **Demander dans la discussion**, dans la barre, ouvre la discussion, prête à écrire.
+- **Automatisations** est une seule liste depuis la 1.280.0 : ce qui se fait à heure fixe, le contrôle régulier et ce qui est
+  surveillé. Une phrase suffit pour en créer une. Sur ordinateur, celle que vous choisissez s'ouvre à côté de la liste ; sur
+  téléphone, elle prend l'écran. Voir *Tâches et routines*.
+- Les **travaux** se suivent dans **Projets** ; leur historique s'ouvre sous son tableau.
 - **Travaux** : une phrase courte dit combien de travaux tournent à la fois et leur plafond de coût. **Archiver les
   terminés** est dans la barre ; la recherche a son icône. Chaque travail montre son état avec une icône et son coût
   face à son plafond, avec une barre qui passe au rouge quand le plafond est atteint ; un travail arrêté par son
   plafond propose **Continuer** sur sa ligne. Relancer, Archiver et Supprimer sont dans le détail du travail.
 - Quand une page est vide, un seul message dit à quoi elle sert et propose **Demander dans la discussion**.
-- Sur un téléphone, les onglets passent sur une seconde ligne de la barre, et chaque bouton et champ fait au moins
-  44 pixels.
+- Sur un téléphone, chaque bouton et champ fait au moins 44 pixels.
 
 ## À traiter
 

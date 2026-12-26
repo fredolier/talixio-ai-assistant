@@ -161,7 +161,7 @@ final class Web
                 if (!$g) $this->fail(404, 'No such gesture.');
                 $this->json($g); return;
             }
-            // 1.135.0 (J3-8): the watchers (Automations → Watchers), made and changed by you only
+            // 1.135.0 (J3-8): the watchers (Automations), made and changed by you only
             if ($path === '/api/watchers' && $method === 'GET') { $ws = $this->app->watchers(); $this->json(['watchers' => $ws->all(), 'events' => $ws->events(0, 30), 'base' => $this->publicBase()]); return; }
             if ($path === '/api/watchers' && $method === 'POST') { $this->json($this->app->watchers()->create($body)); return; }
             if (preg_match('#^/api/watchers/(\d+)(?:/(secret|delete|seen))?$#', $path, $wm) && $method === 'POST') {
@@ -237,7 +237,7 @@ final class Web
         return match ($area) {
             'logout', 'devices', 'passkeys', 'status', 'home', 'assistants', 'claude-login', 'transfer', 'settings', 'trade', 'theme', 'colleagues', 'house', 'gauge', 'sovereign', 'security', 'update', 'doctor', 'speed', 'activity', 'quotas', 'bill', 'billing', 'channels', 'accounts', 'routing', 'catalogue', 'notifications', 'push', 'notify', 'pii' => $this->routeSystem($m, $path, $b),
             'messages', 'chat', 'spaces', 'feedback', 'capture', 'search', 'approvals', 'team', 'conductor', 'pilot', 'federation' => $this->routeChat($m, $path, $b),
-            'tasks', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'projects', 'contacts' => $this->routeWork($m, $path, $b),
+            'tasks', 'automations', 'heartbeats', 'heartbeat', 'jobs', 'directives', 'mail', 'projects', 'contacts' => $this->routeWork($m, $path, $b),
             'google', 'microsoft', 'spotify', 'oauth', 'legifrance', 'connectors', 'site-apis', 'mcp', 'store', 'shell', 'meaning', 'dav' => $this->routeConnectors($m, $path, $b),
             'memory', 'mind', 'skills', 'roles', 'scripts' => $this->routeMind($m, $path, $b),
             'library', 'files', 'shares', 'guests', 'privacy' => $this->routeLibrary($m, $path, $b),
@@ -498,8 +498,7 @@ final class Web
             (bool)preg_match('#^/api/tasks/(\d+)/run$#', $path, $mm) && $m === 'POST' => (function () use ($mm, $s) {
                 set_time_limit(0);
                 $t = $s->task((int)$mm[1]) ?? $this->fail(404, 'no such task');
-                if (!empty($t['job'])) return ['reply' => $this->app->jobs()->runScheduled($t), 'space' => (int)$t['space']];
-                $reply = $this->app->agent()->runTask($t['title'], $t['prompt'], (string)$t['tier'], (int)$t['space'], (int)$t['id']);
+                $reply = $this->app->automations()->run($t);
                 return ['reply' => $reply, 'space' => (int)$t['space']];
             })(),
             $path === '/api/heartbeat/run' && $m === 'POST' => (function () {
@@ -508,6 +507,17 @@ final class Web
                 $msg = $this->app->agent()->heartbeat();
                 if ($msg !== null) $this->app->notifier()->notify($this->app->cfg->name, $msg, type: 'reminder');
                 return ['message' => $msg] + $this->heartbeats();
+            })(),
+            // 1.280.0: the Automations page, one list whatever runs them
+            $path === '/api/automations' && $m === 'GET' => $this->app->automations()->page() + ['base' => $this->publicBase()],
+            $path === '/api/automations' && $m === 'POST' => ['automation' => $this->app->automations()->save($b)],
+            $path === '/api/automations/understand' && $m === 'POST' => ['draft' => Sentence::read(mb_substr((string)($b['text'] ?? ''), 0, 4000), time())],
+            (bool)preg_match('#^/api/automations/([a-z]\w*)$#', $path, $mm) => ['automation' => $m === 'POST' ? $this->app->automations()->save($b, $mm[1]) : $this->app->automations()->one($mm[1])],
+            (bool)preg_match('#^/api/automations/([a-z]\w*)/(toggle|delete|run)$#', $path, $mm) && $m === 'POST' => (function () use ($mm) {
+                $au = $this->app->automations();
+                if ($mm[2] === 'delete') { $au->delete($mm[1]); return ['ok' => true]; }
+                if ($mm[2] === 'run') set_time_limit(0);
+                return ['automation' => $mm[2] === 'run' ? $au->now($mm[1]) : $au->toggle($mm[1])];
             })(),
             $path === '/api/projects' && $m === 'GET' => $this->app->missions()->page(), // 1.279.0: everything entrusted, in one list
             (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)$#', $path, $mm) && $m === 'GET' => $this->app->missions()->one(rawurldecode($mm[1])),

@@ -307,10 +307,10 @@ const flows = {
     check('routine allow: a routine\'s request offers "Always allow for the routine"', /Security watch/.test(await page.textContent(btn)), await page.textContent(btn));
     await page.click(btn); await idle(page);
     await go(page, 'tasks');
-    const card = page.locator('#tasks .task', { hasText: 'Security watch' });
+    await page.click('.am-row:has-text("Security watch")'); const card = page.locator('#am-pane'); await card.locator('.am-allow').waitFor({ state: 'attached' }); await card.locator('details > summary').click();
     check('routine allow: the routine\'s card lists what it may do without asking', /Add tasks to the board|Ajouter des tâches/.test(await card.textContent()));
     await card.locator('[data-rm-grant="board_add"]').click(); await idle(page);
-    check('routine allow: ✕ takes it back', (await page.locator('#tasks .task', { hasText: 'Security watch' }).locator('.routine-allow').count()) === 0);
+    check('routine allow: ✕ takes it back', (await card.locator('.am-allow').count()) === 0);
   },
   async approvalNoise({ page, check, data, root }) {
     // 1.35.51: a request is one line with the arguments folded; results approved one after the other make one message
@@ -1593,7 +1593,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('rail (next): Automations is a sidebar entry', await page.isVisible('.rail a[data-view=tasks]'));
     await page.click('.rail a[data-view=tasks]');
     await page.waitForSelector('#view-tasks:not([hidden])', { timeout: 4000 });
-    check('automations (next): the page says its name', await page.isVisible('#view-tasks .au-name'));
+    check('automations (next): the page says its name', await page.isVisible('#am-title'));
     await page.click('.rail a[data-view=projects]'); await page.click('#pj-switch [data-pj=table]'); await page.click('#pj-table .pj-history a'); // 1.279.0
     await page.waitForSelector('#view-jobs:not([hidden])', { timeout: 4000 });
     check('automations (next): the background work opens from Projects, with the way back', await page.isVisible('#view-jobs .au-back'));

@@ -144,18 +144,15 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
 
 ## Automations and Background work
 
-- **Routines** is called **Automations**, and **Missions** is called **Background work**; the pages and their
-  addresses stay the same. Since 1.279.0, background work is followed in **Projects**; its history opens under the table there.
-- **Automations** has two tabs. **On a schedule** (with the number of automations) shows the ready-to-use templates
-  (Morning briefing, Weekly review, Watch and draft) three across, then **Your automations**, one per line with its
-  state, **Planned** or **Paused**, and its buttons. **Periodic checks**, until now under Usage, is the second tab:
-  its settings, **Check now** and the latest checks. **Ask in the chat** in the bar opens the chat, ready to type.
+- **Automations** is one list since 1.280.0: what runs on a schedule, the regular check, and what is watched. A sentence makes a new
+  one. On a computer, the one you choose opens beside the list; on a phone it takes the screen. See *Tasks and routines*.
+- **Background work** is followed in **Projects**; its history opens under the table there.
 - **Background work**: a short sentence says how many jobs run at once and their cost cap. **Archive finished** is in
   the bar; the search has its icon. Each job shows its state with an icon and its cost against its cap, with a bar
   that turns red when the cap is reached; a job stopped by its cap offers **Continue** in its line. Run again,
   Archive and Delete are in the job's details.
 - When a page is empty, one message says what it is for and offers **Ask in the chat**.
-- On a phone, the tabs take a second line of the bar, and every button and field is at least 44 pixels.
+- On a phone, every button and field is at least 44 pixels.
 
 ## To handle
 

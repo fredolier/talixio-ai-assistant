@@ -92,7 +92,7 @@ check('ui assistant: the Save bar is the socle\'s floating bar', (bool)preg_matc
 // ---------- the hooks stay ----------
 $ids = ['view-settings', 'set-search', 'set-health', 'sh-list', 'eu-stamp', 'doctor-run', 'doctor', 'set-chips', 'set-nav', 'appearance-card', 'theme-mode', 'theme-colors', 'install-card',
     'mb-tabs', 'set-save', 'set-save-n', 'set-cancel', 'set-save-btn', 'view-memory', 'search-form', 'search-q', 'mem-chips', 'mem-nav', 'view-privacy', 'pv-level', 'pv-spaces', 'pv-pii',
-    'pv-local', 'pv-flows', 'pv-security', 'pv-journal', 'view-activity', 'budget', 'calib', 'usage', 'by-tier', 'by-source', 'memstats', 'hb-run', 'hb-info', 'heartbeats', 'incidents', 'tools'];
+    'pv-local', 'pv-flows', 'pv-security', 'pv-journal', 'view-activity', 'budget', 'calib', 'usage', 'by-tier', 'by-source', 'memstats', 'incidents', 'tools'];
 $gone = array_values(array_filter($ids, fn($id) => substr_count($html, "id=\"$id\"") !== 1));
 check('ui assistant: every id of the four pages is in app.html, once', $gone === [], json_encode($gone));
 check('ui assistant: app.html is not where D9 lives (its navigation, sections and switches are drawn by app.js)', !preg_match('/asst-|id="(pv-nav|act-nav|ui-mode|ui-tech)"/', $html));
