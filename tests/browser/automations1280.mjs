@@ -65,6 +65,11 @@ export default async ({ page, base, check, data }) => {
     check('automations 1.280: on a phone it takes the page', over.sw <= 1 && over.full, JSON.stringify(over));
     await p.goBack(); await p.waitForFunction(() => document.querySelector('#am-pane').hidden);
     check('automations 1.280: ... and the back button leads to the list', await row('Nightly backup').isVisible());
+    // a notice whose text holds an address (a page that stopped answering) is one link, with its text in it
+    await p.goto(`${base}/#notifications`); await p.waitForSelector('#notif-list .notif'); await idle(p);
+    const said = await p.evaluate(() => [...document.querySelectorAll('#notif-list .notif')].map(li => ({ text: li.textContent, links: li.querySelectorAll('a').length, in: li.querySelector('a').contains(li.querySelector('.notif-body')) })).filter(n => /https:\/\/site\.example/.test(n.text)));
+    check('automations 1.280: a notice with an address in its text stays one link', said.length > 0 && said.every(n => n.links === 1 && n.in), JSON.stringify(said));
+    await p.goto(`${base}/#tasks`); await p.waitForSelector('.am-row'); await idle(p);
     // deleted
     p.on('dialog', d => d.accept());
     for (const name of ['Nightly backup', 'site.example', 'Late invoices', 'Regular check']) if (await row(name).count()) {
