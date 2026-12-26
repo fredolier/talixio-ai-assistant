@@ -119,6 +119,13 @@ while (true) {
                 else $send(200, ['name' => $hit, 'address' => $d['address'], 'state' => $d['state']]);
             }
         }
+        elseif (str_starts_with($path, '/api/sessions/tokens') && isset($all['tokens'])) { // 1.277.0 (agent-network 0.77.0)
+            $d = (array)json_decode($body, true);
+            if ($method === 'GET') $send(200, ['tokens' => $all['tokens']]);
+            elseif (str_ends_with($path, '/remove')) $send(200, ['forge' => $d['forge'], 'removed' => true]);
+            elseif (str_contains($d['token'], 'refused')) $send(400, ['error' => "not kept: {$d['forge']} answered 401 to {$d['token']}"]);
+            else $send(200, ['forge' => $d['forge'], 'project' => '', 'who' => 'acme-lab', 'until' => '2027-03-01', 'scopes' => 'api', 'fault' => '', 'given' => true]);
+        }
         elseif ($method === 'POST' && $path === '/api/sessions') {
             $d = json_decode($body, true); $name = $d['name'] ?? 'companion';
             $there = array_values(array_filter($all['sessions'], fn($s) => ($s['project'] ?? '') === $d['project'] && ($s['name'] ?? '') === $name && $s['state'] === 'running'))[0] ?? null;

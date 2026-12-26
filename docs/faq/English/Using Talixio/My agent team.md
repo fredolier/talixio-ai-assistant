@@ -257,7 +257,20 @@ You can also say it: « add the repository cards », « close cards to sessions 
 - « Set in the team's own settings »: a line of `CODE_PROJECTS` refuses it, and only that line changes it.
 - Opening a GitLab repository may use the token you gave for another project: the question says which. If it is your personal token, it can
   write to every branch: protect `main` in GitLab.
-- A repository is missing? No token reaches it. A new token is typed on the team's machine, never in the assistant nor in a conversation.
+- A repository is missing? No token reaches it: give one in **Git access**, below the list.
+
+### Give the team a git token
+Pilotage → Agents, **+ Git repository**, then **Git access** (version 0.77.0 of the team): GitHub, GitLab, and the forges your team already knows.
+
+1. **Give a token** or **Replace**, then **Make one**: the link opens the right page of the forge, and says what to tick. Give it a last day.
+2. Paste it, type your Talixio password, **Try it and keep it**. The forge must accept it; otherwise the one before stays.
+
+- The token goes straight to your agent team and stays on its machine. Talixio does not write it down and never shows it again.
+- Never write a token in a conversation, nor say one: the assistant has no way to take it, and the conversation would keep it.
+- **Remove** forgets it: the one in the team's own settings, if there is one, serves again. Then delete it at the forge too.
+- « Ends on… »: make a new one before that day, or sessions can no longer send their work.
+- « Only for the project… »: a token that the team's settings give one project; it is only changed there.
+- A forge of your own is not in the list? Write one of its repositories in the team's `CODE_PROJECTS` first.
 
 ## Models and routes
 The same tab lists the team's **routes**: a route names several models in order of preference (for example a European

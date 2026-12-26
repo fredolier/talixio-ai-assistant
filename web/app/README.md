@@ -63,6 +63,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `390-agents.js` | The agent board: wiring, refresh, team, new session |
 | `400-agents-sessions.js` | The agent board: objectives, a session's card and its pane |
 | `402-repositories.js` | The agent board: the repositories my agent team may open sessions on |
+| `403-git-tokens.js` | The same page: the git tokens of the team, given and never shown |
 | `405-agents-thread.js` | The agent board: a session's conversation, what it is doing, staying at its end |
 | `410-pilotage-roles.js` | Pilotage: objectives and missions, roles, knowledge |
 | `412-developments.js` | Pilotage: the developments given to my agent team, who codes each |

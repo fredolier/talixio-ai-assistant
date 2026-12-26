@@ -277,8 +277,20 @@ accord, à l'écran.
 - « Fixé dans les réglages de l'équipe » : une ligne de `CODE_PROJECTS` le refuse, et seule cette ligne le change.
 - Ouvrir un dépôt GitLab peut employer le jeton donné pour un autre projet : la question dit lequel. Si c'est votre jeton personnel, il
   peut écrire sur toutes les branches : protégez `main` dans GitLab.
-- Il manque un dépôt ? Aucun jeton ne l'atteint. Un nouveau jeton se saisit sur la machine de l'équipe, jamais dans l'assistant ni dans une
-  conversation.
+- Il manque un dépôt ? Aucun jeton ne l'atteint : donnez-en un dans **Accès Git**, sous la liste.
+
+### Donner un jeton git à l'équipe
+Pilotage → Agents, **+ Dépôt Git**, puis **Accès Git** (version 0.77.0 de l'équipe) : GitHub, GitLab, et les forges que votre équipe connaît déjà.
+
+1. **Donner un jeton** ou **Remplacer**, puis **En créer un** : le lien ouvre la bonne page de la forge, et dit quoi cocher. Donnez-lui une date de fin.
+2. Collez-le, tapez votre mot de passe Talixio, **Essayer et garder**. La forge doit l'accepter ; sinon, l'ancien reste.
+
+- Le jeton va directement à votre équipe d'agents et reste sur sa machine. Talixio ne l'écrit nulle part et ne l'affiche plus jamais.
+- N'écrivez jamais un jeton dans une conversation, et ne le dites pas : l'assistant n'a aucun moyen de le prendre, et la conversation le garderait.
+- **Retirer** l'oublie : celui des réglages de l'équipe, s'il y en a un, sert de nouveau. Supprimez-le ensuite aussi chez la forge.
+- « Se termine le… » : faites-en un nouveau avant ce jour, sinon les sessions ne pourront plus envoyer leur travail.
+- « Pour le seul projet… » : un jeton que les réglages de l'équipe donnent à un projet ; il ne se change que là.
+- Votre propre forge n'est pas dans la liste ? Écrivez d'abord un de ses dépôts dans le `CODE_PROJECTS` de l'équipe.
 
 ## Modèles et routes
 Le même onglet liste les **routes** de l'équipe : une route nomme plusieurs modèles par ordre de préférence (par exemple

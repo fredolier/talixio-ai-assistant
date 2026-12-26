@@ -296,7 +296,17 @@
               <p class="small muted">Open a repository, and a sentence is enough to start a session on it. A client's stays out of Claude.</p>
               <input type="search" id="ab-repos-q" placeholder="Find a repository" aria-label="Find a repository">
               <div id="ab-repos-body"></div>
-              <p class="small muted">One is missing? Your team's git token does not reach it. A token is only typed on the team's machine, never here nor in a conversation.</p>
+              <details id="ab-tokens-git"><summary>Git access</summary>
+                <p class="small muted">A token goes straight to your agent team, which tries it and keeps it. It is never shown again. Never write one in a conversation.</p>
+                <div id="gt-list"></div>
+                <form id="gt-form" class="gt-form" hidden autocomplete="off">
+                  <p id="gt-for" class="small"></p>
+                  <p id="gt-how" class="small muted"></p>
+                  <div id="gt-token-row"><label for="gt-token">Git token</label><input id="gt-token" type="password" autocomplete="off" spellcheck="false"></div>
+                  <label for="gt-pw">Your Talixio password</label><input id="gt-pw" type="password" autocomplete="current-password" required>
+                  <div class="row"><button class="btn btn-primary" id="gt-go" type="submit">Try it and keep it</button><button class="btn btn-quiet" id="gt-cancel" type="button">Cancel</button><span id="gt-state" class="small" role="status"></span></div>
+                </form>
+              </details>
             </div>
             </div>
           </div>
