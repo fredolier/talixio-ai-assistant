@@ -5,7 +5,7 @@ namespace Talixio;
 /**
  * The Projects page (1.279.0, docs/design/projects.md): everything entrusted, whoever carries it out, in one list with one
  * vocabulary, and what the person decides about it. The engines are read by MissionSources; this class keeps the marks (the
- * project a mission belongs to, its result read) and sends each decision to the engine concerned.
+ * project a mission belongs to, its result read, taken off the list) and sends each decision to the engine concerned.
  *
  * States: wait (it asks the person), read (ended well, not read yet), bad (stuck or failed), work, done, stop.
  */
@@ -35,6 +35,7 @@ final class Missions
             if ($m['state'] === 'read' && $known) $m['state'] = 'done';
             if ($m['state'] === 'bad' && $known && $m['ended']) $m['state'] = 'stop';
             $m['word'] = $this->word($m, $known);
+            $m['aside'] = (int)($mark['aside'] ?? 0) >= $m['at'] && self::over($m); // one that moves again comes back by itself
         }
         unset($m);
         usort($list, fn($a, $b) => [self::RANK[$a['state']], -$a['at'], $a['id']] <=> [self::RANK[$b['state']], -$b['at'], $b['id']]);
@@ -63,6 +64,8 @@ final class Missions
         $say = match ($act) {
             'read' => $this->read($m),
             'project' => $this->file($id, $text),
+            'aside' => $this->aside($m),
+            'back' => $this->back([$id]),
             'stop' => $this->stop($m),
             'answer' => $this->answer($m, $text),
             'correct' => $m['kind'] === 'session' ? $this->answer($m, $text) : $this->again($m, $text, $new),
@@ -81,10 +84,44 @@ final class Missions
         return $this->t($project === '' ? 'Taken out of its project.' : 'Filed in {project}.', ['project' => $project]);
     }
 
+    /** Whether nothing more is expected of it nor of the person: only then can it leave the list. */
+    private static function over(array $m): bool { return in_array($m['state'], ['done', 'stop'], true); }
+
+    /** Takes one mission off the list. Nothing is deleted nor stopped: its files, its branch and its conversation stay. */
+    private function aside(array $m): string
+    {
+        if (!self::over($m)) throw new \InvalidArgumentException('It is not finished: it stays in the list.');
+        $this->mark([$m]);
+        return $this->t('Taken off the list.');
+    }
+
+    /** Takes every finished mission off the list, except a session still open. @return array{say: string, ids: string[]} */
+    public function tidy(?callable $sees = null): array
+    {
+        $over = array_filter($this->all(), fn($m) => self::over($m) && !$m['aside'] && (!$sees || $sees((int)$m['space'])));
+        $gone = array_values(array_filter($over, fn($m) => !($m['kind'] === 'session' && $m['can']['stop'])));
+        $this->mark($gone); $n = count($gone); $open = count($over) - $n;
+        $say = [$this->t($n === 0 ? 'Nothing to take off the list.' : ($n === 1 ? '1 mission taken off the list.' : '{n} missions taken off the list.'), ['n' => $n])];
+        if ($open) $say[] = $this->t($open === 1 ? 'One stays: its session is still open.' : '{n} stay: their sessions are still open.', ['n' => $open]);
+        return ['say' => implode(' ', $say), 'ids' => array_column($gone, 'id')];
+    }
+
+    /** Puts missions back in the list. @param string[] $ids */
+    public function back(array $ids): string
+    {
+        foreach ($ids as $id) $this->app->store->q('UPDATE mission_marks SET aside = 0 WHERE id = ?', [(string)$id]);
+        return $this->t('Back in the list.');
+    }
+
+    private function mark(array $list): void
+    {
+        foreach ($list as $m) $this->app->store->q('INSERT INTO mission_marks(id, aside) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET aside = excluded.aside', [$m['id'], max(time(), $m['at'])]);
+    }
+
     /** What the assistant answers from. $sees: whether the conversation may read what belongs to this space. */
     public function text(callable $sees): string
     {
-        $list = array_values(array_filter($this->all(), fn($m) => $sees((int)$m['space'])));
+        $list = array_values(array_filter($this->all(), fn($m) => !$m['aside'] && $sees((int)$m['space'])));
         if (!$list) return 'nothing is entrusted to an agent.';
         $line = fn($m) => "- {$m['id']} | {$m['word']} | {$m['title']}" . ($m['project'] !== '' ? " | project: {$m['project']}" : '') . ($m['of'] ? " | {$m['done']} of {$m['of']} steps" : '')
             . ' | ' . AgentHub::ago($this->app, time() - $m['at']) . ($m['note'] !== '' ? " | {$m['note']}" : '')

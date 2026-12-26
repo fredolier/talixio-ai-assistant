@@ -40,6 +40,12 @@ demander. Ensuite :
 **Tableau** montre toutes les missions en lignes : état, projet, étapes, coût, dernier signe. Cliquez une colonne pour trier, un état pour
 filtrer, ou cherchez. Les missions finies restent deux semaines ; *Travaux plus anciens, par date* ouvre tout l'historique.
 
+## Nettoyer
+*Nettoyer* retire de la liste les missions terminées. Rien n'est supprimé ni arrêté : les fichiers, les branches et les conversations
+restent. Une session encore ouverte, qui vous attend ou qui travaille ne quitte jamais la liste. *Annuler* les remet aussitôt ; plus tard,
+ouvrez *Retirées* sous les missions, puis *Remettre dans la liste*. Pour une seule, ouvrez-la et choisissez *Retirer de la liste*. Vous
+pouvez aussi le demander : « nettoie les vieilles sessions ».
+
 ## Sur téléphone
 Projets est dans *Plus*, dans la barre du bas. Touchez le titre pour ouvrir la liste. Une
 mission prend tout l'écran, et le bouton retour ramène à la conversation.

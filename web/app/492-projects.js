@@ -5,12 +5,12 @@
 // Its conversation is a space of its own, never listed among the others: the chat's thread and message box are moved here
 // while the page is shown, and put back after, so there is one conversation engine, not two. The address says what is open:
 // #projects, #projects/table, #projects/m/<mission>; so the phone's back button closes a mission.
-const PJ = { list: [], at: 0, projects: [], t: 0, sig: {}, on: false, back: 0, moved: [], sel: '', table: false, say: new Map(), about: '' };
+const PJ = { list: [], aside: [], at: 0, projects: [], t: 0, sig: {}, on: false, back: 0, moved: [], sel: '', table: false, say: new Map(), about: '' };
 const PJ_STATE = { wait: ['circle-question-mark', 'Question'], read: ['file-text', 'To read'], bad: ['circle-x', 'Stuck'], work: ['loader-circle', 'Under way'], done: ['check', 'Finished'], stop: ['square', 'Stopped'] };
 const PJ_EVERY = 8000, PJ_DAY = 86400;
 const pjShown = () => $('#view-projects')?.hidden === false;
 const pjPhone = matchMedia('(max-width:760px)');
-const pjOf = id => PJ.list.find(m => m.id === id);
+const pjOf = id => PJ.list.find(m => m.id === id) || PJ.aside.find(m => m.id === id);
 const pjGo = id => { location.hash = id ? '#projects/m/' + encodeURIComponent(id) : PJ.table && !pjPhone.matches ? '#projects/table' : '#projects'; };
 const pjMark = m => `<span class="pj-state ${m.state}">${icon(PJ_STATE[m.state][0])}<span>${esc(m.word)}</span></span>`;
 /** One segment per step; nothing when whoever carries the mission out does not count them. */
@@ -56,7 +56,7 @@ async function pjLoad() {
   clearTimeout(PJ.t);
   try {
     const d = await api('api/projects');
-    PJ.list = d.missions; PJ.projects = d.projects; PJ.at = d.now; $('#pj-error').hidden = true;
+    PJ.list = d.missions.filter(m => !m.aside); PJ.aside = d.missions.filter(m => m.aside); PJ.projects = d.projects; PJ.at = d.now; $('#pj-error').hidden = true;
     pjRender();
   } catch (e) { const b = $('#pj-error'); b.hidden = false; b.textContent = e.message; }
   finally { if (pjShown()) PJ.t = setTimeout(function again() { if (!pjShown()) return; if (document.hidden) PJ.t = setTimeout(again, PJ_EVERY); else pjLoad(); }, PJ_EVERY); }
@@ -70,22 +70,36 @@ function pjRender() {
   const n = s => PJ.list.filter(m => s.includes(m.state)).length;
   const say = [[n(['wait']), '1 question', '{n} questions'], [n(['read']), '1 to read', '{n} to read'], [n(['bad']), '1 stuck', '{n} stuck'], [n(['work']), '1 under way', '{n} under way']].filter(x => x[0]).map(([v, one, many]) => pN(one, many, v));
   $('#pj-sum').textContent = say.length ? say.join(' · ') : t(PJ.list.length ? 'Nothing under way' : 'Nothing entrusted yet');
-  pjPart('pj-groups', [PJ.list.map(m => [m.id, m.state, m.title, m.project, m.steps, pilotAgo(m.at)]), PJ.sel], pjGroups);
+  pjPart('pj-groups', [PJ.list.map(m => [m.id, m.state, m.title, m.project, m.steps, pilotAgo(m.at)]), PJ.aside.map(m => m.id), PJ.sel], pjGroups);
   pjBriefDraw(); pjTable();
   if (PJ.sel) pjPane(false);
 }
 
 // ---- the list beside the conversation (a sheet on a phone) ----
+const pjOver = m => ['done', 'stop'].includes(m.state);
 const pjRecent = m => m.at > Date.now() / 1000 - 2 * PJ_DAY;
 function pjGroups(box) {
-  const groups = [['Waiting for you', m => ['wait', 'read'].includes(m.state)], ['Stuck', m => m.state === 'bad'], ['Under way', m => m.state === 'work'], ['Ended since yesterday', m => ['done', 'stop'].includes(m.state) && pjRecent(m)]];
-  box.innerHTML = groups.map(([label, of]) => {
-    const list = PJ.list.filter(of); if (!list.length) return '';
-    return `<section><h3>${esc(t(label))}</h3><ul>${list.map(m => `<li><a href="#projects/m/${encodeURIComponent(m.id)}" class="pj-row${m.id === PJ.sel ? ' on' : ''}"${m.id === PJ.sel ? ' aria-current="true"' : ''}>
+  const groups = [['Waiting for you', m => ['wait', 'read'].includes(m.state)], ['Stuck', m => m.state === 'bad'], ['Under way', m => m.state === 'work'], ['Ended since yesterday', m => pjOver(m) && pjRecent(m), true]];
+  const row = m => `<li><a href="#projects/m/${encodeURIComponent(m.id)}" class="pj-row${m.id === PJ.sel ? ' on' : ''}"${m.id === PJ.sel ? ' aria-current="true"' : ''}>
       <span class="pj-ic ${m.state}">${icon(PJ_STATE[m.state][0])}<span class="sr-only">${esc(m.word)}</span></span><span class="pj-name no-i18n">${esc(m.project || m.title)}</span><span class="pj-ago">${esc(pilotAgo(m.at))}</span>
-      <span class="pj-where no-i18n">${esc(m.project ? m.title : m.agent)}</span>${pjBar(m)}</a></li>`).join('')}</ul></section>`;
+      <span class="pj-where no-i18n">${esc(m.project ? m.title : m.agent)}</span>${pjBar(m)}</a></li>`;
+  const off = PJ.aside.length && `<details class="pj-off"${box.querySelector('.pj-off')?.open ? ' open' : ''}><summary>${esc(t('Off the list'))} <span class="no-i18n">${PJ.aside.length}</span></summary><ul>${PJ.aside.map(row).join('')}</ul></details>`;
+  box.innerHTML = groups.map(([label, of, tidy]) => {
+    const list = PJ.list.filter(of); if (!list.length) return '';
+    return `<section><h3>${esc(t(label))}${tidy ? `<button type="button" class="btn btn-quiet small" title="${esc(t('Take the finished missions off the list. Nothing is deleted.'))}">${esc(t('Clean up'))}</button>` : ''}</h3><ul>${list.map(row).join('')}</ul></section>`;
   }).join('') || `<p class="pj-none">${esc(t('The missions you entrust show here, with where each one stands.'))}</p>`;
+  if (off) box.insertAdjacentHTML('beforeend', off);
+  const b = box.querySelector('h3 button'); if (b) b.onclick = () => pjTidy(b);
   $('#pj-all').classList.toggle('on', !PJ.sel); $('#pj-all').toggleAttribute('aria-current', !PJ.sel);
+}
+/** The finished missions leave the list, except the sessions still open; what was taken off can come back at once. */
+async function pjTidy(b) {
+  b.disabled = true;
+  try {
+    const r = await post('api/projects/tidy', {});
+    if (r.ids.length) toastAction(r.say, t('Undo'), () => post('api/projects/tidy', { back: r.ids }).then(x => { toast(x.say); return pjLoad(); }).catch(e => toast(e.message))); else toast(r.say);
+    await pjLoad();
+  } catch (e) { toast(e.message); } finally { b.disabled = false; }
 }
 function pjSkeleton() { $('#pj-groups').innerHTML = '<span class="skeleton line"></span><span class="skeleton line"></span><span class="skeleton line"></span>'; }
 function pjSheet(open) {
@@ -145,7 +159,7 @@ async function pjAct(id, act, text = '', b = null) {
     const r = await post(`api/projects/missions/${encodeURIComponent(id)}/${act}`, { text });
     toast(r.say); refreshStatus();
     await pjLoad();
-    if (r.id !== id) pjGo(r.id); else if (PJ.sel === id) await pjOpen(id);
+    if (act === 'aside') { pjGo(''); toastAction(r.say, t('Undo'), () => pjAct(id, 'back')); } else if (r.id !== id) pjGo(r.id); else if (PJ.sel === id) await pjOpen(id);
     return true;
   } catch (e) { toast(e.message); return false; } finally { if (b) b.disabled = false; }
 }

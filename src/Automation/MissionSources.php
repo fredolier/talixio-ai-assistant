@@ -60,7 +60,7 @@ final class MissionSources
             })(),
             'visibility' => [(string)(self::named($this->app->teamVisibility()->all(), $key)['targets'] ?? ''), '', []],
         };
-        return ['asked' => trim($asked), 'result' => trim($result), 'rights' => $this->rights($m['kind']), 'technical' => array_map(fn($x) => [$this->t($x[0]), (string)$x[1]], $tech)];
+        return ['asked' => trim($asked), 'result' => trim(MissionWords::amounts($result)), 'rights' => $this->rights($m['kind']), 'technical' => array_map(fn($x) => [$this->t($x[0]), (string)$x[1]], $tech)];
     }
 
     /** What its agent may do without asking, as the engines enforce it. @return array<array{0:string,1:string}> */
@@ -131,7 +131,7 @@ final class MissionSources
                 $s['state'] === 'stopped' => 'stopped',
                 default => 'ended',
             };
-            $out[] = $this->mission('session', $s['id'], self::line($s['asked'], 90) ?: $s['project'], $state, ['project' => $s['project'], 'started' => $s['started'], 'at' => $s['updated'],
+            $out[] = $this->mission('session', $s['id'], MissionWords::title($s['asked']) ?: $s['project'], $state, ['project' => $s['project'], 'started' => $s['started'], 'at' => $s['updated'],
                 'ended' => $state === 'working' || $state === 'permission' || $state === 'needs_you' ? 0 : $s['updated'], 'seen' => $s['column'] !== 'need', 'note' => $s['doing'] ?: $s['last_message'], 'session' => $s,
                 'cost' => $s['cost'], 'estimated' => true, 'agent' => $s['machine'], 'open' => $s['id'], 'can' => ['stop' => !in_array($s['state'], ['ended', 'stopped'], true), 'correct' => !in_array($s['state'], ['ended', 'stopped'], true)]]);
         }
@@ -179,7 +179,7 @@ final class MissionSources
         if (!$over || $state === 'done' || $state === 'achieved') $can['continue'] = false;
         return ['id' => "$kind-$key", 'kind' => $kind, 'key' => (string)$key, 'title' => self::line($title, 160), 'state' => self::STATES[$state] ?? 'work', 'queued' => $state === 'queued', 'asks' => $state === 'permission' ? 'permission' : ($state === 'needs_you' ? 'answer' : ''),
             'project' => (string)($more['project'] ?? ''), 'space' => $more['space'] ?? 0, 'agent' => (string)($more['agent'] ?? ''), 'started' => $more['started'] ?? 0, 'ended' => $more['ended'] ?? 0, 'at' => $more['at'] ?? 0, 'seen' => $more['seen'] ?? false,
-            'steps' => $steps, 'done' => count(array_filter($steps, fn($s) => $s['state'] === 'done')), 'of' => count($steps), 'note' => self::line((string)($more['note'] ?? ''), self::NOTE), 'documents' => $more['documents'] ?? [],
+            'steps' => $steps, 'done' => count(array_filter($steps, fn($s) => $s['state'] === 'done')), 'of' => count($steps), 'note' => self::line(MissionWords::note((string)($more['note'] ?? '')), self::NOTE), 'documents' => $more['documents'] ?? [],
             'cost' => $more['cost'] ?? null, 'cap' => $more['cap'] ?? 0, 'estimated' => $more['estimated'] ?? false, 'ask' => $more['ask'] ?? null, 'session' => $more['session'] ?? null, 'open' => (string)($more['open'] ?? ''), 'link' => $more['link'] ?? '',
             'parent' => $more['parent'] ?? '', 'can' => $can];
     }

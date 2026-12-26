@@ -18,12 +18,16 @@ export default async ({ browser, base, check }) => {
   let list = [], fails = false; const sent = [];
   try {
     await p.route('**/api/projects', r => r.fulfill(fails ? json({ error: 'down' }, 500) : json({ missions: list, projects: [...new Set(list.map(m => m.project).filter(Boolean))], now: NOW })));
+    await p.route('**/api/projects/tidy', r => {
+      const { back } = r.request().postDataJSON(), ids = back || list.filter(m => ['done', 'stop'].includes(m.state) && !m.aside).map(m => m.id);
+      list = list.map(m => ids.includes(m.id) ? { ...m, aside: !back } : m); return r.fulfill(json(back ? { say: 'Remis.' } : { say: `${ids.length} retirées.`, ids }));
+    });
     await p.route('**/api/projects/missions/**', r => {
       const [, id, act] = new URL(r.request().url()).pathname.match(/missions\/([^/]+)(?:\/(\w+))?$/), m = list.find(x => x.id === decodeURIComponent(id));
       if (!m) return r.fulfill(json({ error: 'no such mission' }, 400));
       if (!act) return r.fulfill(json({ mission: { ...m, asked: 'Compare <b>them</b>', result: '**Fait.**', rights: [['Lire vos fichiers', 'Sans demander']], technical: [['Modèle', 'x']] } }));
       const { text } = r.request().postDataJSON(); sent.push([m.id, act, text]);
-      const next = { read: { state: 'done', word: 'Terminé' }, stop: { state: 'stop', word: 'Arrêté', can: {} }, answer: { state: 'work', word: 'En cours' }, project: { project: text }, correct: { state: 'done', word: 'Terminé' } }[act];
+      const next = { read: { state: 'done', word: 'Terminé' }, stop: { state: 'stop', word: 'Arrêté', can: {} }, answer: { state: 'work', word: 'En cours' }, project: { project: text }, aside: { aside: true }, back: { aside: false }, correct: { state: 'done', word: 'Terminé' } }[act];
       list = list.map(x => x.id === m.id ? { ...x, ...next, at: x.at + 1 } : x);
       return r.fulfill(json({ say: 'Reçu.', id: m.id }));
     });
@@ -83,6 +87,15 @@ export default async ({ browser, base, check }) => {
     const rows = () => p.evaluate(() => [...document.querySelectorAll('#pj-table tbody tr')].map(r => r.dataset.id).join());
     const all = await rows(); await p.click('#pj-table [data-sort=cost]'); const cost = await rows(); await p.click('#pj-table [data-only=ended]'); const ended = await rows();
     check('projects: the table, sorted by cost, then the ended ones only', all.split(',').length === 5 && cost.startsWith('job-2,job-1') && ended === 'job-1,roles-1,job-3', [all, cost, ended].join(' | '));
+    // 1.282.0: clean up, undo, one by one
+    await p.click('#pj-table [data-only=""]'); await p.click('#pj-table .pj-history button'); await wait(() => !document.querySelector('section section .pj-row[href*="job-3"]'));
+    check('projects: cleaned up, the finished missions leave the list, the others stay', !(await rows()).includes('job-3') && (await rows()).includes('goal-1') === all.includes('goal-1') && (await rows()).includes('job-2'), await rows());
+    await p.click('#pj-table [data-only=aside]'); check('projects: they are found again under « Off the list »', (await rows()).includes('job-3') && await p.locator('.pj-off .pj-row[href*="job-3"]').count() === 1);
+    await p.click('#toast .toast-act'); await wait(() => document.querySelector('section section .pj-row[href*="job-3"]')); check('projects: undone, they are back', true);
+    await go('#projects/m/job-3'); await p.click('[data-pa=aside]'); await wait(() => !location.hash.includes('job-3') && !document.querySelector('section section .pj-row[href*="job-3"]'));
+    await go('#projects/m/job-3'); await p.click('[data-pa=back]'); await wait(() => document.querySelector('section section .pj-row[href*="job-3"]'));
+    check('projects: one alone leaves the list and is put back from its page', sent.slice(-2).map(x => x[1]).join() === 'aside,back', JSON.stringify(sent.slice(-2)));
+    await go('#projects/table'); if (await p.locator('#pj-table').isHidden()) await p.click('[data-pj=table]');
     await p.click('#pj-table [data-only=""]'); await p.fill('#pj-table input[type=search]', 'zzz');
     check('projects: a search that finds nothing says so', await p.isVisible('#pj-table .pj-none'));
     await p.fill('#pj-table input[type=search]', '');

@@ -520,8 +520,9 @@ final class Web
                 return ['automation' => $mm[2] === 'run' ? $au->now($mm[1]) : $au->toggle($mm[1])];
             })(),
             $path === '/api/projects' && $m === 'GET' => $this->app->missions()->page(), // 1.279.0: everything entrusted, in one list
+            $path === '/api/projects/tidy' && $m === 'POST' => isset($b['back']) ? ['say' => $this->app->missions()->back(array_slice(array_filter((array)$b['back'], 'is_string'), 0, 500))] : $this->app->missions()->tidy(),
             (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)$#', $path, $mm) && $m === 'GET' => $this->app->missions()->one(rawurldecode($mm[1])),
-            (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)/(read|stop|correct|answer|continue|project)$#', $path, $mm) && $m === 'POST' => $this->app->missions()->act(rawurldecode($mm[1]), $mm[2], (string)($b['text'] ?? '')),
+            (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)/(read|stop|correct|answer|continue|project|aside|back)$#', $path, $mm) && $m === 'POST' => $this->app->missions()->act(rawurldecode($mm[1]), $mm[2], (string)($b['text'] ?? '')),
             $path === '/api/jobs' => $this->jobList(),
             $path === '/api/jobs/archive-finished' && $m === 'POST' => ['count' => $this->app->jobs()->archiveFinished(isset($b['space']) && $b['space'] !== '' ? (int)$b['space'] : null, (string)($b['tag'] ?? ''))],
             (bool)preg_match('#^/api/jobs/(\d+)/archive$#', $path, $mm) && $m === 'POST' => ['job' => $this->app->jobs()->archive((int)$mm[1], ($b['archived'] ?? true) !== false)],

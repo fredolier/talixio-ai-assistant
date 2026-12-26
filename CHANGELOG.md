@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.282.0 (2026-12-26)
+- **Projects: clean up the finished missions.** *Clean up*, beside *Ended since yesterday* and under the table, takes them all off the list;
+  *Take off the list* does it for one. Nothing is deleted: *Undo* at once, or *Off the list* later. A session still open, waiting or at
+  work stays, and a mission that moves again comes back by itself. The assistant can do it when asked (`mission_tidy`).
+- **A session is named by its work**, no longer by the beginning of its instructions (« You are the session… », « Read CLAUDE.md first… »),
+  and its summary no longer starts with a run's figures. Amounts are shown to the cent.
+
 ## 1.280.0 (2026-12-26)
 - **Automations is one list.** What ran under three tabs (*On a schedule*, *Periodic checks*, *Watchers*) is one page: when, what the last
   time gave, the next time. One opens beside the list on a computer, on the whole screen on a phone.
