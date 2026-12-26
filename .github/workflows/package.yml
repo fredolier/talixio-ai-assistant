@@ -1,0 +1,82 @@
+# The Debian package talixio-assistant (1.276.0, docs/design/client-offers.md), one release per version: at each new VERSION on the
+# main branch, the release v<version> gets talixio-assistant_<version>_all.deb and SHA256SUMS. talixio-debian names that file and
+# its sha256, checks it, and puts it in its private apt repository.
+# What is published is never replaced: a fingerprint noted elsewhere stays true. A pull request that touches the packaging builds and
+# tries the package, and publishes nothing. No secret; only the last job can write, and it runs none of the repository's code.
+name: package
+
+on:
+  push:
+    branches: [main]
+    paths: ['VERSION']
+  pull_request:
+    paths: ['packaging/**', '.github/workflows/package.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Build it twice, the same each time
+        run: |
+          mkdir dist again
+          packaging/build-deb.sh dist
+          sleep 2
+          packaging/build-deb.sh again
+          cd dist && sha256sum ./*.deb | sed 's# \./# #' > SHA256SUMS && cat SHA256SUMS
+          cd ../again && sha256sum --check ../dist/SHA256SUMS
+      - name: No working note in it
+        run: |
+          dpkg-deb --contents dist/*.deb > contents.txt
+          grep -q 'talixio-assistant/docs/faq/' contents.txt
+          if grep -E 'talixio-assistant/(docs/[^f/]|docs/f[^a]|CLAUDE\.md)' contents.txt; then exit 1; fi
+      - name: Install it, and ask what it would do for a client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y "./dist/talixio-assistant_$(cat VERSION)_all.deb"
+          sudo talixio-assistant status | tee status.json
+          jq -e --arg v "$(cat VERSION)" '.version == $v and .installed == null' status.json
+          echo '{"domain":"firm.example.com","clients":{"firm-a":{"people":{"ada":{"name":"Ada"}}}}}' | sudo talixio-assistant apply - --check | tee check.json
+          jq -e '.error == null and (.changes | length) > 0' check.json
+          sudo apt-get remove -y talixio-assistant
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package
+          path: dist
+      - name: Publish the release, once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum --check SHA256SUMS
+          deb="$(ls talixio-assistant_*_all.deb)"
+          v="${deb#talixio-assistant_}"; v="${v%_all.deb}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "v$v is already published: nothing to do."
+            exit 0
+          fi
+          gh release create "v$v" "$deb" SHA256SUMS --target "$GITHUB_SHA" --title "Talixio AI assistant $v" \
+            --notes "The Debian package of the server. What changed: CHANGELOG.md. Fingerprint: SHA256SUMS."
