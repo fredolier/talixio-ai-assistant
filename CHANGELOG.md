@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.285.0 (2026-12-26)
+- **The Projects conversation speaks first.** When a mission asks something, ends or gets stuck, a message says so there, with a link that
+  opens it and its document. As long as you say nothing it stays one message, kept up to date. No AI model is used for it, and the
+  title of a mission more confidential than the conversation is never written there.
+- **One conversation per project.** Under *By project*, a project opens on its own missions and its own conversation: what you entrust there
+  is filed there, *Clean up* touches only its missions, and the assistant speaks of that project. *All the missions* leads back to the whole.
+
 ## 1.284.0 (2026-12-26)
 - **Agents' rights: every rule imposed on your agents, on one page** (menu *Assistant*; *More* on a phone). Each says in plain words what it
   holds back, who set it and how often it made them ask, with the choice beside it. The last changes are written down.

@@ -120,7 +120,7 @@ final class Agent
             return $others ? "\n\n## Spaces\nThis is the General conversation. The user also has separate spaces with their own conversations: " . implode(', ', $others)
                 . ". Their conversations are not shown here; search them with search_memory (all_spaces) only if the user asks." : '';
         }
-        if (($sp['kind'] ?? '') === Spaces::PROJECTS) return MissionTools::PROMPT . (trim($sp['instructions']) !== '' ? "\n\n### The user's instructions for this conversation\n" . trim($sp['instructions']) : '');
+        if (($sp['kind'] ?? '') === Spaces::PROJECTS) return MissionTools::PROMPT . MissionTools::about($this->app->spaces()->rooms()[(int)$sp['id']] ?? '') . (trim($sp['instructions']) !== '' ? "\n\n### The user's instructions for this conversation\n" . trim($sp['instructions']) : '');
         return "\n\n## Current space: {$sp['name']}\nThis conversation is the user's space \"{$sp['name']}\", kept separate from the others"
             . ($others ? ' (' . implode(', ', $others) . ')' : '') . ". Other spaces' conversations are private to them: search them (search_memory with all_spaces) only if the user asks. "
             . ($sp['folder'] !== '' ? "Its documents are in the library folder {$sp['folder']}: kb_search looks there first, and files received here are filed there. " : '')

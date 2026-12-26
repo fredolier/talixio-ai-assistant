@@ -377,7 +377,7 @@ final class Web
             $path === '/api/federation/ask-sub' && $m === 'POST' => $this->fedDo(fn() => $this->app->federation()->askSub((int)($b['id'] ?? 0), isset($b['value']) ? (string)$b['value'] : null) + $this->federationState()),
             $path === '/api/federation/read' && $m === 'POST' => (function () use ($b) { $this->app->federation()->markRead((int)($b['peer'] ?? 0)); return $this->federationState(); })(),
             $path === '/api/federation/auto' && $m === 'POST' => (function () use ($b) { $this->app->federation()->setAuto(!empty($b['on'])); return $this->federationState(); })(),
-            $path === '/api/spaces' && $m === 'GET' => ['spaces' => $this->app->spaces()->listed(true), 'projects' => $this->app->spaces()->projects(), 'colors' => Spaces::COLORS],
+            $path === '/api/spaces' && $m === 'GET' => ['spaces' => $this->app->spaces()->listed(true), 'projects' => $this->app->spaces()->projects(), 'rooms' => array_map(fn($id) => $this->app->spaces()->get($id), array_keys($this->app->spaces()->rooms())), 'colors' => Spaces::COLORS],
             $path === '/api/spaces' && $m === 'POST' => ['space' => $this->app->spaces()->save($b)],
             (bool)preg_match('#^/api/spaces/(\d+)$#', $path, $mm) && $m === 'POST' => ['space' => $this->app->spaces()->save($b, (int)$mm[1])],
             $path === '/api/spaces/0/tier' && $m === 'POST' => ['space' => $this->app->spaces()->setGeneralTier((string)($b['tier'] ?? ''))],
@@ -521,7 +521,8 @@ final class Web
                 return ['automation' => $mm[2] === 'run' ? $au->now($mm[1]) : $au->toggle($mm[1])];
             })(),
             $path === '/api/projects' && $m === 'GET' => $this->app->missions()->page(), // 1.279.0: everything entrusted, in one list
-            $path === '/api/projects/tidy' && $m === 'POST' => isset($b['back']) ? ['say' => $this->app->missions()->back(array_slice(array_filter((array)$b['back'], 'is_string'), 0, 500))] : $this->app->missions()->tidy(),
+            $path === '/api/projects/room' && $m === 'POST' => ['space' => $this->app->missions()->room((string)($b['project'] ?? ''))], // 1.285.0: the conversation of one project
+            $path === '/api/projects/tidy' && $m === 'POST' => isset($b['back']) ? ['say' => $this->app->missions()->back(array_slice(array_filter((array)$b['back'], 'is_string'), 0, 500))] : $this->app->missions()->tidy(null, (string)($b['project'] ?? '')),
             (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)$#', $path, $mm) && $m === 'GET' => $this->app->missions()->one(rawurldecode($mm[1])),
             (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)/(read|stop|correct|answer|continue|project|aside|back)$#', $path, $mm) && $m === 'POST' => $this->app->missions()->act(rawurldecode($mm[1]), $mm[2], (string)($b['text'] ?? '')),
             $path === '/api/jobs' => $this->jobList(),

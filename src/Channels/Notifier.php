@@ -51,7 +51,7 @@ final class Notifier
         $results = [];
         $route = $type === 'test' ? self::CHANNELS : ($this->routes()[$type] ?? $this->routes()['system']);
         $sp = $this->app->spaces()->get($space) ?? $this->app->spaces()->general();
-        if ($url === '') $url = ($sp['kind'] ?? '') === Spaces::PROJECTS ? '#projects' : '#chat/' . $sp['slug']; // relative to the app (it may live under a prefix)
+        if ($url === '') $url = ($sp['kind'] ?? '') === Spaces::PROJECTS ? '#projects' . (isset($this->app->spaces()->rooms()[(int)$sp['id']]) ? '/p/' . rawurlencode((string)$sp['name']) : '') : '#chat/' . $sp['slug']; // relative to the app (it may live under a prefix)
         $unread = $this->record($title, $text, $space, $url);
         if ($c->notifyNeutral || ($this->app->privacy()->spaceLevel($space) !== 'internal' || $level !== 'internal')) { // the content stays in the app
             $title = $c->name;
