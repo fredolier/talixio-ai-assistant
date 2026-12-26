@@ -8,6 +8,7 @@ final class Worker
     private int $lastSummary = 0;
     private int $lastTeamDev = 0;
     private int $lastSessions = 0;
+    private int $lastNews = 0;
     private int $lastInfraTeam = 0;
     private int $lastBatch = 0;
     private int $lastFed = 0;
@@ -143,6 +144,10 @@ final class Worker
         if (!$paused && $now - $this->lastSessions >= CodeSessions::FOLLOW_EVERY) { // 1.271.0: the link of a session just opened
             $this->lastSessions = $now;
             $this->guard('team sessions', fn() => $app->codeSessions()->follow($now));
+        }
+        if (!$paused && $now - $this->lastNews >= MissionNews::EVERY) { // 1.285.0: a mission that asks, ends or gets stuck
+            $this->lastNews = $now;
+            $this->guard('mission news', fn() => $app->missionNews()->tick($now));
         }
         if (!$paused && $now - $this->lastTeamDev >= TeamDev::FOLLOW_EVERY && $app->team()->configured()) { // 1.173.0: a development objective given to the team, its end said once
             $this->lastTeamDev = $now;

@@ -11,10 +11,17 @@ assistant's research jobs, teams of roles, objectives, coding sessions on your m
 ## The conversation
 - It opens on **where everything stands**: the questions first, answered right there, then what is to read, what is stuck, what is under
   way and what ended since yesterday.
+- **It speaks first**: when a mission asks you something, ends or gets stuck, a message says so, with a link that opens it. As long as
+  you write nothing it is a single message, kept up to date. Answer it: "what do you advise?".
 - Write what you want done, several subjects at once if you like. Each one goes to an agent.
 - **Talk about it**, on a mission, puts its name on your next message, so the assistant knows which one you mean.
 - This conversation is its own: your chat, its spaces and your drafts stay as they were.
 - It starts at the confidentiality level of your assistant. Missions of a more confidential space do not appear in its answers, though you see them in the list.
+
+## One project at a time
+Under *By project*, choose a project: the page shows its missions only, and it has **its own conversation**. What you entrust there is filed
+there, and *Clean up* touches only its missions. The number beside a project counts what waits for you. *All the missions* leads back to
+the whole, whose conversation gets the news of every project.
 
 ## Where a mission stands
 | State | Meaning |

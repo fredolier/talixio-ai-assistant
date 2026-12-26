@@ -1,6 +1,6 @@
 // The conversation: a message drawn, its buttons, older messages, the polling of new ones.
 
-const CHANNEL = { web: null, approval: 'Approval', learn: 'Learning', cli: 'Terminal', telegram: 'Telegram', email: 'Email', signal: 'Signal', schedule: 'Scheduled', heartbeat: 'Heartbeat', job: 'Job result' };
+const CHANNEL = { web: null, approval: 'Approval', learn: 'Learning', cli: 'Terminal', telegram: 'Telegram', email: 'Email', signal: 'Signal', schedule: 'Scheduled', heartbeat: 'Heartbeat', job: 'Job result', mission: 'News' };
 /** Dollars as the interface language writes them ("$2.00", "2,00 $"): one format everywhere (audit U18) */
 const usdf = (v, d = 2) => new Intl.NumberFormat(LOCALE.length ? LOCALE : 'en-US', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: d, maximumFractionDigits: d }).format(+v || 0);
 const money = v => v == null ? '' : v === 0 ? usdf(0, 0) : v < 0.01 ? '< ' + usdf(0.01) : usdf(v, v < 1 ? 3 : 2);
@@ -52,7 +52,7 @@ function renderMessage(m) {
   const mt = m.meta;
   const usage = mt && (mt.in + mt.out) > 0 ? `<span class="tier" title="${esc(mt.model)} · ${nf.format(mt.in)} in / ${nf.format(mt.out)} out tokens">${esc(shortModel(mt.model))} · ${ktok(mt.in + mt.out)} tok${mt.cost_known ? ' · ' + money(mt.cost) : ''}</span>` : '';
   const acts = m.id && body ? `<span class="acts"><button type="button" class="act" data-act="copy" title="Copy" aria-label="Copy">${ICON.copy}</button>`
-    + (m.role === 'assistant' ? `<button type="button" class="act" data-act="retry" title="New answer" aria-label="New answer">${ICON.retry}</button>`
+    + (m.channel === 'mission' ? '' : m.role === 'assistant' ? `<button type="button" class="act" data-act="retry" title="New answer" aria-label="New answer">${ICON.retry}</button>`
       : `<button type="button" class="act" data-act="edit" title="Edit the message" aria-label="Edit the message">${ICON.edit}</button>`) + '</span>' : '';
   const tr = mt && mt.trace;
   const trace = tr ? `<button type="button" class="trace-btn" aria-expanded="false" title="What left the server for this answer">${traceLine(tr)}</button>` : '';
@@ -152,18 +152,20 @@ function appendMessages(list, notify = false) {
   const thread = $('#thread');
   if (!list.length) { if (!thread.children.length) thread.append(emptyState()); return; }
   $('#empty')?.remove();
-  const initial = !state.lastId;
+  if (notify && list.some(m => m.channel === 'mission') && pjShown()) pjLoad(); // the list follows at once
+  const initial = !state.lastId, top = thread.scrollTop;
+  const aside = !initial && list.every(m => m.channel === 'mission') && thread.scrollHeight - top - thread.clientHeight > 80; // news does not pull away from what is being read
   for (const m of list) {
     if (m.id <= state.lastId) continue;
     state.lastId = m.id;
     for (const old of m.meta?.replaces || []) thread.querySelector(`[data-id="${Number(old)}"]`)?.remove(); // results of approvals gathered into this one
     thread.append(renderMessage(m));
     if (!state.firstLoaded || m.id < state.firstLoaded) state.firstLoaded = m.id;
-    if (notify && m.role === 'assistant' && (document.hidden || m.channel !== 'web')) notifyBrowser(m);
+    if (notify && m.role === 'assistant' && m.channel !== 'mission' && (document.hidden || m.channel !== 'web')) notifyBrowser(m);
   }
   markLast(); earlierButton();
   if (initial) thread.style.scrollBehavior = 'auto'; // opening the app: straight to the latest message
-  thread.scrollTop = thread.scrollHeight;
+  thread.scrollTop = aside ? top : thread.scrollHeight;
   thread.style.scrollBehavior = '';
 }
 

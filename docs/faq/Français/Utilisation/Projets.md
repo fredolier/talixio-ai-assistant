@@ -11,10 +11,17 @@ les missions de votre équipe d'agents. (1.279.0)
 ## La conversation
 - Elle s'ouvre sur **où tout en est** : les questions d'abord, auxquelles vous répondez sur place, puis ce qui est à lire, bloqué, en
   cours, et terminé depuis hier.
+- **Elle parle la première** : quand une mission vous pose une question, se termine ou se bloque, un message le dit, avec un lien qui
+  l'ouvre. Tant que vous n'écrivez rien, c'est un seul message, tenu à jour. Répondez-lui : « que me conseillez-vous ? ».
 - Écrivez ce que vous voulez faire avancer, plusieurs sujets à la fois si vous voulez. Chacun est confié à un agent.
 - **En parler**, sur une mission, met son nom sur votre prochain message : l'assistant sait de laquelle vous parlez.
 - Cette conversation est à part : votre chat, ses espaces et vos brouillons restent comme ils étaient.
 - Elle part du niveau de confidentialité de votre assistant. Les missions d'un espace plus confidentiel n'apparaissent pas dans ses réponses, mais vous les voyez dans la liste.
+
+## Un projet à la fois
+Sous *Par projet*, choisissez un projet : la page ne montre plus que ses missions, et il a **sa propre conversation**. Ce que vous y confiez y
+est rangé, et *Nettoyer* ne touche que ses missions. Le chiffre à côté d'un projet compte ce qui vous attend. *Toutes les missions* ramène à
+l'ensemble, dont la conversation reçoit les nouvelles de tous les projets.
 
 ## Où en est une mission
 | État | Sens |

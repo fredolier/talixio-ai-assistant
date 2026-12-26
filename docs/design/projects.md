@@ -16,6 +16,14 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   session still open. A mission that moves after the mark is back by itself.
 - A session's title is the first thing asked that says what the work is (`MissionWords.php`, no model); its first words when none does.
 
+- **It speaks first** (1.285.0, `MissionNews.php`, by the worker every 30 s): a mission that starts to wait, ends or gets stuck. Written by the
+  app, no model. Only the title, the state, the link and the document: what an agent wrote is not put in the assistant's mouth, since the
+  conversation is read by the model afterwards. One message while the person says nothing (`meta.replaces`), nothing between a message
+  and its answer. A mission started from this conversation already brings its report there: it is not said twice. On opening, *where
+  everything stands* takes the place of the news nobody answered.
+- **One conversation per project** (1.285.0): a space of the same kind, `_projects-<hash of the name>`, made when the project is opened. The page's
+  own conversation is told everything, a project's what belongs to it. A project talked about stays in the list without missions.
+
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),
   read only. `Missions.php`: the list, the words, the marks (`mission_marks`: project, read), what the person decides, sent to
@@ -25,7 +33,7 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   deleted. Its level follows the profession's until something is said in it. The tool only tells it missions of spaces it may read.
 - `web/app/492-projects.js`: the page borrows the chat's thread, requests and message box (`pjEnter`, `pjLeave`), so there is one
   conversation engine. The space one comes from is not forgotten (`switchSpace(…, { passing: true })`).
-- The address says what is open: `#projects`, `#projects/table`, `#projects/m/<id>`; the phone's back button closes a mission.
+- The address says what is open: `#projects`, `#projects/p/<project>`, either with `/table`, `#projects/m/<id>`; the phone's back button closes a mission.
 - On a phone, Tasks keeps its place in the bottom bar and Projects is in *More*.
 
 ## Differences with the mock-up
