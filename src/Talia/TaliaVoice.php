@@ -4,7 +4,7 @@ namespace Talixio;
 
 /**
  * Talia's voice (J0-3, 1.166.0): the phone's own voice, or a Piper voice made on this server (Piper: rhasspy's neural
- * text to speech, offline, MIT; its voices on huggingface.co/rhasspy/piper-voices, each with its licence). Nothing goes
+ * text to speech, offline, GPL-3.0; its voices on huggingface.co/rhasspy/piper-voices, each with its licence). Nothing goes
  * out: the text is read on this machine, the sound goes back to the phone.
  *
  * Piper itself is installed by you (`pip install piper-tts`, or the binary of a Piper release): the command is found on
@@ -80,7 +80,9 @@ final class TaliaVoice
         $text = mb_substr($text, 0, self::MAX_TEXT);
         $out = tempnam(sys_get_temp_dir(), 'talia-voice-');
         try {
-            $proc = proc_open([$piper, '-m', $model, '-f', $out], [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['pipe', 'w']], $pipes, dirname($model));
+            // a Piper installed by hand may come with an onnxruntime that reports its use to Microsoft (1.29 and later): turned off
+            $proc = proc_open([$piper, '-m', $model, '-f', $out], [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['pipe', 'w']], $pipes, dirname($model),
+                ['ORT_DISABLE_TELEMETRY' => '1'] + getenv());
             if (!is_resource($proc)) throw new \RuntimeException('Piper could not start.');
             fwrite($pipes[0], $text . "\n"); fclose($pipes[0]);
             stream_set_blocking($pipes[2], false);

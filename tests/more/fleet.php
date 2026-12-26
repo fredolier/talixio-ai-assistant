@@ -1146,7 +1146,7 @@ check('services: the download runs in a container that sees one volume, no Docke
     && in_array('394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2', $help['Entrypoint'], true), json_encode($help));
 $rules($helper(1, "size 12\nthe file received is not the expected one\n"));
 $svc(['id' => 'voice', 'on' => true]); $j = $waitJob();
-check('services: a file that is not the expected one turns nothing on', $j['state'] === 'failed' && str_contains($j['message'], 'piper.tar.gz: the file received is not the expected one') && $setOf()['voice'] === false, json_encode($j));
+check('services: a file that is not the expected one turns nothing on', $j['state'] === 'failed' && str_contains($j['message'], 'piper.whl: the file received is not the expected one') && $setOf()['voice'] === false, json_encode($j));
 $rules($helper()); $dlog();
 $svc(['id' => 'voice', 'on' => true]); $j = $waitJob(); $hal = $madeWith($dlog(), 'talixio-hal');
 check('services: Talia\'s voice reaches the assistants, read-only', $j['state'] === 'done' && in_array(['Type' => 'volume', 'Source' => 'talixio-piper', 'Target' => '/opt/piper', 'ReadOnly' => true], $hal['HostConfig']['Mounts'] ?? [], true)

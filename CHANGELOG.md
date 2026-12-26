@@ -15,6 +15,16 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **On a phone**, a long name of space no longer runs over its level at the top of the chat.
 - **Privacy page**: the edge of the choice made for a masked name is darker, easy to see on a light screen.
 
+## 1.293.0 (2026-12-26)
+- **Two more voices for Talia made on the server: Gilles, a man, and a new Siwis, a woman.** They read French with a newer engine
+  (Piper 1.9), in about a second. The UPMC and Alba voices come in their new versions too. All four may be used on a server that is
+  sold, their authors named (FAQ, *Services on the server*). *Tom* is no longer downloaded, and stays where it already is.
+- A server where the voice is already on changes nothing by itself: turn it off, then on again.
+- **Fixed: a Piper installed by hand may come with a library that reports its use to Microsoft.** The assistant turns that off; the
+  server's own voice uses a version that has no such sender.
+- **Fixed: on Debian 13, `install-stack.sh` found no Docker Compose** and stopped without a word. It knows Debian's package, and says it
+  when there is none.
+
 ## 1.292.0 (2026-12-26)
 - **An objective goes on until its work is in the project.** Once the second session has read it, and only where you allowed merging (Agents →
   Rights → *Merge their work*), the session asks for its merge; your agent team checks and makes it as before. Elsewhere the merge waits for you,
