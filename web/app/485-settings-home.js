@@ -17,6 +17,7 @@ const SET_HOME = [
     ['Its name and its day', 'What it is called, its language, its hours', 'star', 'essentials', 'assistant'],
     ['Its AI', 'The models it uses, and their keys', 'bot', 'model'],
     ['What it may do alone', 'The actions and the sites allowed in advance', 'hand', 'signin', 'browser'],
+    ['Agents', 'Your machines, their sessions, your repositories and the roles', 'bot', '#agents'],
     ["Agents' rights", 'What your agents may do alone, and what they ask you first', 'shield-check', '#rules'],
     ['Its character', 'How it speaks to you, and what matters to you', 'sparkles', 'mind'],
     ['What it learns', 'What it keeps from your corrections', 'book-open', 'learning'],

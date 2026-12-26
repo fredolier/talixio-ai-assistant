@@ -37,7 +37,7 @@ final class TaliaGoals
         if (!$goal['can_stop']) throw new \InvalidArgumentException('This objective is not running.');
         if ($kind === 'session') {
             $this->app->agentHub()->goals()->act((int)$key, 'stop');
-            return $this->t('Stopped the objective « {title} »: its agent is stopped. Resume it from Pilotage → Objectives.', ['title' => $goal['title']]);
+            return $this->t('Stopped the objective « {title} »: its agent is stopped.', ['title' => $goal['title']]);
         }
         if ($kind === 'roles') {
             $this->app->director()->steer((int)$key, 'cancel');

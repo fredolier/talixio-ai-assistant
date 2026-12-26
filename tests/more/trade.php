@@ -48,7 +48,7 @@ check('trade: its features, settings and words all exist', $bad === [], implode(
 // --- the lawyer
 check('trade: choosing is saved', $a->trade()->save('lawyer', null) === []);
 $a = $fresh(); $st = $a->trade()->status(); $off = $names($a->tools->offered());
-check('trade: lawyer: the pages that do not concern them are out of sight, the others show', $a->cfg->trade === 'lawyer' && in_array('pilotage', $st['views'], true) && in_array('apps', $st['views'], true) && !array_intersect(['mail', 'people', 'tasks', 'talia'], $st['views']), json_encode($st['views']));
+check('trade: lawyer: the pages that do not concern them are out of sight, the others show', $a->cfg->trade === 'lawyer' && in_array('agents', $st['views'], true) && in_array('apps', $st['views'], true) && !array_intersect(['mail', 'people', 'tasks', 'talia'], $st['views']), json_encode($st['views']));
 check('trade: lawyer: the tools of those features are not offered; the law, the library and the mail are', !array_filter($off, fn($n) => preg_match('/^(agents_|app_|shell_|money_|direct$)/', $n)) && in_array('kb_search', $off, true) && in_array('eurlex_search', $off, true), implode(' ', $off));
 $focus = $a->tools->offered()->focus('donne une mission à mes agents claude code, fais une app et lance le script'); $more = array_values(array_filter($focus->schemas(), fn($s) => $s['name'] === 'tools_more'))[0]['description'] ?? '';
 check('trade: nor through the focused list or tools_more', !array_filter($names($focus), fn($n) => Trade::hides($a->cfg->featuresOff, $n)) && !preg_match('/\b(agents|apps|shell|infra):/', $more), $more);

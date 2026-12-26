@@ -163,7 +163,7 @@ function abWire() {
         if (!g || !ta || !ta.value.trim()) { ta?.focus(); return; }
         b.disabled = true;
         await post('api/team/code', { project: g.project, branch: g.branch, brief: ta.value });
-        ta.value = ''; toast(t('Given to the team: the session shows on Pilotage → Agents when it starts.')); b.disabled = false;
+        ta.value = ''; toast(t('Given to the team: the session shows in Agents when it starts.')); b.disabled = false;
       }
       else if (act === 'usesug') { const ta = $('#ab-reply'); if (ta) { ta.value = b.dataset.text; ta.focus(); } return; }
       else if (act === 'judge') {
@@ -268,7 +268,7 @@ function abEmpty() {
 }
 // the board fills the screen's height: the list and the conversation scroll on their own
 function abFit() {
-  const m = $('#ab-main'), view = $('#view-pilotage'); if (!m || !view || view.hidden) return;
+  const m = $('#ab-main'), view = $('#view-agents'); if (!m || !view || view.hidden) return;
   if (matchMedia('(max-width:760px)').matches) { m.style.removeProperty('--ab-h'); return; }
   const top = m.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop;
   m.style.setProperty('--ab-h', Math.max(440, view.clientHeight - top - 20) + 'px');

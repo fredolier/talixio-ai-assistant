@@ -863,7 +863,7 @@ final class AgentHub
         $board = $this->board(); $b = $board['sessions'];
         $ms = array_values(array_filter($board['machines'], fn($m) => $m['listening']));
         $mline = $ms ? "\nMachines that can start a session (agent_start), with the folders they already reported:\n" . implode("\n", array_map(fn($m) => "- {$m['machine']}: " . (implode(', ', $m['folders']) ?: '(no folder reported yet)'), $ms))
-            : "\nNo machine is listening for new work (the listener is set up in Pilotage → Agents → Connect a machine).";
+            : "\nNo machine is listening for new work (the listener is set up in Agents → Connect a machine).";
         $u = $board['usage'];
         $mline .= $u === null ? '' : "\nClaude plan (status line of {$u['machine']}, " . date('Y-m-d H:i', $u['ts']) . '): '
             . implode(', ', array_filter([$u['five'] !== null ? round($u['five']) . '% of the 5-hour window' : '', $u['week'] !== null ? round($u['week']) . '% of the week'
@@ -872,7 +872,7 @@ final class AgentHub
         if ($c['sessions']) $mline .= "\nThis week's sessions by cost (Claude Code's estimate at list price, \${$c['total']} in all" . ($c['week'] !== null ? ', share of the week used in brackets' : '') . "):\n"
             . implode("\n", array_map(fn($x) => "- {$x['id']}" . ($x['project'] !== '' ? " ({$x['project']})" : '') . " on {$x['machine']}: \${$x['cost']}, {$x['minutes']} min" . ($x['share'] !== null ? " [{$x['share']}%]" : ''), array_slice($c['sessions'], 0, 15)));
         $jl = array_map(fn($j) => "- job:{$j['id']} [{$j['state']}] on {$j['machine']} in {$j['cwd']}" . ($j['log'] !== '' ? "\n  output: " . mb_substr(preg_replace('/\s+/', ' ', $j['log']), -400) : ''), $board['jobs']);
-        if (!$b) return 'No agent has reported yet. The user connects a machine in Pilotage → Agents.' . ($jl ? "\nStarted from here, not reporting yet:\n" . implode("\n", $jl) : '') . $mline;
+        if (!$b) return 'No agent has reported yet. The user connects a machine in Agents.' . ($jl ? "\nStarted from here, not reporting yet:\n" . implode("\n", $jl) : '') . $mline;
         $lines = [];
         foreach ($b as $s) {
             $line = "- {$s['id']} [{$s['column']}] {$s['state']}" . ($s['stopping'] ? ' (stop asked)' : '') . ($s['doing'] !== '' ? " (now: " . mb_substr($s['doing'], 0, 120) . ')' : '') . ($s['machine'] !== '' ? " on {$s['machine']}" : '') . ($s['cwd'] !== '' ? " in {$s['cwd']}" : '')
@@ -1148,7 +1148,7 @@ final class AgentHub
             $all = array_values(array_filter($all, fn($p) => str_contains(mb_strtolower($p['project']), $q)));
             if (!$all) return I18n::t($app, 'No project called « {name} » on the agent board.', ['name' => trim($only)]);
         }
-        if (!$all) return I18n::t($app, 'No project on the agent board yet. Connect a machine in Pilotage → Agents.');
+        if (!$all) return I18n::t($app, 'No project on the agent board yet. Connect a machine in Agents.');
         $line = function (array $p) use ($app): string {
             $state = match ($p['state']) {
                 'need' => $p['questions'] ? I18n::t($app, 'waits for you ({n} question(s))', ['n' => $p['questions']]) : I18n::t($app, 'waits for you'),

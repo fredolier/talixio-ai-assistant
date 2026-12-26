@@ -43,12 +43,12 @@ tableau garde ses mots entiers : s'il reste trop large, faites-le défiler sur l
 Le bouton 🎙️ à côté de la zone de message (*Dicter*) écrit ce que vous dites : appuyez, parlez, appuyez à nouveau. Ce que
 vous avez dit est transcrit et ajouté dans la zone, après ce qui s'y trouve déjà, pour que vous le relisiez avant
 d'envoyer ; l'enregistrement n'est pas gardé. (Le bouton micro d'à côté est différent : il enregistre une note vocale ou
-une réunion.) Le même 🎙️ se trouve sur d'autres zones de texte, comme les priorités de l'autonomie dans Pilotage. Il faut un
+une réunion.) Le même 🎙️ se trouve sur d'autres zones de texte, comme les priorités de l'autonomie dans Agents. Il faut un
 navigateur récent en HTTPS, l'accès au micro, et la transcription activée (voir *Audio et réunions*).
 
 ## Le menu
 Sur ordinateur, le menu à gauche a huit entrées : **Chat**, **Tâches**, **Fichiers** (la bibliothèque), **Apps**,
-**Notifications**, **Mails**, **Contacts** et, en dernier, **Pilotage** (voir *Pilotage*).
+**Notifications**, **Mails**, **Contacts** et, en dernier, **Agents** (voir *Agents*).
 - **⋯ Plus** contient les **Automatisations** (tout ce qui se fait sans qu'on le redemande) et **Activité et coûts**.
 - Votre nom en bas ouvre le **menu du compte** : *Mon compte*, Réglages, Utilisation (Activité et coûts), Langue,
   Thème, *Installer l'app* si votre navigateur le propose, *Obtenir de l'aide* (cette FAQ) et Se déconnecter.

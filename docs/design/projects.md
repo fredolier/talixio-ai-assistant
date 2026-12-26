@@ -4,7 +4,7 @@ One conversation that steers every agent (the owner's words: « un fil de discus
 four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 
 ## Decisions
-- The menu group is **Delegate**: Projects, Automations, and Pilotage until the third lot. Apps goes to *Work*. The rail's one red
+- The menu group is **Delegate**: Projects, Automations, Agents (Pilotage before 1.287.0, `pilotage.md`). Apps goes to *Work*. The rail's one red
   count is To handle's.
 - One vocabulary: project, mission, agent, automation. A new engine feeds this list; it adds no tab and no word.
 - States: `wait` (question), `read`, `bad` (stuck), `work`, `done`, `stop`. Always an icon and a word.

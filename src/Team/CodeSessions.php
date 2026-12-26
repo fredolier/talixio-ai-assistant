@@ -4,7 +4,7 @@ namespace Talixio;
 
 /**
  * The Claude Code sessions my agent team keeps open (1.271.0, agent-network 0.71.0, decision 93): opened on a repository by its
- * name, as many as wanted, each on its own branch, then talked to in the Claude app or from Pilotage → Agents. The master
+ * name, as many as wanted, each on its own branch, then talked to in the Claude app or from Agents. The master
  * runs its commands directly, without a model, so an answer takes seconds. The address in the Claude app comes about half a
  * minute after the start: it is sent as a notice (follow()).
  */
@@ -104,8 +104,8 @@ final class CodeSessions
         $projects = array_column($this->projects(), 'open', 'name');
         $fits = self::closest($said, array_map('strval', array_keys($projects)));
         if (count($fits) > 1) throw new \InvalidArgumentException($this->t('Several projects match « {name} »: {list}. Say which.', ['name' => $said, 'list' => implode(', ', array_slice($fits, 0, 6))]));
-        if (!$fits) throw new \InvalidArgumentException($this->t('My agent team has no project « {name} ». It has: {list}. To add one: Pilotage → Agents, « + Git repository ».', ['name' => $said, 'list' => implode(', ', array_slice(array_keys($projects), 0, 12)) ?: '-']));
-        if (!$projects[$fits[0]]) throw new \InvalidArgumentException($this->t('« {name} » does not take sessions that stay open: it is closed, a client\'s, or not open yet. See Pilotage → Agents, « + Git repository ».', ['name' => $fits[0]]));
+        if (!$fits) throw new \InvalidArgumentException($this->t('My agent team has no project « {name} ». It has: {list}. To add one: Agents, « + Git repository ».', ['name' => $said, 'list' => implode(', ', array_slice(array_keys($projects), 0, 12)) ?: '-']));
+        if (!$projects[$fits[0]]) throw new \InvalidArgumentException($this->t('« {name} » does not take sessions that stay open: it is closed, a client\'s, or not open yet. See Agents, « + Git repository ».', ['name' => $fits[0]]));
         return $fits[0];
     }
 

@@ -24,7 +24,7 @@ La page **Confidentialité** montre :
   - *Garder les questions d'autres assistants* : les questions posées au vôtre, une fois répondues ou en échec (90 jours) ;
   - *Garder ce qu'ont envoyé d'autres assistants* : les messages et réponses reçus d'eux (180 jours) ;
   - *Garder les observations et journaux de décision* : ce que l'assistant a remarqué, son journal de décision et les
-    exécutions des rôles dans Pilotage (365 jours) ;
+    exécutions des rôles dans Agents (365 jours) ;
   - *Garder chaque ligne de coût* : au-delà, les coûts sont additionnés par jour, modèle et type ; les totaux restent
     (90 jours) ;
 - *Garder les e-mails triés* (Réglages → *Votre boîte mail*) : ce que le tri des e-mails garde de chaque e-mail, voir

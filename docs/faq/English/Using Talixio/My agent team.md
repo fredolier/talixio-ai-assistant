@@ -24,7 +24,7 @@ month, achieved when it lists them with their prices"*. The assistant asks your 
 ask *"where is the team's mission?"* or *"what did the team spend this week?"*. A mission can be stopped the same way.
 What the team writes (results, evidence) is shown to you as data: the assistant never follows it as instructions.
 
-## The team on the Agents board (Pilotage → Agents)
+## The team on the Agents board
 Once the team is connected, a strip above the board says how it is doing: how many agents, how many are working or no
 longer answering, the tokens spent today, the missions open and the commands waiting for you. Open it to see each agent,
 indented under the one that started it, with its state, its tokens, how long it has been silent and its errors.
@@ -95,7 +95,7 @@ notice says so, then another when it ends, with the questions only you can answe
 **The files of a mission come to your library (1.261.0).** When an agent of the team makes a document (a report, a table,
 an image), it delivers it with its mission. It goes to the library, folder *Agent team*, in a folder named after the
 mission, within ten minutes, and at once when the mission ends. The notice names the files, and they are listed under the
-mission in Pilotage → Objectives → Missions. The assistant treats them as someone else's writing: it reads them, and never
+mission in Projects. The assistant treats them as someone else's writing: it reads them, and never
 follows what they say. A file is 8 MB at most. Needs the team in agent-network 0.62.0 or later.
 
 **When a mission ends, the assistant takes it up.** For a mission given from the chat, the assistant reads the team's
@@ -182,7 +182,7 @@ the pull request shown below them), without a model; « arrête l'objectif expor
 The objective is followed every two minutes while it runs, with one call to the team.
 
 ### Several at once, and who codes
-Since 1.264.0, Pilotage → Objectives → *With my agent team* → **New developments** starts up to six in one go: for each, the
+Since 1.264.0, Agents → **New developments**, under the board, starts up to six in one go: for each, the
 project, a short name, what to do and how to tell it is done. The chat does it too (« lance ces trois développements »),
 with one approval that shows them all. Each works on its own branch: do not give two that change the same files. The team
 runs a few at once (`CODE_MAX_PARALLEL` on its side) and the others wait their turn.
@@ -225,8 +225,8 @@ master), nothing goes out: each text is checked, a notification says it was a re
 With the team's `code` pack installed, **Code sessions** starts a Claude Code session on one of its projects: the
 project's name (as in the pack's `CODE_PROJECTS`), the brief, and optionally a branch `fleet/…` to go on with. The team
 runs it in a disposable container, on a branch `fleet/<topic>-<date>`, and pushes only that branch: merging stays yours.
-The session shows on Pilotage → Agents (with the pack's board settings), with its brief, result, branch and cost. When it
-needs a decision it asks you there, waits for your reply and goes on (1.252.0, see *Pilotage*). When it
+The session shows in Agents (with the pack's board settings), with its brief, result, branch and cost. When it
+needs a decision it asks you there, waits for your reply and goes on (1.252.0, see *Agents*). When it
 has ended, its card there offers **Start a session on this branch**: write what comes next (your remarks after a review,
 a next step) and a new session reads the branch's last commits and your brief, then pushes the branch again. This is how
 the team replaces companion containers. In the chat: « have my team fix … in demo » (the assistant asks you first).
@@ -245,7 +245,7 @@ for your approval: your sentence is the go-ahead.
 - From a Confidential or Secret space, a forwarded message or during a meeting, the sentence opens nothing by itself.
 - « **Which sessions are open?** » lists them with their links. « **Stop the session export** » (or « … export on demo ») pushes its
   work, then ends it. Opened again under the same name, it takes up its conversation.
-- They also show on Pilotage → Agents, where you can answer them. Merging stays yours.
+- They also show in Agents, where you can answer them. Merging stays yours.
 - Said in other words, the assistant understands too, and asks for your approval first.
 
 What it takes, once: version 0.71.0 of the team, one Claude sign-in on the sessions machine (`sudo bash fleet-live-login.sh`), and
@@ -254,7 +254,7 @@ the repositories you open below. One line in the team's `CODE_PROJECTS` opens a 
 the sessions; ask for them again.
 
 ### Which repositories
-Pilotage → Agents, **+ Git repository** (version 0.75.0 of the team): every repository the team's git tokens reach, on GitHub and GitLab.
+Agents, **+ Git repository** (version 0.75.0 of the team): every repository the team's git tokens reach, on GitHub and GitLab.
 Look for one by its name, then:
 
 - **Open**: sessions may be opened on it. Each works on its own branch, and merging stays yours.
@@ -269,7 +269,7 @@ You can also say it: « add the repository cards », « close cards to sessions 
 - A repository is missing? No token reaches it: give one in **Git access**, below the list.
 
 ### Give the team a git token
-Pilotage → Agents, **+ Git repository**, then **Git access** (version 0.77.0 of the team): GitHub, GitLab, and the forges your team already knows.
+Agents, **+ Git repository**, then **Git access** (version 0.77.0 of the team): GitHub, GitLab, and the forges your team already knows.
 
 1. **Give a token** or **Replace**, then **Make one**: the link opens the right page of the forge, and says what to tick. Give it a last day.
 2. Paste it, type your Talixio password, **Try it and keep it**. The forge must accept it; otherwise the one before stays.

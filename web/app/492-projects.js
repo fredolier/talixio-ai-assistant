@@ -221,7 +221,7 @@ function projectsNext() {
       <div id="pj-foot" class="pj-foot"><p>${esc(t('Nothing is sent, published or deleted without your agreement.'))}</p></div>
     </div>
     <aside id="pj-pane" class="pj-pane" aria-label="${esc(t('Mission'))}" tabindex="-1" hidden></aside>`;
-  $('#view-pilotage').before(sec);
+  $('#view-agents').before(sec);
   VIEWS.projects = loadProjects;
   $('#composer').insertAdjacentHTML('afterbegin', '<div id="pj-about" class="pj-about" hidden></div>');
   $('#pj-pick').onclick = () => pjSheet(!$('#pj-side').classList.contains('open'));

@@ -1,6 +1,6 @@
 # Agents' rights
 
-**Agents' rights** (menu, *Assistant*; on a phone, in *More*) shows every rule that holds your agents back, in plain words, and lets you
+**Agents' rights** (menu, **Agents**, then *Rights*; on a phone, *Agents* is in *More*) shows every rule that holds your agents back, in plain words, and lets you
 loosen or tighten each one. (1.284.0)
 
 ## Reading a line

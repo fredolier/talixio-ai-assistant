@@ -6,7 +6,7 @@ import { idle } from './flows.mjs';
 
 export default async ({ page, base, check }) => {
   // ---- at the three widths of the socle (docs/design/redesign/maquettes/socle/README.md) ----
-  const views = ['inbox', 'chat', 'notifications', 'board', 'library', 'tasks', 'mail', 'people', 'apps', 'memory', 'settings', 'activity', 'privacy', 'pilotage'];
+  const views = ['inbox', 'chat', 'notifications', 'board', 'library', 'tasks', 'mail', 'people', 'apps', 'memory', 'settings', 'activity', 'privacy', 'agents'];
   for (const w of [1440, 1024, 390]) {
     await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
     await page.goto(`${base}/?w=${w}#chat`); await page.waitForSelector('#shell:not([hidden])', { timeout: 10000 });

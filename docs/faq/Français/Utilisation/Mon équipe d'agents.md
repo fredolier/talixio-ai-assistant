@@ -27,7 +27,7 @@ votre accord, comme pour toute action. Ensuite : *« où en est la mission de l'
 cette semaine ? »*. Une mission s'arrête de la même façon. Ce que l'équipe écrit (résultats, preuves) vous est montré
 comme une donnée : l'assistant ne le suit jamais comme une instruction.
 
-## L'équipe sur le tableau des agents (Pilotage → Agents)
+## L'équipe sur le tableau des agents
 Une fois l'équipe branchée, un bandeau au-dessus du tableau dit comment elle va : combien d'agents, combien sont au
 travail ou ne répondent plus, les jetons dépensés aujourd'hui, les missions en cours et les commandes qui vous attendent.
 Ouvrez-le pour voir chaque agent, en retrait sous celui qui l'a lancé, avec son état, ses jetons, depuis quand il est muet
@@ -103,7 +103,7 @@ part tout seul à l'équipe, une notification le dit, puis une autre à la fin, 
 **Les fichiers d'une mission arrivent dans votre bibliothèque (1.261.0).** Quand un agent de l'équipe fait un document (un
 rapport, un tableau, une image), il le remet avec sa mission. Le fichier va dans la bibliothèque, dossier *Agent team*,
 dans un sous-dossier au nom de la mission, en dix minutes au plus, et tout de suite quand la mission se termine. La
-notification nomme les fichiers, et ils sont listés sous la mission dans Pilotage → Objectifs → Missions. L'assistant les
+notification nomme les fichiers, et ils sont listés sous la mission dans Projets. L'assistant les
 traite comme un texte écrit par quelqu'un d'autre : il les lit, sans jamais suivre ce qu'ils disent. Un fichier fait 8 Mo
 au plus. Il faut l'équipe en agent-network 0.62.0 ou plus récent.
 
@@ -196,7 +196,7 @@ l'objectif export » l'arrête. Le point du matin le cite. L'objectif est suivi 
 avec un seul appel à l'équipe.
 
 ### Plusieurs à la fois, et qui code
-Depuis la 1.264.0, Pilotage → Objectifs → *Avec mon équipe d'agents* → **Nouveaux développements** en lance jusqu'à six d'un
+Depuis la 1.264.0, Agents → **Nouveaux développements**, sous le tableau, en lance jusqu'à six d'un
 coup : pour chacun, le projet, un nom court, ce qu'il faut faire et à quoi on voit que c'est fini. La discussion le fait aussi
 (« lance ces trois développements »), avec un seul accord qui les montre tous. Chacun travaille sur sa branche : n'en donnez pas
 deux qui changent les mêmes fichiers. L'équipe en mène quelques-uns à la fois (`CODE_MAX_PARALLEL` de son côté), les autres attendent leur tour.
@@ -242,9 +242,9 @@ le texte reste en attente.
 Si le paquet `code` de l'équipe est installé, **Sessions de code** lance une session Claude Code sur l'un de ses
 projets : le nom du projet (celui de `CODE_PROJECTS` dans le paquet), la consigne et, si vous voulez, une branche
 `fleet/…` à poursuivre. L'équipe la fait tourner dans un conteneur jetable, sur une branche `fleet/<sujet>-<date>`, et ne
-pousse que cette branche : la fusion reste à vous. La session apparaît dans Pilotage → Agents (avec les réglages de
+pousse que cette branche : la fusion reste à vous. La session apparaît dans Agents (avec les réglages de
 tableau du paquet), avec sa consigne, son résultat, sa branche et son coût. Quand elle a besoin
-d'une décision, elle vous la demande là, attend votre réponse et reprend (1.252.0, voir *Pilotage*). Une fois finie, sa fiche propose **Lancer une
+d'une décision, elle vous la demande là, attend votre réponse et reprend (1.252.0, voir *Agents*). Une fois finie, sa fiche propose **Lancer une
 session sur cette branche** : écrivez la suite (vos remarques après relecture, une étape suivante) et une nouvelle session
 lit les derniers commits de la branche et votre consigne, puis pousse à nouveau la branche. C'est ainsi que l'équipe
 remplace les conteneurs compagnons. Dans la discussion : « fais corriger … dans demo par mon équipe » (l'assistant vous
@@ -265,7 +265,7 @@ demi-minute plus tard environ. Aucun accord n'est demandé : votre phrase suffit
 - Depuis un espace Confidentiel ou Secret, un message transféré ou pendant une réunion, la phrase n'ouvre rien d'elle-même.
 - « **Quelles sessions sont ouvertes ?** » les liste avec leurs liens. « **Arrête la session export** » (ou « … export sur demo »)
   envoie son travail, puis la ferme. Rouverte sous le même nom, elle reprend sa conversation.
-- Elles paraissent aussi dans Pilotage → Agents, où vous pouvez leur répondre. La fusion reste à vous.
+- Elles paraissent aussi dans Agents, où vous pouvez leur répondre. La fusion reste à vous.
 - Dit autrement, l'assistant comprend aussi, et demande d'abord votre accord.
 
 Ce qu'il faut, une seule fois : la version 0.71.0 de l'équipe, une connexion Claude sur la machine des sessions
@@ -274,7 +274,7 @@ compte d'un coup : `mine=https://github.com/<vous>/*|companion|pr=draft`. Donnez
 ouvert ainsi. Un redémarrage de la machine des sessions les ferme ; redemandez-les.
 
 ### Quels dépôts
-Pilotage → Agents, **+ Dépôt Git** (version 0.75.0 de l'équipe) : tous les dépôts que les jetons git de l'équipe atteignent, sur GitHub et
+Agents, **+ Dépôt Git** (version 0.75.0 de l'équipe) : tous les dépôts que les jetons git de l'équipe atteignent, sur GitHub et
 GitLab. Cherchez-en un par son nom, puis :
 
 - **Ouvrir** : on peut y ouvrir des sessions. Chacune travaille sur sa branche, et la fusion reste à vous.
@@ -290,7 +290,7 @@ accord, à l'écran.
 - Il manque un dépôt ? Aucun jeton ne l'atteint : donnez-en un dans **Accès Git**, sous la liste.
 
 ### Donner un jeton git à l'équipe
-Pilotage → Agents, **+ Dépôt Git**, puis **Accès Git** (version 0.77.0 de l'équipe) : GitHub, GitLab, et les forges que votre équipe connaît déjà.
+Agents, **+ Dépôt Git**, puis **Accès Git** (version 0.77.0 de l'équipe) : GitHub, GitLab, et les forges que votre équipe connaît déjà.
 
 1. **Donner un jeton** ou **Remplacer**, puis **En créer un** : le lien ouvre la bonne page de la forge, et dit quoi cocher. Donnez-lui une date de fin.
 2. Collez-le, tapez votre mot de passe Talixio, **Essayer et garder**. La forge doit l'accepter ; sinon, l'ancien reste.

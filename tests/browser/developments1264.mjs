@@ -1,4 +1,4 @@
-// 1.264.0: Pilotage → Objectives, the developments given to my agent team: hidden while the team is not connected, several
+// 1.264.0: Projects, the developments given to my agent team: hidden while the team is not connected, several
 // started from one form (who codes and the model for each), then each with its state, its pull request and a stop.
 import { idle } from './flows.mjs';
 
@@ -17,7 +17,7 @@ export default async ({ page, check }) => {
     if (req.method() === 'POST') { sent.push([path.replace(/.*\/api\//, ''), JSON.parse(req.postData())]); return json(r, path.endsWith('/stop') ? { said: 'Stopped.' } : { started: [{}, {}], refused: [{ title: 'Docs', why: 'full' }] }); }
     return json(r, answer);
   });
-  const open = async () => { await page.evaluate(() => { location.hash = '#pilotage'; }); await idle(page); await page.evaluate(() => showPilotTab('chantiers')); await idle(page); };
+  const open = async () => { await page.evaluate(() => { location.hash = '#agents'; }); await idle(page); };
   try {
     await open();
     check('developments: hidden while the team is not connected', await page.isHidden('#pdev'));

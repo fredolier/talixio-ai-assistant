@@ -1,13 +1,15 @@
-# Pilotage
+# Agents
 
-**Pilotage** (last entry of the menu) is the director's cockpit: it shows what runs on your behalf beyond the chat. It has
-four tabs.
+**Agents** (menu, *Delegate*; on a phone, in *More*) holds what your agents run on. What they are doing is followed in **Projects**.
+Since 1.287.0 it takes the place of *Pilotage*, with three pages:
+- **Sessions and machines**: the coding sessions, your machines, your repositories, the developments of your agent team.
+- **Rights**: what the agents may do alone. See *Agents' rights*.
+- **Roles**: the specialised assistants the director works with.
 
-## Knowledge base
-A glance at the library of the current space: how much it holds and how it is doing. Search and filing stay in *Files*.
+Where the rest went: the objectives and the missions are in **Projects**; the counts of the knowledge base are in **Files**.
 
-## Agents
-The **Agents** tab is a live board of the coding agents working on your machines (Claude Code today). Each session
+## Sessions and machines
+This page is a live board of the coding agents working on your machines (Claude Code today). Each session
 reports to it **by itself**, through a small hook script: what you typed in it, its last message **word for word**,
 the permissions it asks for, when it ends. No model relays or rewrites anything, and the times shown are the real ones.
 The board updates by itself every few seconds while you look at it.
@@ -245,7 +247,7 @@ The board updates by itself every few seconds while you look at it.
   and last words, which it treats as written by others. It can answer a session for you (`agent_answer`: a reply, allow or
   deny), start one on a listening machine (`agent_start`) and stop one (`agent_stop`), and asks your approval first, every
   time.
-- **The badge** on Pilotage in the menu and on the Agents tab counts the sessions in *Needs you*. It goes down as you
+- **The badge** on Agents in the menu and on this page counts the sessions in *Needs you*. It goes down as you
   open them.
 - **Your Claude plan** (1.109.0): next to the count at the top of the board, how much of your Claude Pro/Max plan is used,
   over 5 hours and over the week, with the share of the week already gone (from the last status line that reported).
@@ -404,26 +406,14 @@ specialization and the actions *evaluate, publish, improve (A/B), archive*. Role
   lifecycle actions.
 
 ## Objectives
-Since 1.165.0 this tab is called **Objectives** (it was « Worksites », « Missions » in French). An objective runs until it
-is met, and it can live with or without a repository:
+An objective runs until it is met. All of them are followed in **Projects**, whoever carries them out.
 
-- **On a repository:** a Claude Code session on one of your machines works in a project folder until the checks you
-  set pass, then writes its report. Each card shows its state, its turn, how many checks pass and **Open on the board**,
-  which opens it in the Agents tab. **New objective on a repository** opens the same form.
-- **Without a repository:** the director's directives, a team of roles that works in parallel (a watch, a conference,
-  a study). Each card shows its priority, its progress and its cost, its workers underneath. **New objective without a
-  repository** puts « New objective, without a repository: » in the chat box: say what you want, the director plans it.
-- **With my agent team** (1.264.0, when it is connected): the developments given to the team, several at once if you like, coded by
-  Claude Code or by the team's own agent. See *My agent team*.
-- **Missions** (1.226.0): the work the chat hands off when it says « mission »: a mission given to **my agent team**
-  (its state, its age, its tokens, and its **Result** to unfold once it ends) and a **background helper** (a study or a
-  search run by one sub-agent, with its report note once written; **All background work** opens the history of background work).
-  The heading counts those under way. When a mission ends, a notice says so: a helper's report comes in the chat, a team
-  mission's notice gives the start of its result. If my agent team is not connected, the section says so: missions then
-  go to background helpers.
+- **On a repository:** **Objectives**, at the top of the board, opens the form: a Claude Code session on one of your machines works in
+  a project folder until the checks you set pass, then writes its report.
+- **Without a repository** (a watch, a conference, a study): say it in Projects or in the chat, the director plans it with a team of
+  roles. Its priority and its workers are in *Background work*.
+- **With my agent team**, when it is connected: **New developments**, under the board, starts several at once. See *My agent team*.
 
 By voice or in the chat, both kinds answer the same words: « où en est l'objectif veille ? », « compte rendu de
 l'objectif conférence », « où en sont mes objectifs ? », « arrête l'objectif veille ». When two objectives match the
-name, Talia asks which and stops nothing.
-
-On a phone, the tabs scroll sideways.
+name, Talia asks which and stops nothing. A stopped objective does not start again: give a new one.

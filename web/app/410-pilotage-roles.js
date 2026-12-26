@@ -1,58 +1,5 @@
-// Pilotage: objectives and missions, roles, knowledge.
+// Agents → Roles: the map of the roles, one role in full, what is done with it.
 
-// 1.165.0 (J3-1, PRD R160): the « Missions » tab becomes « Objectives » for good: the objectives on a repository (the board's,
-// a session that works until its checks pass) and those without one (the director's directives, a team of roles), one tab
-let pobjWired = false;
-async function pilotChantiers() {
-  const box = $('#pilot-chantiers'), goals = $('#pilot-goals');
-  if (!pobjWired) {
-    pobjWired = true;
-    $('#pobj-new-repo').onclick = () => { showPilotTab('agents'); setTimeout(() => { if (AB.pane !== 'ab-goal') $('#ab-goal-btn').click(); }, 0); };
-    $('#pobj-new-team').onclick = () => { $('#input').value = t('New objective, without a repository:') + ' '; location.hash = '#chat'; setTimeout(() => $('#input').focus(), 0); };
-    goals.addEventListener('click', e => { const b = e.target.closest('[data-pobj-open]'); if (b) $('#pobj-new-repo').click(); });
-  }
-  pilotDevelopments();
-  const [a, j, tm] = await Promise.allSettled([api('api/agents'), api('api/jobs?brief=1'), api('api/team')]);
-  renderPilotMissions(j.status === 'fulfilled' ? j.value.jobs || [] : [], tm.status === 'fulfilled' ? tm.value : null, tm.status === 'rejected' ? tm.reason.message : '');
-  if (a.status === 'fulfilled') {
-    const st = AB_GOAL_STATE(), list = a.value.goals || [];
-    goals.innerHTML = list.length ? list.map(g => {
-      const cls = g.state === 'done' ? 'ok' : ['paused', 'needs_you', 'failed'].includes(g.state) ? 'warn' : g.active ? 'run' : '';
-      const ok = (g.result || []).filter(r => r.ok).length, n = (g.result || []).length;
-      return `<div class="pobj ${cls}"><div class="pobj-top"><b class="no-i18n">${esc(g.title)}</b> <span class="pobj-st">${esc(st[g.state] || g.state)}</span></div>
-        <div class="muted small"><span class="no-i18n">${esc(g.project)} · ${esc(g.machine)}</span> · ${esc(t('run {n} of {max}', { n: g.runs, max: g.max_runs }))}${n ? ' · ' + esc(t('{ok} of {n} checks pass', { ok, n })) : ''}</div>
-        <button type="button" class="btn btn-quiet small" data-pobj-open="${g.id}">${esc(t('Open on the board'))}</button></div>`;
-    }).join('') : `<div class="placeholder">${esc(t('No objective on a repository yet: give a session on one of your machines an objective, with the checks that say it is met.'))}</div>`;
-  } else goals.innerHTML = `<div class="placeholder">${esc(a.reason.message)}</div>`;
-  if (j.status === 'fulfilled') renderDirectives(j.value.directives || [], box, pilotChantiers);
-  else box.innerHTML = `<div class="placeholder">${esc(j.reason.message)}</div>`;
-}
-// 1.226.0: the missions, back in Pilotage. The chat calls « mission » what it hands off (Agent.php): a mission given to my
-// agent team (team_mission_start) or a background helper (delegate). Since « Missions » became « Objectives » (1.165.0),
-// neither showed in Pilotage: the team's sat under To do → My agent team, the helpers' under More → Background work.
-const PMISSION_ST = { running: 'working', queued: 'waiting', achieved: 'done', done: 'done', impossible: 'could not be done', failed: 'failed', stopped: 'stopped', cancelled: 'stopped', expired: 'expired' };
-function pilotMissionsOpen(jobs, team) {
-  return (team?.missions || []).filter(m => m.state === 'running').length + jobs.filter(x => !x.directive && x.kind === 'agent' && ['queued', 'running'].includes(x.status)).length;
-}
-function renderPilotMissions(jobs, team, err) {
-  const box = $('#pilot-missions'); if (!box) return;
-  const cls = st => ['achieved', 'done'].includes(st) ? 'ok' : ['impossible', 'failed', 'expired'].includes(st) ? 'warn' : ['running', 'queued'].includes(st) ? 'run' : '';
-  const word = st => esc(t(PMISSION_ST[st] || st));
-  const teamRows = (team?.missions || []).slice(0, 10).map(m => `<div class="pobj ${cls(m.state)}" data-pmission="team"><div class="pobj-top"><b class="no-i18n">${esc(m.objective.length > 160 ? m.objective.slice(0, 160) + '…' : m.objective)}</b> <span class="pobj-st">${word(m.state)}</span></div>
-      <div class="muted small">${esc(t('My agent team'))} · ${esc(pilotAgo(m.created))}${m.tokens_spent ? ' · ' + esc(t('{n} tokens', { n: nf.format(m.tokens_spent) })) : ''}</div>
-      ${m.result ? `<details class="pmission-res"><summary>${esc(t('Result'))}</summary><div class="no-i18n">${esc(m.result)}</div></details>` : ''}
-      ${m.files?.length ? `<div class="muted small">${esc(t('Files'))} · ${m.files.map(f => `<a class="no-i18n" href="/files/${+f.id}">${esc(f.name)}</a>`).join(', ')}</div>` : ''}</div>`);
-  const helpers = jobs.filter(x => !x.directive && x.kind === 'agent').slice(0, 10).map(x => `<div class="pobj ${cls(x.status)}" data-pmission="job"><div class="pobj-top"><b class="no-i18n">${esc(x.title)}</b> <span class="pobj-st">${word(x.status)}</span></div>
-      <div class="muted small">${esc(t('Background helper'))} · ${esc(pilotAgo(+x.created))}${x.report && !x.report.deleted ? ` · <a class="no-i18n" href="/files/${x.report.id}">${esc(x.report.name)}</a>` : ''}</div></div>`);
-  const notes = [];
-  if (team && team.configured === false) notes.push(`<p class="muted small">${esc(t('My agent team is not connected: missions go to background helpers. Connect it in Settings → My agent team.'))}</p>`);
-  if (err) notes.push(`<p class="muted small">${esc(t('My agent team did not answer: {e}', { e: err }))}</p>`);
-  const rows = [...teamRows, ...helpers];
-  box.innerHTML = notes.join('') + (rows.length ? rows.join('') : `<div class="placeholder">${esc(t('No mission yet. Ask in the chat, e.g. « give my agent team a mission… » or « look into … in the background ».'))}</div>`)
-    + (helpers.length ? `<p><a class="btn btn-quiet small pobj-all" href="#jobs">${esc(t('All background work'))}</a></p>` : '');
-  const h = $('#pobj-missions-h'), n = pilotMissionsOpen(jobs, team);
-  if (h) h.textContent = n ? t('Missions ({n} under way)', { n }) : t('Missions');
-}
 const PILOT_TREND = { up: '↑', down: '↓', flat: '→', new: '·' };
 function pRing(acc) { // acceptance 0..1 (or null) → a small donut showing the accept rate
   if (acc == null) return `<span class="pring none no-i18n" title="${esc(t('no rated runs yet'))}">—</span>`;
@@ -190,7 +137,7 @@ async function roleNew() {
       const r = await post('api/roles', { name, purpose, content, specialization });
       toast(r.message || t('Role created'));
       panel.hidden = true; panel.innerHTML = '';
-      pilotRoles().catch(() => {}); pilotBadges().catch(() => {});
+      pilotRoles().catch(() => {});
     } catch (err) { toast(err.message); btn.disabled = false; }
   };
 }
@@ -295,28 +242,4 @@ async function pilotRoles() {
   box.querySelectorAll('[data-merge-a]').forEach(b => b.onclick = () => roleCompare(b.dataset.mergeA, b.dataset.mergeB));
   // open the previously-selected role if it still exists, else the first one, so the detail card is never empty
   showDetail(byName.has(pilotRoles._sel) ? pilotRoles._sel : roles[0].name);
-}
-async function pilotKb() {
-  const box = $('#pilot-kb');
-  box.innerHTML = `<div class="placeholder">${esc(t('Loading…'))}</div>`;
-  let kb;
-  try { kb = await api('api/library/kb'); } catch (e) { box.innerHTML = `<div class="placeholder">${esc(e.message)}</div>`; return; }
-  const root = kb.root || '/', rootLabel = root === '/' ? t('the whole library') : root;
-  const folderLink = '#library' + (root === '/' ? '' : root.split('/').map(encodeURIComponent).join('/'));
-  const hub = kb.hub?.pull
-    ? `<p class="pkb-hub on"><span class="dot" aria-hidden="true"></span>${esc(t('This space pulls from the company knowledge base.'))}</p>`
-    : `<p class="pkb-hub muted small">${esc(t('No company knowledge-base pull is active for this space.'))}</p>`;
-  box.innerHTML = `<div class="card pkb">
-      <h3>${esc(t('Knowledge the director grounds on'))}</h3>
-      <p class="muted small">${esc(t('The space’s library is what the director and its roles read from. Deep edits stay in Library.'))}</p>
-      <p class="pkb-root">${esc(t('Space'))}: <b class="no-i18n">${esc(kb.space || '—')}</b> · ${esc(t('library root'))}: <code class="no-i18n">${esc(root)}</code></p>
-      <div class="pkb-grid">
-        <div class="pkb-stat"><b class="no-i18n">${nf.format(kb.files || 0)}</b><span>${esc(t(kb.files === 1 ? 'file under this root' : 'files under this root'))}</span></div>
-        <div class="pkb-stat"><b class="no-i18n">${nf.format(kb.subfolders || 0)}</b><span>${esc(t(kb.subfolders === 1 ? 'subfolder' : 'subfolders'))}</span></div>
-        <div class="pkb-stat"><b class="no-i18n">${esc(fmtSize(kb.library?.bytes || 0))}</b><span>${esc(t('across the whole library'))}</span></div>
-      </div>
-      ${kb.library?.pending ? `<p class="muted small">${esc(t('Reading {a} new file{b} to index…', { a: kb.library.pending, b: kb.library.pending > 1 ? 's' : '' }))}</p>` : ''}
-      ${hub}
-      <p><a href="${folderLink}">${esc(t('Open the Library'))} ▸</a> <span class="muted small no-i18n">(${esc(rootLabel)})</span></p>
-    </div>`;
 }

@@ -38,11 +38,4 @@ $left = (int)$app->store->q("SELECT COUNT(*) FROM jobs WHERE directive = ? AND s
 check('objectives: by its name, the one without a repository is stopped, its team with it', str_contains($reply, 'Stopped the objective « Veille concurrents »') && $app->store->directive($veille)['status'] === 'cancelled' && $left === 0, $reply . " left $left");
 check('objectives: the one on a repository goes on', $app->store->q("SELECT state FROM agent_goals WHERE title = 'Site de veille'")->fetchColumn() === 'working');
 
-// the tab: « Objectives », both kinds in it
-$html = (string)file_get_contents(__DIR__ . '/../../web/public/app.html');
-$js = Talixio\AppScript::source();
-check('objectives: the Pilotage tab is « Objectives », with the objectives on a repository and those without, and a way to start each',
-    str_contains($html, '<span>Objectives</span>') && !str_contains($html, 'Worksites') && str_contains($html, 'id="pilot-goals"') && str_contains($html, 'id="pobj-new-repo"') && str_contains($html, 'id="pobj-new-team"')
-    && str_contains($js, "api('api/agents'), api('api/jobs?brief=1')"));
-
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

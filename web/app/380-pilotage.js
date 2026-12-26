@@ -1,33 +1,15 @@
-// Pilotage: its tabs, the agents' autonomy.
+// Agents: its pages (sessions and machines, rights, roles), the agents' autonomy.
 
-// ---- Pilotage: the director's cockpit (agents · objectives · roles · knowledge) ----
-const PILOT_TABS = ['kb', 'agents', 'roles', 'chantiers'];
-function pilotTab() { try { const v = localStorage.getItem('pilotTab'); return PILOT_TABS.includes(v) ? v : 'agents'; } catch { return 'agents'; } }
-function showPilotTab(tab) {
-  if (!PILOT_TABS.includes(tab)) tab = 'agents';
-  try { localStorage.setItem('pilotTab', tab); } catch {}
-  document.querySelectorAll('#view-pilotage .ptab').forEach(b => b.setAttribute('aria-selected', b.dataset.ptab === tab ? 'true' : 'false'));
-  document.querySelectorAll('#view-pilotage .pilot-panel').forEach(p => p.hidden = p.dataset.ppanel !== tab);
-  ({ agents: pilotAgents, chantiers: pilotChantiers, roles: pilotRoles, kb: pilotKb }[tab])?.().catch(e => toast(e.message));
+// ---- Agents (1.287.0, docs/design/pilotage.md): what the agents run on; what they do is followed in Projects ----
+/** The bar of the three pages says which one is shown: #agents, #agents/roles, #rules. */
+function agMark(page) {
+  for (const a of document.querySelectorAll('.ag-tabs a')) if (a.dataset.ag === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
 }
-let pilotWired = false;
-async function loadPilotage() {
-  if (!pilotWired) {
-    pilotWired = true;
-    document.querySelectorAll('#view-pilotage .ptab').forEach(b => b.onclick = () => showPilotTab(b.dataset.ptab));
-  }
-  showPilotTab(pilotTab());
-  pilotBadges();
-}
-// counts and the knowledge-base source shown on the Pilotage tabs themselves
-async function pilotBadges() {
-  const setN = (sel, v) => { const el = $(sel); if (el) el.textContent = v > 0 ? ' ' + v : ''; };
-  api('api/roles').then(({ roles }) => setN('#pilot-tab-roles', (roles || []).length)).catch(() => {});
-  Promise.allSettled([api('api/jobs?brief=1'), api('api/agents'), api('api/team')]).then(([j, a, tm]) => {
-    const jv = j.status === 'fulfilled' ? j.value : {}, goals = a.status === 'fulfilled' ? a.value.goals || [] : [];
-    setN('#pilot-tab-chantiers', (jv.directives || []).length + goals.length + pilotMissionsOpen(jv.jobs || [], tm.status === 'fulfilled' ? tm.value : null));
-  });
-  api('api/library/kb').then(kb => { const el = $('#pilot-tab-kbsrc'), src = (kb.space || '').trim(); if (el) el.textContent = src ? ' · ' + src : ''; }).catch(() => {});
+async function loadAgentsPage() {
+  const page = location.hash.split('/')[1] === 'roles' ? 'roles' : 'agents';
+  agMark(page);
+  for (const p of document.querySelectorAll('#view-agents .pilot-panel')) p.hidden = p.dataset.ppanel !== page;
+  await (page === 'roles' ? pilotRoles() : pilotAgents());
 }
 function pilotAgo(ts) {
   if (!ts) return t('never');
@@ -37,7 +19,7 @@ function pilotAgo(ts) {
 }
 // one plural helper for the pilot roster strings
 const pN = (one, many, v) => t(v === 1 ? one : many, { n: v });
-// ---- the board autonomy editor (Pilotage → Agents → Autonomy): what remains of the relay cockpit (1.18.0), which went in 1.45.0
+// ---- the board autonomy editor (Agents → Autonomy): what remains of the relay cockpit (1.18.0), which went in 1.45.0
 const PL = { auto: null };
 /** A one-line preview: the Markdown marks go ("**Dev A**", "[link](…)", "# title"), the text stays (audit U20) */
 const plainLine = s => String(s || '').replace(/```[\s\S]*?```/g, ' ').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')

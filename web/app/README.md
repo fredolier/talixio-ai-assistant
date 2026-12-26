@@ -59,15 +59,15 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `350-people-mail.js` | People, mail to handle |
 | `360-activity.js` | The charts of the Activity page |
 | `370-apps.js` | The small apps: list, store, sharing, the frame they run in |
-| `380-pilotage.js` | Pilotage: its tabs, the agents' autonomy |
+| `380-pilotage.js` | Agents: its three pages, the agents' autonomy |
 | `390-agents.js` | The agent board: wiring, refresh, team, new session |
 | `400-agents-sessions.js` | The agent board: objectives, a session's card and its pane |
 | `402-repositories.js` | The agent board: the repositories my agent team may open sessions on |
 | `403-git-tokens.js` | The same page: the git tokens of the team, given and never shown |
 | `404-agents-sources.js` | The agent board: what a proposed answer comes from, to forget or to keep |
 | `405-agents-thread.js` | The agent board: a session's conversation, what it is doing, staying at its end |
-| `410-pilotage-roles.js` | Pilotage: objectives and missions, roles, knowledge |
-| `412-developments.js` | Pilotage: the developments given to my agent team, who codes each |
+| `410-pilotage-roles.js` | Agents: the roles |
+| `412-developments.js` | Agents: the developments given to my agent team, who codes each |
 | `420-talia.js` | Talia: tones, voices, its state, its thread |
 | `430-talia-cards.js` | Talia: lists, decisions, gestures, what is held |
 | `440-talia-turn.js` | Talia: listening, a turn, the answer read aloud |
@@ -90,7 +90,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `498-simple.js` | The simple display a profession asks for and the first steps on Today |
 | `499-colleagues.js` | The manager's page: the people of their firm, under the name the firm chose |
 | `505-house.js` | The manager's page: the firm's rules, its AI, its law account |
-| `500-accessibility.js` | Pilotage's heading, the accessibility pass, one heading per page |
+| `500-accessibility.js` | The agent board's settings menu, the accessibility pass, one heading per page |
 | `510-signin.js` | The start after sign-in, the sign-in form, the composer's and the search's wiring |
 | `520-quotas.js` | Real costs, indicators, quotas |
 | `530-memory-forms.js` | The forms of the memory page: skill, script, notes |

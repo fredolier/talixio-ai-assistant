@@ -687,7 +687,7 @@ final class Web
     }
 
     /**
-     * One aggregate for the Rôles catalogue (Pilotage): every `kind: role` file, with its header
+     * One aggregate for the roles catalogue (Agents): every `kind: role` file, with its header
      * (tier/scope/version/protected) joined to the Assessor's own numbers (acceptance, mean cost, run
      * count, last run, trend + sparkline, golden cases, overlap). No new metrics are computed here —
      * the same numbers the A/B gate uses — so improving a role improves everywhere.
@@ -731,36 +731,6 @@ final class Web
         return $role;
     }
 
-    /**
-     * A read-only glance at the current space's grounding — its library root, the file count under that
-     * root, its subfolders, the whole library's size for context, and the hub pull grant. Pure view: it
-     * reuses Library::tree/stats and Spaces::hubGrants and writes nothing. Powers Pilotage's KB tab.
-     */
-    private function kbGlance(): array
-    {
-        $sp = (int)$this->app->space;
-        $space = $this->app->spaces()->get($sp) ?? $this->app->spaces()->general();
-        $root = Library::normalize(($space['folder'] ?? '') ?: '/');
-        $lib = $this->app->library();
-        $prefix = $root === '/' ? '/' : $root . '/';
-        $files = 0;
-        $subfolders = 0;
-        foreach ($lib->tree() as $node) {
-            if ($node['path'] === $root) $files = (int)$node['total'];
-            elseif ($node['path'] !== '/' && str_starts_with($node['path'], $prefix)) $subfolders++;
-        }
-        $stats = $lib->stats();
-        if ($root === '/') $files = (int)$stats['files']; // tree()'s root total skips nested files; the whole library is the count here
-        return [
-            'space' => $space['name'] ?? 'General',
-            'root' => $root,
-            'files' => $files,
-            'subfolders' => $subfolders,
-            'library' => ['files' => $stats['files'], 'bytes' => $stats['bytes'], 'pending' => $stats['pending']],
-            'hub' => $this->app->spaces()->hubGrants($sp),
-        ];
-    }
-
     /** The API of the library, files, shares and privacy. */
     private function routeLibrary(string $m, string $path, array $b): array
     {
@@ -784,7 +754,6 @@ final class Web
             $path === '/api/library/tree' => ['tree' => $this->app->library()->tree(), 'stats' => $this->app->library()->stats(),
                 // 1.235.0: what others changed in 7 days and the person has not opened (the badge of « Recent changes »)
                 'unseen' => Privacy::forPerson(fn() => count(array_filter($this->app->library()->recent(168, false), fn($r) => $r['unseen'])))],
-            $path === '/api/library/kb' => $this->kbGlance(),
             // mode=quick: keywords only, at once; then the full search (with meaning) completes it. more: a full search would add something
             $path === '/api/library/find-regex' => $this->app->library()->findRegex((string)($_GET['q'] ?? ''), (string)($_GET['folder'] ?? '/')),
             $path === '/api/files/bulk' && $m === 'POST' => $this->bulkFiles(array_map('intval', (array)($b['ids'] ?? [])), (string)($b['action'] ?? ''), $b),
@@ -2803,7 +2772,7 @@ final class Web
         header('Content-Type: text/x-shellscript; charset=utf-8');
         header('Cache-Control: no-store');
         header('X-Content-Type-Options: nosniff');
-        echo $script ?? "#!/bin/sh\necho 'Talixio: this install command was already used or has expired (it works once, for 15 minutes). Get a new one on the board: Pilotage, Agents, Connect a machine.' >&2\nexit 1\n";
+        echo $script ?? "#!/bin/sh\necho 'Talixio: this install command was already used or has expired (it works once, for 15 minutes). Get a new one on the board: Agents, Connect a machine.' >&2\nexit 1\n";
     }
 
     /** The board as the signed-in person sees it: list, one session's thread, answers, setup. */

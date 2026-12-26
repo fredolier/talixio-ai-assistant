@@ -75,7 +75,7 @@ check('ui shell: the breakpoints are the socle\'s (760 / 761-1279 / 1280)', str_
 // ---------- the markup: app.html's entries have no icon of their own, app.js gives each the sprite's ----------
 $rail = preg_match('~<nav class="rail"[^>]*>(.*?)\n  </nav>~s', $html, $m) ? $m[1] : '';
 preg_match_all('~<a href="#(\w+)" data-view="\1"[^>]*><span>~', $rail, $links);
-check('ui shell: the rail\'s eight entries in app.html carry no inline icon (1.88.0: app.js adds the sprite\'s)', $links[1] === ['chat', 'board', 'library', 'apps', 'notifications', 'mail', 'people', 'pilotage']
+check('ui shell: the rail\'s eight entries in app.html carry no inline icon (1.88.0: app.js adds the sprite\'s)', $links[1] === ['chat', 'board', 'library', 'apps', 'notifications', 'mail', 'people', 'agents']
     && !preg_match('~<a href="#\w+" data-view="\w+"[^>]*><svg~', $rail), json_encode($links[1]));
 check('ui shell: nor does More (app.js adds its icon)', (bool)preg_match('~id="more-btn"[^>]*><span>More</span></button>~', $rail));
 check('ui shell: app.html has no sprite icon and no group of its own (app.js adds them)', !str_contains($html, 'href="#i-') && !str_contains($html, 'nav-group') && !str_contains($html, 'nav-label'));

@@ -50,7 +50,7 @@ export default async ({ page, base, check }) => {
     check(`palette ${w}: ${phone ? 'Ctrl+K' : '⌘K'} opens it as a modal dialog, the focus in its field`, a.open && a.modal && a.focus, JSON.stringify(a));
     check(`palette ${w}: a named combobox (aria-expanded, aria-autocomplete=list) driving a listbox of options in labelled groups, one active`,
       a.role === 'combobox' && a.expanded === 'true' && a.auto === 'list' && a.name && a.listbox === 'listbox' && a.options > 15 && a.groups >= 3 && a.active && a.selected === 1, JSON.stringify(a));
-    const views = ['chat', 'notifications', 'board', 'library', 'people', 'mail', 'tasks', 'pilotage', 'apps', 'memory', 'privacy', 'activity', 'settings'];
+    const views = ['chat', 'notifications', 'board', 'library', 'people', 'mail', 'tasks', 'agents', 'apps', 'memory', 'privacy', 'activity', 'settings'];
     check(`palette ${w}: it lists every view, the create actions, the spaces' conversations and settings pages`,
       views.every(v => a.views.includes(v)) && a.create.length >= 5 && a.spaces >= 1 && a.settings >= 3, JSON.stringify({ views: a.views, create: a.create, spaces: a.spaces, settings: a.settings }));
     if (phone) check('palette 390: a full-screen sheet', a.rect && a.rect[0] === 0 && a.rect[1] === 0 && a.rect[2] === a.w && a.rect[3] === a.h, JSON.stringify(a.rect));
@@ -65,7 +65,7 @@ export default async ({ page, base, check }) => {
       return { n: shown.length, ids: shown.map(o => o.dataset.id), texts: shown.map(o => o.textContent.trim()), active: act?.dataset.id || null, activeShown: !!act?.getClientRects().length,
         groups: [...lb.querySelectorAll('[role=group]')].filter(g => g.getClientRects().length).length };
     });
-    check(`palette ${w}: typing filters the options, case and accents ignored (« PILÒT » leaves Pilotage first, active)`, f.n >= 1 && f.n < 5 && f.ids[0] === 'go:pilotage' && f.active === 'go:pilotage' && f.activeShown && f.groups >= 1, JSON.stringify(f));
+    check(`palette ${w}: typing filters the options, case and accents ignored (« PILÒT » leaves Agents first, by its former name, active)`, f.n >= 1 && f.n < 5 && f.ids[0] === 'go:agents' && f.active === 'go:agents' && f.activeShown && f.groups >= 1, JSON.stringify(f));
     await page.fill('#palette input', '');
     const shown = await page.evaluate(() => t('Settings')); // the label in the page's language
     await page.keyboard.type(shown.slice(0, 6));
@@ -94,10 +94,10 @@ export default async ({ page, base, check }) => {
     await page.keyboard.type('pilot');
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp'); // back on the first
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => location.hash === '#pilotage', null, { timeout: 4000 }).catch(() => {});
+    await page.waitForFunction(() => location.hash === '#agents', null, { timeout: 4000 }).catch(() => {});
     await idle(page);
-    const e = await page.evaluate(o => ({ hash: location.hash, shown: !document.querySelector('#view-pilotage').hidden, open: !!document.querySelector('#palette')?.open, focus: document.activeElement === document.querySelector(o) }), opener);
-    check(`palette ${w}: Enter goes to the active view (Pilotage), closes the palette and gives the focus back`, e.hash === '#pilotage' && e.shown && !e.open && e.focus, JSON.stringify(e));
+    const e = await page.evaluate(o => ({ hash: location.hash, shown: !document.querySelector('#view-agents').hidden, open: !!document.querySelector('#palette')?.open, focus: document.activeElement === document.querySelector(o) }), opener);
+    check(`palette ${w}: Enter goes to the active view (Agents), closes the palette and gives the focus back`, e.hash === '#agents' && e.shown && !e.open && e.focus, JSON.stringify(e));
 
     // ---- a click on an option, a space's conversation ----
     await page.focus(opener); await page.keyboard.press('Control+k'); await page.waitForSelector('#palette[open]');

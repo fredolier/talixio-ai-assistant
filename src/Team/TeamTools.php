@@ -43,12 +43,12 @@ final class TeamTools
                 try { $m = $this->app->team()->start((string)$a['objective'], (string)$a['criterion']); }
                 catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
                 $this->app->teamMissions()->track($m, (string)$a['objective']);
-                return "mission {$m['id']} given to the team ({$m['state']}); follow it with team_missions. Tell the user it shows on Pilotage → Objectives → Missions and that a notice comes when it ends.";
+                return "mission {$m['id']} given to the team ({$m['state']}); follow it with team_missions. Tell the user it shows in Projects and that a notice comes when it ends.";
             },
             fn(array $a) => 'Give my agent team the mission: ' . AgentNetwork::shown((string)($a['objective'] ?? ''), 1200) . "\nAchieved when: " . AgentNetwork::shown((string)($a['criterion'] ?? ''), 600));
         $this->tools->register('team_code_session', 'Have my agent team run one Claude Code session on one of its code projects: it works on a branch fleet/<topic>-<date> in a '
             . 'disposable container and pushes only that branch (merging stays the user\'s). With branch, it goes on with that branch (remarks after a review, a next step). The session '
-            . 'shows on Pilotage → Agents; follow it with team_missions. The user approves first. '
+            . 'shows in Agents; follow it with team_missions. The user approves first. '
             . 'Use it for « session de code sur <projet> » whenever the project is not a folder that agents_list gives: the team keeps its own list of code projects, '
             . 'which you do not see, and its answer says if it does not know the project; never conclude a project is unknown without asking the team.',
             ['project' => ['type' => 'string', 'description' => 'a project name from the team\'s code projects'], 'brief' => ['type' => 'string', 'description' => 'what the session should do, self-contained'],
@@ -57,7 +57,7 @@ final class TeamTools
                 if (($g = $this->tools->outsideRuntime('Have my agent team run a code session')) !== null) return $g;
                 try { $m = $this->app->team()->codeSession((string)$a['project'], (string)$a['brief'], (string)($a['branch'] ?? '')); }
                 catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
-                return "code session asked to the team as mission {$m['id']} ({$m['state']}); it shows on Pilotage → Agents when it starts.";
+                return "code session asked to the team as mission {$m['id']} ({$m['state']}); it shows in Agents when it starts.";
             },
             fn(array $a) => 'Have my agent team run a Claude Code session on ' . mb_substr((string)($a['project'] ?? ''), 0, 60) . (trim((string)($a['branch'] ?? '')) !== '' ? ' (going on with ' . mb_substr((string)$a['branch'], 0, 90) . ')' : '')
                 . ":\n" . AgentNetwork::shown((string)($a['brief'] ?? ''), 1200));

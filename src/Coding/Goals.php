@@ -448,7 +448,7 @@ final class Goals
             return I18n::t($this->app, 'Stopped the objective « {title} »: its team is stopped.', ['title' => $teamHit[0]['title']]);
         }
         $this->act((int)$hit[0]['id'], 'stop');
-        return I18n::t($this->app, 'Stopped the objective « {title} »: its agent is stopped. Resume it from Pilotage → Objectives.', ['title' => $hit[0]['title']]);
+        return I18n::t($this->app, 'Stopped the objective « {title} »: its agent is stopped.', ['title' => $hit[0]['title']]);
     }
 
     /** Stop an objective (and its session), or let a paused one go on: more runs and time, its checks again. */

@@ -62,4 +62,4 @@ asks, even when other actions are allowed in advance: an agent, a web page or an
 ## Left out on purpose
 - No grouped approval of commands, money, installs or code.
 - No setting for the main branch, a merge by an agent on the person's own machine, a deployment, money over a budget.
-- The roles and the machines stay in Pilotage until they get their place (`docs/ROADMAP.md`, Projects).
+- The page is one of the three of *Agents* since 1.287.0 (`pilotage.md`).

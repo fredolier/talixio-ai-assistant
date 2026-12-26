@@ -36,12 +36,12 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
 ## The menu on the left and the bar at the bottom (1.75.0)
 
 - **On a computer**, the menu on the left lists every page in groups: *Today*, *To handle* and *Notifications* at the top, then
-  *Work* (Chat, Tasks, Files, People, Mail, Apps), *Delegate* (Projects, Automations, Pilotage) and *Assistant* (Memory, Agents' rights, Privacy, Usage,
+  *Work* (Chat, Tasks, Files, People, Mail, Apps), *Delegate* (Projects, Automations, Agents) and *Assistant* (Memory, Privacy, Usage,
   Settings). The space switch sits under the assistant's name; your account stays at the bottom. The button next to the
   name still folds the menu down to its icons, and the choice is remembered.
 - **On a tablet or a narrow window** (761 to 1279 pixels wide), the menu shows its icons only; hover one to see its name.
 - **On a phone**, a bar at the bottom holds five entries: Chat, Tasks, To handle, Files and **More**. More opens
-  everything else (Search, New, Projects, Automations, Agents' rights, Activity and costs, Pilotage, Apps, Mail to handle, Notifications, People,
+  everything else (Search, New, Projects, Automations, Agents, Activity and costs, Apps, Mail to handle, Notifications, People,
   Memory, Privacy, Settings, Sign out).
 
 ## Also new for everyone
@@ -166,38 +166,33 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
   count. The arrow keys move from one tab to the next.
 - Each line has the same buttons as where it comes from: **Approve**, **Reject** or **Always allow** for an approval;
   **Allow**, **Deny** or **Reply** for an agent; **Done**, **→ Task** or **Prepare a reply** for a mail; **Mark as
-  read** for a notification. Clicking its title opens it where it comes from: the chat, the session in Pilotage, the
+  read** for a notification. Clicking its title opens it where it comes from: the chat, the session in Agents, the
   Mail page or the notification's link.
 - **An agent's question** (1.238.0) is answered there, and in *Today*: when the agent offers options, each is a button and
   the one it recommends is marked; one touch sends it. **Another answer** or **Reply** opens a box in the line itself. If the
   agent has moved on since the page was read, nothing is sent and the page says so.
-- The Notifications and Mail pages are unchanged; the links at the bottom of the page open them, with Pilotage. On a
+- The Notifications and Mail pages are unchanged; the links at the bottom of the page open them, with Agents. On a
   screen, Notifications stays in the sidebar under To handle (its badge is part of To handle's); on a phone it moves
   into **More**.
 - When nothing waits, the page says so, with a link to all your notifications.
 
-## Pilotage
+## Agents
+Since 1.287.0 **Agents** takes the place of *Pilotage* (see *Agents*).
 
-- **One bar:** the title and the tabs side by side, in a new order: **Agents**, **Objectives**, **Roles**, **Knowledge
-  base** (« Knowledge » on a phone). The tab you are on is underlined.
-- **Agents:** the toolbar keeps **New session**, **Objectives** and **Connect a machine**; **Autonomy**, **What I know**,
-  **Notify me** and **Permissions** are now in the settings menu behind the sliders button on the right (**Escape** or
-  a click outside closes it). The sessions are listed on the left, grouped as before (needs you, working, calm), and
+- **One bar:** the title and the three pages side by side: **Sessions and machines**, **Rights**, **Roles**. The one you are on is underlined.
+- **Sessions and machines:** the toolbar keeps **New session**, **Objectives** and **Connect a machine**; **Autonomy**, **What I know**,
+  **Notify me** and **Permissions** are in the settings menu behind the sliders button on the right (**Escape** or
+  a click outside closes it). The sessions are listed on the left (needs you, working, calm), and
   the one you open shows beside the list; on a phone it covers the screen, and the arrow brings you back.
-- **Objectives** (« Worksites » before 1.165.0): those on a repository first, then those without one; each of these is
-  a card with its priority (P1 to P3), its progress and its cost; its workers are listed underneath, each with its
-  status. The arrow folds or unfolds them.
 - **Roles:** the specializations are cards, two by two; a role you pick is highlighted and its detail shows on the
   right on a wide screen (under the cards otherwise).
-- **Knowledge base:** one card with the three counts.
-- Everything works as before: the same buttons, settings and confirmations.
 
 ## Keyboard, screen readers and small screens
 
 - **Skip to content:** the first press of **Tab** on a page shows **Skip to content**; **Enter** takes you past the
   menu, straight to the page.
 - The menu marks the page you are on for screen readers, and the page itself is named after it (« Tasks »,
-  « Pilotage »…), with a main heading of that name that screen readers find first (nothing changes on screen). On a
+  « Agents »…), with a main heading of that name that screen readers find first (nothing changes on screen). On a
   phone, when the page lives in **More**, More is highlighted.
 - Every button, link and field shows a ring when the keyboard reaches it, the search box of ⌘K included.
 - A file opened in **Files** takes the keyboard: **Tab** goes round its buttons without leaving it, and **Escape**

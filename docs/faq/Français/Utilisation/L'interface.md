@@ -38,14 +38,14 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 ## Le menu de gauche et la barre du bas (1.75.0)
 
 - **Sur un ordinateur**, le menu de gauche liste toutes les pages par groupes : *Aujourd'hui*, *À traiter* et *Notifications* en
-  tête, puis *Travailler* (Chat, Tâches, Fichiers, Contacts, Mails, Apps), *Déléguer* (Projets, Automatisations, Pilotage) et
-  *Assistant* (Mémoire, Droits des agents, Confidentialité, Utilisation, Réglages). Le choix de l'espace se trouve sous le nom de
+  tête, puis *Travailler* (Chat, Tâches, Fichiers, Contacts, Mails, Apps), *Déléguer* (Projets, Automatisations, Agents) et
+  *Assistant* (Mémoire, Confidentialité, Utilisation, Réglages). Le choix de l'espace se trouve sous le nom de
   l'assistant ; votre compte reste en bas. Le bouton à côté du nom replie toujours le menu sur ses icônes, et ce choix
   est retenu.
 - **Sur une tablette ou une fenêtre étroite** (de 761 à 1279 pixels de large), le menu n'affiche que ses icônes ;
   survolez-en une pour voir son nom.
 - **Sur un téléphone**, une barre en bas réunit cinq entrées : Chat, Tâches, À traiter, Fichiers et **Plus**. Plus
-  ouvre tout le reste (Rechercher, Nouveau, Projets, Automatisations, Droits des agents, Activité et coûts, Pilotage, Apps, Mails à traiter,
+  ouvre tout le reste (Rechercher, Nouveau, Projets, Automatisations, Agents, Activité et coûts, Apps, Mails à traiter,
   Notifications, Contacts, Mémoire, Confidentialité, Réglages, Se déconnecter).
 
 ## Nouveau aussi pour tout le monde
@@ -180,38 +180,34 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 - Chaque ligne a les mêmes boutons que là d'où elle vient : **Valider**, **Refuser** ou **Toujours autoriser** pour
   une validation ; **Autoriser**, **Refuser** ou **Répondre** pour un agent ; **Terminé**, **→ Tâche** ou **Préparer une
   réponse** pour un mail ; **Marquer comme lu** pour une notification. Un clic sur son titre l'ouvre là d'où elle
-  vient : la discussion, la session dans Pilotage, la page Mails ou le lien de la notification.
+  vient : la discussion, la session dans Agents, la page Mails ou le lien de la notification.
 - **La question d'un agent** (1.238.0) se règle sur place, et dans *Aujourd'hui* : quand l'agent propose des choix, chacun est
   un bouton et celui qu'il recommande est signalé ; un toucher l'envoie. **Autre réponse** ou **Répondre** ouvre un champ dans
   la ligne même. Si l'agent a avancé depuis la lecture de la page, rien n'est envoyé et la page le dit.
-- Les pages Notifications et Mails ne changent pas ; les liens en bas de la page les ouvrent, avec Pilotage. Sur un
+- Les pages Notifications et Mails ne changent pas ; les liens en bas de la page les ouvrent, avec Agents. Sur un
   écran, Notifications reste dans la barre latérale sous À traiter (sa pastille compte dans celle d'À traiter) ; sur
   un téléphone, elle passe dans **Plus**.
 - Quand rien n'attend, la page le dit, avec un lien vers toutes vos notifications.
 
-## Pilotage
+## Agents
+Depuis la 1.287.0, **Agents** remplace *Pilotage* (voir *Agents*).
 
-- **Une seule barre :** le titre et les onglets côte à côte, dans un nouvel ordre : **Agents**, **Objectifs**,
-  **Rôles**, **Base de connaissance** (« Connaissances » sur un téléphone). L'onglet affiché est souligné.
-- **Agents :** la barre d'outils garde **Nouvelle session**, **Objectifs** et **Connecter une machine** ;
-  **Autonomie**, **Ce que je sais**, **Me notifier** et **Autorisations** se trouvent désormais dans le menu de réglages,
-  derrière le bouton à curseurs à droite (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche,
-  regroupées comme avant (vous attendent, au travail, calmes), et celle que vous ouvrez s'affiche à côté de la liste ;
+- **Une seule barre :** le titre et les trois pages côte à côte : **Sessions et machines**, **Droits**, **Rôles**. La page affichée est
+  soulignée.
+- **Sessions et machines :** la barre d'outils garde **Nouvelle session**, **Objectifs** et **Connecter une machine** ;
+  **Autonomie**, **Ce que je sais**, **Me notifier** et **Autorisations** se trouvent dans le menu de réglages,
+  derrière le bouton à curseurs à droite (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche
+  (vous attendent, au travail, calmes), et celle que vous ouvrez s'affiche à côté de la liste ;
   sur un téléphone elle couvre l'écran, et la flèche vous ramène à la liste.
-- **Objectifs** (« Missions » avant la 1.165.0) : ceux sur un dépôt d'abord, puis ceux sans dépôt ; chacun de ces
-  derniers est une carte avec sa priorité (P1 à P3), son avancement et son coût ; les agents qui y travaillent sont
-  listés dessous, chacun avec son état. La flèche les replie ou les déplie.
 - **Rôles :** les spécialités sont des cartes, deux par deux ; le rôle choisi est mis en évidence et son détail
   s'affiche à droite sur un grand écran (sous les cartes sinon).
-- **Base de connaissance :** une carte avec les trois compteurs.
-- Tout fonctionne comme avant : les mêmes boutons, réglages et confirmations.
 
 ## Clavier, lecteurs d'écran et petits écrans
 
 - **Aller au contenu :** le premier appui sur **Tab** dans une page affiche **Aller au contenu** ; **Entrée** passe le
   menu et vous emmène directement dans la page.
 - Le menu signale aux lecteurs d'écran la page où vous êtes, et la page elle-même porte son nom (« Tâches »,
-  « Pilotage »…), avec un titre principal de ce nom que les lecteurs d'écran trouvent en premier (rien ne change à
+  « Agents »…), avec un titre principal de ce nom que les lecteurs d'écran trouvent en premier (rien ne change à
   l'écran). Sur un téléphone, quand la page se trouve dans **Plus**, Plus est mis en évidence.
 - Chaque bouton, lien et champ affiche un contour quand le clavier l'atteint, y compris le champ de recherche de ⌘K.
 - Un fichier ouvert dans **Fichiers** prend le clavier : **Tab** fait le tour de ses boutons sans en sortir, et

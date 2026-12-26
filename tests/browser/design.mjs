@@ -5,7 +5,7 @@ import { idle, track } from './flows.mjs';
 // every visible .btn of the 14 views is --h-btn or --h-btn-sm high, as computed in the page
 async function measureButtons(page) {
   const heights = new Set(), odd = [], old = [];
-  for (const v of ['chat', 'board', 'library', 'settings/model', 'settings/channels', 'privacy', 'pilotage', 'apps', 'jobs', 'people', 'mail', 'notifications', 'memory', 'activity']) {
+  for (const v of ['chat', 'board', 'library', 'settings/model', 'settings/channels', 'privacy', 'agents', 'apps', 'jobs', 'people', 'mail', 'notifications', 'memory', 'activity']) {
     await page.evaluate(h => { location.hash = h; }, '#' + v);
     await page.waitForSelector(`#view-${v.split('/')[0]}:not([hidden])`);
     await page.waitForLoadState('networkidle');

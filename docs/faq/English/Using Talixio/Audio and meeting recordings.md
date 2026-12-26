@@ -24,7 +24,7 @@
   lists instead of other pages. *For you* is one list, the oldest first: requests to approve (as decision cards), the
   agents' questions (one line per option) and the gestures only you make (dashed border, the command to copy). Its
   number counts all three. *Objectives* shows each objective, where it is (state, run, checks passed) and *Stop* for one
-  that runs, plus the teams' objectives. *Everything in « À traiter »* and *Everything in Pilotage* open the full pages;
+  that runs, plus the teams' objectives. *Everything in « À traiter »* and *Everything in Projects* open the full pages;
   Escape or *Close* closes the list. A new sound, « done », plays only once an action has really been carried out (a
   request approved, the ten seconds over, a gesture marked done). Vibrations follow the sounds: one short when Talia
   listens, two short when it is your turn, one long on an error, one firm when done (Talia's settings → *Vibrations*;
@@ -56,7 +56,7 @@
   times and *Talia on your phone and your PC* are behind the gear at the top right (*Talia's settings*: My way of
   speaking, Situations, My devices, Diagnostics). The first time, the install card shows under the light; *Later*
   puts it in *My devices*. At the bottom: *For you* (requests and agents' questions waiting for you, with their
-  count) and *Objectives* (Pilotage → Objectives). The screen is dark even when the system is light; it is light only
+  count) and *Objectives* (*Projects*). The screen is dark even when the system is light; it is light only
   when you choose the light theme. Below, « under the orb » now means in *Talia's settings*.
 - **Talia** (1.114.0 trial, 1.115.0 screen; More → Talia, or Assistant → Talia in the sidebar): tap the orb and speak.
   The orb shows six states: idle, listening, thinking, speaking, waiting for your answer (amber: a request was just read

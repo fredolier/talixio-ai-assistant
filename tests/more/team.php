@@ -303,7 +303,7 @@ $last = $ma->store->q('SELECT title, body FROM notifications ORDER BY id DESC LI
 check('team missions: the notice gives the state, the person\'s objective, the start of the result (cleaned) and where to read it all',
     $last['title'] === 'Mission of my agent team: done' && str_contains($last['body'], '« Study the market for Talixio AI Assistant »')
     && str_contains($last['body'], 'Three competitors found.') && !str_contains($last['body'], "\u{202E}") && mb_strlen($last['body']) < 900
-    && str_contains($last['body'], 'Pilotage → Objectives → Missions'), json_encode($last, JSON_UNESCAPED_UNICODE));
+    && str_contains($last['body'], 'Projects'), json_encode($last, JSON_UNESCAPED_UNICODE));
 @unlink("$log.missions");
 // 1.261.0: the files the team delivers go to the library, once each, as someone else's writing
 $tf = $ma->teamFiles();

@@ -287,10 +287,10 @@ function auJobsHint(empty) {
   const box = $('#directives'), hint = box.querySelector('.dir-hint'); if (!hint) return;
   const teams = `${esc(t('No directives yet.'))} ${esc(t('Ask in the chat to run a team, e.g.'))} <q>${esc(t('research our top 3 competitors and draft a one-pager on each'))}</q>`;
   if (empty) {
-    box.innerHTML = auEmpty('activity', 'No background jobs yet', 'When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».', tradeOff().includes('pilotage') ? '' : `<p class="au-teams">${teams}</p>`);
+    box.innerHTML = auEmpty('activity', 'No background jobs yet', 'When a request takes time (comparing offers, reading many documents, searching the web), the assistant hands it to a job and brings the report back to the chat. Try: « compare the five most used invoicing tools for small businesses ».', tradeOff().includes('agents') ? '' : `<p class="au-teams">${teams}</p>`);
     box.firstElementChild.classList.add('dir-hint'); return;
   }
-  if (tradeOff().includes('pilotage')) { hint.remove(); return; }
+  if (tradeOff().includes('agents')) { hint.remove(); return; }
   hint.outerHTML = `<div class="dir-hint au-note">${icon('users')}<span>${teams}</span></div>`;
 }
 function jobsNext() {

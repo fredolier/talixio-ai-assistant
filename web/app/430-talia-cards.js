@@ -47,9 +47,8 @@ async function taliaList(kind) {
   $('#talia-goals').setAttribute('aria-expanded', kind === 'goals' ? 'true' : 'false');
   $('#talia-list-h').textContent = t(kind === 'todo' ? 'For you' : 'Objectives');
   const all = $('#talia-list-all');
-  all.href = kind === 'todo' ? '#' + 'inbox' : '#pilotage';
-  all.textContent = t(kind === 'todo' ? 'Everything in the inbox' : 'Everything in Pilotage');
-  all.onclick = kind === 'goals' ? () => { try { localStorage.setItem('pilotTab', 'chantiers'); } catch {} } : null;
+  all.href = kind === 'todo' ? '#' + 'inbox' : '#projects';
+  all.textContent = t(kind === 'todo' ? 'Everything in the inbox' : 'Everything in Projects');
   items.innerHTML = `<p class="muted">${esc(t('Loading…'))}</p>`;
   $('#talia-list-h').focus();
   try { await (kind === 'todo' ? taliaTodoList(items) : taliaGoalList(items)); }
@@ -77,7 +76,7 @@ async function taliaTodoList(box) {
     else if (it.kind === 'question') {
       a.innerHTML = `<p class="talia-past-said small no-i18n">${esc(it.question.project)}</p><p class="no-i18n">${esc(it.question.say)}</p>`;
       taliaOptions(a, it.question);
-      if (it.question.kind === 'permission') a.insertAdjacentHTML('beforeend', `<a class="btn btn-quiet small" href="#pilotage">${esc(t('Open on the board'))}</a>`);
+      if (it.question.kind === 'permission') a.insertAdjacentHTML('beforeend', `<a class="btn btn-quiet small" href="#agents">${esc(t('Open on the board'))}</a>`);
     } else if (it.kind === 'gesture') { a.classList.add('talia-only-you'); a.append(taliaGestureCard(it.gesture, again)); }
     box.append(a);
   }

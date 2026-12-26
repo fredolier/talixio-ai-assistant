@@ -22,7 +22,7 @@ export default async ({ browser, base, check }) => {
     check('speed: nothing runs past a phone\'s edge', await p.evaluate(() => { const b = document.querySelector('#speed'); return b.scrollWidth <= b.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }));
     await p.setViewportSize({ width: 1280, height: 860 });
     const asked = []; p.on('response', async r => { if (/\/api\/agents(\?|$)/.test(r.url())) asked.push([r.url(), await r.text().catch(() => '')]); });
-    await p.evaluate(() => { location.hash = '#pilotage'; }); await idle(p);
+    await p.evaluate(() => { location.hash = '#agents'; }); await idle(p);
     await p.evaluate(async () => { AB.rev = -1; await abRefresh(); await abRefresh(); }); await idle(p);
     const last = asked.at(-1);
     check('agents: a board already shown is not sent again', /\?rev=\d+$/.test(last?.[0] || '') && JSON.parse(last[1]).same === true, JSON.stringify(last?.[0]));

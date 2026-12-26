@@ -50,7 +50,7 @@ function pjDraw(box, m) {
       ${m.can.continue ? `<button type="button" class="btn${m.state === 'bad' ? ' btn-primary' : ''}" data-pa="continue">${esc(t('Go on'))}</button>` : ''}
       ${m.can.correct || over ? `<button type="button" class="btn" data-pa="correct">${esc(t('Ask for a correction'))}</button>` : ''}
       ${m.state === 'bad' && m.ended ? `<button type="button" class="btn btn-quiet" data-pa="read">${esc(t('Set aside'))}</button>` : ''}
-      ${m.open && !tradeOff().includes('pilotage') ? `<button type="button" class="btn" data-pa="session">${esc(t('See its conversation'))}</button>` : ''}
+      ${m.open && !tradeOff().includes('agents') ? `<button type="button" class="btn" data-pa="session">${esc(t('See its conversation'))}</button>` : ''}
       ${pjOver(m) ? `<button type="button" class="btn btn-quiet" data-pa="${m.aside ? 'back' : 'aside'}">${esc(t(m.aside ? 'Put back in the list' : 'Take off the list'))}</button>` : ''}
       ${m.can.stop ? `<button type="button" class="btn" data-pa="stop">${esc(t('Stop the mission'))}</button>` : ''}
       ${!over && !m.can.correct ? `<button type="button" class="btn btn-quiet" data-pa="talk">${esc(t('Talk about it'))}</button>` : ''}</footer>`;

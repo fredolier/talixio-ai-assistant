@@ -1,4 +1,4 @@
-// 1.273.0: Pilotage → Agents → « + Git repository »: the list, a search, opened after a yes, closed, what the team's settings hold.
+// 1.273.0: Agents → « + Git repository »: the list, a search, opened after a yes, closed, what the team's settings hold.
 import { idle } from './flows.mjs';
 
 export default async ({ page, check }) => {
@@ -17,8 +17,8 @@ export default async ({ page, check }) => {
   });
   const rowOf = path => page.locator('.rp-row', { has: page.locator(`b:text-is("${path}")`) });
   try {
-    await page.evaluate(() => { location.hash = '#pilotage'; }); await idle(page);
-    await page.click('#ptab-agents'); await page.evaluate(() => abTeam(true));
+    await page.evaluate(() => { location.hash = '#agents'; }); await idle(page);
+    await page.evaluate(() => abTeam(true));
     await page.click('#ab-repos-btn'); await page.waitForSelector('.rp-row');
     check('repositories: every one listed, a hostile name as text, a forge that is silent said', await page.locator('.rp-row').count() === 4 && await page.locator('.rp-row b b').count() === 0 && (await page.textContent('#ab-repos-body')).includes('git.example.org'));
     check('repositories: what the team\'s settings hold has no button', await rowOf('acme/theirs').locator('button').count() === 0);

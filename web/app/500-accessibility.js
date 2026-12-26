@@ -1,13 +1,9 @@
-// Pilotage's heading, the accessibility pass, one heading per page.
+// The agent board's toolbar, the accessibility pass, one heading per page.
 
-/** Pilotage (D10): the tabs in the mockup's order (what asks for an action first; the work sites keep
- *  the app's « Missions », audit 8.5's vocabulary, for the mockup's « Chantiers ») and a short « Knowledge » on a phone, the agents' settings (Autonomy, Notify me, Permissions, What I
- *  know) in one menu behind a sliders button, icons on the toolbar. The same elements move: ids, handlers and loaders stay. */
+/** Agents (D10): the board's settings (Autonomy, Notify me, Permissions, What I know) in one menu behind a sliders button, icons on
+ *  the toolbar. The same elements move: ids, handlers and loaders stay. */
 function pilotNext() {
-  const view = $('#view-pilotage'), nav = view?.querySelector('.pilot-tabs'); if (!nav) return;
-  for (const k of ['agents', 'chantiers', 'roles', 'kb']) nav.append(nav.querySelector(`.ptab[data-ptab=${k}]`));
-  const kb = nav.querySelector('.ptab[data-ptab=kb] > span:first-child');
-  kb.classList.add('ptab-long'); kb.insertAdjacentHTML('afterend', `<span class="ptab-short">${esc(t('Knowledge'))}</span>`);
+  if (!$('#view-agents')) return;
   // the toolbar: New session, Objectives and Connect a machine stay; the four settings go in the menu
   const tools = $('#ab .ab-tools');
   $('#ab-new-btn').insertAdjacentHTML('afterbegin', icon('plus'));

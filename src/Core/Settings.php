@@ -66,7 +66,7 @@ final class Settings
                 ['TALIXIO_AGENT_MESSAGES_DAYS', 'Keep messages between agents (days)', 'number', 'Messages between your agents and those sent to other assistants, once delivered. Older ones are removed. 0 = keep everything.'],
                 ['TALIXIO_FED_QUESTIONS_DAYS', 'Keep questions from other assistants (days)', 'number', 'The questions other assistants asked yours, once answered or failed. Older ones are removed. 0 = keep everything.'],
                 ['TALIXIO_FED_INBOX_DAYS', 'Keep what other assistants sent (days)', 'number', 'Messages and answers received from other assistants. Older ones are removed. 0 = keep everything.'],
-                ['TALIXIO_MIND_DAYS', 'Keep observations and decision journals (days)', 'number', 'What the assistant noticed (once processed), its decision journal and the runs of the roles in Pilotage. Older ones are removed. 0 = keep everything.'],
+                ['TALIXIO_MIND_DAYS', 'Keep observations and decision journals (days)', 'number', 'What the assistant noticed (once processed), its decision journal and the runs of the roles in Agents. Older ones are removed. 0 = keep everything.'],
                 ['TALIXIO_USAGE_DETAIL_DAYS', 'Keep each cost line (days)', 'number', 'After this, the costs are added up per day, model and kind: the totals stay. 0 = keep every line.'],
                 ['TALIXIO_JOB_MAX_MINUTES', 'Longest a background job may run (minutes)', 'number', 'A job still running after this is stopped and marked as failed. 0 = no limit.'],
                 ['TALIXIO_JOB_MAX_USD', 'Cap per background job ($)', 'number', 'Default for each job. A job that reaches it is stopped (it is warned at 80% to write its report). 0 = no cap.'],

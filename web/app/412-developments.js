@@ -1,5 +1,6 @@
-// Pilotage → Objectives: the developments given to my agent team, several at once, and who codes each.
+// Agents: under the board, the developments given to my agent team, several at once, and who codes each.
 
+const PMISSION_ST = { running: 'working', queued: 'waiting', achieved: 'done', done: 'done', impossible: 'could not be done', failed: 'failed', stopped: 'stopped', cancelled: 'stopped', expired: 'expired' };
 const PDEV = { models: null, timer: 0 };
 const PDEV_REFRESH = 60000; // the worker reads the team every two minutes: asking more often shows nothing new
 const pdevWho = d => d.by === 'worker' ? t('Our own agent') + (d.model ? ` · ${d.model}` : '') : 'Claude Code';
@@ -24,7 +25,7 @@ function renderDevelopments(d) {
     const g = x.group && groups.find(y => y[0].group === x.group);
     if (g) g.push(x); else groups.push([x]);
   }
-  $('#pdev-h').textContent = list.some(x => x.state === 'running') ? t('With my agent team ({n} under way)', { n: list.filter(x => x.state === 'running').length }) : t('With my agent team');
+  $('#pdev-h').textContent = list.some(x => x.state === 'running') ? t('Developments of my agent team ({n} under way)', { n: list.filter(x => x.state === 'running').length }) : t('Developments of my agent team');
   box.innerHTML = d.error ? `<div class="placeholder">${esc(d.error)}</div>`
     : groups.length ? groups.map(g => g.length > 1 ? `<div class="pdev-group">${g.map(pdevCard).join('')}</div>` : pdevCard(g[0])).join('')
       : `<div class="placeholder">${esc(t('No development yet. Give one, or several at once: each works on its own branch, and you review its pull request.'))}</div>`;

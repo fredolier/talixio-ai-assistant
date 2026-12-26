@@ -78,9 +78,9 @@ function homeRender() {
 function homeNumbers(d, busy) {
   const u = HM.ag?.usage, pc = v => Math.round(v) + ' %', all = d ? d.tasks.done + d.tasks.today.length : 0, cells = [];
   if (d) cells.push({ go: 'day', n: `${d.tasks.done} / ${all}`, label: t('tasks done today'), bar: all ? d.tasks.done / all : 0 });
-  cells.push({ go: '#pilotage', n: String(busy), label: t('agents at work') });
-  if (u && u.week != null) cells.push({ go: '#pilotage', n: pc(u.week), label: u.elapsed != null ? t('of the Claude plan, {pct} of the week gone', { pct: u.elapsed + ' %' }) : t('of the Claude plan this week'), bar: u.week / 100, warn: u.ahead });
-  const g = state.status?.gauge; if (g) { cells.splice(0, cells.length, ...cells.filter(c => c.go === 'day' || c.go === '#pilotage' && !tradeOff().includes('pilotage'))); if (g.used != null || !simpleOn()) cells.push(gaugeCell(g)); }
+  cells.push({ go: '#agents', n: String(busy), label: t('agents at work') });
+  if (u && u.week != null) cells.push({ go: '#agents', n: pc(u.week), label: u.elapsed != null ? t('of the Claude plan, {pct} of the week gone', { pct: u.elapsed + ' %' }) : t('of the Claude plan this week'), bar: u.week / 100, warn: u.ahead });
+  const g = state.status?.gauge; if (g) { cells.splice(0, cells.length, ...cells.filter(c => c.go === 'day' || c.go === '#agents' && !tradeOff().includes('agents'))); if (g.used != null || !simpleOn()) cells.push(gaugeCell(g)); }
   if (d) {
     if (!g) cells.push({ go: '#activity', n: usdf(d.budget.today), label: d.budget.daily_limit > 0 ? t('spent today, of {max}', { max: usdf(d.budget.daily_limit) }) : t('spent today'), bar: d.budget.daily_limit > 0 ? d.budget.today / d.budget.daily_limit : null, warn: d.budget.state !== 'ok' });
     cells.push({ go: 'changes', n: String(d.changed), label: t('changed files not opened yet') });
@@ -147,7 +147,7 @@ function homeNext() {
   const part = (id, title, link = '', label = '') => `<section class="hm-sec" aria-labelledby="${id}-h"><header><h3 id="${id}-h">${esc(t(title))} <span id="${id}-n" class="count no-i18n"></span></h3>${link ? `<a class="btn btn-quiet small" href="${link}">${esc(t(label))}</a>` : ''}</header><div id="${id}"></div></section>`;
   sec.innerHTML = `<header class="hm-head"><h2 id="home-title" class="no-i18n"></h2><p id="home-say" class="hm-say" role="status"></p></header>
     <ul id="home-nums" class="hm-nums" aria-label="${esc(t('Today’s numbers'))}"></ul>
-    <div class="hm-cols"><div class="hm-col">${part('home-wait', 'Waiting for you', '#inbox', 'See all')}${part('home-agents', 'Your agents, live', '#pilotage', 'Agent board')}</div>
+    <div class="hm-cols"><div class="hm-col">${part('home-wait', 'Waiting for you', '#inbox', 'See all')}${part('home-agents', 'Your agents, live', '#agents', 'Agent board')}</div>
       <div class="hm-col">${part('home-day', 'Your day', '#board', 'Tasks')}${part('home-done', 'Finished today, and next')}</div></div>
     <label class="hm-foot"><input type="checkbox" id="home-first"> <span>${esc(t('Open the assistant on this page, on this device'))}</span></label>`;
   $('#view-notifications').after(sec);

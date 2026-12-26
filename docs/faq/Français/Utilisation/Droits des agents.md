@@ -1,6 +1,6 @@
 # Droits des agents
 
-**Droits des agents** (menu, *Assistant* ; sur téléphone, dans *Plus*) montre toutes les règles qui retiennent vos agents, en clair, et vous
+**Droits des agents** (menu, **Agents**, puis *Droits* ; sur téléphone, *Agents* est dans *Plus*) montre toutes les règles qui retiennent vos agents, en clair, et vous
 laisse assouplir ou durcir chacune. (1.284.0)
 
 ## Lire une ligne

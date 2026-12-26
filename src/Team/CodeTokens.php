@@ -32,7 +32,7 @@ final class CodeTokens
         try { $row = self::row($this->call('POST', self::PATH, ['forge' => $forge, 'token' => $token])); }
         catch (\RuntimeException $e) { throw new \RuntimeException(str_replace($token, '…', $e->getMessage())); } // whatever answered may have repeated it
         if ($row === null) throw new \RuntimeException($this->t('My agent team did not say whether it kept the token.'));
-        $this->tell($this->t('Git token changed'), $this->t('My agent team now uses a new token for {forge} (account {who}). If it was not you, remove it: Pilotage → Agents, « + Git repository ».', $row));
+        $this->tell($this->t('Git token changed'), $this->t('My agent team now uses a new token for {forge} (account {who}). If it was not you, remove it: Agents, « + Git repository ».', $row));
         return $row;
     }
 
