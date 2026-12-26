@@ -12,6 +12,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   set it too (`schedule_task`, `only_news`).
 - **What each time gave is kept**, with its cost; the messages already sent make the history of the existing ones.
 - The regular check can be paused, and a paused automation stays paused when it is changed.
+- Fixed: a message being written could be lost when you changed space just after typing, or while an answer was on its way in another space.
 - Fixed: on the Notifications page, a notice with a web address in its text was cut into several links, some of them empty.
 - Nothing of what you had set changes: same times, same instructions, same addresses for the services that call.
 
