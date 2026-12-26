@@ -319,13 +319,17 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   the phone in came with 1.266.0.
 - Done (1.266.0, `android/`, Fred expected a real app and not a page): step 1 « Speak » of Talia's own Android app, in Kotlin and Compose:
   pairing by QR code, short code or link, home, voice, answers as cards, decisions, settings, wake word. `:core` holds what the
-  watch will share. Left, in this order: step 2 « Decide » (its lists came with 1.267.0; a
-  notification when something new waits is left), step 3 « At hand » (the side
-  button as the phone's assistant, offline), step 4 meetings (recorded in the browser until then), step 5 the watch. Also left: the server's
+  watch will share. Left: step 5, the watch (once the
+  app is on the owner's phone). Also left: the server's
   Piper voices and the day's thread are not in the app; the page's `TaliaNative` bridge serves only the apps before 1.266.0,
   to delete once they are gone; voice, camera and wake word are to be tried on Fred's phone.
 - Done (1.267.0): « For you » and « Objectives » in the Android app; `TaliaGoals` (`GET /api/talia/goals`) puts every objective in one
   list, whoever works on it. Left: the web page's « Objectives » still makes its own list (`taliaGoalList`), without my agent team's.
+- Done (1.295.0), steps 2 to 4 of the Android app: a notification when something new waits (`Watch`), the side button, a tile and a widget
+  (`Quick.kt`), meetings recorded with the screen off (`MeetingService`, `core/Meeting`, `TaliaMeeting`). Left: to be tried on the owner's
+  phone (microphone, encoder, Samsung's side button); a look every quarter of an hour, later while the phone sleeps (instant
+  notifications need Google's service, or a connection kept open); what is said offline leaves only while the app is open; the wake word is
+  silent during a meeting (one microphone).
 - Done (1.225.0, Talia's redesign, lot 5 of `docs/design/talia/presence.md`, the last): on a screen of 1 100 px and more,
   three zones (the presence on the left, 200 px light that never moves, the sentence at 24 px; the canvas in the middle,
   the answer's cards side by side; « For you » / « Objectives » as a right column); on a phone the wrappers vanish

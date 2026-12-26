@@ -19,7 +19,7 @@ class Session(private val c: Context) {
 
     fun pair(address: String, cookie: String) = prefs.edit().putString(ADDRESS, address).putString(COOKIE, cookie).apply()
     /** Signed out: the address stays, only a new code is asked for. */
-    fun forget() = prefs.edit().remove(COOKIE).apply()
+    fun forget() = prefs.edit().remove(COOKIE).remove("waiting").remove("told").remove("summary").apply()
 
     var aloud by Choice("aloud", true)
     var sounds by Choice("sounds", true)
@@ -28,6 +28,15 @@ class Session(private val c: Context) {
     var quick by Choice("quick", false)
     var wake by Choice("wake", false)
     var overlayAsked by Choice("overlay_asked", false)
+    /** A notification when something new waits. */
+    var tell by Choice("tell", true)
+
+    /** What was waiting at the last look: how many, and which the person was told of or saw. */
+    var waiting get() = prefs.getInt("waiting", 0); set(n) = prefs.edit().putInt("waiting", n).apply()
+    var told: Set<String> get() = prefs.getStringSet("told", emptySet())!!; set(keys) = prefs.edit().putStringSet("told", keys).apply()
+    /** The recording whose summary is awaited or not read yet, 0 when none. */
+    var summary get() = prefs.getInt("summary", 0); set(file) = prefs.edit().putInt("summary", file).remove("summary_told").apply()
+    var summaryTold by Choice("summary_told", false)
 
     private inner class Choice(private val key: String, private val usual: Boolean) {
         operator fun getValue(s: Session, p: kotlin.reflect.KProperty<*>) = prefs.getBoolean(key, usual)

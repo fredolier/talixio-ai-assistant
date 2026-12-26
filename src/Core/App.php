@@ -269,6 +269,7 @@ final class App
     public function missions(): Missions { return new Missions($this); } // 1.279.0: the Projects page
     public function missionNews(): MissionNews { return new MissionNews($this); } // 1.285.0: its conversation speaks first
     public function taliaGoals(): TaliaGoals { return new TaliaGoals($this); }
+    public function taliaMeeting(): TaliaMeeting { return new TaliaMeeting($this); }
     public function taliaGet(): TaliaGet { return new TaliaGet($this); }
     public function gestures(): Gestures { return new Gestures($this); }
     public function quotas(): Quotas { return new Quotas($this); }

@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.295.0 (2026-12-26)
+- **Talia's Android app records your meetings, screen off.** Touch the two people at the top, tell the room, put the phone down: the words show as they
+  come, « What did we decide? » answers in writing, and a notification says when the summary is ready. Without a network, the sound stays on the
+  phone and leaves when it is back.
+- **It tells you when something waits for you**, usually within a quarter of an hour, on a locked phone too: how many things, never what.
+- **Talia is at hand everywhere**: the phone's side button, a button in the quick settings, a widget on the home screen. All are in the app's
+  settings, *Always at hand*.
+
 ## 1.287.0 (2026-12-26)
 - **Agents takes the place of Pilotage** (menu *Delegate*; *More* on a phone), with three pages: *Sessions and machines*, *Rights*, *Roles*.
   *Agents' rights* is now one of them, so the menu has one entry less. Old links to Pilotage still open the board.

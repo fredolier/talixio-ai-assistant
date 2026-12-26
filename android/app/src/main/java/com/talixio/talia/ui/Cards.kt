@@ -76,18 +76,24 @@ fun Answered(m: TaliaModel) {
     }
     m.held?.let { HeldCard(it, m::cancelHeld) }
     if (s == null || m.driving) return
-    for (p in s.pieces) when (p) {
-        is Piece.Text -> Details(p.text, m.session.address)
-        is Piece.Code -> Code(p.text)
-        is Piece.Figure -> Figure(p)
-        is Piece.Curve -> Curve(p)
-        is Piece.Table -> Table(p)
-    }
+    Pieces(s.pieces, m.session.address)
     val r = s.card ?: return
     r.decision?.let { DecisionCard(it, m.session.address) { yes -> m.decide(it.id, yes) } }
     r.confirm?.let { id -> if (r.decision == null) Card { YesNo(stringResource(R.string.confirm), { m.decide(id, true) }) { m.decide(id, false) } } }
     r.question?.let { QuestionCard(it) { key -> m.choose(it.session, key) } }
     r.gesture?.let { GestureCard(it) { done -> m.close(it.id, done) } }
+}
+
+/** What can only be shown. [address]: where the assistant's own links lead. */
+@Composable
+fun Pieces(all: List<Piece>, address: String) {
+    for (p in all) when (p) {
+        is Piece.Text -> Details(p.text, address)
+        is Piece.Code -> Code(p.text)
+        is Piece.Figure -> Figure(p)
+        is Piece.Curve -> Curve(p)
+        is Piece.Table -> Table(p)
+    }
 }
 
 @Composable

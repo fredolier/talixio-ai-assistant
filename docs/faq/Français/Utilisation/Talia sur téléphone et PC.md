@@ -36,7 +36,25 @@ Autorisez ensuite le micro, puis touchez la lumière pour parler. Le clavier, en
 - Dans ses réglages (en haut à droite) : répondre au mot « Talia », lire à voix haute, réécouter toute seule, réponses rapides, sons.
 - *À toi*, en bas à gauche, liste ce qui vous attend. Ouvrez une ligne pour décider, choisir une réponse ou écrire la vôtre.
 - *Objectifs*, en bas à droite, montre ce que vos agents font avancer et où ils en sont. Ouvrez-en un pour le détail, ou pour l'arrêter.
-- Les fichiers et l'enregistrement d'une réunion sont dans l'assistant : réglages, *L'assistant complet*.
+- Vos fichiers sont dans l'assistant : réglages, *L'assistant complet*.
+
+### Enregistrer une réunion
+1. Touchez les deux personnages en haut de l'écran, ou dites « mode réunion ».
+2. Prévenez la salle, puis touchez *Tout le monde est prévenu*. Vous pouvez éteindre l'écran et poser le téléphone.
+3. Les paroles s'affichent au fur et à mesure. *Qu'est-ce qu'on a décidé ?* répond par écrit, sans un son.
+4. *Terminer la réunion*, ou dites « fin de la réunion ». Vous êtes prévenu quand le compte rendu est prêt ; il est aussi dans la
+   conversation de l'assistant.
+
+Une notification reste affichée tant que le téléphone enregistre. Sans réseau, le son est gardé dans le téléphone et part au retour du réseau.
+
+### Avoir Talia sous la main
+Dans les réglages de Talia, *Toujours sous la main* :
+- **Me prévenir quand quelque chose m'attend** : une notification, en général dans le quart d'heure. Elle dit combien de choses attendent,
+  jamais lesquelles.
+- **Le bouton latéral** : *Choisir*, puis Talia comme *appli d'assistant numérique*. Un appui long l'appelle alors. Les noms changent selon
+  le téléphone.
+- **Dans les réglages rapides** : un bouton *Parler à Talia*, en haut de l'écran.
+- **Sur l'écran d'accueil** : la lumière pour parler, et le nombre de choses qui vous attendent.
 
 ### Déconnecter
 Dans les réglages de Talia, *Déconnecter ce téléphone*. Téléphone perdu : sur votre PC, *Réglages* → *Sécurité*, retirez « Talia ».

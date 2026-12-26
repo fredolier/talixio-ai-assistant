@@ -115,6 +115,7 @@ object Draw {
     const val SETTINGS = "M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"
     const val INBOX = "M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h4.5l1 2h5l1-2H20"
     const val GOALS = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M7.5 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0"
+    const val MEETING = "M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21v-1.5a5.5 5.5 0 0 1 5.5-5.5h3a5.5 5.5 0 0 1 5.5 5.5V21M16 3.5a4 4 0 0 1 0 7M18.5 14.4a5.5 5.5 0 0 1 3.5 5.1V21"
     const val CHECK = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M8 12l3 3 5-6"
 }
 

@@ -10,6 +10,8 @@ assistant, reached through its API. No page of the assistant is shown inside.
 | `app/Session.kt` | The assistant's address, its session and the person's choices, in the app's own files. |
 | `app/Ear.kt`, `Voice.kt`, `Tones.kt` | The microphone, the phone's voice, the small sounds and vibrations. |
 | `app/Notices.kt`, `WakeService.kt` | The permanent notification; the wake word. |
+| `core/Sound.kt`, `Meeting.kt`, `app/Encoder.kt`, `MeetingService.kt` | A meeting: written on the phone as AAC, sent piece by piece, then its summary. |
+| `app/Watch.kt`, `Quick.kt` | What waits, looked at every quarter of an hour; the side button, the tile, the widget. |
 | `app/ui/` | The screens. Colours: `res/values/colors.xml`, those of the dark theme of `web/public/app.css`. |
 
 ## Connecting
@@ -30,6 +32,15 @@ before 1.266.0 takes its session over (`Session.adoptEarlier`). The app's versio
 `gradle :core:test :app:testDebugUnitTest`: `core` against a small assistant (`FakeAssistant`), then the screens on the computer
 (Robolectric). `-Dtalia.shots=<folder>` also writes each screen as a picture. What no test here covers: a real microphone, voice,
 camera, and the wake word.
+
+## A meeting (1.295.0)
+
+`MeetingService` (a foreground service, started by a touch only) has two threads: one writes the sound to the app's own files, the other
+sends it (`core/Meeting`): pieces of about five seconds to `/api/recordings/<id>/chunk`, and every half minute to `/live` for its words. Where it
+stands is kept beside the sound (`meeting.json`): the network or the app can stop at any moment, the next step takes it up again. The sound is
+deleted from the phone once the assistant has the whole of it. `GET /api/talia/meeting/<file>` says whether the summary is ready.
+
+Every notification can be read on a locked phone: none says anything of the person's affairs, only that something waits or is ready.
 
 ## Building
 
@@ -70,7 +81,8 @@ test build has another key, so uninstall it before installing the next one. The 
 
 ## Not yet
 
-A notification when something new waits, meetings, the phone's side button and the headset's button with the screen off: `docs/ROADMAP.md` (1.266.0).
+The watch, notifications at once (they come within a quarter of an hour, later while the phone sleeps), what is said offline sent with
+the app closed: `docs/ROADMAP.md`.
 
 ## The wake word « Talia » (1.164.0)
 
