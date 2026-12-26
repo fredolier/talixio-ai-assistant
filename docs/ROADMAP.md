@@ -19,8 +19,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.280.0, `docs/design/automations.md`): 2. one list of automations (On a schedule, Periodic checks, Watchers), made from a sentence.
 - Left on automations: a sentence that names two times or an event the assistant would have to look for (« when a client writes ») becomes a
   routine that looks every so often, it does not listen; the regular check has one list for the whole assistant, not one a space.
-- Left: 3. *Agents' rights* (roles, machines,
-  autonomy) on a page of its own, then Pilotage goes. 4. The conversation speaks first when a mission ends or asks; a conversation per project.
+- Done (1.284.0, `docs/design/agent-rules.md`): 3. *Agents' rights*, the page and the same by talking.
+- Left on the rights: a stricter rule for one project; the brief and rules of the agent team's sessions on the same page.
+- Left: the roles and the machines out of Pilotage, then Pilotage goes. 4. The conversation speaks first when a mission ends or asks; a conversation per project.
 - Done (1.282.0): finished missions leave the list and come back; a session named by its work.
 - Left: rename a mission by hand.
 - Left, from the readers of the mock-up: due dates; « Asks you » by default for a profession bound to secrecy; what waits on Today,
