@@ -1911,7 +1911,7 @@ div.pl-dict textarea { padding-right: 46px; }
 .ab-card.ab-waiting .ab-dot{background:var(--warning)}
 .ab-card.ab-working .ab-dot,.ab-card.ab-ready .ab-dot,.ab-card.ab-sent .ab-dot,.ab-card.ab-started .ab-dot,.ab-card.ab-queued .ab-dot{background:var(--brand);animation:ab-pulse 1.6s ease-in-out infinite}
 @keyframes ab-pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.ab-dot{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.ab-dot,.ab-busy .typing i{animation:none!important}}
 .ab-c-meta{font-size:var(--fs-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:var(--sp-4)}
 .ab-c-text{font-size:var(--fs-2);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;padding-left:var(--sp-4);color:var(--foreground)}
 .ab-c-doing{font-size:var(--fs-1);font-family:var(--font-mono,ui-monospace,monospace);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:var(--sp-4)}
@@ -1966,6 +1966,23 @@ div.pl-dict textarea { padding-right: 46px; }
 .ab-md table{border-collapse:collapse;font-size:var(--fs-2)}.ab-md td,.ab-md th{border:1px solid var(--border);padding:var(--sp-1) var(--sp-2)}
 /* the dock: what waits for an answer, then the reply box */
 .ab-dock{border-top:1px solid var(--border);padding:var(--sp-3) var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-2);background:var(--card)}
+.ab-dock{position:relative}
+/* 1.274.0: a session at work says so above the reply, wherever you are in the conversation */
+.ab-busy{display:flex;align-items:center;gap:var(--sp-2);min-width:0;font-size:var(--fs-2)}
+.ab-busy .typing{flex:none;display:inline-flex;gap:var(--sp-1)}
+.ab-busy .typing i{background:var(--brand)}
+.ab-busy.silent .typing i{background:var(--muted-foreground);animation:none}
+.ab-busy-t{flex:none;font-weight:500}
+.ab-busy-t::first-letter{text-transform:uppercase}
+.ab-busy.silent .ab-busy-t{color:var(--muted-foreground)}
+.ab-busy-d{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--fs-1)}
+#view-pilotage .ab-down{position:absolute;bottom:calc(100% + var(--sp-2));left:50%;transform:translateX(-50%);z-index:2;border-radius:var(--r-pill);background:var(--card);box-shadow:var(--shadow-xs)}
+#view-pilotage .ab-down.news{background:var(--brand-soft);border-color:var(--brand)}
+.ab-task summary{cursor:pointer}
+.ab-task code{display:block;margin-top:var(--sp-1);text-align:left}
+.ab-old{display:flex;flex-direction:column}
+.ab-old summary{cursor:pointer;padding:var(--sp-2);color:var(--muted-foreground)}
+.ab-old .ab-card{margin-top:var(--sp-1)}
 .ab-dock-top:empty{display:none}
 .ab-dock-top{display:flex;flex-direction:column;gap:var(--sp-2);max-height:40vh;overflow:auto}
 .ab-perm{display:flex;flex-direction:column;gap:var(--sp-2);background:color-mix(in srgb,var(--destructive) 8%,var(--card));border:1px solid color-mix(in srgb,var(--destructive) 30%,var(--border));border-radius:var(--r);padding:var(--sp-2) var(--sp-3)}
@@ -2057,8 +2074,8 @@ div.pl-dict textarea { padding-right: 46px; }
   .ab-c-acts .btn{min-height:40px;padding:0 var(--sp-4)}
   .ab-col h4{position:static;background:none}
   .ab-notify select{max-width:9.5em}
-  /* title on its own line next to the back arrow; state pill and Stop below */
-  .ab-d-title{flex:1 1 calc(100% - 52px)}
+  /* the title beside the back arrow; state pill and Stop below when they do not fit */
+  .ab-d-title{flex:1 1 60%}
   .ab-d-head h4{overflow-wrap:anywhere}
   /* the conversation or a tool covers the screen; ✕ becomes a back arrow */
   .ab-pane{display:none}
