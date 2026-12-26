@@ -36,7 +36,7 @@ final class QuickAnswers
         return $this->later() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
             ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
             ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates()
-            ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->stop() ?? $this->waiting()
+            ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
             ?? $this->typedYes() ?? $this->capture();
     }
 
@@ -302,6 +302,15 @@ final class QuickAnswers
             };
         } catch (\InvalidArgumentException | \RuntimeException $e) { $r = ['say' => $e->getMessage(), 'links' => []]; }
         return $this->say($r['say'] . ($r['links'] ? "\n---\n" . implode("\n", $r['links']) : ''), ['code_session' => true]); // after ---: shown, not read
+    }
+
+    /** 1.281.0: « mets à jour la flotte », « la flotte est-elle à jour ? »: same guards as the sessions above. */
+    private function teamUpdate(): ?string
+    {
+        if (!$this->attended() || !$this->internal() || Privacy::$untrusted || ($ask = TeamUpdateAsk::parse($this->plain)) === null) return null;
+        if (!$this->app->codeSessions()->available()) return null;
+        $this->heard();
+        return $this->say((new TeamUpdateAsk($this->app))->answer($ask['do'], $ask['version']), ['team_update' => true]);
     }
 
     /** A project whose name was only near what was said: a request for that one, read back, that « oui » carries out. */

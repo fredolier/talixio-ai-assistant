@@ -46,8 +46,8 @@ function teamUpdateRender() {
     ${busy ? '' : `<div class="team-line"><span class="muted small" role="status">${esc(looking ? t('Looking for a new version…') : u.checked_at ? t('Last look for a new version: {time}.', { time: time(u.checked_at) }) : t('No look for a new version yet.'))}</span>
       ${u.can_check === null ? '' : `<button id="team-update-check" class="btn small" type="button"${looking || !u.can_check ? ' disabled' : ''}>${icon('refresh-cw')}${esc(t('Check now'))}</button>`}</div>`}
     ${u.check_error && !looking ? line(t('The latest version could not be looked up at the last try.')) : ''}
-    ${!busy && u.planned_at ? `<p><strong>${esc(t('It will be installed by itself from {time}, once nothing runs.', { time: time(u.planned_at) }))}</strong> ${esc(t('If you did not publish this version, stop it.'))}</p>`
-      : u.mode === 'auto' ? line(t('It also updates by itself, a day after announcing the version here.')) : ''}
+    ${!busy && u.planned_at ? `<p><strong>${esc(u.planned && u.planned !== u.available ? t('Version {v} will be installed by itself from {time}, once nothing runs.', { v: u.planned, time: time(u.planned_at) }) : t('It will be installed by itself from {time}, once nothing runs.', { time: time(u.planned_at) }))}</strong> ${esc(t('If you did not publish this version, stop it.'))}</p>`
+      : u.mode === 'auto' ? line(t('It also updates by itself, the night after announcing the version here.')) : ''}
     ${!busy && u.available ? `<div class="team-acts"><button id="team-update-go" class="btn small btn-primary" type="button">${esc(t('Update the team'))}</button>
       ${u.planned_at && !u.holding ? `<button id="team-update-hold" class="btn small" type="button">${esc(t('Do not install it'))}</button>` : ''}</div>` : ''}`;
   const go = $('#team-update-go'), hold = $('#team-update-hold'), check = $('#team-update-check');
