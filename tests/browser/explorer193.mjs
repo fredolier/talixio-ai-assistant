@@ -89,7 +89,8 @@ export default async ({ page, base, check }) => {
   check('explorer 193: the tree lists the recent files', await page.isVisible(`.tree-recents a[data-open-file="${Q}"]`));
 
   // Ctrl+P
-  await page.click('#lib-list'); await page.keyboard.press('Control+p');
+  await page.evaluate(() => document.activeElement?.blur()); // not a click: it opened the file under it, which could come first in the list
+  await page.keyboard.press('Control+p');
   await page.waitForSelector('#quick-open[open]', { timeout: 3000 }).catch(() => {});
   const first = await page.$$eval('#quick-open [role=option]:not([hidden]) .command-text', els => els.map(e => e.textContent));
   check('explorer 193: Ctrl+P opens « open a file », the recent files first', await page.isVisible('#quick-open') && first[0] === 'Quarry.txt', JSON.stringify(first));
