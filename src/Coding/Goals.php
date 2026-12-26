@@ -65,7 +65,8 @@ final class Goals
 
     /** The agents whose open sessions can be given an objective: those my agent team keeps open, which take their replies from the board. */
     public const FOLLOWS = ['fleet'];
-    private const FOLLOW_RUNS = 20, FOLLOW_HOURS = 24;
+    public const FOLLOW_HOURS = 24, MAX_HOURS = 72, MAX_DONE = 2000, MAX_GUIDE = 3000;
+    private const FOLLOW_RUNS = 20;
     /** How long a session being opened with an objective has to report (seconds): its image may have to be prepared. */
     private const OPEN_WAIT = 1800;
 
@@ -89,7 +90,9 @@ final class Goals
     /** What an objective to follow must say, checked before anything is opened or sent. @return array{title:string, done:string, guide:string} */
     public function asked(string $title, string $done, string $guide = ''): array
     {
-        $o = ['title' => mb_substr(trim((string)preg_replace('/\s+/', ' ', $title)), 0, 200), 'done' => mb_substr(trim($done), 0, 2000), 'guide' => mb_substr(trim($guide), 0, 3000)];
+        $o = ['title' => mb_substr(trim((string)preg_replace('/\s+/', ' ', $title)), 0, 200), 'done' => trim($done), 'guide' => trim($guide)];
+        // refused, never cut: what was approved is what is followed
+        if (mb_strlen($o['done']) > self::MAX_DONE || mb_strlen($o['guide']) > self::MAX_GUIDE) throw new \InvalidArgumentException(I18n::t($this->app, 'Too long for an objective: at most {done} characters for what must be true, {guide} for the guidelines.', ['done' => self::MAX_DONE, 'guide' => self::MAX_GUIDE]));
         if ($o['title'] === '') throw new \InvalidArgumentException('Give the objective a name.');
         if ($o['done'] === '') throw new \InvalidArgumentException('Say how you will know the objective is reached.');
         if (!$this->app->pilot()->goalReads()) throw new \InvalidArgumentException('The assistant does not read the agents\' turns now (Agents → Autonomy, or your budget is used): it could not follow an objective.');
@@ -109,11 +112,13 @@ final class Goals
         return $this->followed($o, "fleet:$session", 'fleet', $project, 'starting', self::FOLLOW_HOURS);
     }
 
+    public static function hours(int $asked): int { return max(1, min(self::MAX_HOURS, $asked)); }
+
     private function followed(array $o, string $session, string $machine, string $cwd, string $state, int $hours): array
     {
         $now = time();
         $this->app->store->q("INSERT INTO agent_goals(machine, cwd, title, prompt, guide, checks, report, allow, job, session, state, max_runs, deadline, created, updated) VALUES(?,?,?,?,?,'[]','','',0,?,?,?,?,?,?)",
-            [$machine, $cwd, $o['title'], $o['done'], $o['guide'], $session, $state, self::FOLLOW_RUNS, $now + max(1, min(72, $hours)) * 3600, $now, $now]);
+            [$machine, $cwd, $o['title'], $o['done'], $o['guide'], $session, $state, self::FOLLOW_RUNS, $now + self::hours($hours) * 3600, $now, $now]);
         $gid = (int)$this->app->store->db->lastInsertId();
         $this->hub->touch();
         return $this->shape($this->get($gid));
@@ -204,7 +209,7 @@ final class Goals
     public function turnEnded(string $session, string $crash = ''): void
     {
         $g = $this->of($session);
-        if (!$g) return;
+        if (!$g || $g['state'] === 'needs_you') return; // a turn the person did not start (woken, a note to itself): what waits for them still does (answered)
         if ($g['state'] === 'reporting') { // its report: the objective is done
             $this->met($g, trim((string)($this->hub->get($session)['last_message'] ?? '')));
             return;
@@ -220,7 +225,7 @@ final class Goals
     private function met(array $g, string $said): void
     {
         $this->set((int)$g['id'], ['state' => 'done', 'why' => '']);
-        $this->hub->log($g['session'], 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]));
+        $this->hub->log($g['session'], 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]) . (self::read($g) ? ' ' . I18n::t($this->app, 'According to its answer: no check was run.') : ''));
         if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr($said, 0, 1500), type: 'agent');
     }
 
@@ -333,7 +338,7 @@ final class Goals
             $r = $pilot->goalResume($g, $s); // null: the model did not answer, the board's plain word goes
             if ($r === null && self::read($g)) return; // nothing else says where it stands: read again until READ_WAIT
             if ($r !== null) {
-                if ($r['met']) { $this->met($g, $r['summary']); return; }
+                if ($r['met']) { $this->met($g, trim($r['summary'] . "\n" . I18n::t($this->app, 'According to its answer: no check was run.'))); return; }
                 if ($r['send']) {
                     $this->hub->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'The assistant read the turn ({situation}): {summary}', ['situation' => I18n::t($this->app, self::SITUATION[$r['situation']] ?? 'other'), 'summary' => $r['summary']]));
                     $this->nudge($g, $this->nextRun($g, $r['text']), true);

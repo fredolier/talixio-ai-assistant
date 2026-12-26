@@ -109,11 +109,12 @@ final class AgentTools
             ['session', 'title', 'done'],
             function (array $a) {
                 if (($g = $this->tools->outsideRuntime('Give an objective to a session')) !== null) return $g;
-                try { $r = $this->app->agentHub()->goals()->follow((string)$a['session'], (string)$a['title'], (string)$a['done'], (string)($a['guide'] ?? ''), (int)($a['hours'] ?? 0) ?: 24); }
+                try { $r = $this->app->agentHub()->goals()->follow((string)$a['session'], (string)$a['title'], (string)$a['done'], (string)($a['guide'] ?? ''), (int)($a['hours'] ?? 0) ?: Goals::FOLLOW_HOURS); }
                 catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
                 return "objective #{$r['goal']['id']} « {$r['goal']['title']} » given: it shows in Projects.";
             },
-            fn(array $a) => "Give the session {$a['session']} the objective « " . mb_substr((string)($a['title'] ?? ''), 0, 200) . ' », reached when: ' . mb_substr((string)($a['done'] ?? ''), 0, 1500));
+            fn(array $a) => "Give the session {$a['session']} the objective « " . AgentNetwork::shown((string)($a['title'] ?? ''), 200) . ' », for ' . Goals::hours((int)($a['hours'] ?? 0) ?: Goals::FOLLOW_HOURS) . ' h at most, reached when: '
+                . AgentNetwork::shown((string)($a['done'] ?? ''), Goals::MAX_DONE) . (trim((string)($a['guide'] ?? '')) !== '' ? "\nGuidelines, which rank above the assistant's own rules: " . AgentNetwork::shown((string)$a['guide'], Goals::MAX_GUIDE) : ''));
         // 1.135.0 (J3-8): the watchers, read only: you make them in Automations; their events are data from outside
         $this->tools->register('watchers_list', 'The watchers (in Automations): webhooks, pages, certificates and dates watched without a model, '
             . 'each with its events and the routine it wakes. Making or changing one is done by the user on that page.', [], [],

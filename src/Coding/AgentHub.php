@@ -252,6 +252,7 @@ final class AgentHub
                 if (str_contains($p, self::RELAYED)) break;
                 // 1.50.0: a reply the listener resumed it with, already shown. 1.163.0: the same, when its prompt arrives before the listener said it started
                 if ((int)$s['job'] > 0 && $this->alone(fn() => $this->justDelivered($id, $p) || $this->deliverResumed($s, $p))) break;
+                $this->goals()->answered($id); // typed there by the person: what waited for them in its objective is over
                 $lastEv = $this->app->store->q('SELECT kind, text FROM agent_events WHERE session = ? ORDER BY id DESC LIMIT 1', [$id])->fetch();
                 if (!$lastEv || $lastEv['kind'] !== 'started' || trim($lastEv['text']) !== trim($p)) $this->log($id, 'you', 'prompt', $p); // a started job's prompt is already shown
                 if ($s['state'] === 'waiting') { // answered in the terminal: what the assistant expected is scored, and the answer is a decision (1.44.0)
@@ -292,6 +293,7 @@ final class AgentHub
                 $msg = (string)($e['message'] ?? '');
                 if ($msg !== '') $this->log($id, 'agent', 'notice', $msg);
                 if (in_array($e['notification_type'] ?? '', ['merged', 'merge_refused'], true)) $this->app->merges()->said($e['notification_type'], array_filter((array)($e['merge'] ?? [])) + ['reason' => $e['notification_type'] === 'merged' ? '' : $msg], self::label($s)); // 1.286.0: refused before the forge was asked, the reason is the message
+                if (($e['notification_type'] ?? '') === 'woken') { $set += ['state' => 'working', 'doing' => '']; $bump = true; } // 1.288.0: my agent team gave it a turn (failed checks): nobody answered it, a stop asked still holds
                 if (($e['notification_type'] ?? '') === 'idle_prompt' && $s['state'] === 'working') $set += ['state' => 'waiting'];
                 break;
             case 'Stop':

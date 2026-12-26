@@ -145,6 +145,8 @@ $app->pilot()->setPolicy(['analyse' => true]);
 $tools->run('team_session_open', ['project' => 'demo', 'name' => 'imp', 'task' => "Write the CSV import\nwith its test", 'done' => 'the import test passes']);
 $p = $app->approvals()->pending(); $p = end($p);
 check('sessions: one request says the work and until when it is followed', str_contains($p['summary'], 'Write the CSV import') && str_contains($p['summary'], 'until: the import test passes') && count($posts()) === $n, $p['summary']);
+$rules = $app->voiceRules();
+check('sessions: with an objective a spoken yes is not enough; the card says a session already open may be the one', $rules->classOf('team_session_open', ['done' => 'x']) === 'B' && $rules->classOf('team_session_open', ['done' => ' ']) === 'A' && str_contains($p['summary'], 'already open'));
 $app->approvals()->decide((int)$p['id'], true, 'web');
 $g = $goals->all()[0] ?? null; $sid = substr((string)($g['session'] ?? ''), 6);
 check('sessions: approved, it is opened and told both; its objective waits for it', str_contains(json_decode($last()['body'], true)['task'], 'It is reached when: the import test passes') && str_starts_with(json_decode($last()['body'], true)['task'], 'Write the CSV import')

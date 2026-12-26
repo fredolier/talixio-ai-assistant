@@ -628,9 +628,10 @@ final class Pilot
     public static function sensitive(string $text): bool
     {
         return (bool)preg_match('/\b(push|pouss|force.?push|merg|fusionn|rebase|reset --hard|git clean|deploy|déploi|production|prod\b|publi|release|ship|go live|en ligne|live database|migrat'
-            . '|delete|supprim|remov|effac|erase|wipe|purge|truncat|drop\b|rm -|rm\b|chmod|chown|sudo|credential|secret|password|mot de passe|token|api key|clé api|\.env\b'
+            . '|delete|supprim|remov|effac|erase|wipe|purge|truncat|drop\b|rm -|rm\b|chmod|chown|sudo|credential|secret|password|mot de passe|token|jeton|api key|clé api|\.env\b'
             . '|e-?mail|mail to|envoyer un mail|send|envo[iy]|subscriber|abonn|payment|paiement|invoice|factur|pay\b|buy|achet|purchas|subscription|upgrade the plan|pric|tarif|prix'
-            . '|sign|signer|contract|contrat|hire|hiring|recrut|embauch|salar|skip|désactiv|disable|protection|install|dependenc|dépendanc|upload|téléver|curl|wget|https?:)/iu', $text)
+            . '|sign|signer|contract|contrat|hire|hiring|recrut|embauch|salar|skip|désactiv|disable|protection|install|overwrit|écras|réinitiali|reset\b|weaken|affaibli|loosen|lever? (la|les|une) (règle|protection|garde)|claude\.md|agents\.md|dependenc|dépendanc|upload|téléver|curl|wget|https?:)/iu', $text)
+            || (bool)preg_match('/\.claude\b|\b(print|show|reveal|give|affich|montr|donn|imprim)\w* (me )?(the|la|les|ta|tes|your) (private |api )?(keys?|clés?)\b/iu', $text)
             || (bool)preg_match('/\|\s*(sudo\s+)?(ba|z)?sh\b|[$€£]\s?\d|\d\s?[$€£]|\b(the|our|a|les?|aux|des|du) (clients?|customers?)\b/iu', $text);
     }
 

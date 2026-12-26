@@ -6414,6 +6414,8 @@ window.I18N.fr = {
   "its session did not open": "sa session ne s'est pas ouverte",
   "The session {name} on {project} was already open: I gave it the objective, and I follow it until it is reached.": "La session {name} sur {project} était déjà ouverte : je lui ai donné l'objectif, et je la suis jusqu'à ce qu'il soit atteint.",
   "I open the session {name} on {project} and follow it until it is reached. You will find it in Projects, and I come to you only for a decision that is yours.": "J'ouvre la session {name} sur {project} et je la suis jusqu'à ce que ce soit atteint. Vous la trouverez dans Projets, et je ne viens vous voir que pour une décision qui vous revient.",
+  "According to its answer: no check was run.": "D'après sa réponse : aucun contrôle n'a été lancé.",
+  "Too long for an objective: at most {done} characters for what must be true, {guide} for the guidelines.": "Trop long pour un objectif : {done} caractères au plus pour ce qui doit être vrai, {guide} pour les consignes.",
   "Objective given: {title}.": "Objectif donné : {title}.",
   "Objective stopped: the session stays open.": "Objectif arrêté : la session reste ouverte.",
   "no progress: it gave the same answer 3 times in a row": "pas d'avancée : elle a donné 3 fois de suite la même réponse",

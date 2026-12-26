@@ -25,8 +25,8 @@ final class CodeSessionTools
                 return $this->said(fn($s) => $s->open($this->same($s, (string)$a['project']), (string)($a['name'] ?? ''), (string)($a['branch'] ?? ''), (string)($a['task'] ?? ''), !empty($a['another']), (string)($a['done'] ?? '')));
             },
             fn(array $a) => 'Open a Claude Code session on ' . $this->shown((string)$a['project']) . (trim((string)($a['name'] ?? '')) !== '' ? ', named ' . mb_substr((string)$a['name'], 0, 60) : '')
-                . (trim((string)($a['branch'] ?? '')) !== '' ? ', from the branch ' . mb_substr((string)$a['branch'], 0, 100) : '') . (trim((string)($a['task'] ?? '')) !== '' ? ":\n" . AgentNetwork::shown((string)$a['task'], 1200) : '')
-                . (trim((string)($a['done'] ?? '')) !== '' ? "\nThe assistant follows it until: " . AgentNetwork::shown((string)$a['done'], 1200) : ''),
+                . (trim((string)($a['branch'] ?? '')) !== '' ? ', from the branch ' . mb_substr((string)$a['branch'], 0, 100) : '') . (trim((string)($a['task'] ?? '')) !== '' ? ":\n" . AgentNetwork::shown((string)$a['task'], trim((string)($a['done'] ?? '')) !== '' ? Goals::MAX_GUIDE : 1200) : '')
+                . (trim((string)($a['done'] ?? '')) !== '' ? "\nThe assistant follows it for " . Goals::FOLLOW_HOURS . " h at most, until: " . AgentNetwork::shown((string)$a['done'], Goals::MAX_DONE) . "\nWhen a session of that name is already open, it is the one given this objective." : ''),
             fn(array $a) => ['project' => $this->pinned($this->app->codeSessions()->project((string)($a['project'] ?? '')), (string)($a['project'] ?? ''))] + $a);
         $this->tools->register('team_session_list', 'The Claude Code sessions my agent team keeps open, each with its project and its link in the Claude app; with projects, the repositories one can be opened on.',
             ['projects' => ['type' => 'boolean', 'description' => 'optional: the repositories instead']], [],

@@ -30,6 +30,8 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   daily cap, the plan's share; plus 20 rounds and a day. Given from the page or by talking (`goal_follow`, approved first).
   Opening a session with what must be true at the end (`team_session_open`, `done`) does both with one approval: the objective waits for its
   session's first report (`Goals::opening`), half an hour at most.
+  With an objective, a spoken yes is not enough (class B). What waits for the person stays theirs until they answer: a turn they did not
+  start (the team's wake-up, a notice of type `woken`) changes nothing to it.
 
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),

@@ -31,6 +31,7 @@ final class VoiceRules
         $base = match (true) {
             in_array($tool, self::C, true), str_starts_with($tool, 'mcp_') && preg_match(self::MONEY, $tool) => 'C',
             $tool === 'calendar_add' && !empty($args['attendees']) => 'B', // guests get an invitation: it leaves the server
+            $tool === 'team_session_open' && trim((string)($args['done'] ?? '')) !== '' => 'B', // led for a day by the assistant, as goal_follow
             in_array($tool, self::A, true) => 'A',
             default => 'B',
         };

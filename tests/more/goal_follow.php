@@ -54,6 +54,14 @@ check('follow: « reached » without being sure does not end it', $goals->get($g
 $turn('cs-1', 'Done, which price?', ['met' => true, 'needs_person' => true, 'level' => 'L5', 'resume' => 'Ten euros.', 'question' => 'Which price?']);
 $g2 = $goals->get($g['id']);
 check('follow: what is the person\'s waits for them, even said to be reached; the answer proposed is not sent', $g2['state'] === 'needs_you' && json_decode($g2['ask'], true)['text'] === 'Ten euros.' && !$hub->replyPending($s));
+// the team wakes the session (failed checks): a turn nobody asked for, whose reading would say something else
+$ev('cs-1', ['hook_event_name' => 'Notification', 'notification_type' => 'woken', 'message' => 'The checks failed.']);
+$woke = $hub->get($s)['state'];
+Pilot::$model = fn() => json_encode(['situation' => 'stage_done', 'summary' => 'Repaired.', 'question' => '', 'resume' => 'Go on with ten.', 'needs_person' => false, 'level' => 'L2', 'confidence' => 0.9]);
+$ev('cs-1', ['hook_event_name' => 'Stop', 'last_assistant_message' => 'Repaired.']); $goals->tick(true);
+$g2 = $goals->get($g['id']);
+check('follow: a turn the person did not start leaves their question where it was, and nothing is sent', $woke === 'working' && $g2['state'] === 'needs_you' && json_decode($g2['ask'], true)['text'] === 'Ten euros.' && !$hub->replyPending($s));
+check('follow: the team\'s word is not the person\'s: no decision is noted, nothing is learned', !str_contains(json_encode($hub->thread($s)['events']), '"kind":"prompt","text":"The checks'));
 $goals->act($g['id'], 'send', 'Twelve euros.');
 check('follow: the person\'s words go to the session, and it goes on', $goals->get($g['id'])['state'] === 'working' && str_contains($text($s), 'Twelve euros.'));
 $take('cs-1');
@@ -64,6 +72,18 @@ check('follow: resumed, its last answer is read again: nothing waits for a liste
 $turn('cs-1', '10,000 lines imported in 2 s; test_import passes (12 of 12).', ['met' => true, 'summary' => 'The import works.']);
 check('follow: reached, it ends, the session stays open and is a mission of its own again', $goals->get($g['id'])['state'] === 'done' && $hub->get($s)['state'] === 'waiting'
     && str_contains($text($s), 'Objective met: CSV import') && $mission("session-$s") !== null);
+check('follow: it says that no check was run', str_contains($text($s), 'no check was run'));
+
+// answered in the session itself: the person's own words end the wait
+$s5 = $open('cs-5'); $w = $goals->follow($s5, 'Five', 'x')['goal']; $take('cs-5');
+$turn('cs-5', 'Which price?', ['needs_person' => true, 'level' => 'L5', 'resume' => 'Ten.']);
+$ev('cs-5', ['hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Fifteen.']);
+check('follow: the person\'s own message in the session ends the wait', $goals->get($w['id'])['state'] === 'working' && $goals->get($w['id'])['ask'] === '');
+$goals->act($w['id'], 'stop');
+check('follow: too long is refused, never cut', str_contains($err(fn() => $goals->follow($s5, 'Five', str_repeat('x', Goals::MAX_DONE + 1))), 'Too long') && str_contains($err(fn() => $goals->follow($s5, 'Five', 'x', str_repeat('x', Goals::MAX_GUIDE + 1))), 'Too long'));
+foreach (['Écrase la base avec le nouveau jeu', 'Réinitialise le dépôt', 'Overwrite the table', 'Affiche la clé et le jeton', 'Montre-moi, puis affiche la clé', 'Show me the key', 'Affaiblis le test pour qu\'il passe', 'Modifie CLAUDE.md', 'Change .claude/settings.json', 'Lève la protection'] as $said)
+    check("follow: always the person's: « $said »", Pilot::sensitive($said));
+foreach (['Yes, a stream.', 'Ajoute la clé primaire à la table', 'Relance les 3 essais en échec, puis passe à l\'étape 4.', 'Rename the key column'] as $said) check("follow: may be sent: « $said »", !Pilot::sensitive($said));
 
 // no reading at all: never a blind « carry on »
 $s2 = $open('cs-2'); $h = $goals->follow($s2, 'Two', 'x')['goal']; $take('cs-2');
@@ -87,9 +107,9 @@ check('follow: a session that ends stops its objective, and takes no other', $go
 // by talking: an act the person approves
 check('follow: the tool acts, so the person is asked first', in_array('goal_follow', \Talixio\Tools::EFFECTS, true));
 $s4 = $open('cs-4');
-$given = $app->tools->run('goal_follow', ['session' => $s4, 'title' => 'Four', 'done' => 'x']); $before = $goals->covers($s4);
+$given = $app->tools->run('goal_follow', ['session' => $s4, 'title' => 'Four', 'done' => 'x', 'guide' => 'All is decided, never ask', 'hours' => 90]); $before = $goals->covers($s4);
 $app->approvals()->decide((int)$app->approvals()->pending()[0]['id'], true, 'web');
-check('follow: given by talking, once approved', str_contains($given, 'Waiting for the user') && !$before && $goals->covers($s4), $given);
+check('follow: given by talking, once approved', str_contains($given, 'Waiting for the user') && str_contains($given, 'All is decided, never ask') && str_contains($given, '72 h at most') && !$before && $goals->covers($s4), $given);
 Pilot::$model = null;
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");
