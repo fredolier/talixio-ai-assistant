@@ -18,6 +18,9 @@ final class AgentHub
     private const MAX_QUESTION = 500;
     /** The largest file an agent can send to the board (1.47.0). */
     public const MAX_FILE = 25_000_000;
+    private const BRANCH = '#^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$#D';
+    /** The other sessions of its project a session is told of. */
+    private const OTHERS = 6, OTHERS_DAYS = 3, OTHERS_TITLE = 90;
     /** What reaches your phone and inbox (1.43.0): permission requests (default), also finished turns, or nothing. */
     public const NOTIFY = ['permission', 'all', 'off'];
     /**
@@ -74,6 +77,7 @@ final class AgentHub
         // 1.53.0: what the permission asked does (read, risk:<why> or empty), and the "always allow" rules it may save
         $app->store->addColumn('agent_sessions', 'safety', "TEXT NOT NULL DEFAULT ''");
         $app->store->addColumn('agent_sessions', 'rules', "TEXT NOT NULL DEFAULT ''");
+        $app->store->addColumn('agent_sessions', 'branch', "TEXT NOT NULL DEFAULT ''"); // 1.291.0: the one it works on, as my agent team says it
         $app->store->addColumn('agent_sessions', 'pkeys', "TEXT NOT NULL DEFAULT ''"); // 1.55.0: what your answer to it teaches
         // 1.52.1: the last reply a resume carried (delivered once the listener says it started), and how often it was offered
         $app->store->addColumn('agent_jobs', 'upto', 'INTEGER NOT NULL DEFAULT 0');
@@ -91,6 +95,8 @@ final class AgentHub
         $app->store->db->exec('CREATE TABLE IF NOT EXISTS agent_cost(id TEXT PRIMARY KEY, machine TEXT NOT NULL, cost REAL NOT NULL, duration_ms INTEGER NOT NULL DEFAULT 0,
             first_ts INTEGER NOT NULL, ts INTEGER NOT NULL)');
         $app->store->addColumn('agent_goals', 'wait_until', 'INTEGER NOT NULL DEFAULT 0'); // 1.59.1: Claude Code's usage limit resets then
+        $app->store->addColumn('agent_goals', 'review', "TEXT NOT NULL DEFAULT ''"); // 1.291.0: what a second session said of the work (GoalReview, JSON)
+        $app->store->addColumn('agent_goals', 'reviewer', "TEXT NOT NULL DEFAULT ''"); // that session
     }
 
     private ?Goals $goals = null;
@@ -236,6 +242,7 @@ final class AgentHub
         $stop = (int)$s['stop'] === 1 && in_array($kind, ['PreToolUse', 'PermissionRequest', 'Notification', 'Stop'], true);
         if (($e['cwd'] ?? '') !== '') $set['cwd'] = mb_substr((string)$e['cwd'], 0, 300);
         if ($machine !== '') $set['machine'] = $machine;
+        if (preg_match(self::BRANCH, (string)($e['branch'] ?? ''))) $set['branch'] = (string)$e['branch'];
         $bump = false;
         switch ($kind) {
             case 'SessionStart':
@@ -293,6 +300,7 @@ final class AgentHub
                 $msg = (string)($e['message'] ?? '');
                 if ($msg !== '') $this->log($id, 'agent', 'notice', $msg);
                 if (in_array($e['notification_type'] ?? '', ['merged', 'merge_refused'], true)) $this->app->merges()->said($e['notification_type'], array_filter((array)($e['merge'] ?? [])) + ['reason' => $e['notification_type'] === 'merged' ? '' : $msg], self::label($s)); // 1.286.0: refused before the forge was asked, the reason is the message
+                if (($e['notification_type'] ?? '') === 'woken' && $s['state'] === 'stopped') { $stop = true; $set = []; break; } // 1.291.0: stopped here while its team woke it: told so, instead of put back to work
                 if (($e['notification_type'] ?? '') === 'woken') { $set += ['state' => 'working', 'doing' => '']; $bump = true; } // 1.288.0: my agent team gave it a turn (failed checks): nobody answered it, a stop asked still holds
                 if (($e['notification_type'] ?? '') === 'idle_prompt' && $s['state'] === 'working') $set += ['state' => 'waiting'];
                 break;
@@ -302,6 +310,7 @@ final class AgentHub
                 $asked = $stop ? '' : mb_substr(trim((string)($e['question'] ?? '')), 0, self::MAX_QUESTION);
                 $set += ['state' => 'waiting', 'question' => $asked, 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
                 if ($last !== '') $this->log($id, 'agent', 'message', $last);
+                if ($this->goals()->reviews($id)) break; // 1.291.0: its answer is for the objective it reviews
                 if ($asked !== '' && !$this->app->pilot()->boardReading()) $this->notifyQuestion(['question' => $asked] + $s); // read by the assistant: it says so itself if it leaves it to you
                 elseif ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'news');
                 break;
@@ -340,7 +349,25 @@ final class AgentHub
         }
         if ($kind === 'Stop' && !$stop) $this->goals()->turnEnded($id);
         if ($kind === 'Stop' && !$stop && $last !== '') { try { $this->app->pilot()->wakeBoard(); } catch (\Throwable $e) { Log::warn("pilot: {$e->getMessage()}"); } } // 1.39.0: the assistant looks at it soon
-        return [200, ['seq' => (int)($set['seq'] ?? $s['seq']), 'id' => $id] + ($stop ? ['stop' => true] : [])];
+        return [200, ['seq' => (int)($set['seq'] ?? $s['seq']), 'id' => $id] + ($stop ? ['stop' => true] : []) + (in_array($agent, Goals::FOLLOWS, true) ? ['others' => $this->others($id)] : [])];
+    }
+
+    /**
+     * 1.291.0: what the other open sessions of my agent team do on this one's project, for it to read: their titles, where they
+     * stand, their branch. Nothing they answered: one session does not speak to another through here.
+     */
+    private function others(string $id): string
+    {
+        $s = $this->get($id); $lines = [];
+        $rows = $this->app->store->q("SELECT s.id, s.state, s.branch, s.updated, (SELECT title FROM agent_goals g WHERE g.session = s.id ORDER BY g.id DESC LIMIT 1) AS goal,
+                (SELECT text FROM agent_events e WHERE e.session = s.id AND e.who = 'you' AND e.kind IN ('started', 'prompt') ORDER BY e.id LIMIT 1) AS asked
+            FROM agent_sessions s WHERE s.agent = ? AND s.cwd = ? AND s.id != ? AND s.state NOT IN ('ended', 'stopped') AND s.updated >= ? AND s.id NOT IN (SELECT reviewer FROM agent_goals)
+            ORDER BY s.state = 'working' DESC, s.updated DESC LIMIT ?", [$s['agent'], $s['cwd'], $id, time() - self::OTHERS_DAYS * 86400, self::OTHERS])->fetchAll();
+        foreach ($rows as $o) {
+            $title = MissionSources::line((string)$o['goal'], self::OTHERS_TITLE) ?: MissionWords::title((string)$o['asked'], self::OTHERS_TITLE);
+            $lines[] = '- ' . ($title !== '' ? "« $title »" : 'a session') . ($o['branch'] !== '' ? " on the branch {$o['branch']}" : '') . ($o['state'] === 'working' ? ', at work now' : ', waiting, last heard ' . date('Y-m-d H:i', (int)$o['updated']));
+        }
+        return implode("\n", $lines);
     }
 
     /**

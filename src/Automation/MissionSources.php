@@ -16,7 +16,7 @@ final class MissionSources
     /** A session is not a mission given once: ended or read, it stays in sight for two days. */
     private const SESSION_DAYS = 2;
     private const STATES = [
-        'queued' => 'work', 'running' => 'work', 'finalizing' => 'work', 'starting' => 'work', 'working' => 'work', 'checking' => 'work', 'checked' => 'work', 'reporting' => 'work', 'waiting' => 'work', 'ready' => 'work',
+        'queued' => 'work', 'running' => 'work', 'finalizing' => 'work', 'starting' => 'work', 'working' => 'work', 'checking' => 'work', 'checked' => 'work', 'reporting' => 'work', 'reviewing' => 'work', 'waiting' => 'work', 'ready' => 'work',
         'needs_you' => 'wait', 'permission' => 'wait', 'paused' => 'bad', 'done' => 'read', 'achieved' => 'read', 'ended' => 'read',
         'failed' => 'bad', 'impossible' => 'bad', 'expired' => 'bad', 'cancelled' => 'stop', 'stopped' => 'stop'];
 
@@ -122,6 +122,7 @@ final class MissionSources
         // a session given an objective is a mission of its own again once it ended; one started for it never was
         $goals = array_column(array_filter($this->app->agentHub()->goals()->all(), fn($g) => !$g['read'] || $g['active'] || $g['state'] === 'paused'), 'session');
         $jobs = $this->app->store->q("SELECT session FROM jobs WHERE session != ''")->fetchAll(\PDO::FETCH_COLUMN);
+        $goals = [...$goals, ...$this->app->agentHub()->goals()->reviewers()]; // read with the objective they review
         $out = []; $recent = $this->app->agentHub()->recent($now - self::SESSION_DAYS * 86400, self::SESSIONS);
         $made = $this->app->agentFiles()->made(array_column($recent, 'id'));
         foreach ($recent as $s) {

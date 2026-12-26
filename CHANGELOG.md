@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.291.0 (2026-12-26)
+- **A second session reviews the work before it is called finished.** When the assistant finds that the objective of an open session is reached,
+  another session, which did not write it, reads its branch, runs its tests and looks for what is wrong. Its remarks go back once to the first
+  one, which repairs what is right. The end says whether the work was reviewed, and why when it was not. It spends one more session of your
+  plan for each objective; to turn it off: Settings → My agent team → *A second session reviews the finished work*.
+- **Sessions on the same project know of each other**: what the others work on and on which branch, so that two of them do not do the same thing
+  (agent team 0.88.0).
+- A stop asked just as your agent team wakes a session is no longer lost.
+
 ## 1.290.0 (2026-12-26)
 - **What your agents make is put away by itself.** Captures, pages and documents go to the library under *Agents → <project>*, in *Captures*, *Pages*
   or *Documents*. The same name again is a new version of the file instead of a copy beside it; a file you changed yourself is never replaced.

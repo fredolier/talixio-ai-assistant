@@ -15,7 +15,7 @@ final class Goals
     /** How long a check handed to the listener may run before it is offered again. */
     private const CHECK_WAIT = 1800;
     /** The states in which the board keeps an objective going. */
-    private const ACTIVE = ['starting', 'working', 'checking', 'checked', 'needs_you', 'reporting'];
+    private const ACTIVE = ['starting', 'working', 'checking', 'checked', 'needs_you', 'reporting', 'reviewing'];
     /** What « Check first » an objective may allow when you tick it; the rest is never allowed by an objective. */
     public const ALLOW = ['git', 'delete', 'install', 'network', 'script'];
     /** A check: one command, plain words only (no quotes, $, ;, |, &, >, <, *, ~): the listener runs exactly that. */
@@ -128,7 +128,21 @@ final class Goals
     public static function read(array $g): bool { return ($g['checks'] ?? '') === '[]'; }
 
     /** Does an objective keep this session going? */
-    public function covers(string $session): bool { return $this->of($session) !== null; }
+    public function covers(string $session): bool { return $this->of($session) !== null || $this->reviews($session); }
+
+    /** Is this the session that reviews one (GoalReview)? It is no work of its own: nobody answers it, and no list shows it. */
+    public function reviews(string $session): bool { return (bool)$this->app->store->q('SELECT 1 FROM agent_goals WHERE reviewer = ?', [$session])->fetchColumn(); }
+
+    /** @return list<string> */
+    public function reviewers(): array { return $this->app->store->q("SELECT reviewer FROM agent_goals WHERE reviewer != ''")->fetchAll(\PDO::FETCH_COLUMN); }
+
+    private function review(): GoalReview { return new GoalReview($this->app, $this->hub, $this); }
+
+    /** What its review found, for the session that did the work: a run more. */
+    public function remarks(array $g, string $text): void { $this->nudge($g, $text, true); }
+
+    /** Its review is over, with nothing to change: it is reached. */
+    public function reviewed(array $g, string $said): void { $this->met($g, $said); }
 
     public function get(int $id): ?array { $g = $this->app->store->q('SELECT * FROM agent_goals WHERE id = ?', [$id])->fetch(); return $g ?: null; }
 
@@ -209,7 +223,7 @@ final class Goals
     public function turnEnded(string $session, string $crash = ''): void
     {
         $g = $this->of($session);
-        if (!$g || $g['state'] === 'needs_you') return; // a turn the person did not start (woken, a note to itself): what waits for them still does (answered)
+        if (!$g || in_array($g['state'], ['needs_you', 'reviewing'], true)) return; // a turn the person did not start (woken, a note to itself): what waits for them still does (answered)
         if ($g['state'] === 'reporting') { // its report: the objective is done
             $this->met($g, trim((string)($this->hub->get($session)['last_message'] ?? '')));
             return;
@@ -225,7 +239,8 @@ final class Goals
     private function met(array $g, string $said): void
     {
         $this->set((int)$g['id'], ['state' => 'done', 'why' => '']);
-        $this->hub->log($g['session'], 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]) . (self::read($g) ? ' ' . I18n::t($this->app, 'According to its answer: no check was run.') : ''));
+        $review = $this->review()->word($g); $said = trim($said . "\n$review");
+        $this->hub->log($g['session'], 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]) . (self::read($g) ? ' ' . I18n::t($this->app, 'According to its answer: no check was run.') : '') . rtrim(" $review"));
         if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr($said, 0, 1500), type: 'news');
     }
 
@@ -280,6 +295,7 @@ final class Goals
     {
         $this->sync();
         foreach ($this->app->store->q("SELECT * FROM agent_goals WHERE state = 'checked'")->fetchAll() as $g) $this->decide($g, $worker);
+        if ($worker) $this->review()->tick();
     }
 
     /** How long a turn waits for the worker's reading before it goes on with the board's plain word (1.59.0). */
@@ -338,7 +354,11 @@ final class Goals
             $r = $pilot->goalResume($g, $s); // null: the model did not answer, the board's plain word goes
             if ($r === null && self::read($g)) return; // nothing else says where it stands: read again until READ_WAIT
             if ($r !== null) {
-                if ($r['met']) { $this->met($g, trim($r['summary'] . "\n" . I18n::t($this->app, 'According to its answer: no check was run.'))); return; }
+                if ($r['met']) {
+                    $said = trim($r['summary'] . "\n" . I18n::t($this->app, 'According to its answer: no check was run.'));
+                    if (!$this->review()->begin($g, $said)) $this->met($this->get($gid), $said);
+                    return;
+                }
                 if ($r['send']) {
                     $this->hub->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'The assistant read the turn ({situation}): {summary}', ['situation' => I18n::t($this->app, self::SITUATION[$r['situation']] ?? 'other'), 'summary' => $r['summary']]));
                     $this->nudge($g, $this->nextRun($g, $r['text']), true);
@@ -470,7 +490,7 @@ final class Goals
     {
         $app = $this->app;
         $word = fn(string $st) => I18n::t($app, match ($st) { 'starting' => 'starting', 'working' => 'working', 'checking', 'checked' => 'checking its work',
-            'needs_you' => 'waiting for you', 'reporting' => 'writing its report', 'done' => 'done', 'stopped' => 'stopped', 'paused' => 'paused', 'failed' => 'failed', default => $st });
+            'needs_you' => 'waiting for you', 'reporting' => 'writing its report', 'reviewing' => 'reviewed by another session', 'done' => 'done', 'stopped' => 'stopped', 'paused' => 'paused', 'failed' => 'failed', default => $st });
         $line = function (array $g) use ($app, $word, $full): string {
             $res = json_decode((string)$g['result'], true) ?: [];
             $ok = count(array_filter($res, fn($r) => !empty($r['ok'])));

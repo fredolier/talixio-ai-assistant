@@ -44,7 +44,7 @@ dossier. (1.290.0) Ensuite :
 - **Reprendre** : une mission arrêtée, par son plafond de coût par exemple, repart de ce qu'elle avait.
 - **Donner un objectif**, sur une session que votre équipe d'agents garde ouverte : dites ce qu'il faut pour que ce soit fini. L'assistant lit chacune
   de ses réponses, règle les questions techniques, l'envoie à l'étape suivante, et ne vient vous voir que pour une décision qui vous revient
-  ou quand c'est atteint. Il juge d'après ce que la session montre, sans lancer de commande lui-même. Il s'arrête seul au bout d'un jour, de 20 tours ou de 3 réponses identiques ;
+  ou quand c'est atteint. Il juge d'après ce que la session montre, sans lancer de commande lui-même. Avant de le dire fini, une seconde session, qui n'a pas écrit le travail, le relit, et ses remarques repartent une fois à la première (une session de plus sur votre forfait ; à éteindre dans Réglages → Mon équipe d'agents). Il s'arrête seul au bout d'un jour, de 20 tours ou de 3 réponses identiques ;
   arrêter l'objectif laisse la session ouverte. Aussi en le demandant : « mène l'import CSV de la boutique jusqu'à ce que
   son test passe » ouvre la session et lui donne l'objectif, avec un seul oui.
 - **Arrêter la mission** : demandé deux fois, car une mission ne se met pas en pause.

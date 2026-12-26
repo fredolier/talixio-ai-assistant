@@ -17,8 +17,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ### Working with the sessions as well as in Claude's own app
 - Done (1.289.0): fewer notifications (`HeldNotices`): news grouped, a silent night.
 - Done (1.290.0): what the agents make, put away by project and kind (`AgentFiles`), shown in Projects.
-- Left, in this order: a second session reviews before « done »; the sessions of one project know what the
-  others do; an objective goes on until the version is installed and checked. Set aside: a different night for each person's days off.
+- Done (1.291.0): a second session reviews before « done » (`GoalReview`); the sessions of one project know what the others do.
+- Left: an objective goes on until the version is installed and checked. Set aside: a different night for each person's days off.
 
 ### Projects (1.279.0, `docs/design/projects.md`)
 - Done (1.279.0): the first of four lots: the page (conversation, list, table, one mission), the menu *Delegate*.

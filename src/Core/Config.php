@@ -85,6 +85,7 @@ final class Config
     public string $transcribeModel = '';
     public bool $teamWake = true;               // 1.239.0: a mission of the team started from the chat wakes the assistant when it ends
     public string $teamWakeTier = 'standard';   // 1.243.0: TALIXIO_TEAM_WAKE=deep: those wakes use the strongest model (never Claude at the Confidential level)
+    public bool $teamReview = true;             // 1.291.0: work found finished is read by a second session of the team first (GoalReview)
     public string $teamUrl = '';                // 1.138.0: my agent team (Talixio Agent Network's master, AgentNetwork)
     public string $teamToken = '';              // its scoped token (approve)
     public string $teamFingerprint = '';        // the master's certificate fingerprint (sha256, hex)
@@ -352,6 +353,7 @@ final class Config
         }
         $c->transcribeLexicon = mb_substr($e('TALIXIO_TRANSCRIBE_LEXICON', ''), 0, 4000);
         $c->voiceClasses = mb_substr($e('TALIXIO_VOICE_CLASSES', ''), 0, 2000);
+        $c->teamReview = !in_array(strtolower(trim($e('TALIXIO_TEAM_REVIEW', '1'))), ['0', 'off', 'false', 'no'], true);
         $c->teamUrl = trim($e('TALIXIO_TEAM_URL', ''));
         $c->teamWake = strtolower(trim($e('TALIXIO_TEAM_WAKE', 'on'))) !== 'off';
         $c->teamWakeTier = strtolower(trim($e('TALIXIO_TEAM_WAKE', 'on'))) === 'deep' ? 'deep' : 'standard';

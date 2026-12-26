@@ -43,7 +43,7 @@ Captures show as small pictures. What a session makes is put away by itself in *
 - **Go on**: a mission that stopped, at its cost cap for instance, starts again from what it had.
 - **Give an objective**, on a session your agent team keeps open: say what must be true for it to be finished. The assistant reads each of its
   answers, settles the technical questions, sends it on to the next step, and comes to you only for a decision that is yours or once it is
-  reached. It judges from what the session shows, without running a command itself. It stops by itself after a day, 20 rounds or 3 identical answers; stopping the objective
+  reached. It judges from what the session shows, without running a command itself. Before it says so, a second session, which did not write the work, reviews it, and its remarks go back once to the first (one more session of your plan; Settings → My agent team turns it off). It stops by itself after a day, 20 rounds or 3 identical answers; stopping the objective
   leaves the session open. The same by talking: « lead the CSV import on the shop until its test passes » opens the session and gives it the
   objective, with one yes.
 - **Stop the mission**: asked twice, because a mission cannot be paused.

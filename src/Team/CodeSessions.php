@@ -152,6 +152,20 @@ final class CodeSessions
         return ['say' => $this->t('I open the session {name} on {project}, on its own branch. You will find it in the Claude app, tab Code; I send you its link in about half a minute.', $who), 'links' => []];
     }
 
+    /**
+     * Opens the session that reads the work of another (GoalReview, 1.291.0), from the branch that one works on.
+     * @param callable(string): string $task its task, given that branch. @return string its id
+     */
+    public function review(string $id, int $goal, callable $task): string
+    {
+        $of = array_column($this->running(), null, 'id')[$id] ?? throw new \InvalidArgumentException('its session is not open at the team');
+        $s = $this->app->team()->call('POST', '/api/sessions', ['project' => $of['project'], 'name' => "review-$goal", 'branch' => $of['branch'], 'task' => mb_substr($task($of['branch']), 0, self::MAX_TASK)], self::OPEN_WAIT);
+        if (!preg_match(self::ID, (string)($s['id'] ?? ''))) throw new \RuntimeException('The agent team opened nothing it could name.');
+        return (string)$s['id'];
+    }
+
+    public function close(string $id): void { $this->app->team()->call('POST', "/api/sessions/$id/stop", [], self::STOP_WAIT); }
+
     /** This name, or the first one free after it on that project: export, export-2, export-3… */
     private function free(string $project, string $name): string
     {

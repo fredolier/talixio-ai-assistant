@@ -33,6 +33,14 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   With an objective, a spoken yes is not enough (class B). What waits for the person stays theirs until they answer: a turn they did not
   start (the team's wake-up, a notice of type `woken`) changes nothing to it.
 
+- **A second pair of eyes** (1.291.0, `GoalReview`): « reached » opens one session more at the agent team, from the branch of the first
+  (`reviewing`, one hour at most). It gets the objective, what must be true, and the last answer as data; it is asked to change nothing (a rule
+  given to the model: what it would write stays on its own branch). Its last line is a verdict. Remarks go back once, as data; no verdict, no
+  session or no branch ends the objective on the assistant's reading, and says so: a review never holds the work, and never passes for one that
+  was made. The reviewer is no mission, nobody answers it, and it is closed once read. One review for each objective: a session more is spent.
+- **What the others do** (1.291.0, `AgentHub::others`): each report of a team session brings back the other open ones of its project: title,
+  branch, at work or waiting. Never what they answered: a session does not speak to another through the board.
+
 - **What the agents make** (1.290.0, `AgentFiles`): `/Agents/<project>/Captures`, `Pages`, `Documents`, words that are the same in both languages.
   No date in the name: a name is a document, its versions carry the dates. The project is the one the person filed the session in, or its
   folder. A file from the team's machines has the origin `session`: outside writing for what reads it, its page scripted in the sandbox.
