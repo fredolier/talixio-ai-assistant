@@ -13,6 +13,15 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - Your agent team looks for these sign-ins in all that a session sends out, and lets nothing leave when one is in it. Better connect a Google account that
   holds nothing else you care about.
 
+## 1.295.0 (2026-12-26)
+- **Talia's Android app records your meetings, screen off.** Touch the two people at the top, tell the room, put the phone down: the words show as they
+  come, « What did we decide? » answers in writing, and a notification says when the summary is ready. Without a network, the sound stays on the
+  phone and leaves when it is back.
+- **It tells you when something waits for you**, usually within a quarter of an hour, on a locked phone too: how many things, never what.
+- **On a locked phone, she shows and does nothing before you unlock it**: neither the last answer nor a card to decide, whoever holds the phone.
+- **Talia is at hand everywhere**: the phone's side button, a button in the quick settings, a widget on the home screen. All are in the app's
+  settings, *Always at hand*.
+
 ## 1.294.0 (2026-12-26)
 - **Two more professions**: *Wealth adviser* and *Accountant* (Settings → Essentials → *Your profession*). As for a lawyer: what concerns a
   server is out of sight, a European AI is asked for, notices do not quote the content, people can be invited to a folder.
@@ -1116,7 +1125,6 @@ My agent team on the Agents board (PRD J3-2).
   under the one that started it, with its state, tokens, silence and errors; **Open my agent team** leads to To handle.
 - `GET /api/team/overview`, read at most once a minute; an older master without one of its routes still shows the rest.
 - FAQ: My agent team, in both languages.
-
 
 ## 1.207.0 (2026-12-18)
 

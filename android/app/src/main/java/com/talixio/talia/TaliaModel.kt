@@ -6,6 +6,7 @@ import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,6 +27,7 @@ import com.talixio.talia.core.Reply
 import com.talixio.talia.core.SentenceFeeder
 import com.talixio.talia.core.Speech
 import com.talixio.talia.core.SpokenWords
+import com.talixio.talia.core.Summary
 import com.talixio.talia.core.Todo
 import com.talixio.talia.core.Versions
 import com.talixio.talia.core.Waits
@@ -41,7 +43,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { WELCOME, SCAN, ADDRESS, CONFIRM, LINKED, ACCESS, HOME, SETTINGS, TODO, TODO_ONE, GOALS, GOAL_ONE }
+enum class Screen { WELCOME, SCAN, ADDRESS, CONFIRM, LINKED, ACCESS, HOME, SETTINGS, TODO, TODO_ONE, GOALS, GOAL_ONE, MEETING }
 /** What the light shows: who speaks, and whether Talia waits for the person. */
 enum class Light { REST, LISTENING, THINKING, SPEAKING, WAITING, FAILED }
 
@@ -76,7 +78,10 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     /** What became of the last touch on a list, or why the list could not be read. */
     var listNote by mutableStateOf(""); private set
     var listBusy by mutableStateOf(false); private set
+    /** Something waits for the unlocking. */
     var locked by mutableStateOf(false); private set
+    /** The phone is locked: whatever the screen, only the light is shown (ui/Covered), and no card can be touched. */
+    var covered by mutableStateOf(false); private set
     /** The version the assistant offers, when it is newer than this app. */
     var update by mutableStateOf(""); private set
     /** The microphone is asked for by the activity, then [listen] again. */
@@ -91,6 +96,11 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     var pairBusy by mutableStateOf(false); private set
     var pairError by mutableStateOf(""); private set
 
+    /** The last meeting's summary; null until the assistant has said where it stands, or when there is none. */
+    var summary by mutableStateOf<Summary?>(null); private set
+
+    /** What the microphone was asked for. */
+    private var onceHeard: () -> Unit = ::listen
     private var turn: Job? = null
     private var last = ""
 
@@ -108,8 +118,28 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     private fun text(@StringRes id: Int, vararg with: Any) = getApplication<Application>().getString(id, *with)
     private fun now() = System.currentTimeMillis() / 1000
-    private fun play(tone: Tone) { if (session.sounds) tones.play(tone) }
+    private fun play(tone: Tone) { if (session.sounds && !MeetingService.recording) tones.play(tone) } // nothing is heard in a meeting
     private suspend fun <T> away(call: () -> T): T = withContext(Dispatchers.IO) { call() }
+
+    /** Is the phone locked? Asked before each way in shows anything; uncovers by itself once unlocked. */
+    fun cover(): Boolean {
+        if (!keyguard.isKeyguardLocked) {
+            if (covered) { covered = false; sendKept() }
+            return false
+        }
+        covered = true
+        if (uncovering?.isActive != true) uncovering = viewModelScope.launch { do delay(UNLOCK_LOOK_MS) while (MainActivity.visible && cover()) }
+        return true
+    }
+    private var uncovering: Job? = null
+
+    /** What waited for the unlocking is dropped: whoever asked it has gone, or could not unlock. The next to unlock asked nothing. */
+    fun giveUp() {
+        if (!locked) return
+        turn?.cancel()
+        locked = false; heard = ""
+        rest()
+    }
 
     // ---- the pairing ----
 
@@ -122,7 +152,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
             Screen.ADDRESS -> { pairFound = false; screen = home() }
             Screen.TODO_ONE -> screen = Screen.TODO
             Screen.GOAL_ONE -> screen = Screen.GOALS
-            Screen.SETTINGS, Screen.TODO, Screen.GOALS -> screen = Screen.HOME
+            Screen.SETTINGS, Screen.TODO, Screen.GOALS, Screen.MEETING -> screen = Screen.HOME
             else -> clear()
         }
     }
@@ -168,6 +198,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
             session.pair(address, cookie)
             pairAddress = address; pairFound = false; invitation = null; shown = null
             play(Tone.DONE)
+            Watch.start(getApplication())
             screen = Screen.LINKED
         } catch (e: Refused) {
             pairError = if (e.signedOut) text(R.string.code_over) else e.message ?: ""
@@ -183,16 +214,22 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     fun disconnect() {
         halt()
         WakeService.stop(getApplication())
+        MeetingService.end(getApplication())
         val api = session.api
         viewModelScope.launch { try { away { api.signOut() } } catch (e: IOException) { /* the phone forgets it all the same */ } }
-        session.forget()
-        clear()
+        forget()
         screen = Screen.WELCOME
     }
 
-    private fun signedOut() {
+    private fun forget() {
         session.forget()
+        Watch.stop(getApplication()); Notices.none(getApplication(), Notices.WAITS); Widget.draw(getApplication())
+        todo = null; goals = null; summary = null
         clear()
+    }
+
+    private fun signedOut() {
+        forget()
         pairError = text(R.string.signed_out)
         screen = Screen.WELCOME
     }
@@ -211,11 +248,15 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     fun listen() {
         if (!session.paired) return
-        val app = getApplication<Application>()
-        if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { askMicrophone = true; return }
         screen = Screen.HOME
-        begin { oneSentence() }
+        withMicrophone { begin { oneSentence() } }
     }
+
+    private fun withMicrophone(work: () -> Unit) {
+        if (getApplication<Application>().checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) work()
+        else { onceHeard = work; askMicrophone = true }
+    }
+    fun microphoneGranted() = onceHeard()
 
     /** Typed instead of said. */
     fun write(typed: String) { if (typed.isNotBlank()) begin { ask(typed.trim(), spoken = false) } }
@@ -261,20 +302,24 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         hear(sound)
     }
 
-    private fun keep(sound: ByteArray) { kept += sound; shown = null; play(Tone.DONE); rest() }
+    /** Not from a locked phone: it would leave later in the owner's name, whoever said it. */
+    private fun keep(sound: ByteArray, why: String = "") {
+        if (cover()) { fail(text(R.string.server_unreachable)); return }
+        kept += sound; shown = null; play(Tone.DONE); rest(why)
+    }
 
     private suspend fun hear(sound: ByteArray) {
         light = Light.THINKING
         val said = try { away { session.api.hear(sound) } } catch (e: Refused) { throw e } catch (e: IOException) {
             // nothing was asked yet: the sentence can leave again without doing anything twice
-            kept += sound; rest(text(R.string.kept_unreachable)); return
+            keep(sound, text(R.string.kept_unreachable)); return
         }
         if (said.isEmpty()) rest(text(R.string.not_understood)) else ask(said)
     }
 
     /** Asked again by the person, or when the network is back. */
     fun sendKept() {
-        if (kept.isEmpty() || turn?.isActive == true || !session.paired) return
+        if (kept.isEmpty() || turn?.isActive == true || !session.paired || cover()) return
         val sound = kept.removeAt(0)
         begin { hear(sound); if (kept.isNotEmpty() && light == Light.REST) viewModelScope.launch { delay(NEXT_MS); sendKept() } }
     }
@@ -282,10 +327,11 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     private suspend fun ask(words: String, spoken: Boolean = true) {
         heard = words
         when (if (spoken) SpokenWords.of(words) else SpokenWords.Word.NONE) {
-            SpokenWords.Word.STOP -> { val said = away { session.api.stop() }; held = null; tell(said.ifEmpty { text(R.string.stopped) }) }
+            SpokenWords.Word.STOP -> { val said = away { session.api.stop() }; held = null; tell(if (cover()) text(R.string.stopped) else said.ifEmpty { text(R.string.stopped) }) }
             SpokenWords.Word.SILENCE -> rest(text(R.string.quiet))
-            SpokenWords.Word.REPEAT -> tell(last.ifEmpty { text(R.string.nothing_to_repeat) })
-            SpokenWords.Word.MEETING -> tell(text(R.string.meeting_later))
+            SpokenWords.Word.REPEAT -> { unlocked(); tell(last.ifEmpty { text(R.string.nothing_to_repeat) }) }
+            SpokenWords.Word.MEETING -> { rest(); unlocked(); light = Light.REST; screen = Screen.MEETING }
+            SpokenWords.Word.MEETING_OVER -> if (MeetingService.recording) { endMeeting(); rest(); unlocked(); light = Light.REST; screen = Screen.MEETING } else tell(text(R.string.no_meeting))
             SpokenWords.Word.DRIVE_ON -> { driving = true; tell(text(R.string.driving_on)) }
             SpokenWords.Word.DRIVE_OFF -> { driving = false; answer(text(R.string.ask_waiting), true) }
             SpokenWords.Word.NONE -> answer(words, spoken)
@@ -296,21 +342,22 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     private suspend fun tell(words: String) {
         shown = Shown(heard, words)
         light = Light.SPEAKING
-        if (session.aloud && voice.say(words)) voice.said()
+        if (session.aloud && !MeetingService.recording && voice.say(words)) voice.said()
         rest()
     }
 
     private suspend fun answer(words: String, spoken: Boolean) {
+        unlocked() // a sentence can decide or do something: from a locked phone, anyone could say it
         light = Light.THINKING; shown = null; held = null; hint = ""
         val feeder = SentenceFeeder()
-        val aloud = session.aloud && spoken
+        val aloud = session.aloud && spoken && !MeetingService.recording
         var private = false // locked at some point of the answer: all of it waits
         val job = kotlin.coroutines.coroutineContext.job
         fun speak(part: String) { if (part.isNotEmpty() && voice.say(part)) light = Light.SPEAKING }
         val slow = viewModelScope.launch { delay(SLOW_MS); if (light == Light.THINKING) hint = text(R.string.still_thinking) }
         val reply = try {
             away {
-                session.api.chat(words, driving, session.quick, spoken) { piece ->
+                session.api.chat(words, driving, session.quick, spoken, meetingId()) { piece ->
                     job.ensureActive()
                     val part = feeder.feed(piece)
                     // before the phone is unlocked, what is private is neither said nor shown
@@ -351,10 +398,16 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun unlocked() {
-        if (!keyguard.isKeyguardLocked) return
+        if (!cover()) return
         locked = true; light = Light.WAITING; hint = text(R.string.unlock)
+        val asked = SystemClock.elapsedRealtime()
         play(Tone.YOUR_TURN)
-        while (keyguard.isKeyguardLocked) delay(UNLOCK_LOOK_MS)
+        do {
+            delay(UNLOCK_LOOK_MS)
+            // before looking at the lock: the phone may have slept for an hour in between
+            if (SystemClock.elapsedRealtime() - asked > UNLOCK_MS) giveUp()
+            kotlin.coroutines.coroutineContext.job.ensureActive()
+        } while (cover())
         locked = false; hint = ""
     }
 
@@ -373,7 +426,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelHeld() {
         held = null
-        act { session.api.stop().ifEmpty { text(R.string.too_late) } }
+        act(stops = true) { session.api.stop().ifEmpty { text(R.string.too_late) } }
     }
 
     fun decide(id: Int, yes: Boolean) = act(done = yes) { session.api.decide(id, yes) }
@@ -381,7 +434,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     fun close(gesture: Int, done: Boolean) = act(done) { session.api.close(gesture, done); text(if (done) R.string.gesture_done else R.string.gesture_dropped) }
 
     /** A touch on a card: what the assistant says of it replaces the card. */
-    private fun act(done: Boolean = false, call: () -> String) {
+    private fun act(done: Boolean = false, stops: Boolean = false, call: () -> String) {
+        if (cover() && !stops) return
         turn?.cancel(); voice.stop()
         light = Light.THINKING
         turn = viewModelScope.launch {
@@ -396,7 +450,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     // ---- the lists ----
 
-    /** The two lists are private: over the lock screen, they wait for the unlocking. */
+    /** The two lists, and the meeting, are private: over the lock screen, they wait for the unlocking. */
     fun openList(list: Screen) {
         turn?.cancel(); voice.stop(); rest()
         turn = viewModelScope.launch {
@@ -422,7 +476,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     fun stopGoal(g: Goal) = fromList(Screen.GOALS) { session.api.stopGoal(g.id) }
 
     private fun fromList(list: Screen, call: () -> String) {
-        if (listBusy) return
+        if (listBusy || cover()) return
         listBusy = true; listNote = ""
         viewModelScope.launch {
             try {
@@ -436,10 +490,43 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun readTodo() { todo = away { session.api.todo() } }
+    private suspend fun readTodo() {
+        val waits = away { session.api.todo() }
+        todo = waits
+        Watch.seen(getApplication(), waits, here = MainActivity.visible)
+    }
     private suspend fun readGoals() { goals = away { session.api.goals() } }
     private suspend fun read(list: Screen) {
-        try { if (list == Screen.TODO) readTodo() else readGoals() } catch (e: Refused) { if (e.signedOut) signedOut() else listNote = e.message ?: "" } catch (e: IOException) { listNote = text(R.string.cut) }
+        try { when (list) { Screen.TODO -> readTodo(); Screen.GOALS -> readGoals(); else -> readSummary() } } catch (e: Refused) { if (e.signedOut) signedOut() else listNote = e.message ?: "" } catch (e: IOException) { listNote = text(R.string.cut) }
+    }
+
+    // ---- a meeting ----
+
+    private fun meetingId() = MeetingService.now?.takeIf { it.stage == MeetingService.Stage.RECORDING }?.id ?: ""
+
+    /** Once the person has said that the room knows. */
+    fun recordMeeting() = withMicrophone {
+        halt(); clear()
+        forgetSummary()
+        WakeService.pause(getApplication())
+        MeetingService.record(getApplication())
+    }
+    fun endMeeting() = MeetingService.end(getApplication())
+    fun sendMeeting() = MeetingService.send(getApplication())
+    fun discardMeeting() { viewModelScope.launch { away { MeetingService.discard(getApplication()) } } }
+
+    /** Asked with a touch, answered in writing: the room is not disturbed. */
+    fun askDecided() = begin { answer(text(R.string.meeting_decided), spoken = false) }
+
+    fun forgetSummary() { session.summary = 0; summary = null; MeetingService.told(); Notices.none(getApplication(), Notices.SUMMARY) }
+
+    /** A summary is awaited, or there to be read. */
+    val summarised: Boolean get() { summary; return session.summary > 0 } // read again each time the summary changes
+
+    suspend fun readSummary() {
+        val file = session.summary
+        summary = if (file > 0) away { session.api.meeting(file) } else null
+        if (summary != null && summary?.state != Summary.State.WORKING) session.summaryTold = true // it is in front of them
     }
 
     // ---- around ----
@@ -455,6 +542,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
             try {
                 readTodo()
                 if (screen == Screen.GOALS) readGoals()
+                if (session.summary > 0) readSummary()
                 val offer = away { api.offer() }
                 update = if (offer.available && Versions.newer(offer.version, Session.version(getApplication()))) offer.version else ""
             } catch (e: Refused) { if (e.signedOut && session.paired) signedOut() } catch (e: IOException) { /* the last count stays */ }
@@ -466,6 +554,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         const val TONE_MS = 400L
         const val NEXT_MS = 1_500L
         const val UNLOCK_LOOK_MS = 300L
+        const val UNLOCK_MS = 30_000L
     }
 }
 

@@ -31,9 +31,25 @@ Then allow the microphone, and touch the light to speak. The keyboard at the top
 - It says a short answer and shows the rest as cards. A decision shows *Yes* and *No*.
 - An action you agree to by voice waits ten seconds: say « stop » or touch *Cancel*.
 - In its settings (top right): answer to the word « Talia », read aloud, listen again by itself, faster answers, sounds.
+- **Phone locked**: she listens, and waits for you to unlock before she shows, asks or does anything. After half a minute, she drops what was said.
 - *For you*, at the bottom left, lists what waits for you. Open one to decide, choose an answer or write your own.
 - *Objectives*, at the bottom right, shows what your agents work on and how far they are. Open one for the details, or to stop it.
-- Files and meeting recording are in the assistant: settings, *The whole assistant*.
+- Your files are in the assistant: settings, *The whole assistant*.
+
+### Record a meeting
+1. Touch the two people at the top of the screen, or say « mode réunion ».
+2. Tell the room, then touch *Everyone has been told*. You can turn the screen off and put the phone down.
+3. The words show as they come. *What did we decide?* answers in writing, without a sound.
+4. *End the meeting*, or say « fin de la réunion ». You are told when the summary is ready; it is also in the assistant's conversation.
+
+A notification stays there as long as the phone records. Without a network, the sound is kept on the phone and leaves when the network is back.
+
+### Have Talia at hand
+In Talia's settings, *Always at hand*:
+- **Tell me when something waits**: a notification, usually within a quarter of an hour. It says how many things wait, never what.
+- **The phone's side button**: *Choose*, then Talia as *digital assistant app*. A long press then calls her. The names vary with the phone.
+- **In the quick settings**: a *Speak to Talia* button, at the top of the screen.
+- **On the home screen**: the light to speak, and how many things wait for you.
 
 ### Disconnecting
 In Talia's settings, *Disconnect this phone*. If the phone is lost: on your PC, *Settings* → *Security*, remove « Talia ».

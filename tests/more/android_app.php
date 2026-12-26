@@ -51,14 +51,29 @@ check('android: the address can be changed from the icon and from the settings',
 
 // 1.124.0: the permanent notification opens Talia listening, an immutable intent
 $notices = $app('Notices');
-check('android: the permanent notification opens Talia listening, an immutable intent', str_contains($notices, 'setOngoing(true)') && str_contains($notices, 'PendingIntent.FLAG_IMMUTABLE') && str_contains($notices, 'setAction(MainActivity.SPEAK)'));
+check('android: the permanent notification opens Talia listening, an immutable intent', str_contains($notices, 'setOngoing(true)') && str_contains($notices, 'PendingIntent.FLAG_IMMUTABLE')
+    && str_contains($notices, 'val open = open(c, MainActivity.SPEAK)') && !str_contains($all, 'FLAG_MUTABLE'));
 
-// 1.164.0 (J6-1): one service only, the wake word's: not reachable by other apps, a microphone service, started only by
-// the person's switch (or again at launch once they turned it on), shown by its notification with a way to stop it
+// 1.164.0 (J6-1), 1.295.0: every service is out of reach of the other apps, or kept for Android itself by its own permission.
+// The wake word's hears only, and starts by the person's switch (or again at launch once they turned it on), shown by its
+// notification with a way to stop it
 $svc = $app('WakeService');
-preg_match_all('/<service\b[^>]*>/', $manifest, $services);
-check('android: the only service is the wake word\'s, not exported, of the microphone type', count($services[0]) === 1 && str_contains($services[0][0], 'android:name=".WakeService"')
-    && str_contains($services[0][0], 'android:exported="false"') && str_contains($services[0][0], 'android:foregroundServiceType="microphone"'));
+preg_match_all('/<service\b[^>]*>/', $manifest, $found);
+$services = [];
+foreach ($found[0] as $tag) if (preg_match('/android:name="\.(\w+)"/', $tag, $n)) $services[$n[1]] = $tag;
+$held = fn(string $tag) => str_contains($tag, 'android:exported="false"') || str_contains($tag, 'android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"');
+check('android: its services are the wake word, the meeting, the look at what waits and the tile, none open to other apps',
+    count($found[0]) === 4 && !array_diff(['WakeService', 'MeetingService', 'Watch', 'SpeakTile'], array_keys($services)) && count(array_filter($services, $held)) === 4);
+check('android: the wake word only uses the microphone', str_contains($services['WakeService'] ?? '', 'android:foregroundServiceType="microphone"'));
+preg_match_all('/<receiver\b[^>]*>/', $manifest, $receivers);
+check('android: the widget is the only receiver, not exported', count($receivers[0]) === 1 && str_contains($receivers[0][0], 'android:name=".Widget"') && str_contains($receivers[0][0], 'android:exported="false"'));
+// over the lock screen, one rule: whatever the screen, only the light
+check('android: a locked phone shows only the light, whatever the screen', str_contains($main, 'if (talia.covered) Covered(talia) else when (talia.screen)') && !preg_match('/m\.(shown|heard|held|hint|todo|goals|summary)\b/', $app('ui/Covered')));
+// a meeting: recorded from one place, the touch that says the room knows; never by itself after Android stopped the app
+$meeting = $app('MeetingService');
+check('android: a meeting is recorded only by the touch that says the room was told', substr_count($all, 'MeetingService.record(') === 1 && substr_count($all, '::recordMeeting') === 1 && !str_contains($all, '.recordMeeting()')
+    && str_contains($meeting, 'null -> if (!active) { if (left(this) && !elsewhere(this)) begin(record = false) else stopSelf() }'));
+check('android: a meeting shows its notice the whole time, with a way to end it', str_contains($meeting, 'startForeground(') && str_contains($meeting, 'R.string.meeting_end'));
 check('android: the wake word starts from the person\'s switch only, in the foreground with a notice to stop it', substr_count($all, 'WakeService.start(') === 2 && str_contains($main, 'talia.session.wake && !WakeService.running') && str_contains($app('Session'), 'Choice("wake", false)')
     && str_contains($svc, 'startForeground(') && str_contains($svc, 'R.string.wake_stop'));
 check('android: what the wake word hears is neither recorded nor sent', !str_contains($svc, 'FileOutputStream') && !preg_match('/\bPOST\b|\.hear\(|\.chat\(/', $svc) && preg_match_all('/\bapi\.(\w+)\(/', $svc, $calls) && !array_diff($calls[1], ['wakeModels', 'wakeModel']));

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.initializer
@@ -30,10 +31,12 @@ import com.talixio.talia.ui.Access
 import com.talixio.talia.ui.Address
 import com.talixio.talia.ui.Allowed
 import com.talixio.talia.ui.Confirm
+import com.talixio.talia.ui.Covered
 import com.talixio.talia.ui.Goals
 import com.talixio.talia.ui.Home
 import com.talixio.talia.ui.Ink
 import com.talixio.talia.ui.Linked
+import com.talixio.talia.ui.Meeting
 import com.talixio.talia.ui.Scan
 import com.talixio.talia.ui.Todos
 import com.talixio.talia.ui.Welcome
@@ -41,21 +44,22 @@ import com.talixio.talia.ui.Welcome
 /**
  * Talia for Android: her own screens, on the phone. What she knows and does stays on the person's assistant, reached
  * through its API (TaliaModel, :core). Here: the screens' frame, what Android is asked for, and the ways in (the icon,
- * « Speak », the notification, the wake word, the headset's button, the page's link).
+ * « Speak », the notifications, the widget, the quick settings, the phone's side button, the wake word, the headset's
+ * button, the page's link).
  */
 class MainActivity : ComponentActivity() {
     internal val talia by viewModels<TaliaModel> { viewModelFactory { initializer { TaliaModel(application) } } }
     private var allowed by mutableStateOf<Allowed?>(null)
     private var wakeAfterMicrophone = false
-    private var listenAfterMicrophone = false
+    private var askedByTalia = false
 
     private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         look()
         if (ok && wakeAfterMicrophone) wake(true)
-        if (ok && listenAfterMicrophone) talia.listen()
+        if (ok && askedByTalia) talia.microphoneGranted()
         // refused for good: Android no longer asks, its settings do
         if (!ok && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        wakeAfterMicrophone = false; listenAfterMicrophone = false
+        wakeAfterMicrophone = false; askedByTalia = false
     }
 
     override fun onCreate(state: Bundle?) {
@@ -63,9 +67,11 @@ class MainActivity : ComponentActivity() {
         val dark = SystemBarStyle.dark(getColor(R.color.background))
         enableEdgeToEdge(dark, dark)
         look()
+        talia.cover()
         setContent { Screens() }
         if (state == null) enter(intent)
         if (Notices.allowed(this) && talia.session.paired) Notices.always(this)
+        if (talia.session.paired) Watch.start(this)
         // the wake word stays on across launches once the person turned it on
         if (talia.session.paired && talia.session.wake && !WakeService.running && hears()) WakeService.start(this)
     }
@@ -73,11 +79,11 @@ class MainActivity : ComponentActivity() {
     @androidx.compose.runtime.Composable
     private fun Screens() {
         val a = allowed ?: return
-        LaunchedEffect(talia.askMicrophone) { if (talia.askMicrophone) { talia.askMicrophone = false; listenAfterMicrophone = true; askMicrophone() } }
-        LaunchedEffect(talia.locked) { if (talia.locked) getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this@MainActivity, null) }
+        LaunchedEffect(talia.askMicrophone) { if (talia.askMicrophone) { talia.askMicrophone = false; askedByTalia = true; askMicrophone() } }
+        LaunchedEffect(talia.locked) { if (talia.locked) getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this@MainActivity, notUnlocked) }
         BackHandler(talia.screen != Screen.HOME && talia.screen != Screen.WELCOME || talia.shown != null) { talia.back() }
         Box(Modifier.fillMaxSize().background(Ink.background)) {
-            when (talia.screen) {
+            if (talia.covered) Covered(talia) else when (talia.screen) {
                 Screen.WELCOME -> Welcome(talia)
                 Screen.SCAN -> Scan(talia)
                 Screen.ADDRESS -> Address(talia)
@@ -87,27 +93,37 @@ class MainActivity : ComponentActivity() {
                 Screen.HOME -> Home(talia)
                 Screen.TODO, Screen.TODO_ONE -> Todos(talia)
                 Screen.GOALS, Screen.GOAL_ONE -> Goals(talia)
-                Screen.SETTINGS -> com.talixio.talia.ui.Settings(talia, a)
+                Screen.MEETING -> Meeting(talia)
+                Screen.SETTINGS -> com.talixio.talia.ui.Settings(talia, a, remember { Quick(this@MainActivity) })
             }
         }
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); enter(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); talia.cover(); enter(intent) }
 
     private fun enter(i: Intent?) {
         when (i?.action) {
-            SPEAK -> { over(true); talia.listen() }
+            SPEAK, Intent.ACTION_ASSIST, Intent.ACTION_VOICE_COMMAND -> { over(true); talia.listen() }
+            TODO -> openWhenPaired(Screen.TODO)
+            MEETING -> openWhenPaired(Screen.MEETING)
             ADDRESS -> talia.go(Screen.ADDRESS)
             Intent.ACTION_VIEW -> talia.invited(i.getStringExtra("address"), i.getStringExtra("code"))
         }
     }
 
+    private fun openWhenPaired(list: Screen) { if (talia.session.paired) talia.openList(list) }
+
+    private val notUnlocked = object : KeyguardManager.KeyguardDismissCallback() {
+        override fun onDismissCancelled() = talia.giveUp()
+        override fun onDismissError() = talia.giveUp()
+    }
+
     /** Over the lock screen, only when Talia was called to listen: what is private waits for the unlocking. */
     private fun over(on: Boolean) { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(on); setTurnScreenOn(on) } }
 
-    override fun onResume() { super.onResume(); visible = true; look(); talia.refresh() }
+    override fun onResume() { super.onResume(); visible = true; talia.cover(); look(); talia.refresh() }
     override fun onPause() { visible = false; super.onPause() }
-    override fun onStop() { over(false); super.onStop() }
+    override fun onStop() { over(false); talia.giveUp(); super.onStop() }
 
     /** The headset's button (a wired or Bluetooth headset, while the app is in front): Talia listens, or stops. */
     override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
@@ -146,6 +162,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val SPEAK = "com.talixio.talia.SPEAK"
         const val ADDRESS = "com.talixio.talia.ADDRESS"
+        const val TODO = "com.talixio.talia.TODO"
+        const val MEETING = "com.talixio.talia.MEETING"
         @Volatile var visible = false
     }
 }

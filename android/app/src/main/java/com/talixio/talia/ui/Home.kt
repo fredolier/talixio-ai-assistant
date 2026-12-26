@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.talixio.talia.Light
+import com.talixio.talia.MeetingService
 import com.talixio.talia.R
 import com.talixio.talia.Screen
 import com.talixio.talia.TaliaModel
@@ -74,6 +75,7 @@ fun Home(m: TaliaModel) = BoxWithConstraints(Modifier.fillMaxSize().systemBarsPa
 
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Status(m, Modifier.weight(1f))
+        IconPress(Draw.MEETING, stringResource(R.string.meeting)) { m.openList(Screen.MEETING) }
         IconPress(Draw.KEYBOARD, stringResource(R.string.write)) { writing = true }
         IconPress(Draw.SETTINGS, stringResource(R.string.settings)) { m.go(Screen.SETTINGS) }
     }
@@ -101,6 +103,7 @@ fun Home(m: TaliaModel) = BoxWithConstraints(Modifier.fillMaxSize().systemBarsPa
 
 @Composable
 private fun Status(m: TaliaModel, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    if (MeetingService.now != null || m.summarised) { MeetingLine(m); return@Row }
     val quiet = m.online && !m.driving
     if (!quiet) Box(Modifier.size(8.dp).background(if (m.online) Ink.brand else Ink.edge, CircleShape))
     if (!quiet) Say(stringResource(if (!m.online) R.string.offline else R.string.driving), style = Type.tiny, color = Ink.quiet)

@@ -149,6 +149,7 @@ final class Web
             // (as decision cards), the agents' questions, the gestures only you make; the oldest first
             if ($path === '/api/talia/todo' && $method === 'GET') { $this->json(['items' => $this->app->taliaTodo()]); return; }
             if ($path === '/api/talia/goals' && $method === 'GET') { $this->json(['goals' => $this->app->taliaGoals()->all()]); return; } // 1.267.0
+            if (preg_match('#^/api/talia/meeting/(\d+)$#', $path, $tm) && $method === 'GET') { $this->json($this->app->taliaMeeting()->of((int)$tm[1])); return; }
             if (preg_match('#^/api/talia/goals/([\w-]+)/stop$#', $path, $tg) && $method === 'POST') {
                 try { $this->json(['say' => $this->app->taliaGoals()->stop($tg[1])]); }
                 catch (\InvalidArgumentException $e) { $this->fail(404, I18n::t($this->app, $e->getMessage())); }
@@ -1756,7 +1757,7 @@ final class Web
             if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK || !isset($_GET['seq'])) $this->fail(400, 'Upload failed.');
             if ((int)$f['size'] > 25_000_000) $this->fail(413, 'File too large.');
             $ext = strtolower((string)pathinfo((string)$f['name'], PATHINFO_EXTENSION));
-            if (!in_array($ext, ['webm', 'ogg', 'oga', 'opus', 'm4a', 'mp4'], true)) $this->fail(400, 'not an audio recording');
+            if (!in_array($ext, ['webm', 'ogg', 'oga', 'opus', 'm4a', 'mp4', 'aac'], true)) $this->fail(400, 'not an audio recording');
             if (!$this->app->transcriber()->enabled()) $this->fail(400, 'Transcription is off. Turn it on in Settings → Voice.');
             $space = (int)($_POST['space'] ?? 0);
             if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);

@@ -15,11 +15,13 @@ class Session(private val c: Context) {
     val address get() = prefs.getString(ADDRESS, "") ?: ""
     private val cookie get() = prefs.getString(COOKIE, "") ?: ""
     val paired get() = address.isNotEmpty() && cookie.isNotEmpty()
-    val api get() = AssistantApi(address, cookie, agent(c))
+    /** The address and its session read together: one connection's session never goes to another's address. */
+    val api get() = prefs.all.let { AssistantApi(it[ADDRESS] as? String ?: "", it[COOKIE] as? String ?: "", agent(c)) }
 
-    fun pair(address: String, cookie: String) = prefs.edit().putString(ADDRESS, address).putString(COOKIE, cookie).apply()
+    /** To another assistant, what was known of the one before goes. */
+    fun pair(address: String, cookie: String) = prefs.edit().apply { if (address != this@Session.address) KNOWN.forEach(::remove) }.putString(ADDRESS, address).putString(COOKIE, cookie).apply()
     /** Signed out: the address stays, only a new code is asked for. */
-    fun forget() = prefs.edit().remove(COOKIE).apply()
+    fun forget() = prefs.edit().remove(COOKIE).apply { KNOWN.forEach(::remove) }.apply()
 
     var aloud by Choice("aloud", true)
     var sounds by Choice("sounds", true)
@@ -28,6 +30,15 @@ class Session(private val c: Context) {
     var quick by Choice("quick", false)
     var wake by Choice("wake", false)
     var overlayAsked by Choice("overlay_asked", false)
+    /** A notification when something new waits. */
+    var tell by Choice("tell", true)
+
+    /** What was waiting at the last look: how many, and which the person was told of or saw. */
+    var waiting get() = prefs.getInt("waiting", 0); set(n) = prefs.edit().putInt("waiting", n).apply()
+    var told: Set<String> get() = prefs.getStringSet("told", emptySet())!!; set(keys) = prefs.edit().putStringSet("told", keys).apply()
+    /** The recording whose summary is awaited or not read yet, 0 when none. */
+    var summary get() = prefs.getInt("summary", 0); set(file) = prefs.edit().putInt("summary", file).remove("summary_told").apply()
+    var summaryTold by Choice("summary_told", false)
 
     private inner class Choice(private val key: String, private val usual: Boolean) {
         operator fun getValue(s: Session, p: kotlin.reflect.KProperty<*>) = prefs.getBoolean(key, usual)
@@ -60,6 +71,8 @@ class Session(private val c: Context) {
         private const val ADDRESS = "address"
         private const val COOKIE = "cookie"
         private const val EARLIER = "MainActivity"
+        /** What this device keeps of the assistant itself. */
+        private val KNOWN = listOf("waiting", "told", "summary", "summary_told")
         private const val WRITTEN = "assistant.txt"
 
         fun version(c: Context): String = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: ""
