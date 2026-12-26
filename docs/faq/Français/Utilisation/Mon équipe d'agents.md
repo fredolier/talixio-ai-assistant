@@ -85,7 +85,7 @@ le modèle de l'assistant n'en a aucun moyen. Il faut Talixio Agent Network 0.66
 
 **En une phrase (1.281.0).** Dites à Talia, ou écrivez dans la discussion, « mets à jour la flotte » : la dernière version
 s'installe tout de suite, et un avis dit comment cela s'est passé. « La flotte est-elle à jour ? » dit quelle version tourne,
-laquelle est sortie et laquelle va s'installer. Depuis un espace Confidentiel ou Secret, un message transféré ou pendant une
+laquelle est sortie et laquelle va s'installer. Pour une version mise de côté, dites « mets à jour la flotte quand même ». Depuis un espace Confidentiel ou Secret, un message transféré ou pendant une
 réunion, la phrase ne demande rien. Les mêmes boutons sont dans la page de l'équipe elle-même (Réglages, Nouveautés ; équipe
 0.79.0 ou plus récente).
 

@@ -11,34 +11,35 @@ final class TeamUpdateAsk
     private const TEAM = "(?:(?:la|ma|the|my)\\s+)?(?:flotte|fleet|(?:mon |l')?équipe d'agents|agent team)(?:\\s+talixio)?";
     private const VERSION = '(?:\s+(?:en|à|vers|to|dans)\s+(?:la\s+)?(?:version\s+)?v?(?<version>\d+\.\d+(?:\.\d+)?))?';
     private const NOW = "(?:[\\s,]+(?:maintenant|tout de suite|dès maintenant|now|s'il te plaît|stp|please))*";
+    private const ANYWAY = '(?<anyway>\s+(?:quand même|malgré tout|anyway))?';
     private const NEWS = '(?:une\s+|la\s+|a\s+|an\s+)?(?:nouvelle version|mise à jour|dernière version|new version|update)';
 
     public function __construct(private readonly App $app) {}
 
-    /** @return array{do:'update'|'look', version:string}|null */
+    /** @return array{do:'update'|'look', version:string, anyway:bool}|null */
     public static function parse(string $text): ?array
     {
         $t = CodeSessionAsk::plain($text);
         $start = '/^' . CodeSessionAsk::ASIDE . CodeSessionAsk::POLITE;
-        $end = self::VERSION . self::NOW . '$/iu';
+        $end = self::VERSION . self::ANYWAY . self::NOW . '$/iu';
         $of = '\s+(?:de|pour|of|for)\s+' . self::TEAM;
         foreach ([
             '(?:mets|met|mettre|mettez|remets)(?:-moi)?\s+(?:à jour\s+' . self::TEAM . '|' . self::TEAM . '\s+à jour)',
             '(?:lance|lancer|fais|faire|installe|installer|run|install)(?:-moi)?\s+' . self::NEWS . $of,
             '(?:update|upgrade)\s+' . self::TEAM,
-        ] as $asked) if (preg_match($start . $asked . $end, $t, $m)) return ['do' => 'update', 'version' => $m['version'] ?? ''];
+        ] as $asked) if (preg_match($start . $asked . $end, $t, $m)) return ['do' => 'update', 'version' => $m['version'] ?? '', 'anyway' => ($m['anyway'] ?? '') !== ''];
         foreach ([
             "(?:est-ce qu'|(?:vérifie|regarde|cherche|check|see)\\s+(?:s'|if\\s+))?(?:il\\s+)?(?:y a(?:-t-il)?|there is|is there)\\s+" . self::NEWS . $of,
             '(?:vérifie|regarde|cherche|check|look for)\s+' . self::NEWS . $of,
             '(?:est-ce que\s+)?' . self::TEAM . '\s+est(?:-elle)?\s+à jour',
             'is\s+' . self::TEAM . '\s+up to date',
             '(?:quelle est la version|(?:en |à )?quelle version|which version|what version)(?:\s+(?:de|est|of|is))?\s+' . self::TEAM . '(?:\s+(?:on|tourne))?',
-        ] as $asked) if (preg_match('/^' . CodeSessionAsk::ASIDE . $asked . self::NOW . '$/iu', $t)) return ['do' => 'look', 'version' => ''];
+        ] as $asked) if (preg_match('/^' . CodeSessionAsk::ASIDE . $asked . self::NOW . '$/iu', $t)) return ['do' => 'look', 'version' => '', 'anyway' => false];
         return null;
     }
 
     /** Does it, and says what is going to happen. */
-    public function answer(string $do, string $version = ''): string
+    public function answer(string $do, string $version = '', bool $anyway = false): string
     {
         $team = $this->app->team();
         try { $u = $team->update(); }
@@ -51,6 +52,9 @@ final class TeamUpdateAsk
         if ($do === 'look') return $out . ' ' . $this->coming($u);
         // the machine takes the latest one and no other: another version named is not what would be installed
         if ($version !== '' && !str_starts_with($u['available'] . '.', "$version.")) return $out . ' ' . $this->t('Only the latest version can be installed: nothing was asked for.');
+        // set aside by the person, perhaps because nobody published it: they may have forgotten, and the page is not in front of them
+        if (!$anyway && ($u['last']['state'] ?? '') === 'held' && $u['last']['to'] === $u['available'])
+            return $this->t('You set version {v} aside. To install it all the same, say « update the fleet anyway ».', ['v' => $u['available']]);
         try { $team->askUpdate(); }
         catch (\RuntimeException $e) { return $e->getMessage(); }
         $team->followUpdate();

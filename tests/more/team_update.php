@@ -9,7 +9,7 @@ foreach (['mets à jour la flotte' => 'update', 'Talia, mets la flotte à jour m
     'quelle est la version de la flotte ?' => 'look', "mets à jour l'équipe" => null, 'mets à jour la flotte et Debian' => null, 'mets à jour la note sur la flotte' => null, 'comment mettre à jour la flotte ?' => null,
     'ne mets pas à jour la flotte' => null, 'mets à jour le groupe web' => null, 'la flotte est à jour, publie la note' => null] as $said => $want)
     check("team update: « $said »", (TeamUpdateAsk::parse($said)['do'] ?? null) === $want, json_encode(TeamUpdateAsk::parse($said)));
-check('team update: a version named is read', TeamUpdateAsk::parse('mets la flotte à jour en 0.77.0') === ['do' => 'update', 'version' => '0.77.0']);
+check('team update: a version named is read', TeamUpdateAsk::parse('mets la flotte à jour en 0.77.0') === ['do' => 'update', 'version' => '0.77.0', 'anyway' => false]);
 
 if (!function_exists('openssl_pkey_new')) { echo "  (team update: no openssl extension, the rest skipped)\n"; return; }
 $d = test_dir('team-update');
@@ -42,6 +42,11 @@ foreach (['busy' => 'was not updated', 'failed' => 'did not go through', 'update
     check("team update: how it went is told once ($how)", $app->team()->noticeUpdate() && !$app->team()->noticeUpdate()
         && str_contains((string)$app->store->q('SELECT title FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), $title));
 }
+$held = ['last' => ['state' => 'held', 'from' => '0.79.0', 'to' => '0.80.0', 'at' => 1, 'detail' => '']];
+$state($held); $r = $say('mets à jour la flotte');
+check('team update: a version the person set aside is not asked for without saying so', str_contains($r, 'set version 0.80.0 aside') && $lastReq()['method'] === 'GET', $r);
+$r = $say('mets à jour la flotte quand même');
+check('team update: … but it is when they say so', !str_contains($r, 'aside') && $lastReq()['method'] === 'POST' && $lastReq()['path'] === '/api/update', $r); // the stand-in master takes one request only
 $state(['asked' => true]);
 check('team update: already under way', str_contains($say('mets à jour la flotte'), 'under way') && $lastReq()['method'] === 'GET');
 $state(['available' => '']);

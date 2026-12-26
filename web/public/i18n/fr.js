@@ -6212,6 +6212,7 @@ window.I18N.fr = {
   "No version newer than {v} is known. Its machine is looking again now: ask me again in a minute.": "Aucune version plus récente que la {v} n'est connue. Sa machine cherche de nouveau : redemandez-moi dans une minute.",
   "Only the latest version can be installed: nothing was asked for.": "Seule la dernière version peut s'installer : rien n'a été demandé.",
   "Your agent team is now on version {v}": "Votre équipe d'agents est passée à la version {v}",
+  "You set version {v} aside. To install it all the same, say « update the fleet anyway ».": "Vous avez mis de côté la version {v}. Pour l'installer tout de même, dites « mets à jour la flotte quand même ».",
   "Your agent team was not updated": "Votre équipe d'agents n'a pas été mise à jour",
   "It will be installed by itself from {time}, once nothing runs.": "Elle s'installera toute seule à partir du {time}, quand rien ne tournera.",
   "If you did not publish this version, stop it.": "Si vous n'avez pas publié cette version, arrêtez-la.",

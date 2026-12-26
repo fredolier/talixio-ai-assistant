@@ -310,7 +310,7 @@ final class QuickAnswers
         if (!$this->attended() || !$this->internal() || Privacy::$untrusted || ($ask = TeamUpdateAsk::parse($this->plain)) === null) return null;
         if (!$this->app->codeSessions()->available()) return null;
         $this->heard();
-        return $this->say((new TeamUpdateAsk($this->app))->answer($ask['do'], $ask['version']), ['team_update' => true]);
+        return $this->say((new TeamUpdateAsk($this->app))->answer($ask['do'], $ask['version'], $ask['anyway']), ['team_update' => true]);
     }
 
     /** A project whose name was only near what was said: a request for that one, read back, that « oui » carries out. */

@@ -77,7 +77,7 @@ Nothing starts while a mission runs. A version that failed is not tried again by
 assistant's model has no way to. This needs Talixio Agent Network 0.66.0 or later; before that, `sudo fleet-update` on its machine.
 
 **In a sentence (1.281.0).** Tell Talia, or write in the chat, « update the fleet »: the latest version is installed at once, and a
-notice says how it went. « Is the fleet up to date? » says which version runs, which one is out and which one is coming. From a
+notice says how it went. « Is the fleet up to date? » says which version runs, which one is out and which one is coming. A version you set aside asks for « update the fleet anyway ». From a
 Confidential or Secret space, a forwarded message or during a meeting, the sentence asks for nothing. The same buttons are on the
 team's own page (Settings, What's new; team 0.79.0 or later).
 
