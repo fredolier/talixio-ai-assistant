@@ -50,5 +50,6 @@ Projects is in *More*, in the bar at the bottom. Touch the title to open the lis
 the whole screen, and the back button returns to the conversation.
 
 ## What does not change
-Nothing is sent, published or deleted without your agreement, and each request is approved on its own. **Pilotage** is still there,
+Nothing is sent, published or deleted without your agreement, and each request is approved on its own. What an agent may do alone is
+chosen in **Agents' rights** (*Change the rights*, on a mission). **Pilotage** is still there,
 with the roles, the machines and the agents' autonomy.

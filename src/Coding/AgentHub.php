@@ -27,6 +27,8 @@ final class AgentHub
      */
     public const PERMS = ['learn', 'read', 'off'];
     public const LEARN_AT = 3;
+    /** 1.284.0: may an agent record its work and send its own branch without asking? Off until you say so (AgentRules). */
+    private const OWN_BRANCH = 'agents.own_branch';
     private const AGENTS = '/^[a-z0-9][a-z0-9._-]{0,39}$/';
 
     /** A tool named without saying on what: a session of the agent team followed from outside only knows that it works */
@@ -281,7 +283,9 @@ final class AgentHub
                 $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
                 $goalSays = $this->goals()->permission($id, (string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), $safe, (string)($set['cwd'] ?? $s['cwd']),
                     is_array($e['talixio_paths'] ?? null) ? $e['talixio_paths'] : []); // S1: the paths as the machine reaches them (agent-hook.sh)
-                $auto = $goalSays ?? $this->permAuto($keys, (string)($set['cwd'] ?? $s['cwd']));
+                $cwd = (string)($set['cwd'] ?? $s['cwd']);
+                $auto = $goalSays ?? $this->permAuto($keys, $cwd);
+                if ($auto === '' && $this->ownBranch() && ($e['tool_name'] ?? '') === 'Bash' && PermCheck::ownBranch((string)($e['tool_input']['command'] ?? ''), $cwd)) $auto = 'branch';
                 if ($auto === '' && $this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks for permission'), self::label($s) . ': ' . mb_substr($q, 0, 200), type: 'agent');
                 break;
             case 'Notification':
@@ -325,6 +329,7 @@ final class AgentHub
             $this->command($id, 'allow', '', 'assistant');
             $this->log($id, 'assistant', 'notice', match (true) {
                 $auto === 'read' => I18n::t($this->app, 'Allowed by the assistant: it only reads.'),
+                $auto === 'branch' => I18n::t($this->app, 'Allowed by your rule: it records its work and sends its own branch.'),
                 $auto === 'learned' => I18n::t($this->app, 'Allowed by the assistant: you allowed this {n} times or more in this project, and never denied it.', ['n' => self::LEARN_AT]),
                 default => I18n::t($this->app, 'Allowed by the assistant: you allowed requests like this one ({keys}) {n} times or more in this project, in at least 2 forms, and never denied them.',
                     ['keys' => substr($auto, 5), 'n' => self::LEARN_AT]),
@@ -684,6 +689,51 @@ final class AgentHub
         if (!in_array($mode, self::PERMS, true)) throw new \InvalidArgumentException('unknown mode: ' . $mode);
         $this->app->store->set('agents.perms', $mode);
         return ['perms' => $mode];
+    }
+
+    /** Your rule on the work branch, unless you answer every request yourself or your organisation has it so. */
+    public function ownBranch(): bool { return $this->app->store->get(self::OWN_BRANCH) === '1' && $this->permMode() !== 'off' && !HouseRules::on('approvals'); }
+
+    public function setOwnBranch(bool $on): void
+    {
+        if ($on) HouseRules::refuse('approvals');
+        if ($on && $this->permMode() === 'off') throw new \InvalidArgumentException('You answer every request yourself for now: let the assistant answer what only reads first.');
+        $this->app->store->set(self::OWN_BRANCH, $on ? '1' : '0');
+    }
+
+    /**
+     * 1.284.0: the requests answered so far, by project and kind of command: ['id', 'cwd', 'key', 'allowed', 'denied', 'updated',
+     * 'auto' => goes on without you], those that came back most first. The wider kinds they were grouped under are left out.
+     */
+    public function habits(int $limit): array
+    {
+        $rows = $this->app->store->q('SELECT p.* FROM agent_perms p WHERE NOT EXISTS (SELECT 1 FROM agent_perm_links l WHERE l.cwd = p.cwd AND l.gkey = p.key)
+            ORDER BY p.allowed + p.denied DESC, p.updated DESC LIMIT CAST(? AS INTEGER)', [$limit])->fetchAll();
+        return array_map(fn($r) => ['id' => self::habitId($r), 'cwd' => $r['cwd'], 'key' => $r['key'], 'allowed' => (int)$r['allowed'], 'denied' => (int)$r['denied'], 'updated' => (int)$r['updated'],
+            'auto' => $this->permAuto([[$r['key']]], $r['cwd']) !== ''], $rows);
+    }
+
+    private static function habitId(array $row): string { return substr(sha1($row['cwd'] . "\n" . $row['key']), 0, 16); }
+
+    /** From now on this kind of command goes on without you in that project, or asks you each time (a no is never widened). */
+    public function setHabit(string $id, bool $allow): void
+    {
+        if ($allow) HouseRules::refuse('approvals');
+        if ($allow && $this->permMode() !== 'learn') throw new \InvalidArgumentException('The assistant does not follow your past answers for now: change that rule first.');
+        foreach ($this->app->store->q('SELECT cwd, key FROM agent_perms')->fetchAll() as $r) {
+            if (self::habitId($r) !== $id) continue;
+            $this->app->store->q('UPDATE agent_perms SET allowed = CASE WHEN ? THEN MAX(allowed, CAST(? AS INTEGER)) ELSE 0 END, denied = ?, updated = ? WHERE cwd = ? AND key = ?',
+                [(int)$allow, self::LEARN_AT, $allow ? 0 : 1, time(), $r['cwd'], $r['key']]);
+            return;
+        }
+        throw new \InvalidArgumentException('There is no such rule any more.');
+    }
+
+    /** What agents asked and you answered yourself on the board since then: the text of each request. @return string[] */
+    public function askedYou(int $since): array
+    {
+        return $this->app->store->q("SELECT e.text FROM agent_events e WHERE e.kind = 'permission' AND e.ts >= ? AND
+            (SELECT n.who FROM agent_events n WHERE n.session = e.session AND n.id > e.id AND n.kind = 'queued' AND n.text IN ('allow', 'deny', 'always') ORDER BY n.id LIMIT 1) = 'you'", [$since])->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     /**

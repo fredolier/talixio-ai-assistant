@@ -78,6 +78,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `485-settings-home.js` | The settings' front page, and what an organisation decided for its people |
 | `487-automations.js` | Automations: the one list, one of them in full |
 | `488-automation-form.js` | An automation made from a sentence, or changed: its form |
+| `489-agent-rules.js` | Agents' rights: every rule imposed on the agents, and the choice |
 | `490-inbox.js` | To handle: approvals, questions, notifications, mail |
 | `491-team-update.js` | To handle → My agent team: its version and its update |
 | `492-projects.js` | Projects: the conversation that steers every agent, the list, where everything stands |

@@ -69,7 +69,7 @@ final class MissionSources
         [$free, $asks, $never] = ['Without asking', 'Asks you', 'Cannot do it'];
         $rows = match ($kind) {
             'job', 'roles' => [['Read your files and the web', $free], ['Save its report in Files', $free], ['Send, publish, delete', $never]],
-            'goal', 'session' => [['Read and write the code of its folder', $this->t('Its own settings')], ['Push, install, delete', $asks]],
+            'goal', 'session' => [['Read and write the code of its folder', $this->t('Its own settings')], ['Record its work and send its own branch', $this->app->agentHub()->ownBranch() ? $free : $asks], ['Merge, install, delete', $asks]],
             'visibility' => [['Publish what your guidelines allow', $free], ['Anything else', $asks]],
             default => [['Work in its own workspace', $free], ['Commands your team keeps for you', $asks]],
         };

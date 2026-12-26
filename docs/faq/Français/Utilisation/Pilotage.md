@@ -85,7 +85,7 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
     - *Toujours me demander* : comme avant la 1.55.0.
 
     Une demande étiquetée *À vérifier* (push, suppressions, réseau, installations, scripts, ses propres réglages) vous
-    attend toujours.
+    attend toujours, sauf l'envoi d'une branche de travail une fois permis dans **Droits des agents** (1.284.0).
   - **Marquer comme vu** range une session terminée dans Au calme ; **Oublier** la retire du tableau avec son fil (les
     deux dans le menu **⋯** en haut de la conversation).
   - **Arrêter** met fin au travail de la session. Une session démarrée depuis le tableau (ci-dessous) est terminée sur sa

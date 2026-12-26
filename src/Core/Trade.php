@@ -26,7 +26,7 @@ final class Trade
         'talia' => ['Talia', 'The assistant by voice.', ['talia'], [], []],
         'law' => ['French & EU law', 'Légifrance, JudiLibre and EUR-Lex, with their sources.', [], ['legifrance'], ['legifrance_', 'judilibre_', 'eurlex_']],
         'apps' => ['Apps', 'Small apps and dashboards made on request.', ['apps'], [], ['app_']],
-        'pilotage' => ['Pilotage', 'Coding agents and their objectives.', ['pilotage'], [], ['agents_', 'agent_', 'goal_', 'direct', 'directive_', 'conductor_', 'ask_director', 'role_']],
+        'pilotage' => ['Pilotage', 'Coding agents and their objectives.', ['pilotage', 'rules'], [], ['agents_', 'agent_', 'goal_', 'direct', 'directive_', 'conductor_', 'ask_director', 'role_']],
         'team' => ['My agent team', 'Long missions given to a team of agents (Talixio Fleet).', [], ['team'], ['team_']],
         'business' => ['Business figures', 'Visibility, spending budget, prospects, administrative deadlines.', [], ['business'], ['visibility', 'money_', 'prospect_', 'prospects', 'deadlines']],
         'dolibarr' => ['Dolibarr', 'Invoices, quotes and customers from Dolibarr.', [], ['dolibarr'], ['dolibarr']],

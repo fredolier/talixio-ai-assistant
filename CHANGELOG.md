@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.284.0 (2026-12-26)
+- **Agents' rights: every rule imposed on your agents, on one page** (menu *Assistant*; *More* on a phone). Each says in plain words what it
+  holds back, who set it and how often it made them ask, with the choice beside it. The last changes are written down.
+- **The same by talking**: « go over the rules of my agents ». The assistant reads them, proposes, and changes them after one yes
+  (`agents_rules`, `agents_rules_change`).
+- **Record its work and send its own branch**: a new choice, off at the start. Once on, `git add`, `git commit` and the push of a named
+  work branch no longer ask, objectives included. The main branch, a forced push, a tag, a merge and a deployment always ask.
+- **Fewer questions about commits**: a commit message on several lines is no longer taken for hidden code, and the assistant ranks
+  recording work and sending a work branch as a technical matter. It no longer adds a prohibition you did not set.
+- *What the agent may do*, on a mission, follows your real rules and leads to the page.
+
 ## 1.282.0 (2026-12-26)
 - **Projects: clean up the finished missions.** *Clean up*, beside *Ended since yesterday* and under the table, takes them all off the list;
   *Take off the list* does it for one. Nothing is deleted: *Undo* at once, or *Off the list* later. A session still open, waiting or at

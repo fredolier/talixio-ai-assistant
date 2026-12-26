@@ -5220,6 +5220,7 @@ a.acct-row:hover b{color:var(--brand)}
 .pj-rights{margin:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .pj-rights div{display:flex;justify-content:space-between;gap:var(--sp-3);font-size:var(--fs-3);line-height:var(--lh-3)}
 .pj-rights dd{margin:0;color:var(--muted-foreground);text-align:right;overflow-wrap:anywhere}
+.pj-rules{align-self:flex-start;font-size:var(--fs-2);line-height:var(--lh-2)}
 .pj-rights:not(.pj-tech *) dd{flex:none;max-width:50%}
 .pj-more{margin:0}
 .pj-more summary{min-height:var(--h-btn-sm);font-size:var(--fs-2);line-height:var(--h-btn-sm);color:var(--muted-foreground);cursor:pointer}
@@ -5410,4 +5411,54 @@ a.acct-row:hover b{color:var(--brand)}
   .am-row .am-next{display:none}
   .am-row.off .am-next{display:block}
   .am-saybox textarea{padding-right:var(--sp-16)}
+}
+
+/* === section: agents' rights (1.284.0) === */
+/* web/app/489-agent-rules.js, docs/design/agent-rules.md: the rules by group, and on a large screen what asks the most and the
+   last changes beside them. On a phone the choice goes under its text, over the whole width. */
+:root{--w-ar-side:280px; --w-ar:1120px; --w-ar-pick:264px}
+.ar-view{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--background)}
+.ar-view>.error{margin:var(--sp-3) var(--sp-5) 0}
+.ar-cols{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) var(--w-ar-side);align-content:start;gap:var(--sp-6);padding:var(--sp-5) max(var(--sp-5),calc((100% - var(--w-ar))/2)) var(--sp-10)}
+.ar-list{display:flex;flex-direction:column;gap:var(--sp-6);min-width:0}
+.ar-view :is(h3,p){margin:0}
+.ar-view h3{font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-semibold)}
+.ar-cols p{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+.ar-view ul{list-style:none;margin:0;padding:0}
+.ar-list .ar-rows{margin-top:var(--sp-2);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.ar-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4)}
+.ar-row+.ar-row{border-top:1px solid var(--border)}
+.ar-row.busy{opacity:.6;pointer-events:none}
+.ar-t{display:flex;flex-direction:column;gap:var(--sp-half);min-width:0;overflow-wrap:anywhere;font-size:var(--fs-2);line-height:var(--lh-2)}
+.ar-t b{font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-medium)}
+.ar-t .ar-code{font-family:var(--font-mono);font-size:var(--fs-2)}
+.ar-t small{font-size:var(--fs-2);color:var(--muted-foreground)}
+.ar-t .ar-asked{color:var(--foreground);font-weight:var(--fw-medium)}
+.ar-row>:is(.seg,select,.btn,.ar-lock){flex:none}
+.ar-row>select{width:var(--w-ar-pick)}
+.ar-lock{display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-2);color:var(--muted-foreground)}
+.ar-lock .i{width:var(--icon-sm);height:var(--icon-sm)}
+.ar-side{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:var(--sp-6);min-width:0}
+.ar-side ul{margin-top:var(--sp-2)}
+.ar-side li{font-size:var(--fs-2);line-height:var(--lh-2);overflow-wrap:anywhere}
+#ar-log li{display:flex;flex-direction:column;padding:var(--sp-2) 0}
+#ar-log small{font-size:var(--fs-2);color:var(--muted-foreground)}
+.ar-side li+li{border-top:1px solid var(--border)}
+#ar-top button{display:flex;justify-content:space-between;gap:var(--sp-3);width:100%;padding:var(--sp-2) 0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+#ar-top button:hover{color:var(--brand)}
+#ar-top button span{min-width:0;overflow-wrap:anywhere}
+@media (max-width:1100px){
+  .ar-cols{grid-template-columns:minmax(0,1fr)}
+  .ar-side{position:static;display:contents}
+  #ar-top{order:-1}
+}
+@media (max-width:760px){
+  .ar-view .am-bar p{display:none}
+  .ar-cols{padding:var(--sp-4) var(--sp-4) var(--sp-8);gap:var(--sp-5)}
+  .ar-row{flex-direction:column;align-items:stretch;gap:var(--sp-3)}
+  .ar-row>select{width:100%}
+  .ar-row>.seg{display:flex}
+  .ar-row>.seg button{flex:1;min-height:var(--h-btn-lg)}
+  .ar-row>.btn{align-self:flex-start;min-height:var(--h-btn-lg)}
+  #ar-top button{min-height:var(--h-btn-lg);align-items:center}
 }

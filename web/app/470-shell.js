@@ -7,7 +7,7 @@
 // in the editor — and upload, People's « New contact », the space editor): nothing is sent or removed from here.
 const PALETTE_VIEWS = [['home', 'Today', 'home day agents live numbers'], ['chat', 'Chat', 'conversation message'], ['inbox', 'To handle', 'inbox approvals agents questions waiting'], ['notifications', 'Notifications', 'inbox to handle'], ['board', 'Tasks', 'board kanban todo'],
   ['library', 'Files', 'library documents'], ['people', 'People', 'contacts'], ['mail', 'Mail', 'email inbox'], ['projects', 'Projects', 'missions agents objectives delegate'], ['tasks', 'Automations', 'routines schedules reminders'],
-  ['jobs', 'Background work', 'background jobs missions'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'],
+  ['jobs', 'Background work', 'background jobs missions'], ['pilotage', 'Pilotage', 'director roles'], ['apps', 'Apps', 'applications'], ['memory', 'Memory', 'remember'], ['rules', "Agents' rights", 'rules autonomy permissions allow git push questions'],
   ['privacy', 'Privacy', 'confidentiality masking'], ['activity', 'Usage', 'activity costs budget'], ['account', 'My account', 'sign-in devices password passkeys language theme sign out'], ['settings', 'Settings', 'preferences configuration']];
 /** Goes to a view (unless it is the one shown), then resolves once the router has run. */
 const paletteGo = v => new Promise(r => {

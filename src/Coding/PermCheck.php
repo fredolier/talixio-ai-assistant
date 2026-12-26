@@ -48,8 +48,7 @@ final class PermCheck
     {
         $parts = self::split($cmd);
         if ($parts === null) return ['level' => 'risk', 'why' => 'hidden'];
-        // 1.67.4: the agent's own folder (its settings, hooks, commands), named anywhere, even as a redirection's target
-        if (preg_match('#(?<![\w.-])\.claude(?=/|$|[\s\'"`;|&)])#', $cmd)) return ['level' => 'risk', 'why' => 'settings'];
+        if (self::namesSettings($cmd)) return ['level' => 'risk', 'why' => 'settings'];
         $read = $parts !== [];
         foreach ($parts as [$seg, $writes]) {
             $w = self::words($seg);
@@ -69,7 +68,7 @@ final class PermCheck
     {
         $parts = self::split($cmd);
         if ($parts === null) return null;
-        if (preg_match('#(?<![\w.-])\.claude(?=/|$|[\s\'"`;|&)])#', $cmd)) return ['settings'];
+        if (self::namesSettings($cmd)) return ['settings'];
         $out = [];
         foreach ($parts as [$seg]) if (($w = self::words($seg)) && ($why = self::risk($w)) !== '') $out[] = $why;
         return array_values(array_unique($out));
@@ -124,6 +123,9 @@ final class PermCheck
         return true;
     }
 
+    /** The body ends at the first line that is the marker alone, as in the shell; nothing but the closing may follow it. */
+    private const QUOTED_TEXT = '/\G"\$\(cat <<\'(\w+)\'\n(?:(?!\1\n)[^\n]*\n)*+\1\n\s*\)"/';
+
     /**
      * The command cut at its shell operators (&&, ||, ;, |, &, newlines) outside quotes: [[segment, writes a file], …];
      * null when it holds code the card cannot show ($(…), backticks).
@@ -140,6 +142,8 @@ final class PermCheck
                 elseif ($c === '`' || ($c === '$' && ($cmd[$i + 1] ?? '') === '(')) return null;
                 $cur .= $c; continue;
             }
+            // 1.284.0: "$(cat <<'EOF' … EOF)", how Claude Code writes a message of several lines: quoted this way it is text and runs nothing
+            if ($c === '"' && preg_match(self::QUOTED_TEXT, $cmd, $m, 0, $i)) { $cur .= '"text"'; $i += strlen($m[0]) - 1; continue; }
             if ($c === "'" || $c === '"') { $q = $c; $cur .= $c; continue; }
             if ($c === '`' || ($c === '$' && ($cmd[$i + 1] ?? '') === '(') || ($c === '(' && trim($cur) === '') ) return null;
             if ($c === '>' || $c === '<' && ($cmd[$i + 1] ?? '') === '(') {
@@ -222,6 +226,45 @@ final class PermCheck
         if ($c !== 'git' && !in_array($c, self::READ, true) && preg_grep('/^(deploy|release|publish)([:_-]\S*)?$/i', $args)) return 'deploy';
         return '';
     }
+
+    /** A push of one work branch, spelled out: no option but -u, one name with a folder (claude/fix-menu), to origin. */
+    private const PUSH_BRANCH = '#^git push (?:(?:-u|--set-upstream) )?origin ([A-Za-z0-9][\w.-]*)(?:/[\w.-]+)+$#D';
+    /** First parts of a branch's name that are not a work branch: other ways to name main or a tag, and what usually starts a delivery. */
+    private const NOT_WORK = ['refs', 'heads', 'tags', 'remotes', 'origin', 'main', 'master', 'release', 'releases', 'hotfix', 'deploy', 'prod', 'production', 'staging', 'live'];
+    private const COMMIT_OPTIONS = '/^(-[amqsv]+|--(message|all|quiet|signoff)(=.*)?)$/s';
+    private const ADD_OPTIONS = '/^(-[Auv]|--(all|update|verbose)|--)$/';
+
+    /**
+     * 1.284.0: does this command only record work and send its own branch? git add, git commit and « git push origin
+     * <folder>/<name> », with what only reads around them. The branch is named in the command: a bare « git push » sends whatever
+     * is checked out, main too. Not a commit that rewrites the last one or skips the project's checks, nor a file git was told to ignore.
+     */
+    public static function ownBranch(string $cmd, string $cwd): bool
+    {
+        $parts = self::split($cmd);
+        if ($parts === null || self::namesSettings($cmd)) return false;
+        $cwd = rtrim($cwd, '/'); $found = false;
+        foreach ($parts as [$seg, $writes]) {
+            $seg = trim((string)preg_replace('/\s2>&1$/', '', $seg));
+            $w = self::words($seg);
+            if (!$w || $writes) return false;
+            if ($w[0] === 'cd') { if ($cwd === '' || count($w) !== 2 || self::inside($cwd, $cwd, $w[1]) === null) return false; continue; }
+            if (!preg_match('/^git (add|commit|push)\b/', $seg, $m)) { if (!self::readOnly($w)) return false; continue; }
+            if (str_contains($seg, '$')) return false; // a variable: what it holds does not show
+            $options = array_filter(array_slice($w, 2), fn($x) => $x !== '' && $x[0] === '-');
+            $ok = match ($m[1]) {
+                'push' => preg_match(self::PUSH_BRANCH, $seg, $b) && !in_array(strtolower($b[1]), self::NOT_WORK, true),
+                'commit' => !preg_grep(self::COMMIT_OPTIONS, $options, PREG_GREP_INVERT),
+                'add' => !preg_grep(self::ADD_OPTIONS, $options, PREG_GREP_INVERT),
+            };
+            if (!$ok) return false;
+            $found = true;
+        }
+        return $found;
+    }
+
+    /** The agent's own folder (its settings, hooks, commands), named anywhere, even as a redirection's target (1.67.4). */
+    private static function namesSettings(string $cmd): bool { return (bool)preg_match('#(?<![\w.-])\.claude(?=/|$|[\s\'"`;|&)])#', $cmd); }
 
     private static function gitSub(array $args): string
     {

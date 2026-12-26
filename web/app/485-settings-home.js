@@ -17,6 +17,7 @@ const SET_HOME = [
     ['Its name and its day', 'What it is called, its language, its hours', 'star', 'essentials', 'assistant'],
     ['Its AI', 'The models it uses, and their keys', 'bot', 'model'],
     ['What it may do alone', 'The actions and the sites allowed in advance', 'hand', 'signin', 'browser'],
+    ["Agents' rights", 'What your agents may do alone, and what they ask you first', 'shield-check', '#rules'],
     ['Its character', 'How it speaks to you, and what matters to you', 'sparkles', 'mind'],
     ['What it learns', 'What it keeps from your corrections', 'book-open', 'learning'],
     ['Skills', 'What it knows how to do, step by step', 'list-checks', 'skills'],
@@ -59,7 +60,7 @@ function houseApply() { for (const r of ['settings', 'ai', 'connectors', 'sharin
 /** A line shows when its page is there, and its card too: a profession, the simple display or a rule can leave them out. */
 function setHomeShown(entry, card) {
   if (entry === '#talia/get') return !window.TaliaNative && !tradeOff().includes('talia');
-  if (entry[0] === '#') return true;
+  if (entry[0] === '#') return !tradeOff().includes(entry.slice(1));
   if (simpleHides(entry) || (entry === 'scripts' && state.memInfo.scriptsOff) || (entry === 'assistants' && tradeOff().includes('assistants'))) return false;
   const e = asstItems().find(x => x.id === entry); if (e.view !== 'settings') return true;
   const sec = document.querySelector(`#view-settings .set-sec[data-sec="${e.sec}"]`);

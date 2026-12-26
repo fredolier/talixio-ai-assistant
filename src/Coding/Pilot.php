@@ -368,7 +368,9 @@ final class Pilot
             . "L2 design (architecture, structure, a technical choice inside the task), L3 solution (specs, what the feature does for its users, within the agreed scope), "
             . "L4 product, the PO's call once the project runs (planning, priorities, a scope trade-off, a small drift from the plan), "
             . "L5 business (the direction, revenue, pricing, policy, the mission: when the product's trade-offs no longer hold), "
-            . "L6 values (honesty towards the user, hiding nothing, harm to users or data, anything irreversible). Pushes, deploys, deletions, e-mails, credentials and payments are always L5 or more.\n"
+            . "L6 values (honesty towards the user, hiding nothing, harm to users or data, anything irreversible). Pushes to the main branch, forced pushes, merges, tags, releases, deploys, deletions, e-mails, credentials and payments are always L5 or more. "
+            . "Committing, and sending the branch the agent works on, is L1: it is undone easily, and nothing goes live.\n"
+            . "Never forbid something the user did not (« no commit », « do not push »): only when a rule, a guideline or their latest words say so, cited in sources.\n"
             . "When the agent's message states a level (a decision card: « Niveau : L4 », « Level: L4 »), keep it: never lower it. The agents' own ladder has five levels, its L5 being values: read it as L6. "
             . "When the card gives a recommendation, weigh it, but answer as the user would.\n"
             . "Kinds: answer when the agent asks something (a question, options to choose from, « shall I »): the answer picks or replies. "
@@ -529,7 +531,7 @@ final class Pilot
         $send = empty($j['needs_person']) && ($n <= 3 || ($n === 4 && $confidence >= 0.5));
         // 1.68.2: what the assistant writes goes through the board's limits: nothing it always leaves to you, and the daily cap
         $why = '';
-        if ($send && self::sensitive($resume)) [$send, $why] = [false, 'it touches something you always decide (a push, a deploy, a deletion, an e-mail, a credential, a payment)'];
+        if ($send && $this->staysYours($resume)) [$send, $why] = [false, 'it touches something you always decide (a push, a deploy, a deletion, an e-mail, a credential, a payment)'];
         if ($send && $this->sentToday($s) >= (int)$s['daily_cap']) [$send, $why] = [false, 'the daily cap of answers sent by itself is reached'];
         if ($send) $this->mutate(function (array $s) { $t0 = strtotime('today'); $s['goal_sent'] = [...array_values(array_filter($s['goal_sent'], fn($t) => $t >= $t0)), time()]; return [$s, null]; });
         $situation = in_array($j['situation'] ?? '', self::GOAL_SITUATIONS, true) ? (string)$j['situation'] : 'other';
@@ -606,7 +608,7 @@ final class Pilot
             in_array($level, self::KEPT, true) => [false, "$level is the user's to decide"],
             $mode === 'ask' => [false, "autonomy at $level is « ask »"],
             $confidence < (float)$s['threshold'] => [false, 'confidence below the threshold ' . (int)round($s['threshold'] * 100) . '%'],
-            self::sensitive($text) => [false, 'it touches something the user always decides (a push, a deploy, a deletion, an e-mail, a credential, a payment)'],
+            $this->staysYours($text) => [false, 'it touches something the user always decides (a push, a deploy, a deletion, an e-mail, a credential, a payment)'],
             $this->sentToday($s) >= (int)$s['daily_cap'] => [false, 'the daily cap of ' . (int)$s['daily_cap'] . ' answers sent by itself is reached'],
             default => [true, ''],
         };
@@ -623,6 +625,19 @@ final class Pilot
             . '|e-?mail|mail to|envoyer un mail|send|envo[iy]|subscriber|abonn|payment|paiement|invoice|factur|pay\b|buy|achet|purchas|subscription|upgrade the plan|pric|tarif|prix'
             . '|sign|signer|contract|contrat|hire|hiring|recrut|embauch|salar|skip|désactiv|disable|protection|install|dependenc|dépendanc|upload|téléver|curl|wget|https?:)/iu', $text)
             || (bool)preg_match('/\|\s*(sudo\s+)?(ba|z)?sh\b|[$€£]\s?\d|\d\s?[$€£]|\b(the|our|a|les?|aux|des|du) (clients?|customers?)\b/iu', $text);
+    }
+
+    /** Something you always decide, less the work branch when your rule lets agents send it. */
+    private function staysYours(string $text): bool { return self::sensitive($this->app->agentHub()->ownBranch() ? self::withoutOwnBranch($text) : $text); }
+
+    /**
+     * 1.284.0: the text without its words on sending a work branch, for who allowed it. Kept whole as soon as it names the
+     * main branch, a tag or a forced push: which one is sent is then the question.
+     */
+    private static function withoutOwnBranch(string $text): string
+    {
+        if (preg_match('/\b(main|master|trunk|principale|tags?|étiquettes?|force|forcé\w*)\b|--/iu', $text)) return $text;
+        return (string)preg_replace('/\b(git push|push(ed|es|ing)?|pouss\w*|(send|sent|envo[iy]\w*) (the|its|my|your|la|sa|ma|ta|cette|votre) (work )?branche?)\b/iu', '', $text);
     }
 
     /** The user confirms or corrects what the assistant sent (or proposed). A miss lowers that level at once. */
