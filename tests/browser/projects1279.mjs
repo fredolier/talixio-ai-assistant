@@ -182,7 +182,7 @@ export default async ({ browser, base, check }) => {
     check('projects: an objective refused is said, and what was written stays', /10 000/.test(await p.inputValue('#pj-pane .pj-form textarea')));
     list = list.map(m => m.open === 'fleet:cs-1' ? { ...m, at: m.at + 9, note: 'Encore un pas' } : m); await p.evaluate(() => pjLoad()); await idle(p);
     check('projects: the session moves on while one writes: the words stay', /10 000/.test(await p.inputValue('#pj-pane .pj-form textarea')));
-    refuse = false; await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => location.hash === '#projects/m/goal-77'); await p.waitForSelector('#pj-pane h3');
+    refuse = false; await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => location.hash === '#projects/m/goal-77' && document.querySelector('#pj-pane h3')?.textContent.includes('L’import marche')); // the pane of the session stays until the mission's is read
     check('projects: a session is given an objective, named by its first line, and its mission opens', given[1].session === 'fleet:cs-1' && given[1].title === 'L’import marche' && /10 000/.test(given[1].done));
     check('projects: only an open session of the team offers it', await p.locator('[data-pa=objective]').count() === 0);
     // 1.292.0: once merged and installed, its session looks at what is installed
