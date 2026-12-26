@@ -17,10 +17,10 @@ final class FileRepository
     public const HAS_TEXT = "status = 'ready' AND text IS NOT NULL AND text != ''";
     /** To read and index: never read, or saved while being typed and left alone since. */
     private const WAITING = "(status = 'pending' OR (stale > 0 AND stale < ?)) AND deleted_at IS NULL";
-    /** Origins of what someone else wrote: a person invited, my agent team. Such a file stays so when it is copied or corrected. */
-    private const OUTSIDE = ['guest', 'team'];
+    /** Origins of what someone else wrote: a person invited, my agent team, a session on its machines (1.290.0). Such a file stays so when it is copied or corrected. */
+    private const OUTSIDE = ['guest', 'team', 'session'];
     /** The user's own writing: a note they changed themselves, or a file they uploaded (Files::own). */
-    private const OWN = "((note = 1 AND changed_by = 'you' AND origin NOT IN ('guest', 'team')) OR origin = 'upload')";
+    private const OWN = "((note = 1 AND changed_by = 'you' AND origin NOT IN ('guest', 'team', 'session')) OR origin = 'upload')";
 
     public function __construct(private Store $store) {}
 
@@ -51,14 +51,14 @@ final class FileRepository
         return $folder === false ? null : (string)$folder;
     }
 
-    /** A document written by others was added (origins « guest » and « team »): from now on names are looked at too (namesGuestFile). */
+    /** A document written by others was added (origins « guest », « team » and « session »): from now on names are looked at too (namesGuestFile). */
     public function hasGuestFiles(): void { $this->store->set('guest_files', '1'); }
 
     /** Whether $text names a document written by someone else, invited or an agent of my team (its name was chosen by them). */
     public function namesGuestFile(string $text): bool
     {
         if ($this->store->get('guest_files', '') === '') return false; // nobody else ever added one: the table is not read
-        foreach ($this->store->q("SELECT DISTINCT name FROM files WHERE origin IN ('guest', 'team')")->fetchAll(\PDO::FETCH_COLUMN) as $n) if (str_contains($text, (string)$n)) return true;
+        foreach ($this->store->q("SELECT DISTINCT name FROM files WHERE origin IN ('guest', 'team', 'session')")->fetchAll(\PDO::FETCH_COLUMN) as $n) if (str_contains($text, (string)$n)) return true;
         return false;
     }
 

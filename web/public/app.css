@@ -5012,7 +5012,7 @@ a.acct-row:hover b{color:var(--brand)}
    conversation (the chat's own thread and composer, moved here: .pj-mid carries .chat-view), one mission or a document
    beside it. The table takes the place of the list and the thread. On a phone, one at a time: the list is a sheet, a
    mission covers the page. A state is always an icon and a word, never a colour alone. */
-:root{--w-pj-side:272px; --w-pj-pane:340px; --w-pj-doc:520px; --h-step:3px; --w-pj-find:144px; --w-pj-steps:80px}
+:root{--w-pj-shot:72px; --h-ab-shot:240px; --w-pj-side:272px; --w-pj-pane:340px; --w-pj-doc:520px; --h-step:3px; --w-pj-find:144px; --w-pj-steps:80px}
 .projects-view{display:grid;grid-template-columns:var(--w-pj-side) minmax(0,1fr);height:100%;min-height:0;background:var(--background)}
 .projects-view.with-pane{grid-template-columns:var(--w-pj-side) minmax(0,1fr) var(--w-pj-pane)}
 .projects-view.with-doc{grid-template-columns:minmax(0,1fr) minmax(var(--w-pj-pane),var(--w-pj-doc))}
@@ -5147,6 +5147,8 @@ a.acct-row:hover b{color:var(--brand)}
 .pj-doc:hover{background:var(--accent)}
 .pj-doc>.i{flex:none;color:var(--muted-foreground)}
 .pj-doc>.i:first-child{color:var(--brand)}
+.pj-doc>img{flex:none;width:var(--w-pj-shot);aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-sm);background:var(--muted)}
+.ab-shot img{display:block;max-width:100%;max-height:var(--h-ab-shot);border:1px solid var(--border);border-radius:var(--r-sm)}
 .pj-doc>span{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
 .pj-doc b{font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-medium)}
 .pj-doc small{font-size:var(--fs-1);line-height:var(--lh-1);color:var(--muted-foreground)}

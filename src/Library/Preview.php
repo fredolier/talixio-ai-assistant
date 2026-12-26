@@ -152,22 +152,21 @@ CSS;
 
     /**
      * Does this file's page run its own scripts (1.115.1)? Only an HTML page kept under /Agents/, where the files a coding
-     * agent sends land (1.47.0): its report draws its charts in JavaScript. Every other page (a saved web page, an email, a
+     * agent sends land (1.47.0), a session of my agent team's too (1.290.0), never a mission's (« team »): its report draws its charts in JavaScript. Every other page (a saved web page, an email, a
      * download) keeps its scripts off. Served in a sandbox of its own origin (never allow-same-origin): its script reads
      * nothing of the assistant, and with connect-src 'none' and no forms it sends nothing anywhere.
      */
     public static function scripted(array $f): bool
     {
         $html = in_array(strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)), ['html', 'htm'], true) || str_contains((string)($f['mime'] ?? ''), 'html');
-        return $html && empty($f['note']) && !FileRepository::outside($f) && str_starts_with(rtrim((string)($f['folder'] ?? ''), '/') . '/', '/Agents/');
+        return $html && empty($f['note']) && (!FileRepository::outside($f) || $f['origin'] === 'session') && str_starts_with(rtrim((string)($f['folder'] ?? ''), '/') . '/', '/Agents/');
     }
 
     /** A saved web page as it looks; served sandboxed without scripts (an agent's page: with its own, 1.115.1). Links open in a new tab. */
     public static function htmlPage(string $html, bool $scripts = false): string
     {
-        $base = ($scripts ? '<meta http-equiv="Content-Security-Policy" content="' . self::SCRIPTED_POLICY . '">' : self::CSP) . '<base target="_blank">'; // first in the head: before anything of the page can load
-        if (preg_match('/<head\b[^>]*>/i', $html, $m, PREG_OFFSET_CAPTURE)) return substr_replace($html, $m[0][0] . $base, $m[0][1], strlen($m[0][0]));
-        return '<!doctype html><meta charset="utf-8">' . $base . $html;
+        // before anything of the page, whatever it holds: a rule put after its first head tag missed (1.292.0: a head in a comment, a script before it)
+        return '<!doctype html><meta charset="utf-8">' . ($scripts ? '<meta http-equiv="Content-Security-Policy" content="' . self::SCRIPTED_POLICY . '">' : self::CSP) . '<base target="_blank">' . $html;
     }
 
     private function email(string $raw, string $name): string

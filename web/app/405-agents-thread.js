@@ -10,7 +10,7 @@ function abBody(e) {
   if (e.kind === 'file') {
     let f = {}; try { f = JSON.parse(e.text) || {}; } catch {}
     const fid = +f.file || 0, name = String(f.name || 'file');
-    return `<div class="ab-file"><span class="ab-file-name no-i18n">📄 ${esc(name)}</span> <span class="muted small no-i18n">${esc(fmtSize(+f.size || 0))} · ${esc(f.folder || '')}</span>
+    return `<div class="ab-file">${/\.(png|jpe?g|webp|gif)$/i.test(name) && fid ? `<a class="ab-shot" href="#file/${fid}"><img src="api/files/${fid}/thumb" alt="${esc(name)}" loading="lazy"></a>` : ''}<span class="ab-file-name no-i18n">📄 ${esc(name)}</span> <span class="muted small no-i18n">${esc(fmtSize(+f.size || 0))} · ${esc(f.folder || '')}</span>
       <span><a class="btn small" href="api/files/${fid}/view/${encodeURIComponent(name)}" target="_blank" rel="noopener">${esc(t('Open'))}</a> <a class="btn btn-quiet small" href="api/files/${fid}/file/${encodeURIComponent(name)}?download=1" download="${esc(name)}">${esc(t('Download'))}</a></span></div>`;
   }
   if (e.kind === 'permission') return `<code class="no-i18n">${esc(e.text)}</code>`;

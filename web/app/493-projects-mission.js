@@ -19,6 +19,7 @@ const pjSect = (label, html) => html ? `<section class="pj-sect"><h4>${esc(t(lab
 /** The list says when it moved: the head and the steps follow it; the rest was read when it opened. */
 function pjPane(focus) {
   const now = pjOf(PJ.sel); if (!PJD.d) return;
+  if (!focus && $('#pj-pane .pj-form:not([data-sent])')) return; // what is being written there stays; the pane catches up once it is sent or left
   if (now && (now.at !== PJD.d.at || now.state !== PJD.d.state)) { const moved = { ...PJD.d, ...now }; PJD.d = moved; pjOpen(PJ.sel); return; }
   const m = PJD.d, box = $('#pj-pane'); box.hidden = false;
   pjPart('pj-pane', [m, PJD.doc?.id, pilotAgo(m.at)], () => { if (PJD.doc) pjDocDraw(box); else pjDraw(box, m); });
@@ -27,7 +28,8 @@ function pjPane(focus) {
 function pjDraw(box, m) {
   const steps = m.steps.map(s => `<li class="${s.state}">${icon({ done: 'check', now: 'loader-circle', bad: 'x' }[s.state] || 'circle-dashed')}<span class="no-i18n">${s.code ? `<code>${esc(s.name)}</code>` : esc(s.name)}</span></li>`).join('');
   const docs = m.documents.map((d, i) => d.url ? `<a class="pj-doc" href="${esc(d.url)}" target="_blank" rel="noopener">${icon('external-link')}<span><b class="no-i18n">${esc(d.name)}</b></span></a>`
-    : `<button type="button" class="pj-doc" data-doc="${i}">${icon('file-text')}<span><b class="no-i18n">${esc(d.name.replace(/\.md$/i, ''))}</b><small>${esc(t('In Files, {folder}', { folder: d.folder }))}</small></span>${icon('chevron-right')}</button>`).join('');
+    : `<button type="button" class="pj-doc" data-doc="${i}">${d.kind === 'image' ? `<img src="api/files/${d.id}/thumb" alt="" loading="lazy">` : icon(/\.html?$/i.test(d.name) ? 'globe' : 'file-text')}<span><b class="no-i18n">${esc(d.name.replace(/\.md$/i, ''))}</b><small>${esc(t('In Files, {folder}', { folder: d.folder }))}</small></span>${icon('chevron-right')}</button>`).join('');
+  const made = m.documents.map(d => /^\/Agents\/[^/]+(?=\/)/.exec(d.folder || '')?.[0]).filter(Boolean).map(f => '#library' + f.split('/').map(encodeURIComponent).join('/'))[0]; // where AgentFiles puts them away
   const cost = m.cost == null ? '' : `<p><b>${esc(usdf(m.cost))}</b> ${esc(m.cap ? t('of {cap} at most', { cap: usdf(m.cap) }) : m.estimated ? t('at list price, an estimate') : '')}</p>`;
   const since = m.ended ? t('ended {when}', { when: pilotAgo(m.at) }) : m.started ? t('for {time}', { time: pjFor(m.started) }) : '';
   const over = ['read', 'bad'].includes(m.state);
@@ -39,7 +41,7 @@ function pjDraw(box, m) {
       ${m.state === 'work' && m.note ? `<p class="pj-now no-i18n">${esc(m.note)}</p>` : ''}${m.state === 'bad' && m.note ? `<p class="pj-why no-i18n">${esc(m.note)}</p>` : ''}
       <div class="pj-pane-ask"></div>
       ${pjSect('Steps', steps ? pjBar(m) + `<ul class="pj-steplist">${steps}</ul>` : '')}
-      ${pjSect('Documents', docs)}
+      ${pjSect('Documents', docs && docs + (made ? `<a class="pj-rules" href="${esc(made)}">${esc(t('Everything made for this project'))}</a>` : ''))}
       ${m.result && !['work', 'wait', 'bad'].includes(m.state) ? `<details class="pj-more" ${docs ? '' : 'open'}><summary>${esc(t('What the agent answered'))}</summary><div class="doc no-i18n">${md(m.result)}</div></details>` : ''}
       ${m.asked ? `<details class="pj-more"><summary>${esc(t('What was asked'))}</summary><p class="pj-asked no-i18n">${esc(m.asked)}</p></details>` : ''}
       ${pjSect('Cost', cost)}
@@ -48,6 +50,8 @@ function pjDraw(box, m) {
     </div>
     <footer class="pj-acts">${m.state === 'read' ? `<button type="button" class="btn btn-primary" data-pa="read">${icon('check')}${esc(t('It is good'))}</button>` : ''}
       ${m.can.continue ? `<button type="button" class="btn${m.state === 'bad' ? ' btn-primary' : ''}" data-pa="continue">${esc(t('Go on'))}</button>` : ''}
+      ${m.can.objective ? `<button type="button" class="btn" data-pa="objective">${icon('target')}${esc(t('Give an objective'))}</button>` : ''}
+      ${m.can.installed ? `<button type="button" class="btn" data-pa="installed">${icon('globe')}${esc(t('Check what is installed'))}</button>` : ''}
       ${m.can.correct || over ? `<button type="button" class="btn" data-pa="correct">${esc(t('Ask for a correction'))}</button>` : ''}
       ${m.state === 'bad' && m.ended ? `<button type="button" class="btn btn-quiet" data-pa="read">${esc(t('Set aside'))}</button>` : ''}
       ${m.open && !tradeOff().includes('agents') ? `<button type="button" class="btn" data-pa="session">${esc(t('See its conversation'))}</button>` : ''}
@@ -66,12 +70,22 @@ function pjPress(m, a, b) {
   if (a === 'session') return inboxOpenAgent(m.open);
   if (a === 'talk') return pjTalk(m);
   if (a === 'correct') return m.can.correct ? pjForm(b.closest('.pj-acts'), t('What should be corrected?'), t('Send'), 'textarea', '', v => pjAct(m.id, 'correct', v)) : pjTalk(m);
+  if (a === 'objective') return pjForm(b.closest('.pj-acts'), t('What must be true for it to be finished? The assistant follows the session until then.'), t('Give the objective'), 'textarea', '', v => pjFollow(m, v));
+  if (a === 'installed') return pjForm(b.closest('.pj-acts'), t('Once you have installed it, where can it be seen? Its session looks there, and changes nothing.'), t('Check it'), 'input', '', v => pjFollow(m, v, `api/agents/goals/${m.key}/check`));
   if (a === 'project') return pjForm(b, t('Project'), t('Save'), 'input', m.project, v => pjAct(m.id, 'project', v), true);
   if (a === 'stop') { // a stop cannot be taken back: the same button asks once
     if (b.dataset.sure) return pjAct(m.id, 'stop', '', b);
     b.dataset.sure = '1'; b.classList.add('btn-danger'); b.textContent = t('Really stop?');
     setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.classList.remove('btn-danger'); b.textContent = t('Stop the mission'); } }, 5000);
   }
+}
+/** An open session gets an objective: its first line names it. The mission becomes the objective's. */
+async function pjFollow(m, done, check = '') {
+  try {
+    const g = (await (check ? post(check, { at: done }) : post('api/agents/goals', { session: m.open, title: done.split('\n')[0].slice(0, 120), done }))).goal;
+    toast(t('The assistant follows this session until it is reached.')); await pjLoad(); pjGo(`goal-${g.id}`);
+    return true;
+  } catch (e) { toast(e.message); return false; }
 }
 /** The conversation, with the mission named in the message: on a phone the pane gives way to it. */
 function pjTalk(m) {
@@ -89,7 +103,7 @@ function pjForm(at, label, go, tag, value, then, empty = false) {
   if (tag === 'input') f.querySelector('datalist').append(...PJ.projects.map(p => Object.assign(document.createElement('option'), { value: p })));
   f.querySelector('button[type=button]').onclick = shut;
   f.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
-  f.onsubmit = async e => { e.preventDefault(); if (!empty && !field.value.trim()) { field.focus(); return; } e.submitter && (e.submitter.disabled = true); if (await then(field.value.trim())) f.remove(); else if (e.submitter) e.submitter.disabled = false; };
+  f.onsubmit = async e => { e.preventDefault(); if (!empty && !field.value.trim()) { field.focus(); return; } f.dataset.sent = '1'; e.submitter && (e.submitter.disabled = true); if (await then(field.value.trim())) return f.remove(); delete f.dataset.sent; if (e.submitter) e.submitter.disabled = false; };
   at.after(f); at.hidden = true; field.focus();
 }
 

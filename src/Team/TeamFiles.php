@@ -5,7 +5,8 @@ namespace Talixio;
 /**
  * 1.261.0: the files my agent team delivers with its missions (agent-network 0.62.0, `deliver_file`), put in the library.
  * The master keeps them for 30 days and says which ones it has; each is fetched once, checked against the size and the
- * fingerprint the master gave, and stored in « /Agent team », in a folder of its mission. They are documents written by
+ * fingerprint the master gave, and stored in « /Agent team », in a folder of its mission, or with what the sessions made on
+ * the project when it is a development (1.290.0, AgentFiles). They are documents written by
  * someone else, like a guest's: reading one makes the turn untrusted, and nothing in them is followed.
  */
 final class TeamFiles
@@ -55,12 +56,13 @@ final class TeamFiles
         $new = array_slice(array_filter($list, fn($f) => self::due($s['files'][$f['id']] ?? [], $now)), 0, self::AT_ONCE);
         if (!$new) return 0;
         $objectives = array_column($this->app->team()->missions(), 'objective', 'id');
+        $projects = array_column($this->app->teamDev()->all(), 'project', 'id');
         $got = [];
         foreach ($new as $f) {
             $tries = (int)($s['files'][$f['id']]['tries'] ?? 0);
             $row = ['mission' => $f['mission'], 'tries' => $tries + 1, 'next' => $now + self::AGAIN[$tries], 'file' => 0];
             try {
-                $row['file'] = $this->store($f, $objectives[$f['mission']] ?? '');
+                $row['file'] = $this->store($f, $objectives[$f['mission']] ?? '', (string)($projects[$f['mission']] ?? ''));
                 $got[$f['mission']][] = $f['name'];
             } catch (\Throwable $e) { Log::info("team files: {$f['id']} not taken: " . $e->getMessage()); }
             $s['files'][$f['id']] = $row;
@@ -75,7 +77,7 @@ final class TeamFiles
         return empty($row['file']) && ($row['tries'] ?? 0) < count(self::AGAIN) && ($row['next'] ?? 0) <= $now;
     }
 
-    private function store(array $f, string $objective): int
+    private function store(array $f, string $objective, string $project): int
     {
         if ($f['size'] < 1 || $f['size'] > self::MAX_BYTES) throw new \RuntimeException('its size is out of bounds');
         $bytes = $this->app->team()->file($f['id'], self::MAX_BYTES);
@@ -83,6 +85,7 @@ final class TeamFiles
         $tmp = tempnam(sys_get_temp_dir(), 'team');
         try {
             if (file_put_contents($tmp, $bytes) !== strlen($bytes)) throw new \RuntimeException('no room to store it');
+            if ($project !== '') return $this->app->agentFiles()->keep($project, $f['name'], $tmp, 'team')['file'];
             $this->app->fileRepository()->hasGuestFiles(); // from now on, what the library's tools read is checked against such files
             return $this->app->files()->save($tmp, $f['name'], '', self::folder($f, $objective), false, 'team');
         } finally { @unlink($tmp); }
@@ -103,7 +106,7 @@ final class TeamFiles
         if (!$names) return 0;
         try {
             $this->app->notifier()->notify(I18n::t($this->app, '{n} file(s) from my agent team', ['n' => count($names)]),
-                implode("\n", array_map(fn($n) => "- $n", $names)) . "\n\n" . I18n::t($this->app, 'In the library, folder {folder}.', ['folder' => self::FOLDER]), level: 'internal', type: 'agent');
+                implode("\n", array_map(fn($n) => "- $n", $names)) . "\n\n" . I18n::t($this->app, 'In the library, folder {folder}.', ['folder' => self::FOLDER]), level: 'internal', type: 'news');
             return 1;
         } catch (\Throwable $e) { Log::info('team files: notice failed: ' . $e->getMessage()); return 0; }
     }

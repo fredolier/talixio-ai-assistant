@@ -83,9 +83,12 @@ check('visibility delay: the publisher prepares the text and is told not to publ
 file_put_contents("$log.missions", json_encode([['id' => 'm-00aa11bb22cd', 'objective' => 'x', 'state' => 'achieved', 'created_ms' => 1765000000000,
     'result' => "Title: What AI must never do alone\n-----\nWhen agents work alone, the question is what they never do without me.\n\n#AgentsIA\n-----\n\nAloud: A post on the limits of agents."]]));
 $q1 = (int)$va->store->q('SELECT COUNT(*) FROM notifications')->fetchColumn();
+[$quiet, $seen] = [$va->cfg->notifyNight, $va->store->get('worker_seen', '0')]; $va->cfg->notifyNight = date('G') . '-' . ((int)date('G') + 2) % 24; $va->store->set('worker_seen', (string)time()); // told during the silent night
 check('visibility delay: the prepared text is said with its hour and how to hold it', $vis->tick(mktime(8, 10, 0, 12, 23, 2026)) === 1
     && str_contains($n1 = $va->store->q('SELECT title || " | " || body FROM notifications ORDER BY id DESC LIMIT 1')->fetchColumn(), 'a post goes out at 08:40')
     && str_contains($n1, 'say « annule la publication »') && str_contains($n1, 'When agents work alone'), $n1 ?? '');
+check('visibility delay: said at once at night too: the morning would be too late to hold it', (int)$va->store->q('SELECT COUNT(*) FROM notices_held')->fetchColumn() === 0);
+$va->cfg->notifyNight = $quiet; $va->store->set('worker_seen', (string)$seen);
 check('visibility delay: « où en est » gives the hour of the next one', str_contains($va->agentHub()->goals()->statusText('visibilité'), 'The next one goes out at 08:40: « What AI must never do alone ».'));
 $n = count($requests());
 $vis->tick(mktime(8, 30, 0, 12, 23, 2026));

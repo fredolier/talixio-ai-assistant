@@ -3,6 +3,43 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.292.0 (2026-12-26)
+- **An objective goes on until its work is in the project.** Once the second session has read it, and only where you allowed merging (Agents →
+  Rights → *Merge their work*), the session asks for its merge; your agent team checks and makes it as before. Elsewhere the merge waits for you,
+  and so it does when no review could be made, or when you asked for something more meanwhile. What it repaired after remarks is not read again.
+- **The stages are shown in Projects**: written, reviewed, merged. Installing stays yours, always.
+- **Check what is installed**: once you have installed it, give the address in Projects. The session looks there from outside, changes nothing, and
+  says what it saw, with a capture.
+- The rule that keeps a web page from calling outside now comes before anything of the page, wherever it hides its first tags.
+
+## 1.291.0 (2026-12-26)
+- **A second session reviews the work before it is called finished.** When the assistant finds that the objective of an open session is reached,
+  another session, which did not write it, reads its branch, runs its tests and looks for what is wrong. Its remarks go back once to the first
+  one, which repairs what is right. The end says whether the work was reviewed, and why when it was not. It spends one more session of your
+  plan for each objective; to turn it off: Settings → My agent team → *A second session reviews the finished work*.
+- **Sessions on the same project know of each other**: what the others work on and on which branch, so that two of them do not do the same thing
+  (agent team 0.88.0).
+- A stop asked just as your agent team wakes a session is no longer lost.
+
+## 1.290.0 (2026-12-26)
+- **What your agents make is put away by itself.** Captures, pages and documents go to the library under *Agents → <project>*, in *Captures*, *Pages*
+  or *Documents*. The same name again is a new version of the file instead of a copy beside it; a file you changed yourself is never replaced.
+- **You see the result in Projects**: a session's mission lists what it made, captures as small pictures, with a link to everything made for the project.
+- The sessions your agent team keeps open can send theirs (agent team 0.88.0). Such a file is read as someone else's writing, and a page runs its
+  scripts only in its closed sandbox, as for your own agents.
+
+## 1.289.0 (2026-12-26)
+- **Fewer notifications.** What needs you (a question, a decision, a problem) still rings at once. What your agents have only *done* now waits up to
+  an hour and comes in one message. Read it in the app meanwhile, and it does not ring at all.
+- **Silent at night**, from 23:00 to 8:00: what comes meanwhile rings in the morning, in one message, what waits for you first. Security, your
+  reminders, and what you could no longer stop in the morning (a publication about to go out) still ring at any hour. The hours and the grouping are in Settings → Channels → Notifications; the app's bell keeps everything at once.
+
+## 1.288.0 (2026-12-26)
+- **Give an objective to a session your agent team keeps open.** In Projects, open the session, *Give an objective*, and say what must be true for
+  it to be finished. The assistant reads each answer, settles the technical questions, sends the session on, and comes to you only for what is
+  yours to decide or once it is reached. The same by talking, and « lead the CSV import on the shop until its test passes » opens the session and
+  gives it the objective with one yes. A push to the main branch, a merge, a deployment, a deletion and a payment stay yours.
+
 ## 1.287.0 (2026-12-26)
 - **Agents takes the place of Pilotage** (menu *Delegate*; *More* on a phone), with three pages: *Sessions and machines*, *Rights*, *Roles*.
   *Agents' rights* is now one of them, so the menu has one entry less. Old links to Pilotage still open the board.

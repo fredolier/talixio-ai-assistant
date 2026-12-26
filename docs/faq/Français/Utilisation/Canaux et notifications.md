@@ -15,8 +15,8 @@ Secret, la liste dit seulement où regarder.
 ## Quelle notification va où
 Depuis la 1.68.0, chaque notification a un type, et **Réglages → Canaux → Notifications → Canaux par type de notification**
 est un tableau : une ligne par type, une colonne par canal. Cochez où chaque type peut vous joindre. Par défaut :
-- **Validations** et **Agents** (un agent demande une permission, a fini son tour, a envoyé un fichier, un objectif) :
-  notifications de l'app seulement ;
+- **Validations**, **Agents : une question, une décision, un problème** et **Agents : ce qui est fait** (un tour fini, un
+  fichier envoyé, un objectif atteint) : notifications de l'app seulement ;
 - **Rappels, routines et briefings** : les canaux cochés dans *Canaux utilisés* ;
 - **Sécurité** (connexions échouées, un lien partagé ouvert, un autre assistant appairé ou désappairé) : tous les canaux ;
 - **Système** (une mise à jour, une sauvegarde échouée, des missions interrompues par un redémarrage, un transfert) :
@@ -24,6 +24,13 @@ est un tableau : une ligne par type, une colonne par canal. Cochez où chaque ty
 
 Un canal non coché dans *Canaux utilisés* reste coupé pour tous les types. La page **Notifications** de l'app les garde
 toutes, quoi que dise le tableau. *Envoyer une notification de test* essaie tous les canaux utilisés.
+
+## Moins de notifications, et une nuit silencieuse
+Depuis la 1.289.0, ce qui a besoin de vous sonne tout de suite, et ce que vos agents ont seulement *fait* attend une heure au plus, pour arriver en
+un seul message. Ce que vous lisez dans l'app entre-temps ne sonne pas. De 23 h à 8 h, rien ne sonne sauf la sécurité et vos rappels : le reste
+arrive à 8 h, en un seul message, avec d'abord ce qui vous attend. La page **Notifications** a tout, tout de suite, même la nuit.
+Dans **Réglages → Canaux → Notifications** : *Silence la nuit* prend deux heures (`22-7`) ou `off` ; *Regrouper ce que vos agents ont fait* prend des
+minutes, 0 pour chacun tout de suite. Si le travail de fond de l'assistant est arrêté, rien n'attend : chaque notification part tout de suite.
 
 ## Validations
 Une demande de validation dit ce qui est demandé et son numéro : validez-la ou refusez-la dans l'app, sous la

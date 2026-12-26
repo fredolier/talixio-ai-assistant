@@ -14,6 +14,13 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Working with the sessions as well as in Claude's own app
+- Done (1.289.0): fewer notifications (`HeldNotices`): news grouped, a silent night.
+- Done (1.290.0): what the agents make, put away by project and kind (`AgentFiles`), shown in Projects.
+- Done (1.291.0): a second session reviews before « done » (`GoalReview`); the sessions of one project know what the others do.
+- Done (1.292.0): an objective goes on to its merge (`GoalMerge`), and what is installed is looked at on demand (`Goals::check`).
+- Left: knowing by itself that a version was published and installed, instead of being told; a page behind a sign-in cannot be checked. Set aside: a different night for each person's days off.
+
 ### Projects (1.279.0, `docs/design/projects.md`)
 - Done (1.279.0): the first of four lots: the page (conversation, list, table, one mission), the menu *Delegate*.
 - Done (1.280.0, `docs/design/automations.md`): 2. one list of automations (On a schedule, Periodic checks, Watchers), made from a sentence.
@@ -28,6 +35,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.287.0): Pilotage is gone: *Agents* (sessions and machines, rights, roles); objectives and missions in Projects only.
 - Left there: starting an objective on a repository from Projects, with its checks; the board's *Autonomy* pane repeats the levels of the
   rights' page: keep one.
+- Done (1.288.0): an open session of the agent team gets an objective, followed until it is reached.
+- Left there: a session closed and opened again has a new number, so its objective stops; checks run by the agent team itself, so that
+  « reached » rests on a command and not on a reading.
 - Done (1.282.0): finished missions leave the list and come back; a session named by its work.
 - Left: rename a mission by hand.
 - Left, from the readers of the mock-up: due dates; « Asks you » by default for a profession bound to secrecy; what waits on Today,
