@@ -253,8 +253,9 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   graphique, une image), il peut l'envoyer au tableau : au début de chaque session, le hook indique à Claude Code de lancer
   `sh ~/.talixio/agent-hook.sh send <fichier> <session>` pour cela. Vous pouvez aussi le lui demander dans une réponse :
   « envoie-moi le rapport ». Le fichier apparaît dans le fil de la session avec **Ouvrir** et **Télécharger**, et il est
-  gardé dans la bibliothèque sous **Agents → <projet>** (un fichier du même nom est gardé à côté du précédent, jamais à
-  sa place). Ouvrir l'affiche dans la visionneuse habituelle. Depuis la 1.115.1, une page HTML gardée sous **Agents**
+  gardé dans la bibliothèque sous **Agents → <projet>**, dans *Captures* (images), *Pages* (HTML) ou *Documents* (le reste). Depuis la 1.290.0,
+  le même nom dans le même projet est une nouvelle version du fichier (les 20 dernières sont gardées : ⋮ → *Versions*), pas
+  une copie ; un fichier que vous avez modifié reste tel quel, celui de l'agent est gardé à côté. Ouvrir l'affiche dans la visionneuse habituelle. Depuis la 1.115.1, une page HTML gardée sous **Agents**
   exécute **ses propres scripts** : un rapport qui dessine ses graphiques en JavaScript (un burndown) les montre, dans la
   visionneuse, dans un nouvel onglet et par un lien de partage. Ils tournent dans un bac à sable à part : ils ne chargent
   rien de l'extérieur et ne joignent aucun serveur. Une page du dossier Agents déplacée ailleurs, ou toute autre page

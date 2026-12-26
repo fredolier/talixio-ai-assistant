@@ -26,7 +26,7 @@ foreach (src_files() as $f) {
         }
         $call = substr($src, $at, $i - $at);
         $calls[] = $call;
-        if (!preg_match("/\btype: '(\w+)'/", $call, $t) || !isset(Notifier::TYPES[$t[1]]) && $t[1] !== 'test') $untyped[] = basename($f) . ': ' . mb_substr(preg_replace('/\s+/', ' ', $call), 0, 90);
+        if (!preg_match("/\btype: (?:[^?]+\? '(\w+)' : )?'(\w+)'/", $call, $t) || array_diff(array_filter([$t[1], $t[2]]), array_keys(Notifier::TYPES), ['test'])) $untyped[] = basename($f) . ': ' . mb_substr(preg_replace('/\s+/', ' ', $call), 0, 90);
     }
 }
 check('assess B1: every notify() call in src names a known type', count($calls) >= 30 && $untyped === [], count($calls) . ' calls; ' . implode(' | ', $untyped));
@@ -40,7 +40,7 @@ foreach (array_keys(Notifier::TYPES) as $t) $r[$t] = $app->notifier()->notify('T
 check('assess B2: approvals and agents go to the app only by default', !$tried($r['approval']) && !$tried($r['agent']) && str_contains($r['approval']['ntfy'], 'off'), json_encode($r['approval']));
 check('assess B2: reminders follow the channels used, security goes everywhere', $tried($r['reminder']) && $tried($r['security']), json_encode([$r['reminder'], $r['security']]));
 check('assess B2: system goes to app notifications and email', !$tried($r['system']) && Notifier::routesDefault($app->cfg->notify)['system'] === ['webpush', 'email'], json_encode($r['system']));
-check('assess B2: the app inbox keeps every type', count(array_filter($app->notifier()->inbox(), fn($n) => $n['title'] === 'T')) === 5);
+check('assess B2: the app inbox keeps every type', count(array_filter($app->notifier()->inbox(), fn($n) => $n['title'] === 'T')) === count(Notifier::TYPES));
 check('assess B2: a channel off in "Channels used" stays off for every type', !str_starts_with((string)($app->notifier()->notify('T', 'x', 0, 'internal', type: 'security')['telegram'] ?? ''), 'sent'));
 
 // ---- B3: the routes are a setting

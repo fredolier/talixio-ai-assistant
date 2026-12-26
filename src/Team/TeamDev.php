@@ -144,7 +144,7 @@ final class TeamDev
         $pr = self::pullRequest((string)$o['result']);
         $title = I18n::t($this->app, 'Development objective « {title} »: {state}', ['title' => $o['title'], 'state' => $this->word((string)$o['state'])]);
         $text = $this->said($o) . ($pr !== '' ? "\n" . I18n::t($this->app, 'Pull request: {url}', ['url' => $pr]) : '');
-        try { $this->app->notifier()->notify($title, $text, type: 'agent'); return 1; } catch (\Throwable $e) { Log::info('team dev: notice failed: ' . $e->getMessage()); return 0; }
+        try { $this->app->notifier()->notify($title, $text, type: in_array($o['state'], ['achieved', 'stopped'], true) ? 'news' : 'agent'); return 1; } catch (\Throwable $e) { Log::info('team dev: notice failed: ' . $e->getMessage()); return 0; }
     }
 
     /**

@@ -9,6 +9,7 @@ final class Worker
     private int $lastTeamDev = 0;
     private int $lastSessions = 0;
     private int $lastNews = 0;
+    private int $lastHeld = 0;
     private int $lastInfraTeam = 0;
     private int $lastBatch = 0;
     private int $lastFed = 0;
@@ -148,6 +149,10 @@ final class Worker
         if (!$paused && $now - $this->lastNews >= MissionNews::EVERY) { // 1.285.0: a mission that asks, ends or gets stuck
             $this->lastNews = $now;
             $this->guard('mission news', fn() => $app->missionNews()->tick($now));
+        }
+        if ($now - $this->lastHeld >= HeldNotices::EVERY) { // 1.289.0: the notices kept to be grouped, or for the morning
+            $this->lastHeld = $now;
+            $this->guard('held notices', fn() => $app->heldNotices()->send($now));
         }
         if (!$paused && $now - $this->lastTeamDev >= TeamDev::FOLLOW_EVERY && $app->team()->configured()) { // 1.173.0: a development objective given to the team, its end said once
             $this->lastTeamDev = $now;

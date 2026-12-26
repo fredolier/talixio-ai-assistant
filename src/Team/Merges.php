@@ -64,7 +64,7 @@ final class Merges
         if (!$done || count($others) < count($log) || $this->app->agentHub()->notifyMode() === 'off') return;
         $vars = ['session' => $one['session'], 'branch' => $one['branch'], 'url' => $url];
         $this->app->notifier()->notify(I18n::t($this->app, $url !== '' ? 'An agent merged its work' : 'An agent says it merged its work'),
-            I18n::t($this->app, $url !== '' ? '{session}, into {branch}. To take it back, open its pull request: {url}' : '{session}, into {branch}. Its address is not one of your agent team\'s repositories: check it there.', $vars), type: 'agent', url: '#rules');
+            I18n::t($this->app, $url !== '' ? '{session}, into {branch}. To take it back, open its pull request: {url}' : '{session}, into {branch}. Its address is not one of your agent team\'s repositories: check it there.', $vars), type: 'news', url: '#rules');
     }
 
     /** The last merges and the last refusals, the newest first: kept apart, so that many refusals never push a merge out. */
@@ -78,7 +78,7 @@ final class Merges
     private function log(bool $done): array { return json_decode((string)$this->app->store->get(self::LOG . ($done ? '' : '.refused')), true) ?: []; }
 
     /** The address, when it is a page of a repository the team reaches; else ''. */
-    private function known(string $url): string
+    public function known(string $url): string
     {
         if (!preg_match('#^https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9_-][\w.-]*)+$#D', $url)) return '';
         foreach (json_decode((string)$this->app->store->get(self::KNOWN), true) ?: [] as $address) if (str_starts_with($url, preg_replace('/\.git$/D', '', (string)$address) . '/')) return $url;

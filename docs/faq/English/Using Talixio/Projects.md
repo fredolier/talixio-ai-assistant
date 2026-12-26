@@ -35,10 +35,17 @@ the whole, whose conversation gets the news of every project.
 The thin bar shows the steps done, only when the agent counts them.
 
 ## One mission
-Click it to see its steps, its documents (filed in *Files*), what it cost and its cap, and what its agent may do without asking. Then:
+Click it to see its steps, its documents (filed in *Files*), what it cost and its cap, and what its agent may do without asking.
+Captures show as small pictures. What a session makes is put away by itself in *Files*, under **Agents → <project>**: *Captures*, *Pages*,
+*Documents*. The same name again is a new version, not a copy. *Everything made for this project* opens that folder. (1.290.0) Then:
 - **It is good**: it leaves what waits for you.
 - **Ask for a correction**: say what is wrong; the work goes on from there, in the same project.
 - **Go on**: a mission that stopped, at its cost cap for instance, starts again from what it had.
+- **Give an objective**, on a session your agent team keeps open: say what must be true for it to be finished. The assistant reads each of its
+  answers, settles the technical questions, sends it on to the next step, and comes to you only for a decision that is yours or once it is
+  reached. It judges from what the session shows, without running a command itself. Before it says so, a second session, which did not write the work, reviews it, and its remarks go back once to the first (one more session of your plan; Settings → My agent team turns it off). Where you allowed merging, its work is then merged by itself. Once you have installed it, *Check what is installed* sends the session to look at the address you give. It stops by itself after a day, 20 rounds or 3 identical answers; stopping the objective
+  leaves the session open. The same by talking: « lead the CSV import on the shop until its test passes » opens the session and gives it the
+  objective, with one yes.
 - **Stop the mission**: asked twice, because a mission cannot be paused.
 - **Its project**, above the title: click it to file the mission under another name, or a new one.
 

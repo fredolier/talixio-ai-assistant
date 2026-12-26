@@ -267,6 +267,8 @@ final class App
     public function taliaVoice(): TaliaVoice { return new TaliaVoice($this); }
     public function taliaPc(): TaliaPc { return new TaliaPc($this); }
     public function missions(): Missions { return new Missions($this); } // 1.279.0: the Projects page
+    public function heldNotices(): HeldNotices { return $this->heldNotices ??= new HeldNotices($this); } // 1.289.0: what waits to be grouped, or for the morning
+    private ?HeldNotices $heldNotices = null;
     public function missionNews(): MissionNews { return new MissionNews($this); } // 1.285.0: its conversation speaks first
     public function taliaGoals(): TaliaGoals { return new TaliaGoals($this); }
     public function taliaGet(): TaliaGet { return new TaliaGet($this); }
@@ -316,6 +318,7 @@ final class App
     public function automations(): Automations { return new Automations($this); } // 1.280.0: the Automations page
     public function routines(): Routines { return new Routines($this); }
     public function board(): Board { return $this->board ??= new Board($this); }
+    public function agentFiles(): AgentFiles { return new AgentFiles($this); }
     public function agentHub(): AgentHub { return $this->agentHub ??= new AgentHub($this); }
     /** My agent team: the master of a Talixio Agent Network (1.138.0, S-11). */
     public function team(): AgentNetwork { return $this->team ??= new AgentNetwork($this); }

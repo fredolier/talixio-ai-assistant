@@ -110,7 +110,7 @@ final class TeamVisibility
             if ($dow === 1 && $o['week'] !== date('o-W', $now)) {
                 $o['week'] = date('o-W', $now);
                 $this->replace($o);
-                try { $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: the week', ['title' => $o['title']]), $this->weekText($o, $now), type: 'agent'); $said++; }
+                try { $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: the week', ['title' => $o['title']]), $this->weekText($o, $now), type: 'news'); $said++; }
                 catch (\Throwable $e) { Log::info('team visibility: week notice failed: ' . $e->getMessage()); }
             }
         }
