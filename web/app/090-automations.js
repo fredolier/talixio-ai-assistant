@@ -204,7 +204,7 @@ function updateDirBar(list) {
   const left = b && b.daily_limit > 0 ? ` · $${Math.max(0, b.daily_limit - b.today).toFixed(2)} ${t('left today')}` : '';
   bar.hidden = false;
   bar.innerHTML = `<span class="dir-bar-ic">🎬</span><span class="dir-bar-txt">${acts.length} ${esc(t(acts.length === 1 ? 'directive' : 'directives'))} · ${workers} ${esc(t('worker(s) running'))}${esc(left)}</span><span class="dir-bar-go">${esc(t('Open'))} ▸</span>`;
-  bar.onclick = () => { location.hash = '#jobs'; };
+  bar.onclick = () => { location.hash = '#projects'; };
 }
 
 async function loadJobs() {
@@ -417,11 +417,11 @@ function auJobsHint(empty) {
 function automationsNext() {
   const tv = $('#view-tasks'), jv = $('#view-jobs');
   for (const v of [tv, jv]) {
-    const nav = v.querySelector('.subtabs'), bar = document.createElement('div'); bar.className = 'au-bar';
-    nav.querySelector('a[data-view=tasks]').innerHTML = `${icon('workflow')}<span>${esc(t('Automations'))}</span>`;
-    nav.querySelector('a[data-view=jobs]').innerHTML = `${icon('activity')}<span>${esc(t('Background work'))}</span>`;
-    bar.append(nav); v.prepend(bar);
+    const bar = Object.assign(document.createElement('div'), { className: 'au-bar' }); v.prepend(bar);
+    bar.innerHTML = `<strong class="au-name">${esc(t(v === tv ? 'Automations' : 'Background work'))}</strong>`;
   }
+  // 1.279.0: background work is followed in Projects; its full history keeps its page, opened from there
+  jv.querySelector('.au-bar').insertAdjacentHTML('afterbegin', `<a class="btn btn-quiet small au-back" href="#projects/table">${icon('chevron-left')}<span>${esc(t('Projects'))}</span></a>`);
   document.addEventListener('click', e => { if (e.target.closest?.('.au-ask-chat, .au-ask')) auAsk(); });
   // Automations: the tabs, Ask in the chat, a short header, the templates, then the rows
   const tbar = tv.querySelector('.au-bar');

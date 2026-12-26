@@ -202,7 +202,7 @@ final class Trade
             ['label' => 'Choose an AI hosted in Europe, or on your own server', 'href' => '#settings/model', 'done' => $c->provider === 'sovereign' || $c->localModels()],
             ['label' => 'Mask names and personal data before they reach the AI', 'href' => '#privacy/masked', 'done' => $this->app->pii()->enabled()],
             ['label' => 'Connect your mailbox', 'href' => '#settings/accounts', 'done' => $c->mailboxImapHost !== ''],
-            ['label' => 'Open your first matter', 'href' => '#new-space', 'done' => count($this->app->spaces()->all(true)) > 1],
+            ['label' => 'Open your first matter', 'href' => '#new-space', 'done' => count($this->app->spaces()->listed(true)) > 1],
             ['label' => 'Connect French law (a free PISTE account)', 'href' => '#settings/accounts', 'done' => $c->pisteClientId !== '' && $c->pisteClientSecret !== ''],
             ['label' => 'Turn on two-step sign-in', 'href' => '#settings/security', 'done' => (new Auth($this->app))->twoSteps()],
         ];

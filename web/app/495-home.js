@@ -47,7 +47,7 @@ function homeWaiting() {
 /** Every agent at work, whoever runs it: coding sessions, the assistant's missions, the agent team. */
 function homeAgents() {
   const out = (HM.ag?.sessions || []).filter(s => s.column === 'working').map(s => ({ name: abTitle(s), doing: plClip(s.doing || s.last_message, 140), at: s.updated, where: s.machine, open: () => inboxOpenAgent(s.id) }));
-  for (const j of HM.d?.jobs || []) out.push({ name: j.title, queued: j.status === 'queued', doing: '', at: j.started || j.created, where: t('Mission'), open: () => { location.hash = '#jobs'; } });
+  for (const j of HM.d?.jobs || []) out.push({ name: j.title, queued: j.status === 'queued', doing: '', at: j.started || j.created, where: t('Mission'), open: () => pjGo('job-' + j.id) });
   for (const a of HM.team?.agents || []) if (a.status === 'working') out.push({ name: a.name, doing: a.role, at: Date.now() / 1000 - (a.silent_s || 0), where: t('My agent team'), open: () => { location.hash = '#inbox'; setTimeout(() => $('#inbox-tab-team')?.click(), 0); } });
   return out;
 }
@@ -139,7 +139,7 @@ function homeDone(d) {
   homePart('home-done', [d.finished, d.routines], box => {
     const row = (at, text, href, ic) => `<li>${icon(ic)}<span class="hm-when no-i18n">${esc(homeClock(at))}</span><a class="hm-what no-i18n" href="${href}">${esc(text)}</a></li>`;
     box.closest('.hm-sec').hidden = !d.finished.length && !d.routines.length;
-    box.innerHTML = `<ul class="hm-list">${d.finished.map(j => row(j.finished, j.title, '#jobs', j.status === 'done' ? 'circle-check-big' : 'circle-x')).join('')}${d.routines.map(r => row(r.next_run, r.title || plClip(r.prompt, 80), '#tasks', 'clock')).join('')}</ul>`;
+    box.innerHTML = `<ul class="hm-list">${d.finished.map(j => row(j.finished, j.title, '#projects/m/job-' + j.id, j.status === 'done' ? 'circle-check-big' : 'circle-x')).join('')}${d.routines.map(r => row(r.next_run, r.title || plClip(r.prompt, 80), '#tasks', 'clock')).join('')}</ul>`;
   });
 }
 function homeNext() {

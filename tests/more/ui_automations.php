@@ -103,8 +103,7 @@ $ids = ['view-tasks', 'view-jobs', 'briefing-card', 'brief-time', 'brief-days', 
     'jobs-search', 'jobs-space', 'jobs-archived', 'jobs-archive-all', 'jobs-tags', 'directives', 'hb-run', 'hb-info', 'heartbeats'];
 $miss = array_values(array_filter($ids, fn($id) => !str_contains($html, 'id="' . $id . '"')));
 check('ui automations: app.html keeps the views\' ids (the periodic checks keep theirs under Usage)', $miss === [], json_encode($miss));
-check('ui automations: app.html keeps the subtabs\' links and their names (the script renames the labels at run time)', (bool)preg_match('/<a href="#tasks" data-view="tasks"[^>]*>Routines<\/a>/', $html)
-    && (bool)preg_match('/<a href="#jobs" data-view="jobs"[^>]*>Missions<\/a>/', $html));
+check('ui automations: one menu entry, one page: no tab to the background work any more (1.279.0, followed in Projects)', !str_contains($html, 'subtabs') && !str_contains($html, 'href="#jobs"') && str_contains($js, 'href="#projects/table"'));
 $cls = ['task', 'job', 'paused', 'when', 'prompt', 'actions', 'routine-allow', 'dir-hint', 'jtags', 'jreport', 'more', 'pill'];
 $missC = array_values(array_filter($cls, fn($c) => !preg_match('/["\'` .]' . preg_quote($c, '/') . '["\'` .]/', $js)));
 check('ui automations: app.js keeps the classes the rows are built with', $missC === [], json_encode($missC));

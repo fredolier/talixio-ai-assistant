@@ -80,14 +80,14 @@ export default async ({ page, base, check, root, data }) => {
       const tabs = [...v.querySelectorAll('.au-tabs [role=tab]')];
       const tpl = [...v.querySelectorAll('.au-templates > .briefing-card')].map(c => c.id);
       const tops = tpl.map(id => Math.round(document.getElementById(id).getBoundingClientRect().top));
-      return { bar: !!bar && bar.getBoundingClientRect().top - v.getBoundingClientRect().top < 2 && [...bar.children].every(c => c.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 0.5), title: v.querySelector('.subtabs a.active')?.textContent.trim(), other: v.querySelector('.subtabs a:not(.active)')?.textContent.trim(),
+      return { bar: !!bar && bar.getBoundingClientRect().top - v.getBoundingClientRect().top < 2 && [...bar.children].every(c => c.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 0.5), title: v.querySelector('.au-name')?.textContent.trim(),
         tabs: tabs.map(t => t.textContent.replace(/\s+/g, ' ').trim()), sel: tabs.map(t => t.getAttribute('aria-selected')), h2: !!v.querySelector('.page-head h2')?.getClientRects().length,
         head: v.querySelector('.page-head p')?.textContent.trim().length || 0, tpl, tops, rows: v.querySelectorAll('#tasks .task').length,
         st: [...v.querySelectorAll('#tasks .task .au-st')].map(s => s.textContent.trim()), icons: v.querySelectorAll('.au-bar svg.i, .au-templates svg.i, #tasks svg.i').length,
         ask: !!v.querySelector('.au-bar .au-ask'), h3: [...v.querySelectorAll('.au-h')].map(h => h.textContent.trim()) };
     });
-    check(`automations next ${w}: a top bar holds the page's name, the link to Jobs and the tabs Scheduled · Periodic checks · Watchers (1.135.0)`,
-      st.bar && st.title === 'Automations' && st.other === 'Background work' && st.tabs.length === 3 && /^On a schedule/.test(st.tabs[0]) && st.tabs[1] === 'Periodic checks' && st.tabs[2] === 'Watchers' && st.sel.join() === 'true,false,false' && st.ask, JSON.stringify(st));
+    check(`automations next ${w}: a top bar holds the page's name and the tabs Scheduled · Periodic checks · Watchers (1.135.0)`,
+      st.bar && st.title === 'Automations' && st.tabs.length === 3 && /^On a schedule/.test(st.tabs[0]) && st.tabs[1] === 'Periodic checks' && st.tabs[2] === 'Watchers' && st.sel.join() === 'true,false,false' && st.ask, JSON.stringify(st));
     check(`automations next ${w}: a short header (the title is in the bar), the three templates in a grid, then « Your automations »`,
       !st.h2 && st.head > 20 && st.head < 140 && st.tpl.join() === 'briefing-card,weekly-card,watch-card' && (w !== 1440 || new Set(st.tops).size === 1)
       && st.h3.slice(0, 2).join() === 'Ready to use,Your automations', JSON.stringify(st));
@@ -134,7 +134,7 @@ export default async ({ page, base, check, root, data }) => {
     // Jobs: its bar, its short header, the rows with their state and cost against the cap
     const jb = await page.evaluate(() => {
       const v = document.querySelector('#view-jobs'), rows = [...v.querySelectorAll('#jobs .task.job')].filter(r => /^D11 /.test(r.querySelector('h3').textContent));
-      return { title: v.querySelector('.subtabs a.active')?.textContent.trim(), bar: !!v.querySelector('.au-bar #jobs-archive-all, .au-bar .subtabs'), h2: !!v.querySelector('.page-head h2')?.getClientRects().length,
+      return { title: v.querySelector('.au-name')?.textContent.trim(), bar: !!v.querySelector('.au-bar #jobs-archive-all') && !!v.querySelector('.au-bar a[href="#projects/table"]'), h2: !!v.querySelector('.page-head h2')?.getClientRects().length,
         help: v.querySelector('#jobs-help').textContent.trim().length, rows: rows.length,
         st: rows.map(r => ({ icon: !!r.querySelector('.au-jst svg.i'), bar: !!r.querySelector('.au-cost .progress > span'), cost: r.querySelector('.au-cost')?.textContent.replace(/\s+/g, ' ').trim() })),
         capped: rows.find(r => /Regulatory/.test(r.textContent))?.querySelector(':scope > .actions [data-a=continue]')?.getClientRects().length > 0 };
@@ -164,8 +164,9 @@ export default async ({ page, base, check, root, data }) => {
       await page.click('#view-tasks .au-ask'); await page.waitForSelector('#view-chat:not([hidden])', { timeout: 4000 }).catch(() => {}); await idle(page);
       check('automations next: Ask in the chat opens the chat with the composer focused', await page.evaluate(() => location.hash.startsWith('#chat') && document.activeElement?.id === 'input'));
       await page.evaluate(() => { location.hash = '#tasks'; }); await idle(page);
-      await page.click('#view-tasks .subtabs a[data-view=jobs]'); await page.waitForSelector('#view-jobs:not([hidden]) #jobs .task.job', { timeout: 5000 }); await idle(page);
-      check('automations next: the link in the bar opens Jobs', await page.evaluate(() => location.hash === '#jobs'));
+      await page.evaluate(() => { location.hash = '#projects/table'; }); await idle(page); // 1.279.0: opened from Projects
+      await page.click('#pj-table .pj-history a'); await page.waitForSelector('#view-jobs:not([hidden]) #jobs .task.job', { timeout: 5000 }); await idle(page);
+      check('automations next: the older work is a link under the table of Projects', await page.evaluate(() => location.hash === '#jobs'));
       await page.fill('#jobs-search', 'invoicing tools'); await page.waitForFunction(() => document.querySelectorAll('#jobs .task.job').length === 1, null, { timeout: 5000 }).catch(() => {}); await idle(page);
       const one = await page.evaluate(() => [...document.querySelectorAll('#jobs .task.job h3')].map(h => h.textContent));
       check('jobs next: the search filters the rows', one.length === 1 && /invoicing/.test(one[0]), JSON.stringify(one));

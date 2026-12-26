@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+namespace Talixio;
+
+/**
+ * What the assistant needs to steer the agents from a conversation (1.279.0): the list of everything entrusted, one stop
+ * whoever carries it out, and the project a mission is filed in. Starting work stays with the engines' own tools.
+ */
+final class MissionTools
+{
+    /** The groups of tools always offered in the Projects conversation. */
+    public const GROUPS = ['missions', 'jobs', 'director', 'team', 'agents'];
+
+    /** The Projects conversation's own instructions, in place of a space's. */
+    public const PROMPT = "\n\n## The Projects conversation\nThis is where the user steers everything entrusted to agents. The page shows the missions beside this conversation, so do not list them unless asked.\n"
+        . "- One message may hold several subjects: split it, and start one mission per subject (delegate for research and writing; the team or coding tools for the rest). Independent ones start together.\n"
+        . "- File each mission in a project: reuse a name given by missions when the subject belongs there, otherwise a new short one. Then say in one line per subject what you entrusted and in which project.\n"
+        . "- Do not start work the user is only thinking about: if the request is unclear in a way that changes the result, ask one question with 2 or 3 choices (A, B, C), the one you advise first.\n"
+        . "- Before saying where something stands, call missions: never answer from memory. Say what waits for the user first, then what is stuck and why, then what moves.\n"
+        . "- « Stop X » is mission_stop; there is no pause. A message that starts with a mission's title in « » is about that mission.\n"
+        . "- When a report comes back: its conclusion in one or two sentences, the link to its document, and what the user has to decide, if anything.\n"
+        . "- Nothing is sent, published, paid or deleted without the user's yes: never say that it is done before it is.\n"
+        . "- Plain words: project, mission, agent. No job, directive, worker, tier or tool name.";
+
+    public function __construct(private Tools $tools, private App $app) {}
+
+    /** @param callable(int): bool $sees whether the work under way may read this space */
+    public function register(callable $sees): void
+    {
+        $this->tools->register('missions', 'Everything the user entrusted to agents, in one list: research jobs, teams of roles, objectives and sessions of the coding agents, my agent team. For each: its id, where it stands, its project, its steps, its last word, its documents. '
+            . 'Use it for « where are we », « what is stuck », « what is X doing ».', [], [], fn() => $this->app->missions()->text($sees));
+        $this->tools->register('mission_stop', 'Stop one mission, whoever carries it out. It cannot be paused. id: as missions gives it. Only when the user asks.',
+            ['id' => ['type' => 'string']], ['id'], fn(array $a) => $this->on($sees, (string)$a['id'], 'stop'));
+        $this->tools->register('mission_project', 'File a mission in a project (a short name; reuse an existing one when it fits; empty takes it out).',
+            ['id' => ['type' => 'string'], 'project' => ['type' => 'string']], ['id', 'project'], fn(array $a) => $this->on($sees, (string)$a['id'], 'project', (string)$a['project']));
+    }
+
+    private function on(callable $sees, string $id, string $act, string $text = ''): string
+    {
+        try {
+            if (!$sees((int)$this->app->missions()->find($id)['space'])) return 'error: no such mission';
+            return $this->app->missions()->act($id, $act, $text)['say'];
+        } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
+    }
+}

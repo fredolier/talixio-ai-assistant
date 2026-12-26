@@ -22,6 +22,7 @@ final class SpaceMove
     {
         $sp = $id ? $this->app->spaces()->get($id) : null;
         if (!$sp) throw new \InvalidArgumentException('no such space');
+        if ($this->app->spaces()->isProjects($id)) throw new \InvalidArgumentException('The Projects conversation cannot be moved.');
         $st = $this->app->store;
         $this->app->board(); // its tables exist
         if ($st->q("SELECT 1 FROM jobs WHERE space = ? AND status IN ('queued','running')", [$id])->fetchColumn())
@@ -330,6 +331,7 @@ final class SpaceMove
     {
         $sp = $id ? $this->app->spaces()->get($id) : null;
         if (!$sp) throw new \InvalidArgumentException('no such space');
+        if ($this->app->spaces()->isProjects($id)) throw new \InvalidArgumentException('The Projects conversation cannot be moved.');
         $st = $this->app->store;
         $this->app->board();
         if ($st->q("SELECT 1 FROM jobs WHERE space = ? AND status IN ('queued','running')", [$id])->fetchColumn())

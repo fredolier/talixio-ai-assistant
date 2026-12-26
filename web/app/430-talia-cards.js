@@ -7,7 +7,7 @@
  */
 function taliaMini(view) {
   const m = $('#talia-mini'); if (!m) return;
-  m.hidden = view === 'talia' || view === 'chat';
+  m.hidden = ['talia', 'chat', 'projects'].includes(view); // where one speaks already
   if (view === 'talia') m.querySelector('.talia-mini-dot').hidden = true;
   taliaTuck();
   if (m.dataset.wired) return;

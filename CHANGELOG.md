@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.279.0 (2026-12-26)
+- **Projects: one conversation to steer every agent.** Everything you entrust is in one list, whoever carries it out: research jobs, teams of
+  roles, objectives, coding sessions, your agent team. The page opens on where it all stands; you answer the questions there and
+  entrust the rest in your own words.
+- **Each mission opens beside the conversation**: its steps, documents, cost and cap, what its agent may do. Accept it, ask for a
+  correction, start it again, stop it, or file it in a project. On a computer, a table sorts and filters them all.
+- **The menu is clearer.** *Automate* becomes *Delegate*: Projects, Automations, Pilotage. Apps is under *Work*. The one red count is To
+  handle's. On a phone, Tasks keeps its place in the bar; Projects is in *More*. The *Background work* tab of Automations
+  is gone: its history opens from the table of Projects.
+- Fixed: a message being written is kept when you change space and come back (it was lost). A team whose roles all failed is now « failed », no
+  longer « done ».
+
 ## 1.278.0 (2026-12-26)
 - **Your latest word wins.** Told an agent that a priority no longer counts? Until now the assistant kept that as one past answer among
   others, the weakest of its sources, and went on putting the old priority first. It now reads what you last said to your agents, in

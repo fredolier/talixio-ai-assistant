@@ -38,14 +38,14 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 ## Le menu de gauche et la barre du bas (1.75.0)
 
 - **Sur un ordinateur**, le menu de gauche liste toutes les pages par groupes : *Aujourd'hui*, *À traiter* et *Notifications* en
-  tête, puis *Travailler* (Chat, Tâches, Fichiers, Contacts, Mails), *Automatiser* (Automatisations, Pilotage, Apps) et
+  tête, puis *Travailler* (Chat, Tâches, Fichiers, Contacts, Mails, Apps), *Déléguer* (Projets, Automatisations, Pilotage) et
   *Assistant* (Mémoire, Confidentialité, Utilisation, Réglages). Le choix de l'espace se trouve sous le nom de
   l'assistant ; votre compte reste en bas. Le bouton à côté du nom replie toujours le menu sur ses icônes, et ce choix
   est retenu.
 - **Sur une tablette ou une fenêtre étroite** (de 761 à 1279 pixels de large), le menu n'affiche que ses icônes ;
   survolez-en une pour voir son nom.
 - **Sur un téléphone**, une barre en bas réunit cinq entrées : Chat, Tâches, À traiter, Fichiers et **Plus**. Plus
-  ouvre tout le reste (Rechercher, Nouveau, Automatisations, Activité et coûts, Pilotage, Apps, Mails à traiter,
+  ouvre tout le reste (Rechercher, Nouveau, Projets, Automatisations, Activité et coûts, Pilotage, Apps, Mails à traiter,
   Notifications, Contacts, Mémoire, Confidentialité, Réglages, Se déconnecter).
 
 ## Nouveau aussi pour tout le monde
@@ -156,7 +156,7 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 ## Automatisations et Travaux
 
 - **Routines** s'appelle **Automatisations**, et **Missions** s'appelle **Travaux** ; les pages et leurs adresses ne
-  changent pas. Chaque page a une barre en haut : son nom, puis, à droite, le lien vers l'autre page.
+  changent pas. Depuis la 1.279.0, les travaux se suivent dans **Projets** ; leur historique s'ouvre sous son tableau.
 - **Automatisations** a deux onglets. **Programmées** (avec le nombre d'automatisations) montre les modèles prêts à
   l'emploi (Briefing du matin, Revue hebdomadaire, Veille et brouillon) sur trois colonnes, puis **Vos
   automatisations**, une par ligne avec son état, **Prévue** ou **En pause**, et ses boutons. **Vérifications

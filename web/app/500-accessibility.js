@@ -45,12 +45,11 @@ function a11yNext() {
     for (const a of document.querySelectorAll('.rail a')) { if (a.classList.contains('active')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
     const view = main.querySelector(':scope > .view:not([hidden])'), v = view?.id.replace(/^view-/, '');
     const entry = document.querySelector(`.rail .nav a[data-view="${v}"]`) || document.querySelector(`.rail a[data-view="${v}"]`);
-    const sub = view?.querySelector('.subtabs a.active');
-    const name = (v === 'jobs' && sub ? sub : entry?.querySelector(':scope > span:not(.rail-badge)') || entry || view?.querySelector('h1, h2'))?.textContent.trim() || '';
+    const name = (entry?.querySelector(':scope > span:not(.rail-badge)') || entry || view?.querySelector('h1, h2'))?.textContent.trim() || '';
     if (name) main.setAttribute('aria-label', name); else main.removeAttribute('aria-label');
     // on a phone the bar holds a few entries: the others live in More, which then shows where you are
     const more = $('#more-btn'), seen = [...document.querySelectorAll('.rail a.active')].some(a => a.getClientRects().length && !a.closest('#more-sheet'));
-    more.classList.toggle('active', ['tasks', 'jobs', 'activity'].includes(v) || (phone.matches && !seen));
+    more.classList.toggle('active', ['tasks', 'activity'].includes(v) || (phone.matches && !seen));
   };
   const routed = route;
   route = function () { const r = routed.apply(this, arguments); mark(); return r; };

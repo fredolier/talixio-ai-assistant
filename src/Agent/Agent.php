@@ -115,11 +115,12 @@ final class Agent
     private function spaceSection(): string
     {
         $sp = $this->app->space ? $this->app->spaces()->get($this->app->space) : null;
-        $others = array_values(array_filter(array_column($this->app->spaces()->all(), 'name'), fn($n) => $n !== ($sp['name'] ?? 'General')));
+        $others = array_values(array_filter(array_column($this->app->spaces()->listed(), 'name'), fn($n) => $n !== ($sp['name'] ?? 'General')));
         if (!$sp) {
             return $others ? "\n\n## Spaces\nThis is the General conversation. The user also has separate spaces with their own conversations: " . implode(', ', $others)
                 . ". Their conversations are not shown here; search them with search_memory (all_spaces) only if the user asks." : '';
         }
+        if (($sp['kind'] ?? '') === Spaces::PROJECTS) return MissionTools::PROMPT . (trim($sp['instructions']) !== '' ? "\n\n### The user's instructions for this conversation\n" . trim($sp['instructions']) : '');
         return "\n\n## Current space: {$sp['name']}\nThis conversation is the user's space \"{$sp['name']}\", kept separate from the others"
             . ($others ? ' (' . implode(', ', $others) . ')' : '') . ". Other spaces' conversations are private to them: search them (search_memory with all_spaces) only if the user asks. "
             . ($sp['folder'] !== '' ? "Its documents are in the library folder {$sp['folder']}: kb_search looks there first, and files received here are filed there. " : '')
@@ -201,7 +202,7 @@ final class Agent
         $last = end($history) ?: [];
         $files = is_array($last['content'] ?? null) && array_filter($last['content'], fn($p) => is_array($p) && ($p['type'] ?? 'text') !== 'text');
         $files = $files || preg_match('/^\[[^\]\n]+ #\d+: /m', $text); // an attached document
-        return $tools->focus($text, (bool)$files, $this->keptGroups()); // last: tools_more works on this copy
+        return $tools->focus($text, (bool)$files, [...$this->keptGroups(), ...($this->app->spaces()->isProjects((int)$this->app->space) ? MissionTools::GROUPS : [])]); // last: tools_more works on this copy
     }
 
     /** Tool groups stay for a while once given: the same tools from one message to the next keep the prompt cache valid. */

@@ -51,10 +51,11 @@ const SPIN = icon('loader-circle');
 
 async function send(opts = {}) {
   const input = $('#input'), item = opts.item; // item: a message that waited in line (1.40.0)
-  const text = item ? item.text : input.value.trim();
+  let text = item ? item.text : input.value.trim();
   const files = item ? item.files : opts.files || state.pending.filter(f => f.id).map(f => f.id);
   if (!text && !files.length) return;
   if (!item && state.pending.some(f => !f.id)) { toast('Wait for the upload to finish.'); return; }
+  if (!item) text = pjSaid(text);
   if (state.sending && !item) { // an answer is on its way: this one waits in line, and goes out after it
     queueMessage({ text, files, shownFiles: opts.shownFiles || state.pending.map(f => f.info), meeting: !!opts.meeting });
     input.value = ''; autosize(); state.pending = []; renderPending(); clearDraft();
@@ -260,7 +261,7 @@ async function loadApprovals() {
 
 // ---- attachments ----
 state.pending = [];
-function renderPending() {
+function renderPending(keep = true) { // keep: false when another space opens, whose own draft is about to be read
   const box = $('#pending-files'); box.hidden = !state.pending.length;
   box.innerHTML = '';
   state.pending.forEach((f, i) => {
@@ -270,7 +271,7 @@ function renderPending() {
     box.append(c);
   });
   inputPlaceholder();
-  saveDraft();
+  if (keep) saveDraft();
 }
 function uploadFile(file, name, folder, replace = false, out = {}) {
   return new Promise((resolve, reject) => {

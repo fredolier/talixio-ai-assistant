@@ -34,6 +34,7 @@ final class Tools
         'browser' => [['browser_', 'site_api_'], '/site|page|navig|browser|clique|click|formulaire|form\b|connecte|log ?in|réserv|book|https?:\/\/|www\.|\.(com|fr|eu|net|org)\b|command|order|achète|buy|livr|deliver|panier|cart|(regarde|cherche|vérifie|check|look|search)\w* (sur|on)\b|uber|deliveroo|amazon|airbnb|doctolib|leboncoin|sncf|vinted/iu', 'a web browser that clicks and types on pages, and learns a site\'s API into a connector'],
         'schedule' => [['schedule_task', 'cancel_task', 'routine_'], '/rappel|remind|chaque|tous les|toutes les|every|daily|quotidien|hebdo|weekly|mensuel|monthly|routine|programm|planifi|schedul|automati|plus tard|later|\bdans \d|\bin \d/iu', 'reminders and recurring routines'],
         'jobs' => [['delegate', 'list_jobs', 'continue_job', 'cancel_job', 'archive_job', 'schedule_job'], '/job|recherch|research|cherche|enquête|compar|analys|étude|study|arrière-plan|background|rapport|report|veille|approfondi|trouve|find|liste d|list of/iu', 'background jobs: long research and reports'],
+        'missions' => [['missions', 'mission_'], '/mission|projet|project|agent|confi[eé]|entrust|avancement|progress|où en (est|sont)|status|bloqué|blocked|arrête|stop/iu', 'everything entrusted to agents: where each mission stands, stop one, file it in a project'],
         'director' => [['direct', 'directive_', 'conductor_', 'ask_director', 'check_inbox'], '/directive|director|directeu?r|équipe|\bteam\b|en parallèle|in parallel|plusieurs (agents|rôles|workers)|several (agents|roles|workers)|worker|mission|chantier|orchestr|fan.?out|à la (fois|chaîne)|chacun|chaque (poster|contrat|concurrent|produit|item)|claude.?code|code session|session de code|agent de code|coding agent|conductor|chef d.orchestre|\bfleet\b|flotte|cloud session|session distante|remote control|priorit(y|ies|és)|\bagents?\b|pilote/iu', 'the director: run a team of worker roles toward one goal, delegate one to a Claude Code session, or drive a cloud orchestrator over the wider fleet'],
         // 1.217.1: the agent team (Fleet), the agents on the user's machines and the machines themselves had no group: in a focused
         // answer (the default with the European providers) the model never saw them and fell back on the director
@@ -577,7 +578,8 @@ final class Tools
             ['title' => ['type' => 'string'], 'instructions' => ['type' => 'string'], 'tier' => ['type' => 'string', 'enum' => Tier::NAMES],
              'effort' => ['type' => 'string', 'enum' => Tier::EFFORTS], 'max_usd' => ['type' => 'number', 'description' => 'cost cap in dollars for this job'],
              'tags' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => '1-3 short topic tags so the user can find it later, e.g. ["bikes", "comparison"]; reuse existing tags (list_jobs shows them)'],
-             'folder' => ['type' => 'string', 'description' => 'library folder where its full report is saved as a note, when the user names one; default: the Inbox']],
+             'folder' => ['type' => 'string', 'description' => 'library folder where its full report is saved as a note, when the user names one; default: the Inbox'],
+             'project' => ['type' => 'string', 'description' => 'the project this work belongs to, a short name shown on the Projects page; reuse an existing one (missions shows them)']],
             ['title', 'instructions'], fn(array $a) => $this->delegate($a));
         $this->register('list_jobs', 'List recent background jobs (space, tags, status, report note). tag: only jobs with this tag; search: words in the title, instructions or report; all_spaces: not only this space; archived: the archived ones instead.',
             ['tag' => ['type' => 'string'], 'search' => ['type' => 'string'], 'all_spaces' => ['type' => 'boolean'], 'archived' => ['type' => 'boolean']], [],
@@ -714,6 +716,7 @@ final class Tools
             });
         (new AgentTools($this, $this->app))->register(); // the agent board's tools (moved out in 1.121.0)
         (new CommonsTools($this, $this->app))->register(); // the firm's common library, when the server has one (1.259.0)
+        (new MissionTools($this, $this->app))->register(fn(int $space) => $this->visibleSpace($space)); // everything entrusted, whoever carries it out (1.279.0)
         (new TeamTools($this, $this->app))->register(); // my agent team, Talixio Agent Network (1.138.0)
         (new InfraTools($this, $this->app))->register(); // the machines' state, read (talixio-debian D-5)
         $this->app->infraTeam()->register($this); // 1.209.0 (J5-1): the actions the team's infrastructure pilot proposed
@@ -1396,14 +1399,14 @@ final class Tools
      * (a test checks each tool is in one of the two). fetch_url and browser_open have their own rule (addresses in that
      * content). space_notes and spaces read with their read actions only; connectors' tools that change something already ask.
      */
-    public const READS = ['goal_point', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'visibility', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
+    public const READS = ['missions', 'goal_point', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'visibility', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
         'browser_screenshot', 'calendar_events', 'check_inbox', 'common_list', 'common_read', 'common_search', 'contact_find', 'decide', 'directive_inbox', 'directive_status', 'directive_tell', 'eurlex_get', 'eurlex_search',
         'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
         'skill_read', 'space_notes', 'spaces', 'spotify_now', 'team_missions', 'team_proposals', 'team_repository_list', 'team_session_list', 'tools_more', 'indicators', 'loose_ends', 'usage_report', 'watch_events', 'watchers_list', 'web_search'];
     /** Tools that change something or send something out: after content written by others, they ask first. */
-    public const EFFECTS = ['goal_decision', 'infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
+    public const EFFECTS = ['mission_stop', 'mission_project', 'goal_decision', 'infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
         'cancel_job', 'cancel_task', 'common_save', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',
@@ -1681,7 +1684,7 @@ final class Tools
             $open = fn($s) => $this->visibleSpace((int)$s['id']); // a Secret space's folder and activity are seen only from inside it
             return implode("\n", array_map(fn($s) => '- ' . ($s['id'] ? $s['name'] : 'General') . ($s['id'] === $this->app->space ? ' (current)' : '')
                 . ($s['archived'] ? ' [archived' . (($h = array_values(array_filter($s['history'], fn($e) => $e['what'] === 'archived'))[0] ?? null) ? ' ' . $when($h['ts']) . ' from the ' . $h['by'] : '') . ']' : '')
-                . ' · ' . ($s['privacy'] ?? 'internal') . ($s['folder'] && $open($s) ? " · folder {$s['folder']}" : '') . ($s['last_ts'] && $open($s) ? ' · last message ' . $when($s['last_ts']) : ''), $sp->all(true)));
+                . ' · ' . ($s['privacy'] ?? 'internal') . ($s['folder'] && $open($s) ? " · folder {$s['folder']}" : '') . ($s['last_ts'] && $open($s) ? ' · last message ' . $when($s['last_ts']) : ''), $sp->listed(true)));
         }
         $s = $sp->find((string)($a['space'] ?? ''));
         if (!$s || !$s['id']) return 'error: no such space (give its name; General has no history)';
@@ -1881,6 +1884,7 @@ final class Tools
         $effort = in_array($a['effort'] ?? '', Tier::EFFORTS, true) ? $a['effort'] : '';
         $id = $this->app->jobs()->create((string)$a['title'], (string)$a['instructions'], $tier, is_array($a['tags'] ?? null) ? $a['tags'] : (is_string($a['tags'] ?? null) ? [$a['tags']] : []),
             is_numeric($a['max_usd'] ?? null) ? (float)$a['max_usd'] : null, $effort, is_string($a['folder'] ?? null) ? $a['folder'] : '');
+        if (is_string($a['project'] ?? null) && trim($a['project']) !== '') $this->app->missions()->file("job-$id", $a['project']);
         $j = $this->app->store->job($id);
         return sprintf("job #%d queued (%s tier, effort %s, cap %s). Tell the user it's running; the report will be posted in the chat and saved in %s when done.",
             $id, $tier, $j['effort'] ?: $this->app->cfg->jobEffort, (float)$j['max_cost_usd'] > 0 ? sprintf('$%.2f', $j['max_cost_usd']) : 'none', $j['folder'] ?: Library::INBOX);

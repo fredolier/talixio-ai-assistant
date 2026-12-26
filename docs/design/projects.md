@@ -1,0 +1,30 @@
+# Projects (1.279.0)
+
+One conversation that steers every agent (the owner's words: « un fil de discussion où je peux piloter tous les agents »). First of
+four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
+
+## Decisions
+- The menu group is **Delegate**: Projects, Automations, and Pilotage until the third lot. Apps goes to *Work*. The rail's one red
+  count is To handle's.
+- One vocabulary: project, mission, agent, automation. A new engine feeds this list; it adds no tab and no word.
+- States: `wait` (question), `read`, `bad` (stuck), `work`, `done`, `stop`. Always an icon and a word.
+- No pause: no engine can hold a mission, so only *Stop* is offered, asked twice.
+- Never one yes for several requests: approvals stay one by one.
+- A step, a cost or a cap is shown only when the engine gives it. Nothing is estimated except a session's cost, and it says so.
+
+## How it is made
+- `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),
+  read only. `Missions.php`: the list, the words, the marks (`mission_marks`: project, read), what the person decides, sent to
+  the engine. `MissionTools.php`: what the assistant reads and does there (`missions`, `mission_stop`, `mission_project`).
+- What ended before the page was first opened is not « to read » (`missions.since`).
+- The conversation is a space (`spaces.kind = projects`, slug `_projects`) made at first use, in no list, that cannot be renamed, moved or
+  deleted. Its level follows the profession's until something is said in it. The tool only tells it missions of spaces it may read.
+- `web/app/492-projects.js`: the page borrows the chat's thread, requests and message box (`pjEnter`, `pjLeave`), so there is one
+  conversation engine. The space one comes from is not forgotten (`switchSpace(…, { passing: true })`).
+- The address says what is open: `#projects`, `#projects/table`, `#projects/m/<id>`; the phone's back button closes a mission.
+- On a phone, Tasks keeps its place in the bottom bar and Projects is in *More*.
+
+## Differences with the mock-up
+- The pane says « It is good » whatever the mission, not a sentence per kind.
+- The history of background work keeps its page (`#jobs`), a link under the table.
+- *Change the rights* is not there: it comes with the page of the agents' rights (third lot).

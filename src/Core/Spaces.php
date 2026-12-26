@@ -12,6 +12,11 @@ final class Spaces
 {
     public const COLORS = ['#0e7c6b', '#2563eb', '#7c3aed', '#c026d3', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0891b2', '#475569'];
 
+    /** 1.279.0: the conversation of the Projects page. A space like the others for the engine, never listed among them. */
+    public const PROJECTS = 'projects';
+    /** Spaces::slug() never gives an underscore: no space of the person's can take this address. */
+    private const PROJECTS_SLUG = '_projects';
+
     public function __construct(private App $app) {}
 
     public function general(): array
@@ -78,8 +83,11 @@ final class Spaces
     {
         if ($id === 0) return $this->general();
         $s = $this->app->store->q('SELECT * FROM spaces WHERE id = ?', [$id])->fetch() ?: null;
-        return $s ? self::castHub($s) : null;
+        return $s ? $this->named(self::castHub($s)) : null;
     }
+
+    /** The Projects conversation carries the page's name, in the person's language. */
+    private function named(array $s): array { return ($s['kind'] ?? '') === self::PROJECTS ? ['name' => I18n::t($this->app, 'Projects')] + $s : $s; }
 
     /** By id, slug or name (case-insensitive). */
     public function find(string $key): ?array
@@ -87,7 +95,7 @@ final class Spaces
         $key = trim($key);
         if ($key === '' || in_array(mb_strtolower($key), ['general', 'général', 'general', '0'], true)) return $this->general();
         if (ctype_digit($key)) return $this->get((int)$key);
-        $s = $this->app->store->q('SELECT * FROM spaces WHERE slug = ? OR name = ? COLLATE NOCASE', [self::slug($key), $key])->fetch() ?: null;
+        $s = $this->app->store->q('SELECT * FROM spaces WHERE (slug = ? OR name = ? COLLATE NOCASE) AND kind != ?', [self::slug($key), $key, self::PROJECTS])->fetch() ?: null;
         return $s ? self::castHub($s) : null;
     }
 
@@ -99,7 +107,7 @@ final class Spaces
         $out = [];
         foreach ([$this->general() + ['last_read' => (int)$st->get('space_read_0', '0')], ...$rows] as $s) {
             $s['id'] = (int)$s['id'];
-            $s = self::castHub($s);
+            $s = $this->named(self::castHub($s));
             $last = $s['id'] === 0 ? (int)$st->get('space_read_0', '0') : (int)$s['last_read'];
             $s['unread'] = (int)$st->q("SELECT COUNT(*) FROM messages WHERE space = ? AND id > ? AND role = 'assistant'", [$s['id'], $last])->fetchColumn();
             $s['last_ts'] = (int)$st->q('SELECT COALESCE(MAX(ts),0) FROM messages WHERE space = ?', [$s['id']])->fetchColumn();
@@ -108,6 +116,33 @@ final class Spaces
         }
         return $out;
     }
+
+    /** The spaces the person made (and General): what every list shows. all() keeps the Projects conversation, for what guards levels. */
+    public function listed(bool $archived = false): array
+    {
+        return array_values(array_filter($this->all($archived), fn($s) => ($s['kind'] ?? '') !== self::PROJECTS));
+    }
+
+    /**
+     * The conversation of the Projects page, made the first time it is asked for. Its level is the one a new space starts
+     * at in the person's profession, and follows it as long as nothing was said there and the person chose none.
+     */
+    public function projects(): array
+    {
+        $st = $this->app->store;
+        $level = (string)($this->app->trade()->status()['level'] ?? 'internal');
+        $st->q('INSERT OR IGNORE INTO spaces(name, slug, kind, privacy, created) VALUES(?, ?, ?, ?, ?)', ['Projects', self::PROJECTS_SLUG, self::PROJECTS, $level, time()]);
+        $id = (int)$st->q('SELECT id FROM spaces WHERE kind = ?', [self::PROJECTS])->fetchColumn();
+        $s = $this->get($id);
+        if ($s['privacy'] !== $level && $st->firstMessageId($id) === 0 && !in_array('privacy', array_column($this->history($id), 'what'), true)) {
+            $st->q('UPDATE spaces SET privacy = ? WHERE id = ?', [$level, $id]);
+            $st->set('privacy_rev', (string)((int)$st->get('privacy_rev', '0') + 1));
+            $s = $this->get($id);
+        }
+        return $s;
+    }
+
+    public function isProjects(int $id): bool { return $id !== 0 && ($this->get($id)['kind'] ?? '') === self::PROJECTS; }
 
     /** $by: who made the change, kept in the space's history ('app', 'assistant'). */
     private static function ownFolder(string $name): string
@@ -134,9 +169,11 @@ final class Spaces
     public function save(array $d, ?int $id = null, string $by = 'app'): array
     {
         $before = $id ? $this->get($id) : null;
+        $projects = ($before['kind'] ?? '') === self::PROJECTS;
+        if ($projects) $d = ['name' => $before['name']] + array_intersect_key($d, array_flip(['privacy', 'tier', 'account', 'instructions', 'notes'])) + $before; // its name, address and place are the app's
         $name = trim(mb_substr((string)($d['name'] ?? ''), 0, 60));
         if ($name === '') throw new \InvalidArgumentException('Give the space a name.');
-        $slug = self::slug($name);
+        $slug = $projects ? self::PROJECTS_SLUG : self::slug($name);
         if (in_array($slug, ['general', 'all'], true)) throw new \InvalidArgumentException('That name is reserved.');
         $dup = $this->app->store->q('SELECT id FROM spaces WHERE slug = ? AND id != ?', [$slug, $id ?? 0])->fetchColumn();
         if ($dup) throw new \InvalidArgumentException("A space called \"$name\" already exists.");
@@ -202,6 +239,7 @@ final class Spaces
     public function delete(int $id): void
     {
         if ($id === 0 || !$this->get($id)) throw new \InvalidArgumentException('no such space');
+        if ($this->isProjects($id)) throw new \InvalidArgumentException('The Projects conversation cannot be deleted.');
         $st = $this->app->store;
         $ids = array_column($st->q('SELECT id FROM messages WHERE space = ?', [$id])->fetchAll(), 'id');
         $st->deleteMessages($ids);
@@ -244,7 +282,7 @@ final class Spaces
     private static function castHub(array $s): array
     {
         $id = (int)($s['id'] ?? 0);
-        $s['color'] = $id === 0 ? '' : (self::validColor((string)($s['color'] ?? '')) ?? self::COLORS[$id % count(self::COLORS)]);
+        $s['color'] = $id === 0 || ($s['kind'] ?? '') === self::PROJECTS ? '' : (self::validColor((string)($s['color'] ?? '')) ?? self::COLORS[$id % count(self::COLORS)]);
         $s['hub_pull'] = (int)($s['hub_pull'] ?? 0);
         $s['hub_contribute'] = (int)($s['hub_contribute'] ?? 0);
         return $s;

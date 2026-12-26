@@ -54,8 +54,8 @@ Sur ordinateur, le menu à gauche a huit entrées : **Chat**, **Tâches**, **Fic
 - Votre nom en bas ouvre le **menu du compte** : *Mon compte*, Réglages, Utilisation (Activité et coûts), Langue,
   Thème, *Installer l'app* si votre navigateur le propose, *Obtenir de l'aide* (cette FAQ) et Se déconnecter.
 
-Sur téléphone, la barre du bas affiche **Chat**, **Tâches**, **Fichiers**, **Notifications** et **Pilotage**. **⋯ Plus**
-contient le reste : Automatisations, Activité et coûts, **Apps**, **Mails à traiter**, **Contacts**, **Mon compte**,
+Sur téléphone, la barre du bas affiche **Chat**, **Tâches**, **À traiter** et **Fichiers**. **⋯ Plus**
+contient le reste : Projets, Automatisations, Activité et coûts, **Apps**, **Mails à traiter**, **Contacts**, **Mon compte**,
 **Réglages**, *Installer l'app* (si proposé) et **Se déconnecter**. Il n'y a pas de menu du compte sur
 téléphone : le thème est aussi dans **Réglages → Essentiel → Apparence**, et la langue et le thème sont tous deux dans *Plus* →
 **Mon compte**. *Obtenir de l'aide* n'est que dans le menu du compte, sur ordinateur.

@@ -456,7 +456,7 @@ soit atteint, avec ou sans dépôt :
 - **Missions** (1.226.0) : le travail que la discussion confie quand elle dit « mission » : une mission donnée à **mon
   équipe d'agents** (son état, son âge, ses jetons, et son **Résultat** à déplier une fois finie) et un **assistant en
   arrière-plan** (une étude ou une recherche menée par un sous-agent, avec sa note de rapport une fois écrite ; **Tous les
-  travaux en arrière-plan** ouvre Plus → Travaux). Le titre compte celles en cours. Quand une mission se termine, une
+  travaux en arrière-plan** ouvre l'historique des travaux). Le titre compte celles en cours. Quand une mission se termine, une
   notification le dit : le rapport d'un assistant arrive dans la discussion, celle d'une mission d'équipe donne le début
   de son résultat. Si mon équipe d'agents n'est pas connectée, la section le dit : les missions vont alors aux assistants
   en arrière-plan.

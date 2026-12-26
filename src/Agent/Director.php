@@ -127,7 +127,7 @@ final class Director
         }
         $done = array_sum(array_map(fn($w) => (int)($w['status'] === 'done'), $workers));
         $aggregate = "Directive \"{$d['title']}\" — goal: {$d['goal']}\n\n$done/" . count($workers) . " workers succeeded.\n\n" . implode("\n\n", $parts);
-        $this->app->store->updateDirective($did, ['status' => 'done', 'result' => $aggregate, 'cost_usd' => $cost, 'finished' => time()]);
+        $this->app->store->updateDirective($did, ['status' => $done ? 'done' : 'failed', 'result' => $aggregate, 'cost_usd' => $cost, 'finished' => time()]);
         $this->dissolveTeam($did); // the team's mailbox does not outlive the directive
         $this->app->jobId = null; // relaying is the chat's work
         $how = 'A directive (a team of workers) has finished. Relay the combined result to the user concisely, say what each role produced and flag anything that needs their decision; '

@@ -1593,12 +1593,10 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     check('rail (next): Automations is a sidebar entry', await page.isVisible('.rail a[data-view=tasks]'));
     await page.click('.rail a[data-view=tasks]');
     await page.waitForSelector('#view-tasks:not([hidden])', { timeout: 4000 });
-    check('automations (next): the Scheduled board shows with its subtab lit',
-      await page.isVisible('#view-tasks .subtabs a[data-view=tasks].active'));
-    await page.click('#view-tasks .subtabs a[data-view=jobs]');
+    check('automations (next): the page says its name', await page.isVisible('#view-tasks .au-name'));
+    await page.click('.rail a[data-view=projects]'); await page.click('#pj-switch [data-pj=table]'); await page.click('#pj-table .pj-history a'); // 1.279.0
     await page.waitForSelector('#view-jobs:not([hidden])', { timeout: 4000 });
-    check('automations (next): the Background subtab switches to the jobs board',
-      await page.isVisible('#view-jobs .subtabs a[data-view=jobs].active'));
+    check('automations (next): the background work opens from Projects, with the way back', await page.isVisible('#view-jobs .au-back'));
   },
   async account({ page, check }) {
     await go(page, 'chat');

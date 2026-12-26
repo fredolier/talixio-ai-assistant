@@ -12,7 +12,7 @@ function tradeHide() {
   simpleApply();
   const off = tradeOff();
   let st = document.getElementById('trade-style'); if (!st) { st = document.createElement('style'); st.id = 'trade-style'; document.head.append(st); }
-  st.textContent = off.length ? `:is(${off.map(v => `a[data-view="${v}"],a[href="#${v}"]`).join(',')}):not(.subtabs a){display:none!important}` : '';
+  st.textContent = off.length ? `:is(${off.map(v => `a[data-view="${v}"],a[href="#${v}"]`).join(',')}){display:none!important}` : '';
   document.querySelectorAll('.rail .nav-group').forEach(g => { g.hidden = [...g.querySelectorAll('a[data-view]')].every(a => off.includes(a.dataset.view)); });
   $('#new-menu [data-id="new:contact"]').hidden = off.includes('people');
   $('#home-agents').closest('.hm-sec').hidden = off.includes('pilotage');
