@@ -606,6 +606,7 @@ final class Goals
         if ($act === 'stop') {
             if (!in_array($g['state'], self::ACTIVE, true) && $g['state'] !== 'paused') throw new \InvalidArgumentException('This objective is not running.');
             $this->set($gid, ['state' => 'stopped', 'why' => 'stopped by you']);
+            if (self::read($g)) $this->merge()->stop($g);
             if (self::read($g)) $this->hub->log($g['session'], 'you', 'notice', I18n::t($this->app, 'Objective stopped: the session stays open.'));
             elseif ($g['session'] !== '') { try { $this->hub->stop($g['session']); } catch (\InvalidArgumentException) {} }
             elseif ($g['job']) { try { $this->hub->stop('job:' . $g['job']); } catch (\InvalidArgumentException) {} }

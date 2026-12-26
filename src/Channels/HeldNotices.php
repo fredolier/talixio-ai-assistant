@@ -13,7 +13,7 @@ final class HeldNotices
     /** What rings at any hour: security, and the reminders, whose hour the person chose. */
     private const AT_NIGHT = ['security', 'reminder', 'test'];
     private const WORKER_OFF = 90;
-    private const LINES = 8;
+    private const LINES = 8, TO_ACT = 3600;
 
     public function __construct(private App $app)
     {
@@ -21,10 +21,12 @@ final class HeldNotices
             url TEXT NOT NULL, space INTEGER NOT NULL, buttons TEXT NOT NULL, created INTEGER NOT NULL)');
     }
 
-    public function holds(string $type, ?int $now = null): bool
+    /** $before: the hour after which the person can do nothing about it any more; it rings now when the morning would leave them less than an hour. */
+    public function holds(string $type, ?int $now = null, int $before = 0): bool
     {
         $now ??= time();
         if ($now - (int)$this->app->store->get('worker_seen', '0') > self::WORKER_OFF) return false;
+        if ($before > 0 && ($before - self::TO_ACT <= $now || $this->night($before - self::TO_ACT))) return false;
         return ($type === 'news' && $this->app->cfg->notifyGroup > 0) || (!in_array($type, self::AT_NIGHT, true) && $this->night($now));
     }
 

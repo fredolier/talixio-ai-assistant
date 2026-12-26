@@ -30,6 +30,8 @@ $c->notifyNight = '23-8';
 $app->store->set('worker_seen', (string)$at(3));
 check('held: at night a decision waits, security and a reminder ring', $held->holds('approval', $at(3)) && $held->holds('agent', $at(3)) && $held->holds('system', $at(3))
     && !$held->holds('security', $at(3)) && !$held->holds('reminder', $at(3)) && !$held->holds('test', $at(3)));
+$app->store->set('worker_seen', (string)$at(6));
+check('held: what the person can only stop before the morning rings at once', !$held->holds('agent', $at(6), $at(7)) && !$held->holds('agent', $at(6), $at(8)) && $held->holds('agent', $at(6), $at(10)));
 $app->store->set('worker_seen', (string)$at(12));
 check('held: by day only the news wait', $held->holds('news', $at(12)) && !$held->holds('approval', $at(12)) && !$held->holds('agent', $at(12)));
 check('held: nothing waits when the worker is off', !$held->holds('news', $at(14)) && !$held->holds('agent', $at(27)));
@@ -54,6 +56,7 @@ check('held: a long list is cut and says so', str_contains($last(), 'Point 8') &
 
 // ---- the morning: what waits for the person comes first
 $c->notifyNight = date('G') . '-' . ((int)date('G') + 2) % 24;
+check('held: … through notify', $app->notifier()->notify('A post goes out', 'x', type: 'agent', before: time() + 1800)['ntfy'] === 'sent');
 $say('news', 'Finished at night'); check('held: a decision asked at night waits', $say('approval', 'May I?') === 'held');
 $n = count($rung());
 check('held: nothing leaves during the night', $held->send(time()) === 0 && count($rung()) === $n);

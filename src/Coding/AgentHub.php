@@ -310,7 +310,7 @@ final class AgentHub
                 $last = (string)($e['last_assistant_message'] ?? '');
                 // 1.252.0: a code session of my agent team says apart what it asks, and holds its container open for the answer
                 $asked = $stop ? '' : mb_substr(trim((string)($e['question'] ?? '')), 0, self::MAX_QUESTION);
-                $set += ['state' => 'waiting', 'question' => $asked, 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
+                $set += ['state' => 'waiting', 'question' => $asked, 'last_message' => $this->goals()->reviews($id) ? mb_substr($last, -self::MAX_TEXT) : mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
                 if ($last !== '') $this->log($id, 'agent', 'message', $last);
                 if ($this->goals()->reviews($id)) break; // 1.291.0: its answer is for the objective it reviews
                 if ($asked !== '' && !$this->app->pilot()->boardReading()) $this->notifyQuestion(['question' => $asked] + $s); // read by the assistant: it says so itself if it leaves it to you
@@ -1337,6 +1337,20 @@ final class AgentHub
         $this->log($s['id'], 'assistant', 'queued', mb_substr($text, 0, self::MAX_TEXT));
         if ((int)$s['job'] > 0) $this->app->store->q("UPDATE agent_jobs SET state = 'resume', updated = ? WHERE id = ? AND state = 'exited'", [time(), $s['job']]);
         return true;
+    }
+
+    /** A word of the board still on its way to a session, taken back. False: it has been given to it. */
+    public function unsay(string $id, string $text): bool
+    {
+        return $this->app->store->q("DELETE FROM agent_commands WHERE session = ? AND delivered IS NULL AND by = 'assistant' AND text = ?", [$id, $text])->rowCount() > 0;
+    }
+
+    public function lastEvent(string $id): int { return (int)$this->app->store->q('SELECT max(id) FROM agent_events WHERE session = ?', [$id])->fetchColumn(); }
+
+    /** Whether the person wrote to this session since that event: here, or in the session itself. */
+    public function wroteSince(string $id, int $event): bool
+    {
+        return (bool)$this->app->store->q("SELECT 1 FROM agent_events WHERE session = ? AND id > ? AND who = 'you' AND kind != 'notice' LIMIT 1", [$id, $event])->fetchColumn();
     }
 
     public function get(string $id): ?array

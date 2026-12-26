@@ -5,10 +5,12 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 
 ## 1.292.0 (2026-12-26)
 - **An objective goes on until its work is in the project.** Once the second session has read it, and only where you allowed merging (Agents →
-  Rights → *Merge their work*), the session asks for its merge; your agent team checks and makes it as before. Elsewhere the merge waits for you.
+  Rights → *Merge their work*), the session asks for its merge; your agent team checks and makes it as before. Elsewhere the merge waits for you,
+  and so it does when no review could be made, or when you asked for something more meanwhile. What it repaired after remarks is not read again.
 - **The stages are shown in Projects**: written, reviewed, merged. Installing stays yours, always.
 - **Check what is installed**: once you have installed it, give the address in Projects. The session looks there from outside, changes nothing, and
   says what it saw, with a capture.
+- The rule that keeps a web page from calling outside now comes before anything of the page, wherever it hides its first tags.
 
 ## 1.291.0 (2026-12-26)
 - **A second session reviews the work before it is called finished.** When the assistant finds that the objective of an open session is reached,
@@ -29,8 +31,8 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 ## 1.289.0 (2026-12-26)
 - **Fewer notifications.** What needs you (a question, a decision, a problem) still rings at once. What your agents have only *done* now waits up to
   an hour and comes in one message. Read it in the app meanwhile, and it does not ring at all.
-- **Silent at night**, from 23:00 to 8:00: what comes meanwhile rings in the morning, in one message, what waits for you first. Security and your
-  reminders still ring at any hour. The hours and the grouping are in Settings → Channels → Notifications; the app's bell keeps everything at once.
+- **Silent at night**, from 23:00 to 8:00: what comes meanwhile rings in the morning, in one message, what waits for you first. Security, your
+  reminders, and what you could no longer stop in the morning (a publication about to go out) still ring at any hour. The hours and the grouping are in Settings → Channels → Notifications; the app's bell keeps everything at once.
 
 ## 1.288.0 (2026-12-26)
 - **Give an objective to a session your agent team keeps open.** In Projects, open the session, *Give an objective*, and say what must be true for
