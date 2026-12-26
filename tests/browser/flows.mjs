@@ -1745,7 +1745,8 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       await page.evaluate(() => document.querySelector('#view-agents .ag-tabs').getBoundingClientRect().height > 20
         && [...document.querySelectorAll('#view-agents .ptab')].every(b => b.getBoundingClientRect().height > 20))
       && (await page.$$('#view-agents .ag-tabs .ptab')).length === 3);
-    for (const shut of await page.$$('#ab-pane :is([data-abact=close], [data-pane-close])')) if (await shut.isVisible()) { await shut.click(); await idle(page); } // a session left open covers the screen
+    // a tool, then the session under it, left open by the flows before: each covers the screen until it is shut
+    for (let i = 0; i < 2 && await page.$('#ab.ab-open'); i++) { await page.locator('#ab-pane :is(.ab-close, .ab-pane-close):visible').first().click(); await idle(page); }
     await page.click('#view-agents .ptab[data-ag=roles]');
     await page.waitForSelector('.pilot-panel[data-ppanel=roles]:not([hidden])', { timeout: 4000 });
     check('mobile: tapping a tab of Agents switches panels', await page.isHidden('.pilot-panel[data-ppanel=agents]'));
