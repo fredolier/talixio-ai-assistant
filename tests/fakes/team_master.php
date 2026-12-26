@@ -113,10 +113,11 @@ while (true) {
             if ($method === 'GET') $send(200, ['repositories' => $all['repositories'], 'silent' => $all['silent'] ?? []]);
             else {
                 $d = json_decode($body, true); $hit = null;
-                foreach ($all['repositories'] as &$r) if (is_array($r) && ($r['address'] ?? '') === $d['address']) { $hit = $r['name']; $r['state'] = $d['state']; }
+                foreach ($all['repositories'] as &$r) if (is_array($r) && ($r['address'] ?? '') === $d['address']) { $hit = $r['name']; $r = array_intersect_key($d, ['state' => 1, 'merge' => 1]) + $r; }
                 unset($r); file_put_contents("$log.sessions", json_encode($all));
-                if ($hit === null) $send(400, ['error' => 'the master\'s git tokens do not reach a repository at this address']);
-                else $send(200, ['name' => $hit, 'address' => $d['address'], 'state' => $d['state']]);
+                if (in_array($d['address'], $all['stuck'] ?? [], true)) $send(502, ['error' => 'the forge does not answer']);
+                elseif ($hit === null) $send(400, ['error' => 'the master\'s git tokens do not reach a repository at this address']);
+                else $send(200, ['name' => $hit, 'warning' => $all['warning'] ?? ''] + $d);
             }
         }
         elseif (str_starts_with($path, '/api/sessions/tokens') && isset($all['tokens'])) { // 1.277.0 (agent-network 0.77.0)

@@ -48,8 +48,8 @@ final class CodeSessionTools
             function (array $a) {
                 if (($g = $this->tools->outsideRuntime('Choose the repositories of my agent team')) !== null) return $g;
                 return $this->told(function () use ($a) {
-                    $this->app->codeRepositories()->set((string)$a['repository'], (string)$a['state']);
-                    return "{$a['repository']}: {$a['state']}.";
+                    $r = $this->app->codeRepositories()->set((string)$a['repository'], (string)$a['state']);
+                    return "{$a['repository']}: {$a['state']}." . ($r['warning'] === '' ? '' : " Tell the user: {$r['warning']}");
                 });
             },
             fn(array $a) => match ((string)($a['state'] ?? '')) { 'open' => 'Open to Claude Code sessions: ', 'client' => 'Mark as a client\'s, closed to Claude: ', default => 'Close to Claude Code sessions: ' } . $this->shown((string)$a['repository'])

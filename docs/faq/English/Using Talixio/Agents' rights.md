@@ -19,12 +19,20 @@ Turn on **Record its work and send its own branch**. `git add`, `git commit` and
 
 A session of your agent team does not need this: the team sends its branch after each answer.
 
+## Let your agent team merge
+**Merging their own work** lists the repositories of your agent team, one choice for each, *Ask me* at the start. On *Without asking*, the team
+merges what a session finished, only when every check passed, and never a change to the checks, to the agents' rules or to a secret. A client's
+repository has no such choice. If a merge publishes or installs something in that repository, this follows without you: leave those on *Ask me*.
+You get a notification for each merge, and the last ones are listed there with their pull request, where a merge can be taken back.
+This needs version 0.85.0 of your agent team. A session already open may merge only once it is opened again; turning it off holds at once. A
+repository closed, then opened again, is back on *Ask me*. (1.286.0)
+
 ## By talking
 Write, or say, "go over the rules of my agents": the assistant tells you what asks you the most and proposes. It changes nothing before
 your yes, on a request that lists each change. *Go over them together*, on the page, opens that conversation.
 
 ## What stays yours
-Merges, the main branch, deployments, deletions, installations, money over the budget you set, the agents' own settings. No setting and no
+The main branch, deployments, merges (except by your agent team where you allowed them), deletions, installations, money over the budget you set, the agents' own settings. No setting and no
 sentence changes these. If your organisation asks for every action to be approved, its rule wins and the line says so.
 
 ## Going back

@@ -193,6 +193,7 @@ final class Worker
         // hourly and daily housekeeping from when it last ran (not "in the first 15 s of the hour", which a slow tick missed: audit Q14)
         if ($this->every('hourly', 3600, $now)) {
             if (App::$inWorker) $this->buildIndexes(); // cut short the first time (a restart, a full disk)
+            $this->guard('merges', fn() => $app->merges()->enforce()); // 1.286.0: an organisation's « always ask », at the agent team too
             $this->guard('tasks trash', fn() => $app->board()->purge());
             $this->guard('jobs archive', fn() => $app->jobs()->autoArchive($now));
             $this->guard('library trash', fn() => $app->library()->purgeTrash());

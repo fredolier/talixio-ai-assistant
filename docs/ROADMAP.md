@@ -23,6 +23,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left there: a project renamed as a whole (its conversation is known by its name); an advice written by the assistant with the news
   (a model call each time); the news read aloud by Talia.
 - Done (1.284.0, `docs/design/agent-rules.md`): 3. *Agents' rights*, the page and the same by talking.
+- Done (1.286.0): the agent team merges its own work, repository by repository (with agent-network 0.85.0).
 - Left on the rights: a stricter rule for one project; the brief and rules of the agent team's sessions on the same page.
 - Left: the roles and the machines out of Pilotage, then Pilotage goes.
 - Done (1.282.0): finished missions leave the list and come back; a session named by its work.

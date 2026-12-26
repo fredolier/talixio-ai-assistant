@@ -42,12 +42,12 @@ async function rpSet(address, state) {
   const r = RP.list.find(x => x.address === address); if (!r || RP.busy) return;
   const ask = state !== 'open' ? '' : r.state === 'client' ? t('{name} is marked as a client\'s. Open it all the same? Its code will go through your Claude account.', { name: r.path })
     : r.via ? t('Open {name}? The team will use the token you gave for {via}. If that token is your own GitLab one, it can write to every branch: protect main in GitLab.', { name: r.path, via: r.via })
-      : t('Open {name} to Claude Code sessions? Each works on its own branch; merging stays yours. Its CI runs on those branches with its secrets, and the work is public if the repository is.', { name: r.path });
+      : t('Open {name} to Claude Code sessions? Each works on its own branch; merging stays yours until you allow it in Agents\' rights. Its CI runs on those branches with its secrets, and the work is public if the repository is.', { name: r.path });
   if (ask && !confirm(ask)) return;
   RP.busy = address; rpRender();
   try {
-    await post('api/team/repositories', { address, state });
-    toast(state === 'open' ? t('Open. Say « open a session on {name} ».', { name: r.name }) : t('Saved. Sessions already open there go on until you stop them.'));
+    const { warning } = await post('api/team/repositories', { address, state });
+    toast(warning || (state === 'open' ? t('Open. Say « open a session on {name} ».', { name: r.name }) : t('Saved. Sessions already open there go on until you stop them.')));
     RP.busy = ''; await rpLoad();
   } catch (e) { toast(e.message); RP.busy = ''; rpRender(); }
 }
