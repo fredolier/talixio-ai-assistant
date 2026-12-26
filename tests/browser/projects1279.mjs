@@ -185,6 +185,13 @@ export default async ({ browser, base, check }) => {
     refuse = false; await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => location.hash === '#projects/m/goal-77'); await p.waitForSelector('#pj-pane h3');
     check('projects: a session is given an objective, named by its first line, and its mission opens', given[1].session === 'fleet:cs-1' && given[1].title === 'L’import marche' && /10 000/.test(given[1].done));
     check('projects: only an open session of the team offers it', await p.locator('[data-pa=objective]').count() === 0);
+    // 1.292.0: once merged and installed, its session looks at what is installed
+    let looked; await p.route('**/api/agents/goals/77/check', r => { looked = JSON.parse(r.request().postData()); return r.fulfill(json({ goal: { id: 78 } })); });
+    list = [...before, mission({ id: 'goal-77', kind: 'goal', key: '77', state: 'read', word: 'To read', title: 'L’import marche', steps: [{ name: 'Écrit', state: 'done' }, { name: 'Relu par une autre session', state: 'done' }, { name: 'Fusionné dans le projet', state: 'done' }], can: { installed: true } }),
+      mission({ id: 'goal-78', kind: 'goal', title: 'Vérifier ce qui est installé' })];
+    await go('#projects'); await p.evaluate(() => pjLoad()); await go('#projects/m/goal-77'); await p.click('[data-pa=installed]');
+    await p.fill('#pj-pane .pj-form input', 'https://boutique.example/'); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => location.hash === '#projects/m/goal-78');
+    check('projects: what is installed is checked at the address given', looked.at === 'https://boutique.example/');
     list = before; await p.unroute('**/api/agents/goals'); await go('#projects'); await p.evaluate(() => pjLoad());
     await go('#projects/m/job-404'); await wait(() => location.hash === '#projects');
     check('projects: a mission that is gone leads back to the list', await p.isHidden('#pj-pane'));

@@ -96,6 +96,7 @@ final class AgentHub
             first_ts INTEGER NOT NULL, ts INTEGER NOT NULL)');
         $app->store->addColumn('agent_goals', 'wait_until', 'INTEGER NOT NULL DEFAULT 0'); // 1.59.1: Claude Code's usage limit resets then
         $app->store->addColumn('agent_goals', 'review', "TEXT NOT NULL DEFAULT ''"); // 1.291.0: what a second session said of the work (GoalReview, JSON)
+        $app->store->addColumn('agent_goals', 'merge', "TEXT NOT NULL DEFAULT ''"); // 1.292.0: what came of its merge (GoalMerge, JSON)
         $app->store->addColumn('agent_goals', 'reviewer', "TEXT NOT NULL DEFAULT ''"); // that session
     }
 
@@ -299,6 +300,7 @@ final class AgentHub
             case 'Notification':
                 $msg = (string)($e['message'] ?? '');
                 if ($msg !== '') $this->log($id, 'agent', 'notice', $msg);
+                if ($agent === 'fleet' && in_array($e['notification_type'] ?? '', ['merged', 'merge_refused'], true)) $this->goals()->mergeSaid($id, $e['notification_type'] === 'merged', $this->app->merges()->known(is_string($e['merge']['url'] ?? null) ? $e['merge']['url'] : ''), $msg);
                 if (in_array($e['notification_type'] ?? '', ['merged', 'merge_refused'], true)) $this->app->merges()->said($e['notification_type'], array_filter((array)($e['merge'] ?? [])) + ['reason' => $e['notification_type'] === 'merged' ? '' : $msg], self::label($s)); // 1.286.0: refused before the forge was asked, the reason is the message
                 if (($e['notification_type'] ?? '') === 'woken' && $s['state'] === 'stopped') { $stop = true; $set = []; break; } // 1.291.0: stopped here while its team woke it: told so, instead of put back to work
                 if (($e['notification_type'] ?? '') === 'woken') { $set += ['state' => 'working', 'doing' => '']; $bump = true; } // 1.288.0: my agent team gave it a turn (failed checks): nobody answered it, a stop asked still holds

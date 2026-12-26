@@ -102,7 +102,7 @@ final class TaliaGoals
     private function word(string $state): string
     {
         return $this->t(match ($state) {
-            'running' => 'working', 'checking', 'checked' => 'checking its work', 'needs_you' => 'waiting for you', 'reporting', 'finalizing' => 'writing its report', 'reviewing' => 'reviewed by another session',
+            'running' => 'working', 'checking', 'checked' => 'checking its work', 'needs_you' => 'waiting for you', 'reporting', 'finalizing' => 'writing its report', 'reviewing' => 'reviewed by another session', 'merging' => 'waiting for its merge',
             'achieved' => 'done', 'cancelled' => 'stopped', 'impossible' => 'could not be done', default => $state,
         });
     }

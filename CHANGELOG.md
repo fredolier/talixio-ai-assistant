@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.292.0 (2026-12-26)
+- **An objective goes on until its work is in the project.** Once the second session has read it, and only where you allowed merging (Agents →
+  Rights → *Merge their work*), the session asks for its merge; your agent team checks and makes it as before. Elsewhere the merge waits for you.
+- **The stages are shown in Projects**: written, reviewed, merged. Installing stays yours, always.
+- **Check what is installed**: once you have installed it, give the address in Projects. The session looks there from outside, changes nothing, and
+  says what it saw, with a capture.
+
 ## 1.291.0 (2026-12-26)
 - **A second session reviews the work before it is called finished.** When the assistant finds that the objective of an open session is reached,
   another session, which did not write it, reads its branch, runs its tests and looks for what is wrong. Its remarks go back once to the first

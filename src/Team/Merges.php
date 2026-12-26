@@ -78,7 +78,7 @@ final class Merges
     private function log(bool $done): array { return json_decode((string)$this->app->store->get(self::LOG . ($done ? '' : '.refused')), true) ?: []; }
 
     /** The address, when it is a page of a repository the team reaches; else ''. */
-    private function known(string $url): string
+    public function known(string $url): string
     {
         if (!preg_match('#^https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9_-][\w.-]*)+$#D', $url)) return '';
         foreach (json_decode((string)$this->app->store->get(self::KNOWN), true) ?: [] as $address) if (str_starts_with($url, preg_replace('/\.git$/D', '', (string)$address) . '/')) return $url;

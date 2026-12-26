@@ -16,7 +16,7 @@ final class MissionSources
     /** A session is not a mission given once: ended or read, it stays in sight for two days. */
     private const SESSION_DAYS = 2;
     private const STATES = [
-        'queued' => 'work', 'running' => 'work', 'finalizing' => 'work', 'starting' => 'work', 'working' => 'work', 'checking' => 'work', 'checked' => 'work', 'reporting' => 'work', 'reviewing' => 'work', 'waiting' => 'work', 'ready' => 'work',
+        'queued' => 'work', 'running' => 'work', 'finalizing' => 'work', 'starting' => 'work', 'working' => 'work', 'checking' => 'work', 'checked' => 'work', 'reporting' => 'work', 'reviewing' => 'work', 'merging' => 'work', 'waiting' => 'work', 'ready' => 'work',
         'needs_you' => 'wait', 'permission' => 'wait', 'paused' => 'bad', 'done' => 'read', 'achieved' => 'read', 'ended' => 'read',
         'failed' => 'bad', 'impossible' => 'bad', 'expired' => 'bad', 'cancelled' => 'stop', 'stopped' => 'stop'];
 
@@ -112,8 +112,8 @@ final class MissionSources
         $made = $this->app->agentFiles()->made(array_values(array_filter(array_column($list, 'session'))));
         return array_values(array_map(fn($g) => $this->mission('goal', $g['id'], $g['title'], $g['state'], ['project' => $g['project'], 'started' => $g['created'], 'ended' => $g['active'] || $g['state'] === 'paused' ? 0 : $g['updated'],
             'at' => $g['updated'], 'note' => (string)($g['ask']['why'] ?? $g['why']), 'ask' => $g['ask'] ? ['why' => (string)($g['ask']['why'] ?? ''), 'text' => (string)($g['ask']['text'] ?? '')] : null,
-            'steps' => array_map(fn($r) => ['name' => (string)$r['cmd'], 'state' => !empty($r['ok']) ? 'done' : ($g['active'] ? 'todo' : 'bad'), 'code' => true], $g['result']),
-            'documents' => $made[$g['session']] ?? [], 'agent' => $g['machine'], 'open' => $g['session'], 'can' => ['stop' => true, 'continue' => $g['state'] === 'paused', 'correct' => false]]), $list));
+            'steps' => $g['read'] ? array_map(fn($s) => ['name' => $this->t($s[0]), 'state' => $s[1]], $g['stages']) : array_map(fn($r) => ['name' => (string)$r['cmd'], 'state' => !empty($r['ok']) ? 'done' : ($g['active'] ? 'todo' : 'bad'), 'code' => true], $g['result']),
+            'documents' => $made[$g['session']] ?? [], 'agent' => $g['machine'], 'open' => $g['session'], 'can' => ['stop' => true, 'continue' => $g['state'] === 'paused', 'correct' => false, 'installed' => $g['read'] && $g['state'] === 'done' && $g['stages'] !== []]]), $list));
     }
 
     /** The sessions of the coding agents that no objective, role or development accounts for. */
@@ -177,7 +177,7 @@ final class MissionSources
     private function mission(string $kind, string|int $key, string $title, string $state, array $more): array
     {
         $steps = $more['steps'] ?? []; $over = in_array(self::STATES[$state] ?? 'work', ['read', 'bad', 'stop'], true);
-        $can = ($more['can'] ?? []) + ['stop' => false, 'correct' => false, 'continue' => false, 'objective' => false];
+        $can = ($more['can'] ?? []) + ['stop' => false, 'correct' => false, 'continue' => false, 'objective' => false, 'installed' => false];
         if ($state !== 'paused' && $over) $can['stop'] = $kind === 'session' && $can['stop'];
         if (!$over && $kind !== 'session') $can['correct'] = false;
         if (!$over || $state === 'done' || $state === 'achieved') $can['continue'] = false;

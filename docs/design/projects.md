@@ -38,6 +38,9 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   given to the model: what it would write stays on its own branch). Its last line is a verdict. Remarks go back once, as data; no verdict, no
   session or no branch ends the objective on the assistant's reading, and says so: a review never holds the work, and never passes for one that
   was made. The reviewer is no mission, nobody answers it, and it is closed once read. One review for each objective: a session more is spent.
+- **To the merge** (1.292.0, `GoalMerge`): reviewed, and only in a repository where the person turned merging on, the session is told to ask for
+  its merge (`merging`, an hour and a half at most). The agent team decides, as for any merge. Without the review, nothing is asked from here. The
+  session is told not to ask before. Production is never started; *Check what is installed* gives the session one more objective, looking only.
 - **What the others do** (1.291.0, `AgentHub::others`): each report of a team session brings back the other open ones of its project: title,
   branch, at work or waiting. Never what they answered: a session does not speak to another through the board.
 

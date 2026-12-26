@@ -142,7 +142,7 @@ final class Objectives
         $names = [];
         foreach ($this->app->teamDev()->all() as $o) if (($o['state'] ?? '') === 'running') $names[] = (string)$o['title'];
         foreach ($this->app->teamVisibility()->all() as $o) if (($o['state'] ?? '') === 'running') $names[] = (string)$o['title'];
-        try { foreach ($this->app->agentHub()->goals()->all() as $g) if (in_array($g['state'] ?? '', ['starting', 'working', 'checking', 'checked', 'needs_you', 'reporting', 'reviewing', 'paused'], true)) $names[] = (string)$g['title']; } catch (\Throwable) {}
+        try { foreach ($this->app->agentHub()->goals()->all() as $g) if (in_array($g['state'] ?? '', ['starting', 'working', 'checking', 'checked', 'needs_you', 'reporting', 'reviewing', 'merging', 'paused'], true)) $names[] = (string)$g['title']; } catch (\Throwable) {}
         foreach ($this->app->teamMissions()->open() as $m) $names[] = (string)(($m['parent'] ?? '') !== '' ? $m['parent'] : mb_substr((string)$m['objective'], 0, 60));
         return array_values(array_unique(array_filter($names, fn($n) => trim($n) !== '')));
     }

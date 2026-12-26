@@ -15,7 +15,7 @@ final class Goals
     /** How long a check handed to the listener may run before it is offered again. */
     private const CHECK_WAIT = 1800;
     /** The states in which the board keeps an objective going. */
-    private const ACTIVE = ['starting', 'working', 'checking', 'checked', 'needs_you', 'reporting', 'reviewing'];
+    private const ACTIVE = ['starting', 'working', 'checking', 'checked', 'needs_you', 'reporting', 'reviewing', 'merging'];
     /** What « Check first » an objective may allow when you tick it; the rest is never allowed by an objective. */
     public const ALLOW = ['git', 'delete', 'install', 'network', 'script'];
     /** A check: one command, plain words only (no quotes, $, ;, |, &, >, <, *, ~): the listener runs exactly that. */
@@ -103,7 +103,7 @@ final class Goals
     public function told(array $o): string
     {
         return "Your objective from now on: {$o['title']}.\nIt is reached when: {$o['done']}\n\nWork through it on your own, step after step, within the rules you started with. Ask only for a decision that is not yours to take. "
-            . 'End each turn with what you did, how you checked it, and what is left of the objective.' . ($o['guide'] !== '' ? "\n\nGuidelines for this objective:\n{$o['guide']}" : '');
+            . 'End each turn with what you did, how you checked it, and what is left of the objective.' . ($this->app->cfg->teamReview ? ' Do not ask for the merge of your work by yourself: another session reads it first, then you are told.' : '') . ($o['guide'] !== '' ? "\n\nGuidelines for this objective:\n{$o['guide']}" : '');
     }
 
     /** A session of my agent team is being opened with this objective in its first task: it is followed from its first answer. */
@@ -146,7 +146,32 @@ final class Goals
     }
 
     /** Its review is over, with nothing to change: it is reached. */
-    public function reviewed(array $g, string $said): void { $this->met($g, $said); }
+    public function reviewed(array $g, string $said): void { $this->finish($g, $said); }
+
+    private function merge(): GoalMerge { return new GoalMerge($this->app, $this->hub, $this); }
+
+    /** Reached, and reviewed when it is to be: merged where the person allowed it, then it ends. */
+    private function finish(array $g, string $said): void { if (!$this->merge()->begin($g, $said)) $this->met($g, $said); }
+
+    public function mergeSaid(string $session, bool $done, string $url, string $why): void { $this->merge()->said($session, $done, $url, $why); }
+
+    public function merged(array $g, string $said): void { $this->met($g, $said); }
+
+    /**
+     * 1.292.0: once installed, does what a reached objective made work there? Its session looks, from outside, and changes nothing.
+     * @return array{goal:array}
+     */
+    public function check(int $id, string $at): array
+    {
+        $g = $this->get($id); $at = trim($at);
+        if (!$g || !self::read($g) || $g['state'] !== 'done') throw new \InvalidArgumentException('no such objective');
+        if (!preg_match('#^https?://[^\s<>"\'`]{3,300}$#Di', $at)) throw new \InvalidArgumentException(I18n::t($this->app, 'Give the address where it can be seen, starting with https://.'));
+        $made = $this->follow((string)$g['session'], I18n::t($this->app, 'Check what is installed: {title}', ['title' => $g['title']]), "on what is installed at $at, you saw each part of this work, and said for each what you saw: " . mb_substr((string)$g['prompt'], 0, self::MAX_DONE - 400),
+            'Look from outside, as a visitor would, with a real browser where it is a page, and show a capture. Change nothing: no code, no commit, no form sent, nothing created or deleted there. Never type a password: past a sign-in page, say what could not be seen. '
+            . 'If it cannot be reached, or an older version answers, say it plainly: that is a result too, not something to repair.');
+        $this->set($made['goal']['id'], ['review' => (string)json_encode(['state' => GoalReview::CHECK])]);
+        return $made;
+    }
 
     public function get(int $id): ?array { $g = $this->app->store->q('SELECT * FROM agent_goals WHERE id = ?', [$id])->fetch(); return $g ?: null; }
 
@@ -163,7 +188,18 @@ final class Goals
             'checks' => json_decode($g['checks'], true) ?: [], 'read' => self::read($g), 'allow' => array_values(array_filter(explode(',', (string)$g['allow']))), 'session' => $g['session'],
             'job' => (int)$g['job'], 'state' => $g['state'], 'active' => in_array($g['state'], self::ACTIVE, true), 'runs' => (int)$g['runs'],
             'max_runs' => (int)$g['max_runs'], 'deadline' => (int)$g['deadline'], 'result' => json_decode((string)$g['result'], true) ?: [], 'checked' => (int)$g['checked'],
-            'why' => $g['why'], 'created' => (int)$g['created'], 'updated' => (int)$g['updated']];
+            'why' => $g['why'], 'stages' => self::read($g) ? $this->stages($g) : [], 'created' => (int)$g['created'], 'updated' => (int)$g['updated']];
+    }
+
+    /** Where a followed objective stands, in the order things happen: [name, state (done, now, todo, bad)]. */
+    private function stages(array $g): array
+    {
+        $r = GoalReview::of($g)['state'] ?? ''; $m = GoalMerge::of($g)['state'] ?? ''; $done = $g['state'] === 'done';
+        if ($r === GoalReview::CHECK) return [];
+        $out = [['Written', $done || in_array($g['state'], ['reviewing', 'merging'], true) ? 'done' : 'now']];
+        if ($r !== '' || !$done) $out[] = ['Reviewed by another session', match (true) { $g['state'] === 'reviewing' => 'now', in_array($r, ['ok', 'remarks'], true) => $done || $m !== '' ? 'done' : 'todo', $r === 'none' => 'bad', default => 'todo' }];
+        if ($m !== '') $out[] = ['Merged into the project', ['asked' => 'now', 'done' => 'done'][$m] ?? 'bad'];
+        return $out;
     }
 
     public function set(int $id, array $set): void
@@ -227,7 +263,7 @@ final class Goals
     public function turnEnded(string $session, string $crash = ''): void
     {
         $g = $this->of($session);
-        if (!$g || in_array($g['state'], ['needs_you', 'reviewing'], true)) return; // a turn the person did not start (woken, a note to itself): what waits for them still does (answered)
+        if (!$g || in_array($g['state'], ['needs_you', 'reviewing', 'merging'], true)) return; // a turn the person did not start (woken, a note to itself): what waits for them still does (answered)
         if ($g['state'] === 'reporting') { // its report: the objective is done
             $this->met($g, trim((string)($this->hub->get($session)['last_message'] ?? '')));
             return;
@@ -243,7 +279,7 @@ final class Goals
     private function met(array $g, string $said): void
     {
         $this->set((int)$g['id'], ['state' => 'done', 'why' => '']);
-        $review = $this->review()->word($g); $said = trim($said . "\n$review");
+        $review = trim($this->review()->word($g) . ' ' . $this->merge()->word($g)); $said = trim($said . "\n$review");
         $this->hub->log($g['session'], 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]) . (self::read($g) ? ' ' . I18n::t($this->app, 'According to its answer: no check was run.') : '') . rtrim(" $review"));
         if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr($said, 0, 1500), type: 'news');
     }
@@ -299,7 +335,7 @@ final class Goals
     {
         $this->sync();
         foreach ($this->app->store->q("SELECT * FROM agent_goals WHERE state = 'checked'")->fetchAll() as $g) $this->decide($g, $worker);
-        if ($worker) $this->review()->tick();
+        if ($worker) { $this->review()->tick(); $this->merge()->tick(); }
     }
 
     /** How long a turn waits for the worker's reading before it goes on with the board's plain word (1.59.0). */
@@ -360,7 +396,7 @@ final class Goals
             if ($r !== null) {
                 if ($r['met']) {
                     $said = trim($r['summary'] . "\n" . I18n::t($this->app, 'According to its answer: no check was run.'));
-                    if (!$this->review()->begin($g, $said)) $this->met($this->get($gid), $said);
+                    if (!$this->review()->begin($g, $said)) $this->finish($this->get($gid), $said);
                     return;
                 }
                 if ($r['send']) {
@@ -494,7 +530,7 @@ final class Goals
     {
         $app = $this->app;
         $word = fn(string $st) => I18n::t($app, match ($st) { 'starting' => 'starting', 'working' => 'working', 'checking', 'checked' => 'checking its work',
-            'needs_you' => 'waiting for you', 'reporting' => 'writing its report', 'reviewing' => 'reviewed by another session', 'done' => 'done', 'stopped' => 'stopped', 'paused' => 'paused', 'failed' => 'failed', default => $st });
+            'needs_you' => 'waiting for you', 'reporting' => 'writing its report', 'reviewing' => 'reviewed by another session', 'merging' => 'waiting for its merge', 'done' => 'done', 'stopped' => 'stopped', 'paused' => 'paused', 'failed' => 'failed', default => $st });
         $line = function (array $g) use ($app, $word, $full): string {
             $res = json_decode((string)$g['result'], true) ?: [];
             $ok = count(array_filter($res, fn($r) => !empty($r['ok'])));

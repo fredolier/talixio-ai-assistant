@@ -11,7 +11,10 @@ final class GoalReview
 {
     /** Seconds the reviewer has, its container included; after that the objective ends without it, and says so. */
     private const WAIT = 3600;
-    private const MAX_REMARKS = 6000, MAX_SAID = 3000;
+    private const MAX_REMARKS = 6000;
+    public const MAX_SAID = 3000;
+    /** Of an objective that only looks at what is installed (Goals::check): nothing was written, so nothing to review nor merge. */
+    public const CHECK = 'check';
     private const VERDICT = '/^\W*VERDICT:\s*(OK|REMARKS)\W*$/mi';
 
     public function __construct(private App $app, private AgentHub $hub, private Goals $goals) {}
@@ -77,7 +80,7 @@ final class GoalReview
         $this->goals->reviewed($this->goals->get((int)$g['id']), (string)$r['said']);
     }
 
-    /** @return array{state?:string, why?:string, text?:string} open, ok, remarks, left, or none (and why); empty: no review yet */
+    /** @return array{state?:string, why?:string, text?:string} open, ok, remarks, left, check, or none (and why); empty: no review yet */
     public static function of(array $g): array { return json_decode((string)($g['review'] ?? ''), true) ?: []; }
 
     /** What the end of the objective says of its review. */

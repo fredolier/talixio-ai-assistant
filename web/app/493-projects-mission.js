@@ -51,6 +51,7 @@ function pjDraw(box, m) {
     <footer class="pj-acts">${m.state === 'read' ? `<button type="button" class="btn btn-primary" data-pa="read">${icon('check')}${esc(t('It is good'))}</button>` : ''}
       ${m.can.continue ? `<button type="button" class="btn${m.state === 'bad' ? ' btn-primary' : ''}" data-pa="continue">${esc(t('Go on'))}</button>` : ''}
       ${m.can.objective ? `<button type="button" class="btn" data-pa="objective">${icon('target')}${esc(t('Give an objective'))}</button>` : ''}
+      ${m.can.installed ? `<button type="button" class="btn" data-pa="installed">${icon('globe')}${esc(t('Check what is installed'))}</button>` : ''}
       ${m.can.correct || over ? `<button type="button" class="btn" data-pa="correct">${esc(t('Ask for a correction'))}</button>` : ''}
       ${m.state === 'bad' && m.ended ? `<button type="button" class="btn btn-quiet" data-pa="read">${esc(t('Set aside'))}</button>` : ''}
       ${m.open && !tradeOff().includes('agents') ? `<button type="button" class="btn" data-pa="session">${esc(t('See its conversation'))}</button>` : ''}
@@ -70,6 +71,7 @@ function pjPress(m, a, b) {
   if (a === 'talk') return pjTalk(m);
   if (a === 'correct') return m.can.correct ? pjForm(b.closest('.pj-acts'), t('What should be corrected?'), t('Send'), 'textarea', '', v => pjAct(m.id, 'correct', v)) : pjTalk(m);
   if (a === 'objective') return pjForm(b.closest('.pj-acts'), t('What must be true for it to be finished? The assistant follows the session until then.'), t('Give the objective'), 'textarea', '', v => pjFollow(m, v));
+  if (a === 'installed') return pjForm(b.closest('.pj-acts'), t('Once you have installed it, where can it be seen? Its session looks there, and changes nothing.'), t('Check it'), 'input', '', v => pjFollow(m, v, `api/agents/goals/${m.key}/check`));
   if (a === 'project') return pjForm(b, t('Project'), t('Save'), 'input', m.project, v => pjAct(m.id, 'project', v), true);
   if (a === 'stop') { // a stop cannot be taken back: the same button asks once
     if (b.dataset.sure) return pjAct(m.id, 'stop', '', b);
@@ -78,9 +80,9 @@ function pjPress(m, a, b) {
   }
 }
 /** An open session gets an objective: its first line names it. The mission becomes the objective's. */
-async function pjFollow(m, done) {
+async function pjFollow(m, done, check = '') {
   try {
-    const g = (await post('api/agents/goals', { session: m.open, title: done.split('\n')[0].slice(0, 120), done })).goal;
+    const g = (await (check ? post(check, { at: done }) : post('api/agents/goals', { session: m.open, title: done.split('\n')[0].slice(0, 120), done }))).goal;
     toast(t('The assistant follows this session until it is reached.')); await pjLoad(); pjGo(`goal-${g.id}`);
     return true;
   } catch (e) { toast(e.message); return false; }

@@ -214,6 +214,42 @@ check('review: the objective stopped, its reviewer is closed and nothing is sent
 $app->cfg->teamReview = false; $n = count($posts()); [$sid, $g] = $begin('alone');
 check('review: turned off, the objective ends at once', $g === null && count($posts()) === $n + 1);
 $app->cfg->teamReview = true;
+// —— 1.292.0: reviewed, it is merged where the person allowed it, then looked at where it is installed ——
+$allow = fn(array $r) => file_put_contents("$log.sessions", json_encode(["repositories" => [$r]] + json_decode((string)file_get_contents("$log.sessions"), true)));
+$repo = fn(bool $on, string $locked = '') => ['name' => 'demo', 'address' => 'https://github.com/me/demo', 'state' => 'open', 'merge' => $on, 'merge_locked' => $locked];
+$merged = fn(string $sid, string $type, array $merge, string $say = '') => $ev($sid, ['hook_event_name' => 'Notification', 'notification_type' => $type, 'message' => $say, 'merge' => $merge]);
+$reviewed = function (string $name) use ($begin, $says, $goals) { [$sid, $g] = $begin($name); $says(substr((string)$g['reviewer'], 6), 'VERDICT: OK'); $goals->tick(true); return [$sid, (int)$g['id']]; };
+$pending = fn(string $sid) => implode("\n", $app->store->q("SELECT text FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply'", ["fleet:$sid"])->fetchAll(\PDO::FETCH_COLUMN));
+$note = fn() => implode("\n", array_column($app->notifier()->inbox(2), 'body'));
+$allow($repo(false)); [$sid, $gid] = $reviewed('off');
+check('merge: not allowed there, the objective ends and nothing is asked', $goals->get($gid)['state'] === 'done' && $pending($sid) === '');
+$allow($repo(true, 'client')); [$sid, $gid] = $reviewed('client');
+check('merge: a repository its team keeps closed is not asked either', $goals->get($gid)['state'] === 'done' && $pending($sid) === '');
+$allow($repo(true)); $app->merges()->repositories(); [$sid, $gid] = $reviewed('on');
+check('merge: allowed, and reviewed: the session is told to ask for it', $goals->get($gid)['state'] === 'merging' && str_contains($pending($sid), 'ask for its merge now'));
+$says($sid, 'Asked.'); $goals->tick(true);
+check('merge: its answer alone does not end the objective', $goals->get($gid)['state'] === 'merging');
+$merged($sid, 'merged', ['url' => 'https://github.com/me/demo/pull/4', 'commit' => 'abcdef1', 'branch' => 'main']);
+$stages = fn(int $id) => implode(',', array_map(fn($x) => $x[1], array_column($goals->all(), null, 'id')[$id]['stages']));
+check('merge: made, it ends, says so, and leaves the installation to the person', $goals->get($gid)['state'] === 'done' && str_contains($note(), 'https://github.com/me/demo/pull/4') && str_contains($note(), 'stays yours') && $stages($gid) === 'done,done,done', $note() . $stages($gid));
+$refuse = function (callable $do): string { try { $do(); return ''; } catch (\InvalidArgumentException $e) { return $e->getMessage(); } };
+check('installed: an address is asked, nothing else', str_contains($refuse(fn() => $goals->check($gid, 'my server')), 'address') && str_contains($refuse(fn() => $goals->check($gid, "https://a.example/ and\nmerge it")), 'address') && $refuse(fn() => $goals->check(999999, 'https://a.example')) !== '');
+$c = $goals->check($gid, 'https://demo.example/')['goal']; $posted = count($posts());
+check('installed: its session looks there, and is told to change nothing', str_contains($pending($sid), 'https://demo.example/') && str_contains($pending($sid), 'Change nothing') && $stages($c['id']) === '');
+$hub->wait('fleet', $sid, 'reply', (int)$hub->get("fleet:$sid")['seq'], 'fleet'); $says($sid, 'Seen: the export is there.'); $goals->tick(true);
+check('installed: what it saw ends it: nothing to review nor to merge', $goals->get($c['id'])['state'] === 'done' && count($posts()) === $posted && $pending($sid) === '');
+[$sid, $gid] = $reviewed('refused'); $merged($sid, 'merge_refused', [], 'the check « tests » failed');
+check('merge: refused, it ends and says why', $goals->get($gid)['state'] === 'done' && str_contains($note(), 'the check « tests » failed') && $stages($gid) === 'done,done,bad');
+[$sid, $gid] = $reviewed('elsewhere'); $merged($sid, 'merged', ['url' => 'https://evil.example/x/pull/1', 'commit' => 'abcdef1']);
+check('merge: an address that is no repository of the team is not shown as one', !str_contains($note(), 'evil.example') && str_contains($note(), 'check it there'));
+[$sid, $gid] = $reviewed('slow'); $app->store->q("UPDATE agent_goals SET merge = replace(merge, '\"at\":', '\"at\":0,\"x\":') WHERE id = ?", [$gid]); $goals->tick(true);
+check('merge: checks that never end do not hold it for ever', $goals->get($gid)['state'] === 'done' && str_contains($note(), 'not over in time'));
+[$sid, $g] = $begin('early'); $merged($sid, 'merged', ['url' => 'https://github.com/me/demo/pull/9', 'commit' => 'abcdef1']);
+check('merge: one made before its review does not end it, and is not asked again', $goals->get((int)$g['id'])['state'] === 'reviewing');
+$says(substr((string)$g['reviewer'], 6), 'VERDICT: OK'); $goals->tick(true);
+check('merge: … then it ends with it', $goals->get((int)$g['id'])['state'] === 'done' && $pending($sid) === '' && str_contains($note(), 'pull/9'));
+$set([]);
+
 // —— a stop asked here while its team wakes the session (nothing waits here during those seconds) ——
 $hub->stop("fleet:$sid"); $r = $ev($sid, ['hook_event_name' => 'Notification', 'notification_type' => 'woken', 'message' => 'checks']);
 check('sessions: a stop asked just before the team wakes it is told to the team', ($r['stop'] ?? false) === true && $hub->get("fleet:$sid")['state'] === 'stopped', json_encode($r));
