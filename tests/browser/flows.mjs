@@ -646,7 +646,7 @@ const flows = {
     if (await tab.count()) await tab.first().click();
     await page.waitForSelector('#set-TALIXIO_NOTIFY_ROUTES', { timeout: 10000 });
     const box = (ty, ch) => '#set-TALIXIO_NOTIFY_ROUTES input[data-type="' + ty + '"][value="' + ch + '"]';
-    check('routes: one row per kind of notification', (await page.$$('#set-TALIXIO_NOTIFY_ROUTES tbody tr')).length === 5);
+    check('routes: one row per kind of notification, the news of the agents apart', (await page.$$('#set-TALIXIO_NOTIFY_ROUTES tbody tr')).length === 6);
     check('routes: approvals go to app notifications only by default, security everywhere',
       await page.isChecked(box('approval', 'webpush')) && !(await page.isChecked(box('approval', 'email'))) && await page.isChecked(box('security', 'telegram')) && await page.isChecked(box('system', 'email')));
     check('routes: opening the table is not a change', await page.isHidden('#set-save'));

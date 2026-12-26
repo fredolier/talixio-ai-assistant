@@ -13,7 +13,7 @@ final class GoalMerge
     private const WAIT = 5400;
 
     private const ASK = 'Your work is reviewed. This project lets you have it merged: once all of it is committed, ask for its merge now, the way your rules say, then answer. If nothing is left to merge, say so.';
-    private const TAKE_BACK = 'The person stopped this objective: do not have your work merged. If you asked for its merge already, take the request back (remove ~/live/merge) and say whether it was too late.';
+    private const TAKE_BACK = 'The person stopped this objective: do not have your work merged. If you asked for its merge already, take the request back (touch ~/live/merge-cancel), read ~/live/merged, and say whether it was too late.';
 
     public function __construct(private App $app, private AgentHub $hub, private Goals $goals) {}
 
