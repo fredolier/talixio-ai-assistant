@@ -178,7 +178,7 @@ export default async ({ browser, base, check }) => {
     await p.click('#pj-pick'); check('projects: on a phone the title opens the list', await p.isVisible('#pj-side'));
     await p.keyboard.press('Escape'); check('projects: Escape closes it, and the focus is back on the title', await p.isHidden('#pj-side') && await p.evaluate(() => document.activeElement.id === 'pj-pick'));
     await p.click('#more-btn'); check('projects: on a phone, Projects is in More, Tasks in the bar', await p.isVisible('#more-sheet a[data-view=projects]') && await p.isVisible('.rail .nav a[data-view=board]') && await p.locator('#more-btn.active').count() === 1); await p.keyboard.press('Escape');
-    await p.evaluate(async id => { await post(`api/spaces/${id}/delete`); }, sp.id);
+    await p.evaluate(async ids => { for (const id of ids) await post(`api/spaces/${id}/delete`); }, [sp.id, own.id]); // the suites that follow count the spaces
     check('projects: no error in the page', errors.length === 0, errors.join(' | '));
   } finally { await ctx.close(); }
 };
