@@ -65,7 +65,9 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
   say "Installing Docker"
   apt-get update -qq
   apt-get install -y -qq docker.io >/dev/null
-  apt-get install -y -qq docker-compose-v2 >/dev/null 2>&1 || apt-get install -y -qq docker-compose-plugin >/dev/null
+  # the name of Compose 2: Ubuntu's, Docker's own repository's, Debian 13's (which had none of the other two)
+  for p in docker-compose-v2 docker-compose-plugin docker-compose; do apt-get install -y -qq "$p" >/dev/null 2>&1 && break; done
+  docker compose version >/dev/null 2>&1 || { echo "Docker Compose 2 was not found in this system's packages: install Docker from docs.docker.com, then run this again." >&2; exit 1; }
   systemctl enable -q --now docker
 fi
 

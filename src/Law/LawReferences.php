@@ -32,8 +32,10 @@ final class LawReferences
 
     private const LATIN = '(?i:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies|undecies|duodecies|terdecies|quaterdecies|quindecies|sexdecies|septdecies|octodecies|novodecies|vicies)';
     private const ROMAN = '(?:VIII|VII|VI|IV|V|IX|X|III|II|I)';
+    /** Articles whose very name ends as a paragraph would: the tax on life insurance paid at death. */
+    private const NAMED = '990\s?I\b';
     /** "L. 1234-5-1", "R* 123-4", "4 bis", "1649 quater B", "39 A"; a Roman figure after it is a paragraph ("L. 441-10 II"), not its number. */
-    private const NUMBER = '(?:(?:LO|LP|L|R|D|A)\s?\.?\s?\*?\s?)?\d{1,5}(?:-\d+)*(?![\d/])(?:\s' . self::LATIN . '\b)?(?:\s(?!C\s?(?:civ|p[ée]n|com|trav|cons|pr|proc)|C\.|' . self::ROMAN . '\b)[A-Z]{1,2}(?![\w.\'-]))?(?:\s(?i:bis|ter|quater)\b)?';
+    private const NUMBER = '(?:' . self::NAMED . '|(?:(?:LO|LP|L|R|D|A)\s?\.?\s?\*?\s?)?\d{1,5}(?:-\d+)*(?![\d/])(?:\s' . self::LATIN . '\b)?(?:\s(?!C\s?(?:civ|p[ée]n|com|trav|cons|pr|proc)|C\.|' . self::ROMAN . '\b)[A-Z]{1,2}(?![\w.\'-]))?(?:\s(?i:bis|ter|quater)\b)?)';
     /** What may stand between an article's number and its text: a paragraph, "et suivants", "ancien". Never gone over twice (*+): the text is someone's. */
     private const PART = '(?:\s*[,(]?\s*(?:(?i:et|ou)\s+)?(?:(?i:et s(?:uivants?|uiv\.|\.))|(?i:anciens?|anc\.)|(?i:al\.|alin[ée]as?|§|paragraphes?|para\.)\s*\d+(?:er|e|ème)?|(?i:(?:premier|deuxième|second|troisième|dernier)\s+alinéa)|\d+(?:°|er alinéa|e alinéa|ème alinéa)|' . self::ROMAN . '\b|[a-z]\))\)?)*+';
     private const MONTH = '(?i:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre|janv\.|f[ée]vr?\.|avr\.|juil+\.|sept\.|oct\.|nov\.|d[ée]c\.)';
