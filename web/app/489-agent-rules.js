@@ -37,6 +37,7 @@ function arControl(r) {
   const options = Object.entries(r.options), label = esc(arName(r));
   if (!options.length) return `<span class="ar-lock">${icon('lock')}${esc(t(r.group === 'kept' ? 'Asks you' : 'Fixed'))}</span>`;
   if (r.group === 'words') return `<button type="button" class="btn small btn-quiet" data-set="remove">${esc(t('Remove'))}</button>`;
+  if (options.length === 1) return `<button type="button" class="btn small" data-set="${esc(options[0][0])}">${esc(t(options[0][1]))}</button>`;
   if (options.length === 2) return `<div class="seg" role="group" aria-label="${label}">${options.map(([v, l]) => `<button type="button" data-set="${esc(v)}" aria-pressed="${v === r.value}">${esc(t(l))}</button>`).join('')}</div>`;
   return `<select aria-label="${label}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === r.value ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
 }

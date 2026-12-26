@@ -6623,6 +6623,8 @@ window.I18N.fr = {
   "Last merges": "Dernières fusions",
   "Asking your agent team…": "Je demande à votre équipe d'agents…",
   "No repository is open to its sessions.": "Aucun dépôt n'est ouvert à ses sessions.",
+  "An agent says it merged its work": "Un agent dit avoir fusionné son travail",
+  "{session}, into {branch}. Its address is not one of your agent team's repositories: check it there.": "{session}, dans {branch}. L'adresse donnée n'est pas celle d'un dépôt de votre équipe d'agents : vérifiez sur place.",
   "An agent merged its work": "Un agent a fusionné son travail",
   "{session}, into {branch}. To take it back, open its pull request: {url}": "{session}, dans {branch}. Pour l'annuler, ouvrez sa pull request : {url}",
   "Update my agent team first: from version 0.85.0, it can merge what its agents finished.": "Mettez d'abord à jour votre équipe d'agents : à partir de la version 0.85.0, elle peut fusionner ce que ses agents ont fini.",

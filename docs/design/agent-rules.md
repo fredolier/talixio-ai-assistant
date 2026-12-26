@@ -45,7 +45,10 @@ merges: no model decides it, and the assistant never merges. The team refuses it
 and never merges a change to the checks, the agents' rules or a secret. `GET`/`POST /api/sessions/repositories` carry `merge` and `merge_locked`.
 - The page reads these rules apart (`/api/agents/rules/merge`): the team asks each forge first, and the rest must not wait.
 - What was merged or refused arrives as a `Notification` event (`merged`, `merge_refused`, with `merge`: url, commit, branch, reason). It is
-  shown, and the person is told of a merge; it changes no rule. Any session that reports to the board can send one: it is a message, not a proof.
+  shown, and the person is told of a merge; it changes no rule. Any session that reports to the board can send one: it is a message, not a
+  proof. An address outside the team's repositories is left out, and the notice then says so. Merges and refusals are kept apart.
+- By talking, a merge is allowed one repository a call, named in full on the first line of the request.
+- An organisation's rule « always ask » turns off at the team what was allowed before (`Merges::enforce`, every hour), and « Ask me » stays possible.
 - Allowing it is confirmed, and says that what a merge starts (a publication, an installation) starts too.
 - A repository closed to sessions, or not decided yet, is not listed. A team before 0.85.0: the page says to update it.
 

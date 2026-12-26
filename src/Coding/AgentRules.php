@@ -73,7 +73,8 @@ final class AgentRules
     {
         if (!$this->app->team()->configured()) return [];
         $house = HouseRules::on('approvals');
-        return array_map(fn($r) => $this->rule('merge.' . self::hash($r['address']), 'merge', $r['name'], '', $r['on'] ? 'allow' : 'ask', $house || $r['locked'] !== '' ? [] : self::ASK,
+        $choices = fn(array $r) => !$house && $r['locked'] === '' ? self::ASK : ($r['on'] ? ['ask' => self::ASK['ask']] : []); // what is held can still be turned off
+        return array_map(fn($r) => $this->rule('merge.' . self::hash($r['address']), 'merge', $r['name'], '', $r['on'] ? 'allow' : 'ask', $choices($r),
             $house ? self::HOUSE : ($r['locked'] !== '' ? $r['locked'] : ($r['on'] ? self::YOU : self::USUAL)), null, $r['forge']), $this->repositories ??= $this->app->merges()->repositories());
     }
 
@@ -103,7 +104,7 @@ final class AgentRules
             'said' => $this->app->pilot()->source($key, 'forget'),
             'grant' => $this->revoke($key),
         };
-        $this->app->store->set(self::LOG, (string)json_encode(array_slice([['ts' => time(), 'by' => $by, 'name' => $was['name'], 'detail' => $was['detail'], 'from' => $was['options'][$was['value']] ?? '',
+        $this->app->store->set(self::LOG, (string)json_encode(array_slice([['ts' => time(), 'by' => $by, ...($kind === 'merge' ? ['name' => self::GROUPS['merge'][0], 'detail' => "{$was['detail']}/{$was['name']}"] : ['name' => $was['name'], 'detail' => $was['detail']]), 'from' => $was['options'][$was['value']] ?? self::ASK[$was['value']] ?? '',
             'to' => $was['options'][$value]], ...$this->log()], 0, self::LOG_CAP), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->app->agentHub()->touch();
         return $was;
@@ -133,10 +134,14 @@ final class AgentRules
         $lines = array_map(function (mixed $c) use ($t) {
             if (!is_array($c)) throw new \InvalidArgumentException('changes: a list of {id, value}');
             $r = $this->find((string)($c['id'] ?? ''), (string)($c['value'] ?? ''));
+            if ($r['group'] === 'merge') return $t(self::GROUPS['merge'][0]) . ", {$r['detail']}/{$r['name']}: " . $t(self::ASK[$r['value']]) . ' → ' . $t(self::ASK[(string)$c['value']]); // never cut: two repositories may differ by their end
             $name = trim((string)preg_replace('/\s+/u', ' ', ($r['detail'] === '' ? '' : "{$r['detail']}: ") . $t($r['name']))); // an agent's command may hold a line break
             return mb_strimwidth($name, 0, self::NAME, '…') . ': ' . $t($r['options'][$r['value']] ?? $r['value']) . ' → ' . $t($r['options'][(string)$c['value']]);
         }, $changes);
-        if (array_filter($changes, fn($c) => str_starts_with((string)$c['id'], 'merge.') && $c['value'] === 'allow')) $lines[] = $t(self::AFTER);
+        if (array_filter($changes, fn($c) => str_starts_with((string)$c['id'], 'merge.') && $c['value'] === 'allow')) { // on the first line, and alone: a list or the voice gives no more
+            if (count($changes) > 1) throw new \InvalidArgumentException('changes: a repository where the team may merge goes alone, one call for each');
+            $lines[0] .= '. ' . $t(self::AFTER);
+        }
         return $t('Change the rules of your agents') . ' (' . count($changes) . '): ' . $lines[0] . (count($lines) > 1 ? "\n" . implode("\n", array_slice($lines, 1)) : '');
     }
 

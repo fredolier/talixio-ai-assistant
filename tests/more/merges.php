@@ -35,7 +35,7 @@ check('merges: who holds it is said, and there is no choice', array_map(fn($r) =
 $n = count($posts());
 $app->agentRules()->set($all['acme/site']['id'], 'allow');
 check('merges: turned on at the team, this repository only, and written down', array_slice($posts(), $n) === [['address' => 'https://gitlab.com/acme/site', 'merge' => true]] && $by()['acme/site']['value'] === 'allow'
-    && $app->agentRules()->page()['log'][0]['name'] === 'acme/site');
+    && $app->agentRules()->page()['log'][0]['detail'] === 'gitlab.com/acme/site');
 $app->agentRules()->set($all['acme/site']['id'], 'ask');
 check('merges: ... and off again', $by()['acme/site']['value'] === 'ask');
 $n = count($posts());
@@ -48,9 +48,17 @@ check('merges: the assistant reads them', str_contains($T->run('agents_rules', [
 Privacy::$untrusted = false;
 $T->run('agents_rules_change', ['changes' => [['id' => $id, 'value' => 'allow']]]);
 $p = $app->approvals()->pending();
-check('merges: it asks first, on a request that names the repository and says what follows a merge', count($posts()) === $n && count($p) === 1 && str_contains($p[0]['summary'], 'gitlab.com: acme/site') && str_contains($p[0]['summary'], '(1)') && str_contains($p[0]['summary'], 'will then start without you'), json_encode($p));
+check('merges: it asks first, on a request that names the repository and says what follows a merge', count($posts()) === $n && count($p) === 1 && str_contains($p[0]['summary'], 'gitlab.com/acme/site') && !str_contains($p[0]['summary'], "\n") && str_contains($p[0]['summary'], 'will then start without you'), json_encode($p));
 $app->approvals()->decide((int)$p[0]['id'], true, 'web');
 check('merges: ... then changes it', $by()['acme/site']['value'] === 'allow');
+
+$long = 'group/' . str_repeat('part-', 20);
+$team([$row('site', $free), $row('cards', ['merge' => true] + $free), $row('a', ['address' => "https://gitlab.com/{$long}test"] + $free), $row('b', ['address' => "https://gitlab.com/{$long}production"] + $free),
+    $row('c', ['address' => 'https://gitlab.com:8443/acme/site'] + $free), $row('eu', ['merge' => true, 'merge_locked' => 'europe'])]);
+$ids = array_column($app->agentRules()->merging(), 'id'); $read = array_map(fn($i) => $app->agentRules()->preview([['id' => $i, 'value' => 'allow']]), [$ids[0], $ids[2], $ids[3], $ids[4]]);
+check('merges: two repositories never read alike in what the person agrees to: the end of a long name, the port', count(array_unique($read)) === 4 && str_contains($read[2], 'production') && str_contains($read[3], 'gitlab.com:8443/acme/site'), json_encode($read));
+check('merges: a merge is allowed alone, never behind other changes', str_starts_with($T->run('agents_rules_change', ['changes' => [['id' => 'level.L1', 'value' => 'tell'], ['id' => $ids[0], 'value' => 'allow']]]), 'error:') && $app->approvals()->pending() === []);
+check('merges: a repository held by another rule can still be turned off, not on', array_keys($by()['acme/eu']['options']) === ['ask'] && $why(fn() => $app->agentRules()->set($by()['acme/eu']['id'], 'ask')) === '' && $by()['acme/eu']['value'] === 'ask' && $by()['acme/eu']['options'] === []);
 
 // ---- what a session says of a merge ----
 $hub = $app->agentHub(); $e = ['session_id' => 'cs-merge', 'cwd' => '/work/site'];
@@ -59,14 +67,31 @@ $says = fn(string $type, array $merge) => $hub->event($e + ['hook_event_name' =>
 $says('merged', ['url' => 'https://gitlab.com/acme/site/-/merge_requests/4', 'commit' => 'abcdef1234', 'branch' => 'main', 'reason' => '']);
 $says('merge_refused', ['url' => 'javascript:alert(1)', 'commit' => '"><b>', 'branch' => "ma\u{202e}in", 'reason' => 'a check failed']);
 $last = $app->merges()->last();
-check('merges: the last ones are kept, the newest first, an odd address or commit left out', count($last) === 2 && !$last[0]['done'] && $last[0]['url'] === '' && $last[0]['commit'] === '' && $last[0]['branch'] === 'main' && $last[0]['reason'] === 'a check failed'
-    && $last[1]['done'] && $last[1]['url'] === 'https://gitlab.com/acme/site/-/merge_requests/4', json_encode($last));
+check('merges: merges and refusals are kept, an odd address or commit left out', count($last) === 2 && !$last[1]['done'] && $last[1]['url'] === '' && $last[1]['commit'] === '' && $last[1]['branch'] === 'main' && $last[1]['reason'] === 'a check failed'
+    && $last[0]['done'] && $last[0]['url'] === 'https://gitlab.com/acme/site/-/merge_requests/4', json_encode($last));
+$told = fn() => $app->notifier()->inbox(1)[0] ?? [];
+$says('merged', ['url' => 'https://gitlab.com/acme/site/-/merge_requests/4', 'commit' => 'abcdef1234', 'branch' => 'main', 'reason' => '']);
+check('merges: said twice, written once; the person was told', count($app->merges()->last()) === 2 && str_contains((string)json_encode($told()), 'An agent merged its work'), json_encode($told()));
+foreach (['https://evil.example/login', 'https://gitlab.com/acme/site-evil/login', 'https://gitlab.com/acme/site/../../evil/x', 'https://gitlab.com/acme/site@evil.example/x'] as $bad) {
+    $says('merged', ['url' => $bad, 'commit' => substr(sha1($bad), 0, 10), 'branch' => 'main']);
+    check("merges: an address outside the team's repositories is not passed on: $bad", $app->merges()->last()[0]['url'] === '' && !str_contains((string)json_encode($told()), 'evil') && str_contains((string)json_encode($told()), 'says it merged'));
+}
+$says('merge_refused', ['url' => '', 'commit' => '', 'branch' => 'main', 'reason' => '']);
+check('merges: refused before the forge was asked, the reason is the message', in_array('x', array_column($app->merges()->last(), 'reason'), true));
+for ($i = 0; $i < 60; $i++) $says('merge_refused', ['reason' => "no $i"]);
+check('merges: many refusals never push a merge out', count(array_filter($app->merges()->last(), fn($l) => $l['done'])) === 5);
+$errors = []; set_error_handler(function (int $n, string $m) use (&$errors) { $errors[] = $m; return true; });
+$says('merged', ['url' => ['x'], 'commit' => ['x'], 'branch' => ['x'], 'reason' => ['x']]); restore_error_handler();
+check('merges: a list in place of a text is left out', $errors === [] && !str_contains((string)json_encode($app->merges()->last()), 'Array'), json_encode($errors));
 $hub->event($e + ['hook_event_name' => 'Notification', 'notification_type' => 'merged', 'merge' => 'junk'], 'box'); $hub->event($e + ['hook_event_name' => 'Notification', 'notification_type' => 'idle_prompt', 'message' => 'y'], 'box');
-check('merges: said badly, nothing breaks; another notice is not a merge; no rule moved', count($app->merges()->last()) === 3 && $by()['acme/cards']['value'] === 'allow' && $by()['acme/eu']['value'] === 'ask');
+check('merges: said badly, nothing breaks; another notice is not a merge; no rule moved', $by()['acme/cards']['value'] === 'allow' && $by()['acme/eu']['value'] === 'ask');
 
 // ---- an organisation that wants every action asked ----
 putenv('TALIXIO_RULES=approvals');
-check('merges: under « always ask », no choice, and turning it on is refused', $by()['acme/site']['options'] === [] && $by()['acme/site']['from'] === 'Your organisation' && $why(fn() => $app->merges()->set('https://gitlab.com/acme/eu', true)) !== '');
+check('merges: under « always ask », no choice, and turning it on is refused', $by()["{$long}test"]['options'] === [] && $by()['acme/cards']['from'] === 'Your organisation' && array_keys($by()['acme/cards']['options']) === ['ask'] && $why(fn() => $app->merges()->set('https://gitlab.com/acme/eu', true)) !== '');
+
+$app->merges()->enforce();
+check('merges: ... and what was allowed before that rule is turned off at the team', !array_filter($app->agentRules()->merging(), fn($r) => $r['value'] === 'allow'));
 
 Privacy::$untrusted = false;
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");
