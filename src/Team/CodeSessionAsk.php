@@ -9,8 +9,8 @@ namespace Talixio;
  */
 final class CodeSessionAsk
 {
-    private const ASIDE = "(?:(?:talia|tiens|dis|ok|okay|bon|alors|allez|euh|s'il te plaît|stp|please|hey)[\\s,]+)*";
-    private const POLITE = "(?:(?:est-ce que\\s+)?(?:tu peux|tu pourrais|peux-tu|pourrais-tu|je veux que tu|j'aimerais que tu|can you|could you)\\s+(?:me\\s+)?)?";
+    public const ASIDE = "(?:(?:talia|tiens|dis|ok|okay|bon|alors|allez|euh|s'il te plaît|stp|please|hey)[\\s,]+)*";
+    public const POLITE = "(?:(?:est-ce que\\s+)?(?:tu peux|tu pourrais|peux-tu|pourrais-tu|je veux que tu|j'aimerais que tu|can you|could you)\\s+(?:me\\s+)?)?";
     private const OPEN = '(?:lance[sr]?|relance[sr]?|ouvre[sz]?|ouvrir|rouvre|démarre[sr]?|crée[sr]?|start|open|launch)';
     private const CLOSE = '(?:arr[êe]te[sr]?|stoppe[sr]?|ferme[sr]?|coupe[sr]?|termine[sr]?|stop|close|end)';
     private const TEAM = "(?:(?:la|ma|mon|the|my)\\s+)?(?:flotte|fleet|équipe(?: d'agents)?|agent team)";
@@ -22,7 +22,7 @@ final class CodeSessionAsk
     private const NAMED = "(?:nommée?|appelée?|qui s'appelle|sous le nom(?: de)?|avec le nom|named|called)";
     private const ANOTHER = '(?:autre|nouvelle|deuxième|seconde|troisième|another|new|second)';
 
-    private static function plain(string $text): string
+    public static function plain(string $text): string
     {
         return trim((string)preg_replace(['/\s+/u', '/[\s?.!]+$/u'], [' ', ''], str_replace('’', "'", $text)));
     }
