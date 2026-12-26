@@ -30,6 +30,7 @@ function arMerge() {
   const m = AR.merge;
   if (!m) return `<p>${esc(t('Asking your agent team…'))}</p>`;
   if (m.error) return `<p class="no-i18n">${esc(m.error)}</p>`;
+  if (m.warning) return `<p class="error no-i18n" role="status">${esc(m.warning)}</p>`; // stays in sight: a no that did not reach an open session
   return m.rules.length ? '' : `<p>${esc(t('No repository is open to its sessions.'))}</p>`;
 }
 /** Two choices: both in sight. More: a list. None: a lock, and the row says who holds it. */
@@ -65,7 +66,7 @@ async function arSet(row, value) {
   row.classList.add('busy');
   try {
     if (merge) { AR.merge = await post('api/agents/rules/merge', { id: r.id, value }); AR.d.log = AR.merge.log; } else AR.d = await post('api/agents/rules', { id: r.id, value });
-    toast((merge && AR.merge.warning) || t('Saved.'));
+    toast(t('Saved.'));
   } catch (e) { toast(e.message); }
   arDraw();
   arFocus(r.id);

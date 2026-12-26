@@ -45,7 +45,7 @@ final class Merges
         if (!HouseRules::on('approvals') || !$this->app->team()->configured()) return;
         foreach ($this->app->codeRepositories()->all()['repositories'] as $r) {
             if (!$r['merge']) continue;
-            try { $this->set($r['address'], false); } catch (\RuntimeException $e) { Log::info("merges: {$r['path']} stays on: " . $e->getMessage()); } // the others are still turned off
+            try { if (($warning = $this->set($r['address'], false)) !== '') Log::info("merges: {$r['path']}: $warning"); } catch (\RuntimeException $e) { Log::info("merges: {$r['path']} stays on: " . $e->getMessage()); } // the others are still turned off
         }
     }
 
