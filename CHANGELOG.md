@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.289.0 (2026-12-26)
+## 1.294.0 (2026-12-26)
 - **Two more professions**: *Wealth adviser* and *Accountant* (Settings → Essentials → *Your profession*). As for a lawyer: what concerns a
   server is out of sight, a European AI is asked for, notices do not quote the content, people can be invited to a folder.
   - a space is a *client file*, at the *Confidential* level when the AI may read it;

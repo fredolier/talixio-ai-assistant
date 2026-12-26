@@ -1,4 +1,4 @@
-// 1.289.0: the professions whose spaces are client files (wealth adviser, accountant): their words, theme and first steps on a computer, every
+// 1.294.0: the professions whose spaces are client files (wealth adviser, accountant): their words, theme and first steps on a computer, every
 // page on a phone, and their made-up client file.
 import { idle, track } from './flows.mjs';
 import { phonePages } from './phone1255.mjs';
@@ -21,7 +21,7 @@ export default async ({ browser, base, check }) => {
     if (await p.isVisible('#password')) { await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); }
     await ready();
     for (const x of TRADES) {
-      const say = `clients 1.289, ${x.id}: `, snap = async n => { if (shots) { await p.waitForTimeout(400); await p.screenshot({ path: `${shots}/${x.id}-${n}.png` }); } };
+      const say = `clients 1.294, ${x.id}: `, snap = async n => { if (shots) { await p.waitForTimeout(400); await p.screenshot({ path: `${shots}/${x.id}-${n}.png` }); } };
       await go('#settings/essentials'); await p.waitForSelector('#trade-form', { state: 'attached' });
       await p.evaluate(() => [...document.querySelectorAll('.set-sec[data-sec=essentials] .set-tabs .tab')].find(b => /Votre métier/.test(b.textContent)).click());
       const card = await p.locator(`#trade-form label:has([value=${x.id}])`).innerText();
@@ -46,7 +46,7 @@ export default async ({ browser, base, check }) => {
       await p.setViewportSize(big);
       await p.evaluate(() => post('api/trade/demo', { remove: 1 })); await p.reload(); await ready();
     }
-    check('clients 1.289: no error on the page', errors.length === 0, errors.join(' | '));
+    check('clients 1.294: no error on the page', errors.length === 0, errors.join(' | '));
   } finally {
     await p.evaluate(async () => { try { await post('api/trade/demo', { remove: 1 }); await post('api/trade', { trade: '', off: [] }); } catch { /* the page is gone */ } }).catch(() => {});
     await ctx.close();

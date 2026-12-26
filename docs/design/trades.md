@@ -24,7 +24,7 @@ matter starts at *Confidential* when the current model may read it. Notices do n
 people invited. The assistant is told: nothing from a matter in a web search, a reference for each text cited, never a reference
 it did not find, a time limit always to be checked.
 
-## Wealth adviser and accountant (1.289.0)
+## Wealth adviser and accountant (1.294.0)
 The two others start from the same features and settings as the lawyer (`OFFICE_OFF`, `OFFICE_START`), and share the rule on the law (`LAW`).
 - **A space is a client file**, « un dossier client »: `ClientWords::SPACES`, once for both. « Un dossier » alone would be a folder of the
   library. What a profession says of the assistant itself (no machine, no model) is `TradeWords::SIMPLE`, once for the three.

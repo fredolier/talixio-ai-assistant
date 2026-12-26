@@ -67,7 +67,7 @@ check('trade: what the server set wins over a starting setting', !$b->cfg->sover
 $env(['TALIXIO_PROVIDER' => 'echo']);
 Settings::save($dir, ['TALIXIO_GUESTS' => '0']); check('trade: what the person set wins too', !$fresh()->cfg->guests); Settings::save($dir, [], ['TALIXIO_GUESTS']);
 
-// --- 1.289.0: those whose spaces are client files
+// --- 1.294.0: those whose spaces are client files
 $env(['TALIXIO_PROVIDER' => 'sovereign']);
 foreach (['wealth' => ['conseil', 'Never choose an investment'], 'accountant' => ['etude', 'never say that you entered, filed or declared']] as $id => [$theme, $rule]) {
     $a = $fresh(); $a->trade()->save($id, null); $a = $fresh(); $st = $a->trade()->status(); $p = $a->agent()->systemPrompt();

@@ -35,7 +35,7 @@ check('demo: … again, nothing happens', $demo->remove()['space'] === null);
 $app->library()->saveNote($space['folder'], 'Ici avant.md', 'À moi.');
 check('demo: its folder already used by the person: nothing is mixed in', str_contains($said(fn() => $demo->create()), 'already holds files') && $demo->state()['space'] === null);
 
-// 1.289.0: the client files of the two professions after the lawyer, each with its false reference and what contradicts it
+// 1.294.0: the client files of the two professions after the lawyer, each with its false reference and what contradicts it
 $false = ['wealth' => ['art. 990-99, Code général des impôts', 'art. 990 I, Code général des impôts'], 'accountant' => ['art. L. 123-99, Code de commerce', 'art. L. 223-21, Code de commerce']];
 foreach ($false as $trade => $cited) {
     $app->cfg->trade = $trade; $before = $cards(); $s = $demo->create(); $folder = $app->spaces()->get($s['space'])['folder']; $ids = $app->fileRepository()->idsBelow($folder);

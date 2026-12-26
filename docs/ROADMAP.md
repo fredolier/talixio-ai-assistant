@@ -210,7 +210,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left (references): a document of the common library (copy it to your own first); the European Court of Human Rights and the administrative courts of first instance, which no source here holds; an article
   of a law, read in its text; the reference shown in the document itself; the same check asked in the conversation or by voice.
 - To check: the references with a real PISTE account (the names of its search fields come from public documentation).
-- Done (1.289.0): *Wealth adviser* and *Accountant*, each with a made-up client file.
+- Done (1.294.0): *Wealth adviser* and *Accountant*, each with a made-up client file.
 - Left: other professions (architects next); a meeting's minutes and the list of missing documents as ready-made forms; an allowance that does not count the person's own
   key; topping up an allowance; a model without a known price refused when an allowance is given; folders and tasks a new
   matter starts with.
