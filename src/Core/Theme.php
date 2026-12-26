@@ -15,8 +15,8 @@ final class Theme
         'cabinet' => ['name' => 'Chambers', 'about' => 'Sober: midnight blue, titles in a book face, square corners.', 'color' => '#1f3a5f', 'for' => ['lawyer']],
         'robe' => ['name' => 'Robe', 'about' => 'Black and white, like the gown and its bands. Titles in a book face.', 'color' => '#1d1d20', 'for' => ['lawyer']],
         'palais' => ['name' => 'Courthouse', 'about' => 'Burgundy on warm stone, titles in a book face.', 'color' => '#6d1f2c', 'for' => ['lawyer']],
-        'conseil' => ['name' => 'Counsel', 'about' => 'Modern: petrol blue, clear letters, soft corners.', 'color' => '#0f5566', 'for' => ['lawyer']],
-        'etude' => ['name' => 'Study', 'about' => 'Calm: deep green on cream, titles in a book face.', 'color' => '#24513d', 'for' => ['lawyer']],
+        'conseil' => ['name' => 'Counsel', 'about' => 'Modern: petrol blue, clear letters, soft corners.', 'color' => '#0f5566', 'for' => ['lawyer', 'wealth', 'accountant']],
+        'etude' => ['name' => 'Study', 'about' => 'Calm: deep green on cream, titles in a book face.', 'color' => '#24513d', 'for' => ['lawyer', 'wealth', 'accountant']],
     ];
     public const LOGO_MAX = 65536;
     public const ORG_MAX = 60;

@@ -3,6 +3,28 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.294.0 (2026-12-26)
+- **Two more professions**: *Wealth adviser* and *Accountant* (Settings → Essentials → *Your profession*). As for a lawyer: what concerns a
+  server is out of sight, a European AI is asked for, notices do not quote the content, people can be invited to a folder.
+  - a space is a *client file*, at the *Confidential* level when the AI may read it;
+  - the examples, the watch (tax and wealth, tax and payroll) and the first questions are those of the profession;
+  - the assistant is told the limits: it never chooses an investment for a wealth adviser, and never says that it entered or filed
+    anything for an accountant;
+  - each has a **made-up client file** to try it on, with contradictions and a false reference to find.
+- **Legal references**: article 990 I of the tax code is read under its whole name.
+- **On a phone**, a long name of space no longer runs over its level at the top of the chat.
+- **Privacy page**: the edge of the choice made for a masked name is darker, easy to see on a light screen.
+
+## 1.293.0 (2026-12-26)
+- **Two more voices for Talia made on the server: Gilles, a man, and a new Siwis, a woman.** They read French with a newer engine
+  (Piper 1.9), in about a second. The UPMC and Alba voices come in their new versions too. All four may be used on a server that is
+  sold, their authors named (FAQ, *Services on the server*). *Tom* is no longer downloaded, and stays where it already is.
+- A server where the voice is already on changes nothing by itself: turn it off, then on again.
+- **Fixed: a Piper installed by hand may come with a library that reports its use to Microsoft.** The assistant turns that off; the
+  server's own voice uses a version that has no such sender.
+- **Fixed: on Debian 13, `install-stack.sh` found no Docker Compose** and stopped without a word. It knows Debian's package, and says it
+  when there is none.
+
 ## 1.292.0 (2026-12-26)
 - **An objective goes on until its work is in the project.** Once the second session has read it, and only where you allowed merging (Agents →
   Rights → *Merge their work*), the session asks for its merge; your agent team checks and makes it as before. Elsewhere the merge waits for you,
