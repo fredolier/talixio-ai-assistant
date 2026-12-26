@@ -45,15 +45,18 @@ final class CodeRepositories
         if (!in_array($state, self::STATES, true)) throw new \InvalidArgumentException('state: ' . implode(', ', self::STATES));
         $this->address($address);
         $r = $this->call('POST', ['address' => $address, 'state' => $state]);
-        return ['name' => AgentNetwork::clean($r['name'] ?? '', 60), 'address' => $address, 'state' => $state];
+        return ['name' => AgentNetwork::clean($r['name'] ?? '', 60), 'address' => $address, 'state' => $state, 'warning' => self::warning($r)];
     }
 
-    /** May the sessions on this repository merge their own pull request? The team refuses it on some (1.286.0, agent-network 0.85.0). */
-    public function setMerge(string $address, bool $on): void
+    /** May the sessions on this repository merge their own pull request? The team refuses it on some (1.286.0, agent-network 0.85.0). @return string what the team warns of */
+    public function setMerge(string $address, bool $on): string
     {
         $this->address($address);
-        $this->call('POST', ['address' => $address, 'merge' => $on]);
+        return self::warning($this->call('POST', ['address' => $address, 'merge' => $on]));
     }
+
+    /** The choice is kept, but an open session could not be told: said as the team says it. */
+    private static function warning(array $said): string { return AgentNetwork::clean($said['warning'] ?? '', 300); }
 
     private function address(string $said): void
     {

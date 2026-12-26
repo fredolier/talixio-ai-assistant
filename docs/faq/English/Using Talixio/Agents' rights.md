@@ -24,7 +24,8 @@ A session of your agent team does not need this: the team sends its branch after
 merges what a session finished, only when every check passed, and never a change to the checks, to the agents' rules or to a secret. A client's
 repository has no such choice. If a merge publishes or installs something in that repository, this follows without you: leave those on *Ask me*.
 You get a notification for each merge, and the last ones are listed there with their pull request, where a merge can be taken back.
-This needs version 0.85.0 of your agent team. A session already open keeps its former choice until it is opened again. (1.286.0)
+This needs version 0.85.0 of your agent team. A session already open may merge only once it is opened again; turning it off holds at once. A
+repository closed, then opened again, is back on *Ask me*. (1.286.0)
 
 ## By talking
 Write, or say, "go over the rules of my agents": the assistant tells you what asks you the most and proposes. It changes nothing before

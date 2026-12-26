@@ -25,7 +25,8 @@ Une session de votre équipe d'agents n'en a pas besoin : l'équipe envoie sa br
 l'équipe fusionne ce qu'une session a fini, seulement si tous les contrôles sont verts, et jamais ce qui touche aux contrôles, aux règles des
 agents ou à un secret. Le dépôt d'un client n'a pas ce choix. Si une fusion publie ou installe quelque chose dans ce dépôt, cela part sans vous :
 laissez ceux-là sur *Me demander*. Une notification vous dit chaque fusion, et les dernières sont affichées là avec leur pull request, où une fusion s'annule.
-Il faut la version 0.85.0 de votre équipe d'agents. Une session déjà ouverte garde l'ancien choix jusqu'à sa réouverture. (1.286.0)
+Il faut la version 0.85.0 de votre équipe d'agents. Une session déjà ouverte ne peut fusionner qu'une fois rouverte ; l'éteindre vaut
+tout de suite. Un dépôt fermé puis rouvert revient sur *Me demander*. (1.286.0)
 
 ## En le demandant
 Écrivez ou dites « revois les règles de mes agents » : l'assistant dit ce qui vous sollicite le plus et propose. Il ne change rien avant

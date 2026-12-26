@@ -10,7 +10,7 @@ namespace Talixio;
 final class Merges
 {
     /** Why the team lets nobody turn it on, and how it is said. 'closed' and 'new' take no session: they are not listed. */
-    private const LOCKED = ['client' => 'A client\'s repository', 'europe' => 'Kept for European models', 'settings' => 'My agent team'];
+    private const LOCKED = ['client' => 'A client\'s repository', 'europe' => 'Kept for European models', 'fleet' => 'It installs itself after a merge', 'settings' => 'My agent team'];
     private const UNLISTED = ['closed', 'new'];
     private const LOG = 'agents.merges', LOG_CAP = 50, SHOWN = 5;
     /** The addresses the team gave last: what a session says is compared with them, without asking the forges again. */
@@ -32,10 +32,11 @@ final class Merges
         return $out;
     }
 
-    public function set(string $address, bool $on): void
+    /** @return string what the team warns of: an open session that could not be told */
+    public function set(string $address, bool $on): string
     {
         if ($on) HouseRules::refuse('approvals');
-        $this->app->codeRepositories()->setMerge($address, $on);
+        return $this->app->codeRepositories()->setMerge($address, $on);
     }
 
     /** An organisation that wants every action asked: what was allowed before its rule is turned off at the team. Run by the worker. */

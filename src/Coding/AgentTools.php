@@ -37,7 +37,7 @@ final class AgentTools
                 if (preg_grep('/^merge\./', array_column($a['changes'], 'id')) && ($g = $this->tools->outsideRuntime('Choose where my agent team may merge')) !== null) return $g;
                 $done = [];
                 foreach ($a['changes'] as $c) {
-                    try { $done[] = $this->app->agentRules()->set((string)$c['id'], (string)$c['value'], 'assistant')['name'] . ': ' . $c['value']; }
+                    try { $r = $this->app->agentRules()->set((string)$c['id'], (string)$c['value'], 'assistant'); $done[] = "{$r['name']}: {$c['value']}" . ($r['warning'] === '' ? '' : " (tell the user: {$r['warning']})"); }
                     catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage() . ($done ? ' Changed before that: ' . implode('; ', $done) : ' Nothing was changed.'); }
                 }
                 return 'changed: ' . implode('; ', $done);

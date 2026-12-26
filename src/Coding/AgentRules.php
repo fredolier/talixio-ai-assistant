@@ -17,7 +17,7 @@ final class AgentRules
     public const GROUPS = [
         'questions' => ['The questions they ask', 'When an agent asks something, the assistant can answer for you.'],
         'machines' => ['On your machines', 'The commands Claude Code asks about before it runs them.'],
-        'merge' => ['Merging their own work', 'On the repositories of your agent team. It merges only when every check passed, and never what touches the checks, the agents\' rules or a secret. A session already open keeps the former choice until it is opened again.'],
+        'merge' => ['Merging their own work', 'On the repositories of your agent team. It merges only when every check passed, and never what touches the checks, the agents\' rules or a secret. A session already open may merge only once it is opened again; turning it off holds at once.'],
         'habits' => ['What came back most', 'The commands you answered yourself, project by project.'],
         'assistant' => ['In your name', 'What the assistant prepares and then waits to do.'],
         'words' => ['Your standing rules', 'What you said once for all. The assistant applies it when it answers the agents.'],
@@ -86,13 +86,13 @@ final class AgentRules
         return $rule;
     }
 
-    /** Changes one rule, where it is applied, and keeps a trace. @return array what it was: value, and its name */
+    /** Changes one rule, where it is applied, and keeps a trace. @return array what it was: value, its name, and a warning when there is one */
     public function set(string $id, string $value, string $by = 'you'): array
     {
         $was = $this->find($id, $value);
-        if ($was['value'] === $value) return $was;
+        if ($was['value'] === $value) return $was + ['warning' => ''];
         [$kind, $key] = array_pad(explode('.', $id, 2), 2, '');
-        match ($kind) {
+        $said = match ($kind) {
             'answers' => $this->pilot(['enabled' => $value === 'allow']),
             'level' => $this->pilot(['autonomy' => [$key => $value]]),
             'commands' => $this->app->agentHub()->setPerms($value),
@@ -107,7 +107,7 @@ final class AgentRules
         $this->app->store->set(self::LOG, (string)json_encode(array_slice([['ts' => time(), 'by' => $by, ...($kind === 'merge' ? ['name' => self::GROUPS['merge'][0], 'detail' => "{$was['detail']}/{$was['name']}"] : ['name' => $was['name'], 'detail' => $was['detail']]), 'from' => $was['options'][$was['value']] ?? self::ASK[$was['value']] ?? '',
             'to' => $was['options'][$value]], ...$this->log()], 0, self::LOG_CAP), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->app->agentHub()->touch();
-        return $was;
+        return $was + ['warning' => is_string($said) ? $said : ''];
     }
 
     /** The same list for the assistant: how to name each rule and each choice, then what it says. */
@@ -243,10 +243,12 @@ final class AgentRules
         if ($key === self::SHELL) $this->app->cfg->shell = $value;
     }
 
-    private function merge(string $key, bool $on): void
+    private function merge(string $key, bool $on): string
     {
-        foreach ($this->repositories ??= $this->app->merges()->repositories() as $r) if (self::hash($r['address']) === $key) $this->app->merges()->set($r['address'], $on);
+        $said = '';
+        foreach ($this->repositories ??= $this->app->merges()->repositories() as $r) if (self::hash($r['address']) === $key) $said = $this->app->merges()->set($r['address'], $on);
         $this->repositories = null;
+        return $said;
     }
 
     private function revoke(string $key): void

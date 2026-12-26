@@ -50,6 +50,8 @@ and never merges a change to the checks, the agents' rules or a secret. `GET`/`P
 - By talking, a merge is allowed one repository a call, named in full on the first line of the request.
 - An organisation's rule « always ask » turns off at the team what was allowed before (`Merges::enforce`, every hour), and « Ask me » stays possible.
 - Allowing it is confirmed, and says that what a merge starts (a publication, an installation) starts too.
+- The team's repository itself has no such choice: a merge there installs it. When an open session could not be told of a choice, the team's
+  `warning` is shown as it is: the person stops that session.
 - A repository closed to sessions, or not decided yet, is not listed. A team before 0.85.0: the page says to update it.
 
 ## By talking

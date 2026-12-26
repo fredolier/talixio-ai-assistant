@@ -42,10 +42,15 @@ $n = count($posts());
 check('merges: a client\'s repository is refused here, nothing is sent', $why(fn() => $app->agentRules()->set($all['acme/theirs']['id'], 'allow')) !== '' && $why(fn() => $app->agentRules()->set('merge.0123456789abcdef', 'allow')) !== ''
     && $why(fn() => $app->codeRepositories()->setMerge("https://gitlab.com/acme/site\n", true)) !== '' && count($posts()) === $n);
 
+file_put_contents("$log.sessions", json_encode(['warning' => "stop « menu »\u{202e}"] + json_decode((string)file_get_contents("$log.sessions"), true)));
+check('merges: an open session that could not be told: the team\'s warning is given back', $app->agentRules()->set($all['acme/site']['id'], 'allow')['warning'] === 'stop « menu »' && $app->agentRules()->set($all['acme/site']['id'], 'ask')['warning'] === 'stop « menu »'
+    && $app->codeRepositories()->set('https://gitlab.com/acme/text', 'open')['warning'] === 'stop « menu »');
+file_put_contents("$log.sessions", json_encode(['warning' => ''] + json_decode((string)file_get_contents("$log.sessions"), true)));
+
 // ---- by talking ----
 $T = new Tools($app); $id = $all['acme/site']['id'];
 check('merges: the assistant reads them', str_contains($T->run('agents_rules', []), "[$id] gitlab.com: acme/site"));
-Privacy::$untrusted = false;
+Privacy::$untrusted = false; $n = count($posts());
 $T->run('agents_rules_change', ['changes' => [['id' => $id, 'value' => 'allow']]]);
 $p = $app->approvals()->pending();
 check('merges: it asks first, on a request that names the repository and says what follows a merge', count($posts()) === $n && count($p) === 1 && str_contains($p[0]['summary'], 'gitlab.com/acme/site') && !str_contains($p[0]['summary'], "\n") && str_contains($p[0]['summary'], 'will then start without you'), json_encode($p));
@@ -54,11 +59,12 @@ check('merges: ... then changes it', $by()['acme/site']['value'] === 'allow');
 
 $long = 'group/' . str_repeat('part-', 20);
 $team([$row('site', $free), $row('cards', ['merge' => true] + $free), $row('a', ['address' => "https://gitlab.com/{$long}test"] + $free), $row('b', ['address' => "https://gitlab.com/{$long}production"] + $free),
-    $row('c', ['address' => 'https://gitlab.com:8443/acme/site'] + $free), $row('eu', ['merge' => true, 'merge_locked' => 'europe'])]);
+    $row('c', ['address' => 'https://gitlab.com:8443/acme/site'] + $free), $row('eu', ['merge' => true, 'merge_locked' => 'europe']), $row('crew', ['merge_locked' => 'fleet'] + $free)]);
 $ids = array_column($app->agentRules()->merging(), 'id'); $read = array_map(fn($i) => $app->agentRules()->preview([['id' => $i, 'value' => 'allow']]), [$ids[0], $ids[2], $ids[3], $ids[4]]);
 check('merges: two repositories never read alike in what the person agrees to: the end of a long name, the port', count(array_unique($read)) === 4 && str_contains($read[2], 'production') && str_contains($read[3], 'gitlab.com:8443/acme/site'), json_encode($read));
 check('merges: a merge is allowed alone, never behind other changes', str_starts_with($T->run('agents_rules_change', ['changes' => [['id' => 'level.L1', 'value' => 'tell'], ['id' => $ids[0], 'value' => 'allow']]]), 'error:') && $app->approvals()->pending() === []);
 check('merges: a repository held by another rule can still be turned off, not on', array_keys($by()['acme/eu']['options']) === ['ask'] && $why(fn() => $app->agentRules()->set($by()['acme/eu']['id'], 'ask')) === '' && $by()['acme/eu']['value'] === 'ask' && $by()['acme/eu']['options'] === []);
+check('merges: the team\'s own repository has no choice', $by()['acme/crew']['options'] === [] && $by()['acme/crew']['from'] === 'It installs itself after a merge');
 
 // ---- what a session says of a merge ----
 $hub = $app->agentHub(); $e = ['session_id' => 'cs-merge', 'cwd' => '/work/site'];

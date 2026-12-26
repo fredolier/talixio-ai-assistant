@@ -117,7 +117,7 @@ while (true) {
                 unset($r); file_put_contents("$log.sessions", json_encode($all));
                 if (in_array($d['address'], $all['stuck'] ?? [], true)) $send(502, ['error' => 'the forge does not answer']);
                 elseif ($hit === null) $send(400, ['error' => 'the master\'s git tokens do not reach a repository at this address']);
-                else $send(200, ['name' => $hit] + $d);
+                else $send(200, ['name' => $hit, 'warning' => $all['warning'] ?? ''] + $d);
             }
         }
         elseif (str_starts_with($path, '/api/sessions/tokens') && isset($all['tokens'])) { // 1.277.0 (agent-network 0.77.0)

@@ -65,7 +65,7 @@ async function arSet(row, value) {
   row.classList.add('busy');
   try {
     if (merge) { AR.merge = await post('api/agents/rules/merge', { id: r.id, value }); AR.d.log = AR.merge.log; } else AR.d = await post('api/agents/rules', { id: r.id, value });
-    toast(t('Saved.'));
+    toast((merge && AR.merge.warning) || t('Saved.'));
   } catch (e) { toast(e.message); }
   arDraw();
   arFocus(r.id);

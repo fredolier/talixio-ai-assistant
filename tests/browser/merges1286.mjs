@@ -15,7 +15,7 @@ export default async ({ page, base, check }) => {
   await p.route(/api\/agents\/rules\/merge$/, r => {
     if (broken) return r.fulfill({ status: 502, json: { error: broken } });
     if (r.request().method() === 'POST') { const b = r.request().postDataJSON(); sent.push(b); on = b.value === 'allow'; }
-    return r.fulfill({ json: said() });
+    return r.fulfill({ json: { ...said(), warning: r.request().method() === 'POST' && !on ? 'stop the session menu' : '' } });
   });
   const row = id => p.locator(`.ar-row[data-rule="merge.${id}"]`), section = p.locator('section[aria-labelledby=ar-g-merge]');
   try {
@@ -29,6 +29,7 @@ export default async ({ page, base, check }) => {
     check('merges 1.286: allowed, and the keyboard stays on it', JSON.stringify(sent) === '[{"id":"merge.a","value":"allow"}]' && await p.evaluate(() => document.activeElement.closest('.ar-row')?.dataset.rule) === 'merge.a');
     await row('a').locator('[data-set=ask]').click(); await p.waitForFunction(() => document.querySelector('[data-rule="merge.a"] [aria-pressed=true]')?.dataset.set === 'ask');
     check('merges 1.286: taken back without a question', asked.length === 2 && sent.length === 2);
+    check('merges 1.286: a session that could not be told: the warning is shown as it is', /stop the session menu/.test(await p.locator('#toast, .toast').first().innerText()));
     await p.setViewportSize({ width: 390, height: 844 }); await idle(p);
     const wide = await p.evaluate(() => { const v = document.querySelector('.ar-cols'); return { over: v.scrollWidth - v.clientWidth, small: [...v.querySelectorAll('.ar-row button')].filter(b => b.getBoundingClientRect().height < 44).length }; });
     check('merges 1.286: on a phone, nothing sticks out and each choice is under the thumb', wide.over <= 1 && wide.small === 0, JSON.stringify(wide));

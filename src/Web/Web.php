@@ -2856,8 +2856,8 @@ final class Web
             $path === '/api/agents/perms' && $m === 'POST' => (function () use ($hub, $b) { try { return $hub->setPerms((string)($b['mode'] ?? '')); } catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); } })(), // 1.55.0
             $path === '/api/agents/rules' && $m === 'GET' => $this->app->agentRules()->page(), // 1.284.0
             $path === '/api/agents/rules/merge' && in_array($m, ['GET', 'POST'], true) => $this->team(function () use ($b, $m) { // 1.286.0
-                if ($m === 'POST') $this->app->agentRules()->set((string)($b['id'] ?? ''), (string)($b['value'] ?? ''));
-                return ['configured' => true, 'rules' => $this->app->agentRules()->merging(), 'last' => $this->app->merges()->last(), 'log' => $this->app->agentRules()->page()['log']];
+                $warning = $m === 'POST' ? $this->app->agentRules()->set((string)($b['id'] ?? ''), (string)($b['value'] ?? ''))['warning'] : '';
+                return ['configured' => true, 'warning' => $warning, 'rules' => $this->app->agentRules()->merging(), 'last' => $this->app->merges()->last(), 'log' => $this->app->agentRules()->page()['log']];
             }),
             $path === '/api/agents/rules' && $m === 'POST' => (function () use ($b) {
                 try { $this->app->agentRules()->set((string)($b['id'] ?? ''), (string)($b['value'] ?? '')); return $this->app->agentRules()->page(); }
