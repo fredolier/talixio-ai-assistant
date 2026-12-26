@@ -13,6 +13,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   - each has a **made-up client file** to try it on, with contradictions and a false reference to find.
 - **Legal references**: article 990 I of the tax code is read under its whole name.
 - **On a phone**, a long name of space no longer runs over its level at the top of the chat.
+- **Privacy page**: the edge of the choice made for a masked name is darker, easy to see on a light screen.
 
 ## 1.292.0 (2026-12-26)
 - **An objective goes on until its work is in the project.** Once the second session has read it, and only where you allowed merging (Agents →

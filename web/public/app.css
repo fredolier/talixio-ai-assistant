@@ -1271,7 +1271,7 @@ ul.plain{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;g
 .pv-security{display:grid;gap:var(--sp-2)} .pv-sec{display:flex;align-items:center;gap:var(--sp-3)} .pv-sec .dot{margin-top:0} .pv-sec span:nth-of-type(1){flex:1}
 .pv-journal h4{margin:0 0 8px} .pv-journal h4:not(:first-child){margin-top:14px}
 /* pseudonymisation (1.65.0): masked personal data — Privacy page table, viewer highlights and panel */
-:root{--pii:#f6e7b4;--pii-line:#c99a1e;--pii-sent:#e3eefb;--pii-sent-line:#5b8fd1}
+:root{--pii:#f6e7b4;--pii-line:#a87d12;--pii-sent:#e3eefb;--pii-sent-line:#5b8fd1}
 :root[data-theme=dark]{--pii:#5a4a14;--pii-line:#d9b04a;--pii-sent:#1f3550;--pii-sent-line:#7aa7e0}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pii:#5a4a14;--pii-line:#d9b04a;--pii-sent:#1f3550;--pii-sent-line:#7aa7e0}}
 mark.pii{background:var(--pii);border-bottom:2px solid var(--pii-line);border-radius:var(--r-sm);padding:0 2px;color:inherit}

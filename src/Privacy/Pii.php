@@ -1101,7 +1101,7 @@ final class Pii
             }, $p);
         }
         unset($p);
-        $css = '<style>mark.pii{background:#f6e7b4;border-bottom:2px solid #c99a1e;border-radius:3px;padding:0 1px;color:inherit}'
+        $css = '<style>mark.pii{background:#f6e7b4;border-bottom:2px solid #a87d12;border-radius:3px;padding:0 1px;color:inherit}'
             . 'mark.pii.sent{background:#e3eefb;border-bottom:2px dotted #5b8fd1}'
             . '@media (prefers-color-scheme:dark){mark.pii{background:#5a4a14;border-color:#d9b04a}mark.pii.sent{background:#1f3550;border-color:#7aa7e0}}</style>';
         $head = stripos($head, '</head>') !== false ? substr_replace($head, $css . '</head>', (int)stripos($head, '</head>'), 7) : $head . $css;
