@@ -6,6 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -25,17 +26,20 @@ class AssistantApi(val address: String, private val cookie: String, private val 
     // ---- a spoken turn ----
 
     /** The words of a recording; the assistant does not keep it. */
-    fun hear(wav: ByteArray): String {
+    fun hear(wav: ByteArray): String = words("api/talia/hear", "talia.wav", "audio/wav", wav)
+
+    private fun words(path: String, name: String, type: String, sound: ByteArray): String {
         val mark = "talia-" + UUID.randomUUID()
-        val head = "--$mark\r\nContent-Disposition: form-data; name=\"file\"; filename=\"talia.wav\"\r\nContent-Type: audio/wav\r\n\r\n".toByteArray()
+        val head = "--$mark\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$name\"\r\nContent-Type: $type\r\n\r\n".toByteArray()
         val tail = "\r\n--$mark--\r\n".toByteArray()
-        return json(call("api/talia/hear", "multipart/form-data; boundary=$mark") { it.write(head); it.write(wav); it.write(tail) }).optString("text").trim()
+        return json(call(path, "multipart/form-data; boundary=$mark") { it.write(head); it.write(sound); it.write(tail) }).optString("text").trim()
     }
 
-    /** One sentence said to the assistant; [onText] gets the answer as it is written. */
-    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, onText: (String) -> Unit): Reply {
+    /** One sentence said to the assistant; [onText] gets the answer as it is written. [meeting]: asked about the one being recorded. */
+    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, meeting: String = "", onText: (String) -> Unit): Reply {
         val body = JSONObject().put("text", text).put("voice", spoken).put("drive", driving).put("stream", true)
         if (quick) body.put("tier", "fast")
+        if (meeting.isNotEmpty()) body.put("live", meeting)
         val http = post("api/chat", body, ANSWER_MS)
         try {
             if ((http.contentType ?: "").startsWith("application/json")) return Reply.of(json(http))
@@ -73,6 +77,30 @@ class AssistantApi(val address: String, private val cookie: String, private val 
     fun answer(session: String, option: String) { json(post("api/agents/s/${encoded(session)}/reply", JSONObject().put("text", option))) }
     fun close(gesture: Int, done: Boolean) { json(post("api/gestures/$gesture/" + if (done) "done" else "drop", JSONObject())) }
 
+    // ---- a meeting (Recordings on the server) ----
+
+    /** The id of a new recording. */
+    fun startRecording(name: String, type: String): String =
+        json(post("api/recordings", JSONObject().put("name", name).put("mime", type).put("meeting", true))).getJSONObject("recording").getString("id")
+
+    /** The recording's piece [n]; the number of the one the assistant wants next. */
+    fun recorded(id: String, n: Int, sound: ByteArray): Int {
+        val http = send("api/recordings/$id/chunk?seq=$n", "application/octet-stream", WAIT_MS) { it.write(sound) }
+        // out of order: refused with the number it waits for
+        if (http.responseCode == HttpURLConnection.HTTP_CONFLICT) return try { JSONObject(http.errorStream.use { String(it.readBytes()) }).getInt("next") } catch (e: JSONException) { throw IOException(e) } finally { http.disconnect() }
+        checked(http)
+        return json(http).optInt("next", n + 1)
+    }
+    /** Transcribes piece [n], a sound of its own; its words. */
+    fun recordedWords(id: String, n: Int, sound: ByteArray): String = words("api/recordings/$id/live?seq=$n", "live-$n.${Sound.EXTENSION}", Sound.TYPE, sound)
+    /** The recording becomes a file; its id. [heard]: how many pieces were transcribed, all of them, or 0. */
+    fun finishRecording(id: String, name: String, heard: Int): Int =
+        json(post("api/recordings/$id/finish", JSONObject().put("name", name).put("live", heard))).getJSONObject("file").getInt("id")
+    fun discardRecording(id: String) { json(post("api/recordings/$id/discard", JSONObject())) }
+    /** The summary is made in the background, and comes in the conversation too. */
+    fun summarise(file: Int) { json(post("api/chat", JSONObject().put("text", "").put("files", JSONArray().put(file)).put("meeting", true))) }
+    fun meeting(file: Int): Summary = Summary.of(json(get("api/talia/meeting/$file")))
+
     // ---- around ----
 
     fun todo(): List<Todo> = objects(json(get("api/talia/todo")).optJSONArray("items")).map(Todo::of)
@@ -94,13 +122,14 @@ class AssistantApi(val address: String, private val cookie: String, private val 
         return call(path, "application/json", wait) { it.write(b) }
     }
 
-    private fun call(path: String, type: String, wait: Int = WAIT_MS, write: (OutputStream) -> Unit): HttpURLConnection {
+    private fun call(path: String, type: String, wait: Int = WAIT_MS, write: (OutputStream) -> Unit) = send(path, type, wait, write).also(::checked)
+
+    private fun send(path: String, type: String, wait: Int, write: (OutputStream) -> Unit): HttpURLConnection {
         val http = open(path, wait)
         http.requestMethod = "POST"
         http.setRequestProperty("Content-Type", type)
         http.doOutput = true
         http.outputStream.use(write)
-        checked(http)
         return http
     }
 

@@ -46,6 +46,8 @@
   sauf si vous l'avez touchée ou si elle attend votre décision. *Plus tôt aujourd'hui* (en haut à gauche), ou tirer
   l'écran vers le bas, ouvre le fil : les questions et réponses du jour, les plus récentes d'abord, sur cet appareil.
   Échap ou *Fermer* le referme.
+- **Sur un téléphone Android, écran éteint** (1.295.0) : l'appli de Talia enregistre elle-même la réunion, la garde si le réseau se coupe
+  et vous prévient quand le compte rendu est prêt. Comment : *Talia sur votre téléphone et votre PC*, « Enregistrer une réunion ».
 - **Une réunion transcrite au fur et à mesure** (1.221.0) : sur l'écran de Talia, dites « mode réunion » ; l'écran reste
   sur Talia et toutes les 30 secondes le dernier morceau est transcrit, sa dernière ligne s'affiche sous la lumière.
   Pendant la réunion, demandez à Talia « qu'est-ce qu'on a décidé ? » ou « qui a parlé du budget ? » : elle répond

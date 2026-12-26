@@ -42,6 +42,8 @@
   next answer comes, the one before goes to the day's thread; at rest, an answer also leaves after ten seconds, unless
   you touched it or it waits for your decision. *Earlier today* (top left), or pulling the screen down, opens the
   thread: today's questions and answers, newest first, on this device. Escape or *Close* closes it.
+- **On an Android phone, screen off** (1.295.0): Talia's app records the meeting itself, keeps it when the network is lost and tells
+  you when the summary is ready. How: *Talia on your phone and your PC*, « Record a meeting ».
 - **A meeting transcribed as it goes** (1.221.0): on Talia's screen, say « mode réunion »; the screen stays on Talia
   and every 30 seconds the last piece is transcribed, its last line shown under the light. During the meeting, ask
   Talia « what did we decide? » or « who spoke about the budget? »: she answers from the meeting so far. Say « fin de

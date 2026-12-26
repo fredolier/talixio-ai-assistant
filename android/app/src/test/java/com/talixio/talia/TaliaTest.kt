@@ -49,7 +49,9 @@ class TaliaTest {
         assistant.on("/api/talia/app", """{"available":true,"version":"0.0.1"}""")
         assistant.on("/api/approvals", """{"approvals":[],"held":[]}""")
     }
-    @After fun close() { if (::scenario.isInitialized) scenario.close(); assistant.close() }
+    @After fun close() { if (::scenario.isInitialized) scenario.close(); assistant.close(); MeetingService.now = null
+        shadowOf(app.mainLooper).idle() // Compose hears of the change now: lost with this test's looper, the next tests would hear of none
+    }
 
     private fun open(paired: Boolean, intent: Intent = Intent(app, MainActivity::class.java)) {
         if (paired) Session(app).pair(assistant.address, "talixio=s")
@@ -57,7 +59,9 @@ class TaliaTest {
         scenario.onActivity { talia = it.talia }
         time()
     }
-    private fun time(ms: Long = 600) { repeat(6) { Thread.sleep(20); shadowOf(app.mainLooper).idle(); ui.mainClock.advanceTimeBy(ms / 6) } }
+    private fun time(ms: Long = 600) { repeat(6) { Thread.sleep(20); shadowOf(app.mainLooper).idleFor(java.time.Duration.ofMillis(ms / 6)); ui.mainClock.advanceTimeBy(ms / 6) } }
+    /** Far down a long page that holds no light: the scrolling moves only with the time. */
+    private fun down(text: String) = ui.onNodeWithText(text).also { ui.mainClock.autoAdvance = true; it.performScrollTo(); ui.mainClock.autoAdvance = false }
     private fun until(what: String, ok: () -> Boolean) {
         repeat(200) { if (ok()) { time(); return }; time(60) }
         throw AssertionError("never: $what (light ${talia.light}, hint ${talia.hint}, screen ${talia.screen}, at ${talia.session.address}, asked ${assistant.asked.map { it.path }})")
@@ -122,7 +126,7 @@ class TaliaTest {
         shot("7-accueil")
         talia.go(Screen.SETTINGS); time(); shot("8-reglages")
         ui.onNodeWithText("Répondre quand je dis « Talia »").assertIsDisplayed()
-        ui.onNodeWithText("Déconnecter ce téléphone").performScrollTo().performClick(); time()
+        down("Déconnecter ce téléphone").performClick(); time()
         assertTrue("asked twice", talia.session.paired)
         shot("9-reglages-bas")
     }
@@ -279,5 +283,321 @@ class TaliaTest {
         assertTrue(talia.locked)
         lock.setKeyguardLocked(false)
         until("unlocked") { talia.screen == Screen.TODO }
+    }
+
+    private val lock by lazy { shadowOf(app.getSystemService(android.app.KeyguardManager::class.java)) }
+    /** The phone is locked, then someone presses its side button. */
+    private fun calledLocked() {
+        lock.setKeyguardLocked(true)
+        scenario.onActivity { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, Intent(Intent.ACTION_ASSIST)) }
+        time()
+    }
+
+    @Test fun `on a locked phone, the last answer is not shown and its card cannot be touched`() {
+        answers("Je relance l'Atelier Morel ?", """{"approval":{"id":7,"what":"Relancer Atelier Morel","detail":"La facture 1042.","how":"b"}}""")
+        assistant.on("/api/approvals/7/approve", """{"message":"Envoyé à Atelier Morel."}""")
+        open(paired = true); talia.session.again = false
+        talia.say("Relance Morel"); until("answer") { talia.shown?.card?.decision != null && talia.light != Light.THINKING }
+        calledLocked()
+        ui.onNodeWithText("Morel", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Oui").assertDoesNotExist()
+        shot("27-verrouille")
+        talia.decide(7, true); talia.choose("s", "A"); talia.close(1, true); talia.settle(talia.todo.orEmpty().firstOrNull() ?: com.talixio.talia.core.Todo.of(org.json.JSONObject(waiting).getJSONArray("items").getJSONObject(1))); time()
+        assertEquals(0, asked("/api/approvals/7/approve").size)
+        lock.setKeyguardLocked(false)
+        until("uncovered") { !talia.covered }
+        ui.onNodeWithText("Oui").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun `on a locked phone, nothing is repeated, asked or decided aloud`() {
+        answers("L'Atelier Morel doit 1 200 euros.")
+        open(paired = true); talia.session.again = false
+        talia.say("Qui me doit de l'argent ?"); until("answer") { talia.shown != null && talia.light == Light.REST }
+        calledLocked()
+        talia.say("Répète"); time()
+        assertEquals(Light.WAITING, talia.light)
+        talia.say("Oui"); time(2000)
+        assertEquals("only the first one was asked", 1, asked("/api/chat").size)
+        ui.onNodeWithText("Déverrouille le téléphone pour continuer").assertIsDisplayed()
+        lock.setKeyguardLocked(false)
+        until("asked") { asked("/api/chat").size == 2 }
+    }
+
+    /** « Oui » said to a locked phone; then [gone] happens, and the owner unlocks. */
+    private fun nothingLeavesAfter(gone: () -> Unit) {
+        answers("C'est fait.")
+        open(paired = true); talia.session.again = false
+        calledLocked()
+        talia.say("Oui"); time()
+        assertTrue(talia.locked)
+        gone(); time()
+        assertFalse("given up", talia.locked)
+        lock.setKeyguardLocked(false); time(3000)
+        assertEquals("", talia.heard)
+        assertEquals(0, asked("/api/chat").size)
+    }
+
+    @Test fun `what was said to a locked phone is dropped when it is put down`() = nothingLeavesAfter {
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+    }
+
+    @Test fun `what was said to a locked phone is dropped after half a minute, even asleep`() = nothingLeavesAfter {
+        lock.setKeyguardLocked(false) // unlocked at the very moment the phone wakes up
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofHours(1))
+    }
+
+    @Test fun `what was said to a locked phone is dropped when the code is refused`() = nothingLeavesAfter { talia.giveUp() }
+
+    @Test fun `without a network, only what an unlocked phone was told is kept, and it leaves once unlocked`() {
+        answers("C'est noté.")
+        assistant.on("/api/talia/hear", """{"text":"Note le rendez-vous"}""")
+        open(paired = true); talia.session.again = false
+        val keep = TaliaModel::class.java.getDeclaredMethod("keep", ByteArray::class.java, String::class.java).apply { isAccessible = true }
+        calledLocked()
+        keep.invoke(talia, ByteArray(100), ""); time()
+        assertEquals(0, talia.kept.size)
+        lock.setKeyguardLocked(false); until("uncovered") { !talia.covered }
+        keep.invoke(talia, ByteArray(100), ""); lock.setKeyguardLocked(true); talia.cover()
+        talia.sendKept(); time(2000)
+        assertEquals("the network is back, the phone locked", 0, asked("/api/talia/hear").size)
+        lock.setKeyguardLocked(false)
+        until("left") { asked("/api/chat").size == 1 }
+    }
+
+    @Test fun `on a locked phone, ending the meeting shows nothing of it`() {
+        open(paired = true)
+        meeting(MeetingService.Now(MeetingService.Stage.RECORDING, 0, "0123456789abcdef", listOf("Paul: on garde Lyon.")))
+        calledLocked()
+        talia.say("Fin de la réunion"); time()
+        ui.onNodeWithText("Lyon", substring = true).assertDoesNotExist()
+        assertEquals("it ends all the same", MeetingService::class.java.name, generateSequence { shadowOf(app).nextStartedService }.last().component?.className)
+        assertEquals(Screen.HOME, talia.screen)
+        lock.setKeyguardLocked(false)
+        until("the meeting") { talia.screen == Screen.MEETING }
+    }
+
+    @Test fun `on a locked phone without the microphone, the list left open is not shown`() {
+        assistant.on("/api/talia/todo", waiting)
+        open(paired = true)
+        talia.openList(Screen.TODO); until("list") { talia.screen == Screen.TODO && talia.todo?.size == 3 }
+        ui.onNodeWithText("Atelier Morel", substring = true).assertIsDisplayed()
+        calledLocked()
+        ui.onNodeWithText("Atelier Morel", substring = true).assertDoesNotExist()
+        assertEquals(Screen.HOME, talia.screen)
+    }
+
+    // ---- a meeting ----
+
+    private fun meeting(now: MeetingService.Now?) { MeetingService.now = now; time() }
+
+    @Test fun `a meeting is recorded only once the room is told`() {
+        open(paired = true)
+        ui.onNodeWithContentDescription("Réunion").performClick(); time()
+        assertEquals(Screen.MEETING, talia.screen)
+        ui.onNodeWithText("Préviens la salle : je vais enregistrer.").assertIsDisplayed()
+        shot("20-reunion-avant")
+        assertEquals(null, shadowOf(app).nextStartedService)
+        ui.onNodeWithText("Tout le monde est prévenu").performClick(); time()
+        scenario.onActivity { assertEquals("android.permission.RECORD_AUDIO", shadowOf(it).lastRequestedPermission.requestedPermissions.single()) }
+        shadowOf(app).grantPermissions("android.permission.RECORD_AUDIO")
+        talia.microphoneGranted(); time()
+        assertEquals(MeetingService::class.java.name, generateSequence { shadowOf(app).nextStartedService }.last().component!!.className)
+    }
+
+    @Test fun `during a meeting, its words come and Talia answers in writing`() {
+        answers("Lyon, le 12 mars. Paul réserve la salle.")
+        open(paired = true)
+        meeting(MeetingService.Now(MeetingService.Stage.RECORDING, android.os.SystemClock.elapsedRealtime() - 754_000, "0123456789abcdef", listOf("Speaker 1: On garde la salle de Lyon.", "Paul: D'accord, je la réserve.")))
+        shot("21-accueil-reunion")
+        talia.openList(Screen.MEETING); time()
+        ui.onNodeWithText("D'accord, je la réserve.").assertIsDisplayed()
+        ui.onNodeWithText("Qu'est-ce qu'on a décidé ?").performClick()
+        until("answer") { talia.shown != null && talia.light != Light.THINKING }
+        assertTrue(asked("/api/chat").single().text.let { it.contains("\"live\":\"0123456789abcdef\"") && it.contains("\"voice\":false") })
+        assertEquals(Screen.MEETING, talia.screen)
+        shot("22-reunion")
+        meeting(MeetingService.Now(MeetingService.Stage.SENDING, 0, late = true)); shot("23-reunion-envoi")
+        meeting(MeetingService.Now(MeetingService.Stage.LEFT, 0, trouble = "Ce téléphone n'est plus relié.")); shot("24-reunion-restee")
+        ui.onNodeWithText("Supprimer l'enregistrement").performClick(); time()
+        ui.onNodeWithText("Touche encore pour supprimer définitivement").performClick()
+        until("deleted") { MeetingService.now == null }
+        ui.onNodeWithText("Tout le monde est prévenu").assertIsDisplayed()
+    }
+
+    @Test fun `the summary comes, is read, and leaves`() {
+        assistant.on("/api/talia/meeting/42", """{"state":"working","text":""}""")
+        open(paired = true)
+        talia.session.summary = 42
+        talia.openList(Screen.MEETING); time()
+        ui.onNodeWithText("Je prépare le compte rendu").assertIsDisplayed()
+        assistant.on("/api/talia/meeting/42", """{"state":"done","text":"**Résumé**\n\nLa conférence aura lieu à Lyon.\n\n**Décisions**\n- Salle de Lyon, le 12 mars\n\n| Qui | Quoi | Quand |\n|---|---|---|\n| Paul | Réserver la salle | vendredi |"}""")
+        until("summary") { talia.summary?.state == com.talixio.talia.core.Summary.State.DONE }
+        ui.onNodeWithText("Paul").performScrollTo().assertIsDisplayed()
+        shot("25-compte-rendu")
+        ui.onNodeWithText("C'est lu").performClick(); time()
+        assertEquals(0, talia.session.summary)
+        ui.onNodeWithText("Tout le monde est prévenu").assertIsDisplayed()
+    }
+
+    private fun service(start: () -> Unit) {
+        start()
+        val asked = generateSequence { shadowOf(app).nextStartedService }.last { it.component?.className == MeetingService::class.java.name }
+        if (!::meetings.isInitialized) meetings = org.robolectric.Robolectric.buildService(MeetingService::class.java).create()
+        meetings.get().onStartCommand(asked, 0, 1)
+    }
+    private lateinit var meetings: org.robolectric.android.controller.ServiceController<MeetingService>
+    private fun wait(what: String, ok: () -> Boolean) {
+        repeat(400) { if (ok()) return; Thread.sleep(20); shadowOf(app.mainLooper).idleFor(java.time.Duration.ofMillis(200)) }
+        throw AssertionError("never: $what (${MeetingService.now}, asked ${assistant.asked.map { it.path }})")
+    }
+
+    @Test fun `from the microphone to the summary, through the service`() {
+        Session(app).pair(assistant.address, "talixio=s")
+        shadowOf(app).grantPermissions("android.permission.RECORD_AUDIO")
+        val id = "0123456789abcdef"
+        assistant.on("/api/recordings", """{"recording":{"id":"$id"}}""")
+        assistant.on("/api/recordings/$id/chunk") { 200 to """{"next":${it.query.removePrefix("seq=").toInt() + 1}}""" }
+        assistant.on("/api/recordings/$id/live", """{"error":"off"}""", 400)
+        assistant.on("/api/recordings/$id/finish", """{"file":{"id":42}}""")
+        assistant.on("/api/talia/meeting/42", """{"state":"none","text":""}""")
+        assistant.on("/api/chat", """{"messages":[]}""")
+        service { MeetingService.record(app) }
+        assertTrue(MeetingService.recording)
+        assertTrue("its notification can end it", notices.getNotification(Notices.MEETING) != null || shadowOf(meetings.get()).lastForegroundNotification.actions.single().title == "Terminer la réunion")
+        wait("sound") { MeetingService.left(app) }
+        service { MeetingService.end(app) }
+        wait("sent") { Session(app).summary == 42 }
+        assistant.on("/api/talia/meeting/42", """{"state":"done","text":"Lyon."}""")
+        assertEquals("the summary is asked", 1, asked("/api/chat").size)
+        wait("nothing left on the phone") { !MeetingService.left(app) }
+        wait("told") { title(Notices.SUMMARY) != null }
+        wait("over") { MeetingService.now == null }
+        assertTrue(shadowOf(meetings.get()).isStoppedBySelf)
+    }
+
+    /** A meeting for the assistant this phone is connected to, that has not left. */
+    private fun leftBehind() = File(app.filesDir, "meeting").also { folder ->
+        com.talixio.talia.core.Meeting(folder, "a.aac", Session(app).address).sound.write().use { w -> repeat(100) { w.add(ByteArray(200)) } }
+    }
+
+    @Test fun `a meeting left behind never goes to another assistant`() {
+        val before = com.talixio.talia.core.FakeAssistant()
+        Session(app).apply { pair(before.address, "talixio=a"); summary = 42 }
+        val folder = leftBehind()
+        shadowOf(app).grantPermissions("android.permission.RECORD_AUDIO")
+        open(paired = true)
+        assertEquals("nor its summary's number", 0, Session(app).summary)
+        service { MeetingService.send(app) }; time()
+        service { MeetingService.record(app) }; time()
+        meetings.get().onStartCommand(null, 0, 1); time()
+        assertFalse(MeetingService.recording)
+        assertTrue("it is still here", MeetingService.left(app))
+        assertEquals(emptyList<String>(), assistant.asked.map { it.path }.filter { it.startsWith("/api/recordings") })
+        talia.openList(Screen.MEETING); time()
+        ui.onNodeWithText("Elle a été enregistrée pour un autre assistant", substring = true).assertIsDisplayed()
+        ui.onNodeWithText("Envoyer maintenant").assertDoesNotExist()
+        ui.onNodeWithText("Supprimer l'enregistrement").performClick(); time()
+        ui.onNodeWithText("Touche encore pour supprimer définitivement").performClick()
+        until("deleted") { !MeetingService.left(app) }
+        assertEquals(emptyList<String>(), (assistant.asked + before.asked).map { it.path }.filter { it.startsWith("/api/recordings") })
+        before.close(); folder.deleteRecursively()
+    }
+
+    @Test fun `signed out, the meeting stays on the phone`() {
+        Session(app).pair(assistant.address, "talixio=s")
+        val folder = leftBehind()
+        assistant.on("/api/recordings", """{"error":"Please sign in."}""", 401)
+        service { MeetingService.send(app) }
+        wait("left") { MeetingService.now?.stage == MeetingService.Stage.LEFT }
+        assertTrue(MeetingService.left(app))
+        folder.deleteRecursively()
+    }
+
+    @Test fun `« meeting mode » leads there, « end of the meeting » without one says so`() {
+        open(paired = true)
+        talia.say("Mode réunion"); until("meeting") { talia.screen == Screen.MEETING }
+        talia.go(Screen.HOME)
+        talia.say("Fin de la réunion"); until("said") { talia.shown?.said == "Aucune réunion n'est enregistrée." }
+        assertEquals(0, asked("/api/chat").size)
+    }
+
+    // ---- told of what waits, and reached from anywhere ----
+
+    private val notices get() = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+    private fun look(): Boolean { var ok = false; Thread { ok = Watch.look(app) }.also { it.start() }.join(); return ok }
+    private fun title(id: Int) = notices.getNotification(id)?.extras?.getString("android.title")
+
+    @Test fun `something new is told once, without saying what`() {
+        Session(app).pair(assistant.address, "talixio=s")
+        assistant.on("/api/talia/todo", waiting)
+        assertTrue(look())
+        assertEquals("Talia a besoin de toi", title(Notices.WAITS))
+        assertEquals("3 choses t'attendent.", notices.getNotification(Notices.WAITS).extras.getString("android.text"))
+        app.getSystemService(android.app.NotificationManager::class.java).cancel(Notices.WAITS)
+        look(); assertEquals("not twice", null, title(Notices.WAITS))
+        assistant.on("/api/talia/todo", """{"items":[{"kind":"approval","at":9,"approval":{"id":8,"what":"Autre chose","how":"b"}}]}""")
+        look(); assertEquals("a new one is", "Talia a besoin de toi", title(Notices.WAITS))
+        assistant.on("/api/talia/todo", """{"items":[]}""")
+        look(); assertEquals("answered elsewhere, it leaves", null, title(Notices.WAITS))
+    }
+
+    @Test fun `not when the person said no, nor for what they just saw`() {
+        Session(app).apply { pair(assistant.address, "talixio=s"); tell = false }
+        assistant.on("/api/talia/todo", waiting)
+        look(); assertEquals(null, title(Notices.WAITS))
+        Session(app).apply { tell = true; told = emptySet() }
+        open(paired = true); until("count") { talia.waiting == 3 }
+        look(); assertEquals(null, title(Notices.WAITS))
+    }
+
+    @Test fun `the look goes on without a network, and stops once signed out`() {
+        val jobs = app.getSystemService(android.app.job.JobScheduler::class.java)
+        Session(app).pair("http://127.0.0.1:1", "talixio=s"); Watch.start(app)
+        assertFalse(look()); assertEquals(1, jobs.allPendingJobs.size)
+        Session(app).pair(assistant.address, "talixio=s")
+        assistant.on("/api/talia/todo", """{"error":"Please sign in."}""", 401)
+        assertTrue(look()); assertEquals(0, jobs.allPendingJobs.size)
+    }
+
+    @Test fun `a summary that is ready is told once`() {
+        Session(app).apply { pair(assistant.address, "talixio=s"); summary = 42 }
+        assistant.on("/api/talia/meeting/42", """{"state":"working","text":""}""")
+        look(); assertEquals(null, title(Notices.SUMMARY))
+        assistant.on("/api/talia/meeting/42", """{"state":"done","text":"x"}""")
+        look(); assertEquals("Le compte rendu de la réunion est prêt", title(Notices.SUMMARY))
+        Notices.none(app, Notices.SUMMARY); look(); assertEquals(null, title(Notices.SUMMARY))
+    }
+
+    @Test fun `the notification opens what waits`() {
+        assistant.on("/api/talia/todo", waiting)
+        open(paired = true, Intent(app, MainActivity::class.java).setAction(MainActivity.TODO))
+        until("list") { talia.screen == Screen.TODO && talia.todo?.size == 3 }
+    }
+
+    @Test fun `called by the phone's side button, she listens`() {
+        open(paired = true, Intent(Intent.ACTION_ASSIST).setClass(app, MainActivity::class.java))
+        scenario.onActivity { assertEquals("android.permission.RECORD_AUDIO", shadowOf(it).lastRequestedPermission.requestedPermissions.single()) }
+        val able = app.packageManager.queryIntentActivities(Intent(Intent.ACTION_ASSIST).addCategory(Intent.CATEGORY_DEFAULT), 0).map { it.activityInfo.name }
+        assertTrue("Android may offer her as the phone's assistant", MainActivity::class.java.name in able)
+    }
+
+    @Test fun `the widget says how many things wait`() {
+        Session(app).pair(assistant.address, "talixio=s")
+        val widgets = shadowOf(android.appwidget.AppWidgetManager.getInstance(app))
+        val id = widgets.createWidget(Widget::class.java, R.layout.widget)
+        fun words() = widgets.getViewFor(id).findViewById<android.widget.TextView>(R.id.waits).text.toString()
+        Widget.draw(app); assertEquals("Rien ne t'attend.", words())
+        assistant.on("/api/talia/todo", waiting); look()
+        assertEquals("3 choses t'attendent.", words())
+        Session(app).forget(); Widget.draw(app); assertEquals("Touche pour la relier", words())
+    }
+
+    @Test fun `the settings lead to each way in`() {
+        open(paired = true)
+        talia.go(Screen.SETTINGS); time()
+        down("Le bouton latéral").performClick(); time()
+        assertTrue(generateSequence { shadowOf(app).nextStartedActivity }.any { it.action?.startsWith("android.settings.") == true })
+        down("Dans les réglages rapides").assertIsDisplayed()
+        shot("26-reglages-sous-la-main")
     }
 }

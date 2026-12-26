@@ -5,7 +5,7 @@ package com.talixio.talia.core
  * (web/app/420-talia.js) and, for « stop », on the server (Agent::isStop).
  */
 object SpokenWords {
-    enum class Word { STOP, SILENCE, REPEAT, DRIVE_ON, DRIVE_OFF, MEETING, NONE }
+    enum class Word { STOP, SILENCE, REPEAT, DRIVE_ON, DRIVE_OFF, MEETING, MEETING_OVER, NONE }
 
     private val opts = setOf(RegexOption.IGNORE_CASE)
     private fun alone(words: String, end: String = "[.!]*") = Regex("""^\s*(?:talia[\s,]*)?(?:$words)(?:[\s,]*talia)?\s*$end\s*$""", opts)
@@ -17,6 +17,8 @@ object SpokenWords {
     private val DRIVE_OFF = Regex("je suis arrivée?|fin du trajet|i'?ve arrived|i'?m here|end of the drive")
     private val MEETING = Regex("mode réunion|enregistre la r[ée]union|on commence la réunion|meeting mode|record the meeting")
 
+    private val MEETING_OVER = Regex("fin de (?:la )?r[ée]union|la réunion est (?:finie|terminée)|arrête la réunion|end of the meeting|(?:end|stop) the meeting")
+
     fun of(said: String): Word {
         val s = said.replace('’', '\'')
         val x = s.lowercase().replace(Regex("[.!,]"), " ").replace(Regex("\\s+"), " ").trim().removePrefix("talia ")
@@ -27,6 +29,7 @@ object SpokenWords {
             DRIVE_ON.matches(x) -> Word.DRIVE_ON
             DRIVE_OFF.matches(x) -> Word.DRIVE_OFF
             MEETING.matches(x) -> Word.MEETING
+            MEETING_OVER.matches(x) -> Word.MEETING_OVER
             else -> Word.NONE
         }
     }

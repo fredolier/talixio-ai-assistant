@@ -82,7 +82,7 @@ class WakeService : Service() {
         det.use {
             while (!stop) {
                 if (paused && SystemClock.elapsedRealtime() > resumeAt) paused = false // a minute at most without word
-                if (paused || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                if (paused || MeetingService.recording || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     rec?.let { it.stop(); it.release() }; rec = null
                     Thread.sleep(200); continue
                 }
@@ -93,7 +93,7 @@ class WakeService : Service() {
                     rec!!.startRecording()
                 }
                 var got = 0
-                while (got < chunk.size && !stop && !paused) {
+                while (got < chunk.size && !stop && !paused && !MeetingService.recording) {
                     val n = rec!!.read(chunk, got, chunk.size - got)
                     if (n <= 0) break
                     got += n

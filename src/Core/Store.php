@@ -701,6 +701,8 @@ final class Store
     }
 
     public function job(int $id): ?array { return $this->q('SELECT * FROM jobs WHERE id=?', [$id])->fetch() ?: null; }
+    /** The last job of this kind on a file: a meeting's summary. */
+    public function jobOnFile(string $kind, int $file): ?array { return $this->q('SELECT * FROM jobs WHERE kind=? AND file_id=? ORDER BY id DESC LIMIT 1', [$kind, $file])->fetch() ?: null; }
 
     // --- directives (agent factory): a directive groups its worker jobs ---
     public function addDirective(string $title, string $goal, int $priority, int $space): int

@@ -6,7 +6,7 @@ import java.net.InetSocketAddress
 
 /** An assistant that answers what the test says, and keeps what it was asked. */
 class FakeAssistant : AutoCloseable {
-    class Asked(val method: String, val path: String, val headers: Map<String, String>, val body: ByteArray) { val text get() = String(body) }
+    class Asked(val method: String, val path: String, val query: String, val headers: Map<String, String>, val body: ByteArray) { val text get() = String(body) }
 
     val asked = mutableListOf<Asked>()
     private val answers = HashMap<String, (HttpExchange) -> Unit>()
@@ -15,7 +15,7 @@ class FakeAssistant : AutoCloseable {
 
     init {
         server.createContext("/") { x ->
-            val q = Asked(x.requestMethod, x.requestURI.path, x.requestHeaders.entries.associate { it.key.lowercase() to it.value.first() }, x.requestBody.readBytes())
+            val q = Asked(x.requestMethod, x.requestURI.path, x.requestURI.query ?: "", x.requestHeaders.entries.associate { it.key.lowercase() to it.value.first() }, x.requestBody.readBytes())
             synchronized(asked) { asked += q }
             answers[x.requestURI.path]?.invoke(x) ?: x.sendResponseHeaders(404, -1)
             x.close()
@@ -28,6 +28,17 @@ class FakeAssistant : AutoCloseable {
             x.responseHeaders.add("Content-Type", type)
             headers.forEach { (k, v) -> x.responseHeaders.add(k, v) }
             val b = body.toByteArray()
+            x.sendResponseHeaders(code, b.size.toLong())
+            x.responseBody.write(b)
+        }
+    }
+
+    /** Answers with what [reply] makes of the request: a status and a body. */
+    fun on(path: String, reply: (Asked) -> Pair<Int, String>) {
+        answers[path] = { x ->
+            val (code, body) = reply(synchronized(asked) { asked.last { it.path == path } })
+            val b = body.toByteArray()
+            x.responseHeaders.add("Content-Type", "application/json")
             x.sendResponseHeaders(code, b.size.toLong())
             x.responseBody.write(b)
         }

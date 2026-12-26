@@ -47,7 +47,7 @@ class SpeechTest {
     @Test fun `the few words answered here`() {
         val expected = mapOf("Stop." to Word.STOP, "Talia, arrête tout !" to Word.STOP, "Annule ça" to Word.STOP, "chut" to Word.SILENCE, "tais-toi" to Word.SILENCE,
             "Répète, s'il te plaît" to Word.NONE, "répète" to Word.REPEAT, "Tu peux répéter ?" to Word.REPEAT, "Je conduis." to Word.DRIVE_ON, "je suis arrivé" to Word.DRIVE_OFF,
-            "Talia, enregistre la réunion" to Word.MEETING, "arrête l'objectif conférence" to Word.NONE, "oui" to Word.NONE, "" to Word.NONE)
+            "Talia, enregistre la réunion" to Word.MEETING, "Fin de la réunion." to Word.MEETING_OVER, "stop the meeting" to Word.MEETING_OVER, "la fin de la réunion approche" to Word.NONE, "arrête l'objectif conférence" to Word.NONE, "oui" to Word.NONE, "" to Word.NONE)
         for ((said, word) in expected) assertEquals(word, SpokenWords.of(said), said)
     }
 

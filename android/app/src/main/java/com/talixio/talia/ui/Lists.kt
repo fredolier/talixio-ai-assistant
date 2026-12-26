@@ -94,7 +94,7 @@ private fun OneTodo(m: TaliaModel, t: Todo) {
         if (t.kind == Todo.Kind.QUESTION) OwnWords(m, t)
         if (t.kind == Todo.Kind.ELSEWHERE) {
             Say(stringResource(R.string.assistant_only), style = Type.small, color = Ink.quiet)
-            Press(stringResource(R.string.open_assistant), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri(m.session.address + "/#pilotage") }
+            Press(stringResource(R.string.open_assistant), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri(m.session.address + "/#agents") }
         }
     }
 }
