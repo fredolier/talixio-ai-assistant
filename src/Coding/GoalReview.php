@@ -15,6 +15,8 @@ final class GoalReview
     public const MAX_SAID = 3000;
     /** Of an objective that only looks at what is installed (Goals::check): nothing was written, so nothing to review nor merge. */
     public const CHECK = 'check';
+    /** A review was really made: its verdict was read. */
+    public const MADE = ['ok', 'remarks'];
     private const VERDICT = '/^\W*VERDICT:\s*(OK|REMARKS)\W*$/mi';
 
     public function __construct(private App $app, private AgentHub $hub, private Goals $goals) {}
@@ -31,7 +33,7 @@ final class GoalReview
             $this->keep($g, ['state' => 'none', 'why' => $e instanceof \InvalidArgumentException ? $e->getMessage() : 'the session that reviews could not be opened']);
             return false;
         }
-        $this->keep($g, ['state' => 'open', 'at' => time(), 'said' => mb_substr($said, 0, self::MAX_SAID)], ['state' => 'reviewing', 'reviewer' => "fleet:$id"]);
+        $this->keep($g, ['state' => 'open', 'at' => time(), 'from' => $this->hub->lastEvent((string)$g['session']), 'said' => mb_substr($said, 0, self::MAX_SAID)], ['state' => 'reviewing', 'reviewer' => "fleet:$id"]);
         $this->note($g, 'Another session reviews the work before it is called finished.');
         return true;
     }

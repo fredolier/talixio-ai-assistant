@@ -244,6 +244,19 @@ check('installed: what it saw ends it: nothing to review nor to merge', $goals->
 check('merge: refused, it ends and says why', $goals->get($gid)['state'] === 'done' && str_contains($note(), 'the check « tests » failed') && $stages($gid) === 'done,done,bad');
 [$sid, $gid] = $reviewed('elsewhere'); $merged($sid, 'merged', ['url' => 'https://evil.example/x/pull/1', 'commit' => 'abcdef1']);
 check('merge: an address that is no repository of the team is not shown as one', !str_contains($note(), 'evil.example') && str_contains($note(), 'check it there'));
+// replayed from the security review of 1.292.0: each of these ended in a merge
+[$sid, $g] = $begin('mute'); $says(substr((string)$g['reviewer'], 6), 'I looked around.'); $goals->tick(true);
+check('merge: a review without a verdict asks for no merge', $goals->get((int)$g['id'])['state'] === 'done' && $pending($sid) === '');
+[$sid, $g] = $begin('absent'); $app->store->q("UPDATE agent_goals SET review = replace(review, '\"at\":' || ?, '\"at\":1') WHERE id = ?", [json_decode($g['review'], true)['at'], $g['id']]); $goals->tick(true);
+check('merge: nor a reviewer that never answered', $goals->get((int)$g['id'])['state'] === 'done' && $pending($sid) === '');
+[$sid, $g] = $begin('long'); $says(substr((string)$g['reviewer'], 6), str_repeat("export.php:12 loses the last line.\n", 400) . 'VERDICT: REMARKS'); $goals->tick(true);
+check('merge: the verdict of a long review is read: its remarks go back', $goals->get((int)$g['id'])['state'] === 'working' && str_contains($pending($sid), 'loses the last line') && !str_contains($pending($sid), 'its merge'));
+[$sid, $g] = $begin('added'); $hub->command("fleet:$sid", 'reply', 'Also remove the logs'); $says(substr((string)$g['reviewer'], 6), 'VERDICT: OK'); $goals->tick(true);
+check('merge: what the person asked meanwhile was not reviewed: the merge is theirs', $goals->get((int)$g['id'])['state'] === 'done' && !str_contains($pending($sid), 'its merge'));
+[$sid, $gid] = $reviewed('halt'); $goals->act($gid, 'stop');
+check('merge: stopped before the session heard of it, it never does', $goals->get($gid)['state'] === 'stopped' && $pending($sid) === '');
+[$sid, $gid] = $reviewed('halt2'); $hub->wait('fleet', $sid, 'reply', (int)$hub->get("fleet:$sid")['seq'], 'fleet'); $goals->act($gid, 'stop');
+check('merge: stopped after, the session is told to take it back', str_contains($pending($sid), 'do not have your work merged'));
 [$sid, $gid] = $reviewed('slow'); $app->store->q("UPDATE agent_goals SET merge = replace(merge, '\"at\":', '\"at\":0,\"x\":') WHERE id = ?", [$gid]); $goals->tick(true);
 check('merge: checks that never end do not hold it for ever', $goals->get($gid)['state'] === 'done' && str_contains($note(), 'not over in time'));
 [$sid, $g] = $begin('early'); $merged($sid, 'merged', ['url' => 'https://github.com/me/demo/pull/9', 'commit' => 'abcdef1']);

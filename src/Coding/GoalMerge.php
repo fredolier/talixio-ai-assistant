@@ -12,18 +12,32 @@ final class GoalMerge
     /** Seconds the merge is waited for: its checks may run first. After that the objective ends, and says that it is not merged. */
     private const WAIT = 5400;
 
+    private const ASK = 'Your work is reviewed. This project lets you have it merged: once all of it is committed, ask for its merge now, the way your rules say, then answer. If nothing is left to merge, say so.';
+    private const TAKE_BACK = 'The person stopped this objective: do not have your work merged. If you asked for its merge already, take the request back (remove ~/live/merge) and say whether it was too late.';
+
     public function __construct(private App $app, private AgentHub $hub, private Goals $goals) {}
 
     /** Whether this objective, reached and reviewed, now waits for its merge. The worker's: it asks the agent team. */
     public function begin(array $g, string $said): bool
     {
-        if (!Goals::read($g) || (string)$g['merge'] !== '' || (GoalReview::of($g)['state'] ?? '') === GoalReview::CHECK || !$this->allowed($g)) return false;
+        if (!Goals::read($g) || (string)$g['merge'] !== '') return false;
+        $r = GoalReview::of($g);
+        // read by another session, and nothing the person asked for since: else the merge is theirs to ask
+        if (!in_array($r['state'] ?? '', GoalReview::MADE, true) || $this->hub->wroteSince((string)$g['session'], (int)($r['from'] ?? 0)) || !$this->allowed($g)) return false;
         $s = $this->hub->get((string)$g['session']);
         if (!$s || in_array($s['state'], ['ended', 'stopped'], true)) return false;
         $this->keep($g, ['state' => 'asked', 'at' => time(), 'said' => mb_substr($said, 0, GoalReview::MAX_SAID)], 'merging');
         $this->hub->log($s['id'], 'assistant', 'notice', $this->t('Its merge is asked: this project allows it.'));
-        $this->hub->say($s, 'Your work is reviewed. This project lets you have it merged: once all of it is committed, ask for its merge now, the way your rules say, then answer. If nothing is left to merge, say so.', once: false);
+        $this->hub->say($s, self::ASK, once: false);
         return true;
+    }
+
+    /** The person stopped the objective: its merge is no longer asked, or the session is told to take it back. */
+    public function stop(array $g): void
+    {
+        $s = $this->hub->get((string)$g['session']);
+        if ($g['state'] !== 'merging' || $this->hub->unsay((string)$g['session'], self::ASK) || !$s) return;
+        $this->hub->say($s, self::TAKE_BACK, once: false);
     }
 
     private function allowed(array $g): bool

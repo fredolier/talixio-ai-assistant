@@ -153,7 +153,7 @@ $csp = (string)($v['_headers']['content-security-policy'] ?? '');
 check('agent files: an agent\'s HTML page is served with its own scripts allowed, in a sandbox', $rid > 0 && str_contains($csp, "script-src 'unsafe-inline'") && preg_match('/sandbox[^;]*allow-scripts/', $csp) === 1, $csp);
 check('agent files: that page still has its own origin, no network, no forms', !str_contains($csp, 'allow-same-origin') && str_starts_with($csp, "default-src 'none'")
     && !str_contains($csp, 'connect-src') && str_contains($csp, "form-action 'none'") && !preg_match('/script-src[^;]*(https?:|\*|\'self\')/', $csp), $csp);
-check('agent files: the page\'s own policy (first in its head) allows its inline script too', preg_match('/<head[^>]*><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'/', $v['_raw']) === 1, substr($v['_raw'], 0, 300));
+check('agent files: the page\'s own policy (before all of it) allows its inline script too', preg_match('/^<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'/', $v['_raw']) === 1, substr($v['_raw'], 0, 300));
 $pv = $web("/api/files/$rid/preview");
 check('agent files: the library viewer gets the page marked as scripted, its own policy first, no selection script', ($pv['scripted'] ?? false) === true
     && str_contains($pv['html'] ?? '', 'content="default-src \'none\'; script-src \'unsafe-inline\'') && !str_contains($pv['html'] ?? '', 'selectionchange'), $pv['_raw']);
