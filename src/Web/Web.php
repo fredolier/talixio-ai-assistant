@@ -354,6 +354,7 @@ final class Web
             $path === '/api/pilot' && $m === 'GET' => $this->app->pilot()->overview(),
             $path === '/api/pilot' && $m === 'POST' => (function () use ($b) { $r = $this->app->pilot()->setPolicy($b); if (is_string($r)) throw new \InvalidArgumentException($r); return $r; })(),
             $path === '/api/pilot/verdict' && $m === 'POST' => (function () use ($b) { $r = $this->app->pilot()->verdict((string)($b['decision_id'] ?? ''), !empty($b['ok']), (string)($b['note'] ?? '')); if (is_string($r)) throw new \InvalidArgumentException($r); return $r; })(),
+            $path === '/api/pilot/source' && $m === 'POST' => $this->app->pilot()->source((string)($b['ref'] ?? ''), (string)($b['action'] ?? '')), // 1.278.0: forget what an answer rests on, or keep it
             $path === '/api/federation' && $m === 'GET' => $this->federationState(),
             $path === '/api/federation/invite' && $m === 'POST' => $this->fedDo(fn() => $this->app->federation()->invite((array)($b['give'] ?? []))),
             $path === '/api/federation/accept' && $m === 'POST' => $this->fedDo(fn() => $this->app->federation()->accept((string)($b['invite'] ?? ''), (array)($b['give'] ?? [])) + $this->federationState()),

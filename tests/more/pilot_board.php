@@ -113,7 +113,7 @@ check('pilot: answers are compared loosely', Pilot::same('Garder A', 'garder a.'
 check('pilot: the overview suggests more room only after enough right answers', $pilot->overview()['levels']['L3']['suggest'] === null && $pilot->overview()['calibration']['n'] >= 2, json_encode($pilot->overview()['calibration']));
 $pilot->setPolicy(['rules' => ["- Never touch billing without asking", "2) Keep answers short", ""], 'daily_cap' => 0]);
 check('pilot: standing rules are cleaned, shown to the model, and the cap is clamped', $pilot->rules() === ['Never touch billing without asking', 'Keep answers short'] && $pilot->overview()['daily_cap'] === 0
-    && str_contains($pilot->boardPrompt(['id' => 'x', 'seq' => 1, 'cwd' => '/p', 'machine' => '', 'last_message' => 'Go on?']), '1. Never touch billing without asking'));
+    && str_contains($prompt = $pilot->boardPrompt(['id' => 'x', 'seq' => 1, 'cwd' => '/p', 'machine' => '', 'last_message' => 'Go on?']), '[R1] (' . date('Y-m-d')) && str_contains($prompt, ') Never touch billing without asking'));
 $pilot->setPolicy(['daily_cap' => 999]);
 check('pilot: the daily cap is bounded', $pilot->overview()['daily_cap'] === 200);
 

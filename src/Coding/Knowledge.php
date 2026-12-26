@@ -25,6 +25,9 @@ final class Knowledge
     private const RULES_EVERY = 7 * 86400;
     /** A rule needs at least this many of your answers behind it. */
     private const RULES_MIN = 3;
+    /** Your latest words, given to every decision: this many, no older than this. */
+    private const WORDS = 15;
+    private const WORDS_DAYS = 30;
 
     /** Test seam: replaces the model call (receives the prompt, returns the text). */
     public static ?\Closure $model = null;
@@ -99,6 +102,26 @@ final class Knowledge
         $a[] = max(1, min(500, $limit));
         return array_map(fn($r) => $r + ['id' => (int)$r['id'], 'ts' => (int)$r['ts']],
             $this->app->store->q('SELECT * FROM fk_decisions WHERE ' . implode(' AND ', $w) . ' ORDER BY ts DESC, id DESC LIMIT ?', $a)->fetchAll());
+    }
+
+    /** An answer of yours that no longer says how you decide: out of the log (1.278.0). */
+    public function forgetDecision(int $id): void { $this->app->store->q('DELETE FROM fk_decisions WHERE id = ?', [$id]); }
+
+    /**
+     * What you last said to your agents, newest first (1.278.0): what you sent from the board, and your answers typed in a
+     * session. A session's first prompt is not here: another agent may have written it. Nor what comes from a project you excluded, but this one.
+     */
+    public function words(string $project, ?int $now = null): array
+    {
+        $rows = $this->app->store->q("SELECT * FROM (
+                SELECT ts, project, substr(project, instr(project, ':') + 1) AS cwd, answer AS text FROM fk_decisions WHERE by = 'you' AND answer NOT IN ('allowed', 'denied')
+                UNION ALL SELECT e.ts, s.machine || ':' || rtrim(s.cwd, '/'), s.cwd, e.text FROM agent_events e JOIN agent_sessions s ON s.id = e.session
+                    WHERE e.who = 'you' AND e.kind = 'queued' AND e.text NOT IN ('allow', 'deny'))
+            WHERE ts >= ? AND (project = ? OR project NOT IN (SELECT key FROM fk_projects WHERE exclude = 1)) ORDER BY ts DESC LIMIT ?",
+            [($now ?? time()) - self::WORDS_DAYS * 86400, $project, 2 * self::WORDS])->fetchAll();
+        $out = [];
+        foreach ($rows as $r) $out[$r['project'] . "\n" . mb_substr(trim((string)$r['text']), 0, 200)] ??= ['ts' => (int)$r['ts'], 'cwd' => (string)$r['cwd'], 'text' => (string)$r['text']]; // the same words are in both
+        return array_slice(array_values($out), 0, self::WORDS);
     }
 
     // ---- level 1: digests, level 2: dossiers ------------------------------------------------------------------------
