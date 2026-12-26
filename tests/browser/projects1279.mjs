@@ -95,6 +95,14 @@ export default async ({ browser, base, check }) => {
     await go('#projects/m/job-3'); await p.click('[data-pa=aside]'); await wait(() => !location.hash.includes('job-3') && !document.querySelector('section section .pj-row[href*="job-3"]'));
     await go('#projects/m/job-3'); await p.click('[data-pa=back]'); await wait(() => document.querySelector('section section .pj-row[href*="job-3"]'));
     check('projects: one alone leaves the list and is put back from its page', sent.slice(-2).map(x => x[1]).join() === 'aside,back', JSON.stringify(sent.slice(-2)));
+    // back to the list and a mission opened at once: the list, answered last, does not close it
+    const raced = await p.evaluate(async () => {
+      const real = window.fetch, pause = ms => new Promise(r => setTimeout(r, ms)); let n = 0;
+      window.fetch = async (...a) => { const late = /api\/projects$/.test(String(a[0])) && n++ === 0; const r = await real(...a); if (late) await pause(600); return r; };
+      location.hash = '#projects'; await pause(50); location.hash = '#projects/m/job-3'; await pause(1200); window.fetch = real;
+      return { n, sel: PJ.sel, shown: !document.querySelector('#pj-pane').hidden };
+    });
+    check('projects: a mission opened while the list is still loading stays open', raced.n >= 2 && raced.sel === 'job-3' && raced.shown, JSON.stringify(raced));
     await go('#projects/table'); if (await p.locator('#pj-table').isHidden()) await p.click('[data-pj=table]');
     await p.click('#pj-table [data-only=""]'); await p.fill('#pj-table input[type=search]', 'zzz');
     check('projects: a search that finds nothing says so', await p.isVisible('#pj-table .pj-none'));

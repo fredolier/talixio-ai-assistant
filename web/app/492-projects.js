@@ -49,7 +49,7 @@ async function loadProjects() {
   PJ.sel = open;
   await Promise.all([entered, pjLoad()]);
   if (!PJ.on) return; // left meanwhile
-  if (open) await pjOpen(open); else pjClose();
+  if (PJ.sel === open) { if (open) await pjOpen(open); else pjClose(); } // otherwise the address moved on: the later call draws it
   if (first && PJ.on) pjBrief();
 }
 async function pjLoad() {
@@ -159,7 +159,7 @@ async function pjAct(id, act, text = '', b = null) {
     const r = await post(`api/projects/missions/${encodeURIComponent(id)}/${act}`, { text });
     toast(r.say); refreshStatus();
     await pjLoad();
-    if (act === 'aside') { pjGo(''); toastAction(r.say, t('Undo'), () => pjAct(id, 'back')); } else if (r.id !== id) pjGo(r.id); else if (PJ.sel === id) await pjOpen(id);
+    if (act === 'aside') { if (PJ.sel === id) pjGo(''); toastAction(r.say, t('Undo'), () => pjAct(id, 'back')); } else if (r.id !== id) pjGo(r.id); else if (PJ.sel === id) await pjOpen(id);
     return true;
   } catch (e) { toast(e.message); return false; } finally { if (b) b.disabled = false; }
 }
