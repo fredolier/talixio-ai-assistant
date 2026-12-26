@@ -19,6 +19,7 @@ const pjSect = (label, html) => html ? `<section class="pj-sect"><h4>${esc(t(lab
 /** The list says when it moved: the head and the steps follow it; the rest was read when it opened. */
 function pjPane(focus) {
   const now = pjOf(PJ.sel); if (!PJD.d) return;
+  if (!focus && $('#pj-pane .pj-form:not([data-sent])')) return; // what is being written there stays; the pane catches up once it is sent or left
   if (now && (now.at !== PJD.d.at || now.state !== PJD.d.state)) { const moved = { ...PJD.d, ...now }; PJD.d = moved; pjOpen(PJ.sel); return; }
   const m = PJD.d, box = $('#pj-pane'); box.hidden = false;
   pjPart('pj-pane', [m, PJD.doc?.id, pilotAgo(m.at)], () => { if (PJD.doc) pjDocDraw(box); else pjDraw(box, m); });
@@ -48,6 +49,7 @@ function pjDraw(box, m) {
     </div>
     <footer class="pj-acts">${m.state === 'read' ? `<button type="button" class="btn btn-primary" data-pa="read">${icon('check')}${esc(t('It is good'))}</button>` : ''}
       ${m.can.continue ? `<button type="button" class="btn${m.state === 'bad' ? ' btn-primary' : ''}" data-pa="continue">${esc(t('Go on'))}</button>` : ''}
+      ${m.can.objective ? `<button type="button" class="btn" data-pa="objective">${icon('target')}${esc(t('Give an objective'))}</button>` : ''}
       ${m.can.correct || over ? `<button type="button" class="btn" data-pa="correct">${esc(t('Ask for a correction'))}</button>` : ''}
       ${m.state === 'bad' && m.ended ? `<button type="button" class="btn btn-quiet" data-pa="read">${esc(t('Set aside'))}</button>` : ''}
       ${m.open && !tradeOff().includes('agents') ? `<button type="button" class="btn" data-pa="session">${esc(t('See its conversation'))}</button>` : ''}
@@ -66,12 +68,21 @@ function pjPress(m, a, b) {
   if (a === 'session') return inboxOpenAgent(m.open);
   if (a === 'talk') return pjTalk(m);
   if (a === 'correct') return m.can.correct ? pjForm(b.closest('.pj-acts'), t('What should be corrected?'), t('Send'), 'textarea', '', v => pjAct(m.id, 'correct', v)) : pjTalk(m);
+  if (a === 'objective') return pjForm(b.closest('.pj-acts'), t('What must be true for it to be finished? The assistant follows the session until then.'), t('Give the objective'), 'textarea', '', v => pjFollow(m, v));
   if (a === 'project') return pjForm(b, t('Project'), t('Save'), 'input', m.project, v => pjAct(m.id, 'project', v), true);
   if (a === 'stop') { // a stop cannot be taken back: the same button asks once
     if (b.dataset.sure) return pjAct(m.id, 'stop', '', b);
     b.dataset.sure = '1'; b.classList.add('btn-danger'); b.textContent = t('Really stop?');
     setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.classList.remove('btn-danger'); b.textContent = t('Stop the mission'); } }, 5000);
   }
+}
+/** An open session gets an objective: its first line names it. The mission becomes the objective's. */
+async function pjFollow(m, done) {
+  try {
+    const g = (await post('api/agents/goals', { session: m.open, title: done.split('\n')[0].slice(0, 120), done })).goal;
+    toast(t('The assistant follows this session until it is reached.')); await pjLoad(); pjGo(`goal-${g.id}`);
+    return true;
+  } catch (e) { toast(e.message); return false; }
 }
 /** The conversation, with the mission named in the message: on a phone the pane gives way to it. */
 function pjTalk(m) {
@@ -89,7 +100,7 @@ function pjForm(at, label, go, tag, value, then, empty = false) {
   if (tag === 'input') f.querySelector('datalist').append(...PJ.projects.map(p => Object.assign(document.createElement('option'), { value: p })));
   f.querySelector('button[type=button]').onclick = shut;
   f.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
-  f.onsubmit = async e => { e.preventDefault(); if (!empty && !field.value.trim()) { field.focus(); return; } e.submitter && (e.submitter.disabled = true); if (await then(field.value.trim())) f.remove(); else if (e.submitter) e.submitter.disabled = false; };
+  f.onsubmit = async e => { e.preventDefault(); if (!empty && !field.value.trim()) { field.focus(); return; } f.dataset.sent = '1'; e.submitter && (e.submitter.disabled = true); if (await then(field.value.trim())) return f.remove(); delete f.dataset.sent; if (e.submitter) e.submitter.disabled = false; };
   at.after(f); at.hidden = true; field.focus();
 }
 

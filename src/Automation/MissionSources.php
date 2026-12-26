@@ -118,7 +118,8 @@ final class MissionSources
     /** The sessions of the coding agents that no objective, role or development accounts for. */
     private function sessions(int $now): array
     {
-        $goals = array_column($this->app->agentHub()->goals()->all(), 'session');
+        // a session given an objective is a mission of its own again once it ended; one started for it never was
+        $goals = array_column(array_filter($this->app->agentHub()->goals()->all(), fn($g) => !$g['read'] || $g['active'] || $g['state'] === 'paused'), 'session');
         $jobs = $this->app->store->q("SELECT session FROM jobs WHERE session != ''")->fetchAll(\PDO::FETCH_COLUMN);
         $out = [];
         foreach ($this->app->agentHub()->recent($now - self::SESSION_DAYS * 86400, self::SESSIONS) as $s) {
@@ -133,7 +134,7 @@ final class MissionSources
             };
             $out[] = $this->mission('session', $s['id'], MissionWords::title($s['asked']) ?: $s['project'], $state, ['project' => $s['project'], 'started' => $s['started'], 'at' => $s['updated'],
                 'ended' => $state === 'working' || $state === 'permission' || $state === 'needs_you' ? 0 : $s['updated'], 'seen' => $s['column'] !== 'need', 'note' => $s['doing'] ?: $s['last_message'], 'session' => $s,
-                'cost' => $s['cost'], 'estimated' => true, 'agent' => $s['machine'], 'open' => $s['id'], 'can' => ['stop' => !in_array($s['state'], ['ended', 'stopped'], true), 'correct' => !in_array($s['state'], ['ended', 'stopped'], true)]]);
+                'cost' => $s['cost'], 'estimated' => true, 'agent' => $s['machine'], 'open' => $s['id'], 'can' => ['objective' => in_array($s['agent'], Goals::FOLLOWS, true) && !in_array($s['state'], ['ended', 'stopped'], true), 'stop' => !in_array($s['state'], ['ended', 'stopped'], true), 'correct' => !in_array($s['state'], ['ended', 'stopped'], true)]]);
         }
         return $out;
     }
@@ -173,7 +174,7 @@ final class MissionSources
     private function mission(string $kind, string|int $key, string $title, string $state, array $more): array
     {
         $steps = $more['steps'] ?? []; $over = in_array(self::STATES[$state] ?? 'work', ['read', 'bad', 'stop'], true);
-        $can = ($more['can'] ?? []) + ['stop' => false, 'correct' => false, 'continue' => false];
+        $can = ($more['can'] ?? []) + ['stop' => false, 'correct' => false, 'continue' => false, 'objective' => false];
         if ($state !== 'paused' && $over) $can['stop'] = $kind === 'session' && $can['stop'];
         if (!$over && $kind !== 'session') $can['correct'] = false;
         if (!$over || $state === 'done' || $state === 'achieved') $can['continue'] = false;

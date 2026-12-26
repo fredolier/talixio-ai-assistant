@@ -2814,7 +2814,9 @@ final class Web
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
             })(),
             $path === '/api/agents/goals' && $m === 'POST' => (function () use ($hub, $b) { // 1.57.0: an objective
-                try { return $hub->goals()->start((string)($b['machine'] ?? ''), (string)($b['cwd'] ?? ''), (string)($b['title'] ?? ''), (string)($b['prompt'] ?? ''),
+                try {
+                    if (($b['session'] ?? '') !== '') return $hub->goals()->follow((string)$b['session'], (string)($b['title'] ?? ''), (string)($b['done'] ?? ''), (string)($b['guide'] ?? '')); // 1.288.0
+                    return $hub->goals()->start((string)($b['machine'] ?? ''), (string)($b['cwd'] ?? ''), (string)($b['title'] ?? ''), (string)($b['prompt'] ?? ''),
                     (string)($b['checks'] ?? ''), array_map('strval', (array)($b['allow'] ?? [])), (string)($b['report'] ?? ''), (int)($b['max_runs'] ?? 20), (int)($b['hours'] ?? 12), 'you', (string)($b['guide'] ?? '')); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
             })(),

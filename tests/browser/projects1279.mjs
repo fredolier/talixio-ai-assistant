@@ -161,6 +161,22 @@ export default async ({ browser, base, check }) => {
     await idle(p);
     await go('#chat/_projects');
     check('projects: a notice of this conversation opens the page', await p.evaluate(() => location.hash === '#projects' && !document.querySelector('#view-projects').hidden));
+    // 1.288.0: an open session of the agent team is given an objective; a refusal is said and keeps what was written
+    const given = []; let refuse = true;
+    await p.route('**/api/agents/goals', r => {
+      given.push(r.request().postDataJSON()); if (refuse) return r.fulfill(json({ error: 'Déjà un objectif.' }, 400));
+      list.push(mission({ id: 'goal-77', kind: 'goal', title: 'L’import marche', can: { stop: true } })); return r.fulfill(json({ goal: { id: 77 } }));
+    });
+    const before = list; list = [...list, mission({ id: 'session-fleet:cs-1', kind: 'session', title: 'Boutique', open: 'fleet:cs-1', can: { objective: true, stop: true } })];
+    await p.evaluate(() => pjLoad()); await go('#projects/m/' + encodeURIComponent('session-fleet:cs-1')); await p.click('[data-pa=objective]');
+    await p.fill('#pj-pane .pj-form textarea', 'L’import marche\n10 000 lignes en test'); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => /Déjà un objectif/.test(document.querySelector('#toast').textContent));
+    check('projects: an objective refused is said, and what was written stays', /10 000/.test(await p.inputValue('#pj-pane .pj-form textarea')));
+    list = list.map(m => m.open === 'fleet:cs-1' ? { ...m, at: m.at + 9, note: 'Encore un pas' } : m); await p.evaluate(() => pjLoad()); await idle(p);
+    check('projects: the session moves on while one writes: the words stay', /10 000/.test(await p.inputValue('#pj-pane .pj-form textarea')));
+    refuse = false; await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => location.hash === '#projects/m/goal-77'); await p.waitForSelector('#pj-pane h3');
+    check('projects: a session is given an objective, named by its first line, and its mission opens', given[1].session === 'fleet:cs-1' && given[1].title === 'L’import marche' && /10 000/.test(given[1].done));
+    check('projects: only an open session of the team offers it', await p.locator('[data-pa=objective]').count() === 0);
+    list = before; await p.unroute('**/api/agents/goals'); await go('#projects'); await p.evaluate(() => pjLoad());
     await go('#projects/m/job-404'); await wait(() => location.hash === '#projects');
     check('projects: a mission that is gone leads back to the list', await p.isHidden('#pj-pane'));
     fails = true; await p.evaluate(() => pjLoad());

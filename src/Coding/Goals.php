@@ -8,7 +8,7 @@ namespace Talixio;
  * this class what happens to them; this class decides what an objective does next and speaks to its session through it.
  *
  * A row of agent_goals goes: starting → working → checking (its listener runs the checks) → checked → working again, or
- * reporting → done; it may stop at needs_you, paused, stopped or failed. The table is created with the board's (AgentHub).
+ * reporting → done; one without checks (follow) goes working → checked → working or done; it may stop at needs_you, paused, stopped or failed. The table is created with the board's (AgentHub).
  */
 final class Goals
 {
@@ -63,6 +63,38 @@ final class Goals
         return ['goal' => $this->shape($this->get($gid))];
     }
 
+    /** The agents whose open sessions can be given an objective: those my agent team keeps open, which take their replies from the board. */
+    public const FOLLOWS = ['fleet'];
+    private const FOLLOW_RUNS = 20, FOLLOW_HOURS = 24;
+
+    /**
+     * 1.288.0: gives an open session of my agent team an objective. No listener runs checks there: after each turn the assistant reads
+     * what the session wrote, says whether what was asked is reached, and if not answers it or sends it on (Pilot::goalResume).
+     */
+    public function follow(string $session, string $title, string $done, string $guide = '', int $hours = self::FOLLOW_HOURS): array
+    {
+        $s = $this->hub->get($session) ?? throw new \InvalidArgumentException('no such agent session');
+        $title = mb_substr(trim((string)preg_replace('/\s+/', ' ', $title)), 0, 200); $done = mb_substr(trim($done), 0, 2000); $guide = mb_substr(trim($guide), 0, 3000);
+        if (!in_array($s['agent'], self::FOLLOWS, true)) throw new \InvalidArgumentException('Only a session my agent team keeps open can be given an objective this way.');
+        if (in_array($s['state'], ['ended', 'stopped'], true)) throw new \InvalidArgumentException('This session has ended.');
+        if ($title === '') throw new \InvalidArgumentException('Give the objective a name.');
+        if ($done === '') throw new \InvalidArgumentException('Say how you will know the objective is reached.');
+        if ($this->covers($session)) throw new \InvalidArgumentException('This session already has an objective: stop it first.');
+        if (!$this->app->pilot()->goalReads()) throw new \InvalidArgumentException('The assistant does not read the agents\' turns now (Agents → Autonomy, or your budget is used): it could not follow an objective.');
+        $now = time(); $hours = max(1, min(72, $hours));
+        $this->app->store->q("INSERT INTO agent_goals(machine, cwd, title, prompt, guide, checks, report, allow, job, session, state, max_runs, deadline, created, updated) VALUES(?,?,?,?,?,'[]','','',0,?,'working',?,?,?,?)",
+            [$s['machine'], $s['cwd'], $title, $done, $guide, $session, self::FOLLOW_RUNS, $now + $hours * 3600, $now, $now]);
+        $gid = (int)$this->app->store->db->lastInsertId();
+        $this->hub->log($session, 'you', 'notice', I18n::t($this->app, 'Objective given: {title}.', ['title' => $title]));
+        $this->hub->say($s, "Your objective from now on: $title.\nIt is reached when: $done\n\nWork through it on your own, step after step, within the rules you started with. Ask only for a decision that is not yours to take. "
+            . 'End each turn with what you did, how you checked it, and what is left of the objective.' . ($guide !== '' ? "\n\nGuidelines for this objective:\n$guide" : ''), once: false);
+        $this->hub->touch();
+        return ['goal' => $this->shape($this->get($gid))];
+    }
+
+    /** Is this objective judged by reading the session (follow), not by checks? */
+    public static function read(array $g): bool { return ($g['checks'] ?? '') === '[]'; }
+
     /** Does an objective keep this session going? */
     public function covers(string $session): bool { return $this->of($session) !== null; }
 
@@ -78,7 +110,7 @@ final class Goals
     {
         return ['id' => (int)$g['id'], 'machine' => $g['machine'], 'cwd' => $g['cwd'], 'project' => basename((string)$g['cwd']), 'title' => $g['title'], 'guide' => (string)($g['guide'] ?? ''),
             'ask' => json_decode((string)($g['ask'] ?? ''), true) ?: null,
-            'checks' => json_decode($g['checks'], true) ?: [], 'allow' => array_values(array_filter(explode(',', (string)$g['allow']))), 'session' => $g['session'],
+            'checks' => json_decode($g['checks'], true) ?: [], 'read' => self::read($g), 'allow' => array_values(array_filter(explode(',', (string)$g['allow']))), 'session' => $g['session'],
             'job' => (int)$g['job'], 'state' => $g['state'], 'active' => in_array($g['state'], self::ACTIVE, true), 'runs' => (int)$g['runs'],
             'max_runs' => (int)$g['max_runs'], 'deadline' => (int)$g['deadline'], 'result' => json_decode((string)$g['result'], true) ?: [], 'checked' => (int)$g['checked'],
             'why' => $g['why'], 'created' => (int)$g['created'], 'updated' => (int)$g['updated']];
@@ -147,13 +179,29 @@ final class Goals
         $g = $this->of($session);
         if (!$g) return;
         if ($g['state'] === 'reporting') { // its report: the objective is done
-            $s = $this->hub->get($session);
-            $this->set((int)$g['id'], ['state' => 'done', 'why' => '']);
-            $this->hub->log($session, 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]));
-            if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr(trim((string)($s['last_message'] ?? '')), 0, 1500), type: 'agent');
+            $this->met($g, trim((string)($this->hub->get($session)['last_message'] ?? '')));
+            return;
+        }
+        if (self::read($g)) { // its answer is all there is to judge from: the worker reads it next
+            $fp = sha1((string)($this->hub->get($session)['last_message'] ?? ''));
+            $this->set((int)$g['id'], ['state' => 'checked', 'checked' => time(), 'ask' => '', 'crash' => '', 'wait_until' => 0, 'fp' => $fp, 'same' => $fp === $g['fp'] ? (int)$g['same'] + 1 : 0]);
             return;
         }
         $this->set((int)$g['id'], ['state' => 'checking', 'sent' => 0, 'ask' => '', 'crash' => mb_substr($crash, -3000), 'wait_until' => 0]);
+    }
+
+    private function met(array $g, string $said): void
+    {
+        $this->set((int)$g['id'], ['state' => 'done', 'why' => '']);
+        $this->hub->log($g['session'], 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]));
+        if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr($said, 0, 1500), type: 'agent');
+    }
+
+    /** What only you can settle: the objective waits, and you are told. $ask: the assistant's reading, with the reply it proposes. */
+    private function needsYou(array $g, string $why, ?array $ask, string $text): void
+    {
+        $this->set((int)$g['id'], ['state' => 'needs_you', 'why' => $why, 'ask' => $ask ? (string)json_encode($ask, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '']);
+        if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An objective waits for you: {title}', ['title' => $g['title']]), $text, type: 'agent');
     }
 
     /**
@@ -238,6 +286,7 @@ final class Goals
             return;
         }
         $why = match (true) {
+            (int)$g['same'] >= 2 && self::read($g) => 'no progress: it gave the same answer 3 times in a row',
             (int)$g['same'] >= 2 => 'no progress: the checks gave the same results 3 times in a row, and the project did not change',
             (int)$g['runs'] >= (int)$g['max_runs'] => 'it used all its runs',
             time() > (int)$g['deadline'] => 'it ran out of time',
@@ -255,19 +304,21 @@ final class Goals
         if ($pilot->goalReads() && time() - (int)$g['checked'] < self::READ_WAIT) { // after that, the board's plain word: no worker ran
             if (!$worker) return;
             $r = $pilot->goalResume($g, $s); // null: the model did not answer, the board's plain word goes
+            if ($r === null && self::read($g)) return; // nothing else says where it stands: read again until READ_WAIT
             if ($r !== null) {
+                if ($r['met']) { $this->met($g, $r['summary']); return; }
                 if ($r['send']) {
                     $this->hub->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'The assistant read the turn ({situation}): {summary}', ['situation' => I18n::t($this->app, self::SITUATION[$r['situation']] ?? 'other'), 'summary' => $r['summary']]));
                     $this->nudge($g, $this->nextRun($g, $r['text']), true);
                     return;
                 }
-                $this->set($gid, ['state' => 'needs_you', 'why' => $r['why'] !== '' ? $r['why'] : 'the agent asked something only you can answer', 'ask' => (string)json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
                 $this->hub->log($s['id'], 'assistant', 'notice', I18n::t($this->app, 'This waits for you ({level}): {summary}', ['level' => $r['level'], 'summary' => $r['summary']]));
-                if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An objective waits for you: {title}', ['title' => $g['title']]),
-                    ($r['question'] !== '' ? $r['question'] : $r['summary']) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($r['text'], 0, 300), type: 'agent');
+                $this->needsYou($g, $r['why'] !== '' ? $r['why'] : 'the agent asked something only you can answer', $r,
+                    ($r['question'] !== '' ? $r['question'] : $r['summary']) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($r['text'], 0, 300));
                 return;
             }
         }
+        if (self::read($g)) { $why = 'the assistant could not read where the session stands: look at it, then answer it'; $this->needsYou($g, $why, null, I18n::t($this->app, $why)); return; }
         $miss = [];
         foreach (json_decode((string)$g['result'], true) ?: [] as $r) if (!$r['ok']) $miss[] = '$ ' . $r['cmd'] . ' → ' . self::checkMiss($r) . "\n" . mb_substr($r['out'], -1500);
         $text = 'The objective is not met yet (run ' . ((int)$g['runs'] + 1) . ' of ' . $g['max_runs'] . "). What the checks show:\n\n" . implode("\n\n", $miss)
@@ -458,11 +509,12 @@ final class Goals
         if ($act === 'stop') {
             if (!in_array($g['state'], self::ACTIVE, true) && $g['state'] !== 'paused') throw new \InvalidArgumentException('This objective is not running.');
             $this->set($gid, ['state' => 'stopped', 'why' => 'stopped by you']);
-            if ($g['session'] !== '') { try { $this->hub->stop($g['session']); } catch (\InvalidArgumentException) {} }
+            if (self::read($g)) $this->hub->log($g['session'], 'you', 'notice', I18n::t($this->app, 'Objective stopped: the session stays open.'));
+            elseif ($g['session'] !== '') { try { $this->hub->stop($g['session']); } catch (\InvalidArgumentException) {} }
             elseif ($g['job']) { try { $this->hub->stop('job:' . $g['job']); } catch (\InvalidArgumentException) {} }
         } elseif ($act === 'resume') {
             if (!in_array($g['state'], ['paused', 'needs_you'], true)) throw new \InvalidArgumentException('Only a paused objective can go on.');
-            $this->set($gid, ['state' => 'checking', 'sent' => 0, 'same' => 0, 'fp' => '', 'ask' => '', 'max_runs' => max((int)$g['max_runs'], (int)$g['runs'] + 10),
+            $this->set($gid, ['state' => self::read($g) ? 'checked' : 'checking', 'checked' => time(), 'sent' => 0, 'same' => 0, 'fp' => '', 'ask' => '', 'max_runs' => max((int)$g['max_runs'], (int)$g['runs'] + 10),
                 'deadline' => max((int)$g['deadline'], time() + 4 * 3600), 'why' => '']);
         } elseif ($act === 'send') { // 1.59.0: what waited for you, answered: the proposal, or your words
             if ($g['state'] !== 'needs_you') throw new \InvalidArgumentException('Nothing of this objective waits for you.');

@@ -24,6 +24,11 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **One conversation per project** (1.285.0): a space of the same kind, `_projects-<hash of the name>`, made when the project is opened. The page's
   own conversation is told everything, a project's what belongs to it. A project talked about stays in the list without missions.
 
+- **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
+  the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
+  least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the
+  daily cap, the plan's share; plus 20 rounds and a day. Given from the page or by talking (`goal_follow`, approved first).
+
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),
   read only. `Missions.php`: the list, the words, the marks (`mission_marks`: project, read), what the person decides, sent to

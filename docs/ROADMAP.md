@@ -28,6 +28,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.287.0): Pilotage is gone: *Agents* (sessions and machines, rights, roles); objectives and missions in Projects only.
 - Left there: starting an objective on a repository from Projects, with its checks; the board's *Autonomy* pane repeats the levels of the
   rights' page: keep one.
+- Done (1.288.0): an open session of the agent team gets an objective, followed until it is reached.
+- Left there: a session closed and opened again has a new number, so its objective stops; checks run by the agent team itself, so that
+  « reached » rests on a command and not on a reading.
 - Done (1.282.0): finished missions leave the list and come back; a session named by its work.
 - Left: rename a mission by hand.
 - Left, from the readers of the mock-up: due dates; « Asks you » by default for a profession bound to secrecy; what waits on Today,

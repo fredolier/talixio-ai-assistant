@@ -101,6 +101,19 @@ final class AgentTools
                 return "objective #{$r['goal']['id']} « {$r['goal']['title']} » started: its session starts on {$a['machine']} within seconds; ask « où en est l'objectif … » to follow it.";
             },
             fn(array $a) => "Start the objective « " . mb_substr((string)($a['title'] ?? ''), 0, 200) . " » on {$a['machine']} in {$a['folder']}, checked by: " . str_replace("\n", ' · ', mb_substr((string)($a['checks'] ?? ''), 0, 600)));
+        $this->tools->register('goal_follow', 'Give an objective to a session my agent team already keeps open (agents_list, agent « fleet »): the assistant reads each of its turns, answers the technical questions, '
+            . 'sends it on to the next step, and comes to the user only for what is theirs or once it is reached. Use it for « mène la session … jusqu\'à … », « que la session … aille au bout de … ». '
+            . 'done: what must be true and shown, in the user\'s words; ask them when they did not say. The user approves first.',
+            ['session' => ['type' => 'string'], 'title' => ['type' => 'string', 'description' => 'a short name, the one the user will say'], 'done' => ['type' => 'string'],
+             'guide' => ['type' => 'string', 'description' => 'optional: the user\'s guidelines, what is theirs to decide'], 'hours' => ['type' => 'integer', 'description' => 'time limit, 1 to 72, default 24']],
+            ['session', 'title', 'done'],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Give an objective to a session')) !== null) return $g;
+                try { $r = $this->app->agentHub()->goals()->follow((string)$a['session'], (string)$a['title'], (string)$a['done'], (string)($a['guide'] ?? ''), (int)($a['hours'] ?? 0) ?: 24); }
+                catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
+                return "objective #{$r['goal']['id']} « {$r['goal']['title']} » given: it shows in Projects.";
+            },
+            fn(array $a) => "Give the session {$a['session']} the objective « " . mb_substr((string)($a['title'] ?? ''), 0, 200) . ' », reached when: ' . mb_substr((string)($a['done'] ?? ''), 0, 1500));
         // 1.135.0 (J3-8): the watchers, read only: you make them in Automations; their events are data from outside
         $this->tools->register('watchers_list', 'The watchers (in Automations): webhooks, pages, certificates and dates watched without a model, '
             . 'each with its events and the routine it wakes. Making or changing one is done by the user on that page.', [], [],
