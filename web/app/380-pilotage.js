@@ -77,6 +77,7 @@ function plRenderAuto() {
       <label class="pl-switch"><input type="checkbox" id="pa-on" ${a.enabled ? 'checked' : ''}><span class="pl-sw-t"><b>${esc(t('It may answer by itself, within the limits below'))}</b>
         <span class="muted small">${esc(t('When an agent asks something, the assistant reads it, weighs your past decisions and priorities, then answers within the limits below — or proposes an answer and waits for you. Each of its answers is written down with a confidence and scored against yours.'))}</span></span></label>
       ${a.enabled && Object.values(a.levels).every(v => v.kept || v.mode === 'ask') ? `<p class="pl-warn small" id="pa-all-ask">${esc(t('Every level is on « I propose, you answer »: it will not answer by itself until you give a level more room below.'))}</p>` : ''}
+      <p class="small"><a href="#rules">${esc(t('Every rule of your agents, on one page'))}</a></p>
     </section>
     <section class="pl-card"><h5>${esc(t('Autonomy'))}</h5>
       <table class="pl-lv"><thead><tr><th>${esc(t('Level'))}</th><th>${esc(t('Autonomy'))}</th><th>${esc(t('Right so far'))}</th></tr></thead><tbody>${Object.entries(a.levels).map(([l, v]) => `<tr>
@@ -93,7 +94,7 @@ function plRenderAuto() {
           <select id="pa-pa" class="no-i18n" aria-label="${esc(t('Self-promotion threshold'))}">${[80, 85, 90, 95].map(v => `<option value="${v}" ${Math.round(a.promote_at * 100) === v ? 'selected' : ''}>${v} %</option>`).join('')}</select>
           ${esc(t('of the time (over 10 answers, then 20)'))}</label>
         <label class="pl-chk"><input type="checkbox" id="pa-po" ${a.promote_po ? 'checked' : ''}> ${esc(t('L4 Product too: it learns your PO calls and takes them over'))}</label>
-        <p class="muted small">${esc(t('Only once it may answer by itself. A miss lowers the level again at once. L5 Business gets more room only from you; L6 Values always stays yours, and pushes, deploys, deletions, e-mails, credentials and payments are never sent alone.'))}</p>
+        <p class="muted small">${esc(t('Only once it may answer by itself. A miss lowers the level again at once. L5 Business gets more room only from you; L6 Values always stays yours, and pushes (but a work branch you allowed in Agents\' rights), deploys, deletions, e-mails, credentials and payments are never sent alone.'))}</p>
       </div>
       ${a.calibration ? `<p class="muted small no-i18n">${esc(t('Calibration'))}: ${esc(t('says'))} ${Math.round(a.calibration.confidence * 100)}% · ${esc(t('is right'))} ${Math.round(a.calibration.hit_rate * 100)}% (${a.calibration.n})</p>` : ''}
     </section>

@@ -39,7 +39,7 @@ final class Tools
         // 1.217.1: the agent team (Fleet), the agents on the user's machines and the machines themselves had no group: in a focused
         // answer (the default with the European providers) the model never saw them and fell back on the director
         'team' => [['team_', 'goal_point', 'goal_decision'], '/équipe|\bteam\b|\bfleet\b|flotte|mission|d[ée]p[ôo]ts?\b|repositor|gitlab|code.image|image des sessions|session de code|code session|sessions? (?:sur|pour|on|for|ouverte|open)|(?:lance|ouvre|démarre|arr[êe]te|open|start|stop)\S* (?:\S+ ){0,2}session|claude.?code|agent de code|coding agent|développements?\b|developments?\b|objectif|objective|\bagents?\b|vend|vente|commerciali|prospect|campagne|marketing|\bseo\b|verticalis|carte blanche|pipeline|propos(ition|al)s? d.équipe|compose|visibilit/iu', 'my agent team (Talixio Agent Network, Fleet): missions, Claude Code sessions and development objectives on its code projects, the visibility objective, team proposals'],
-        'agents' => [['agents_', 'agent_', 'goal_'], '/\bagents?\b|claude.?code|session|objectif|\bgoal|machine|poste|\bpc\b|ordinateur|computer|remote control|priorit(y|ies|és)|forfait|quota/iu', 'the Claude Code agents on the user\'s own machines: list, start, stop, answer them, their priorities and knowledge, a goal on a folder'],
+        'agents' => [['agents_', 'agent_', 'goal_'], '/\bagents?\b|claude.?code|session|objectif|\bgoal|machine|poste|\bpc\b|ordinateur|computer|remote control|priorit(y|ies|és)|forfait|quota|r[eè]gles?\b|\brules?\b|autoris|droits/iu', 'the Claude Code agents on the user\'s own machines: list, start, stop, answer them, their priorities, knowledge and rules (what they may do without asking), a goal on a folder'],
         'infra' => [['infra_'], '/infra|serveur|server|machine|\bparc\b|fleet|cve|faille|vulnerab|paquet|package|\bapt\b|debian|mise à jour|mises à jour|update|proxmox|conteneur|container|\bvm\b|backup|sauvegarde|monitor|surveill/iu', 'the servers (talixio-debian): their state, CVEs, proposals, a simulated then approved action'],
         'shell' => [['shell_', 'script_'], '/script|outil|\btools?\b|simulat|commande|command|shell|code|python|calcul|comput|csv|excel|xlsx|json|convert|graph|chart|zip|statisti/iu', 'run code in a sandbox (calculations, files, conversions)'],
         'assistants' => [['peer_'], '/assistant de|assistants?\\b.*\\b(de|of|from)|autre assistant|other assistant|coll[eè]gue|colleague|jumel|pair(ed|ing)|statut (de|du|d.|des)|status (of|from|report)|abonn[ée]|suivi de|followed (question|assistant)|digest|bilan du jour|point du jour|partag.*(avec|with)|synth[eè]se (quotidienne|du jour)|daily (summary|digest)|\\bpeers?\\b/iu', "other people's assistants: read their digests and messages, send ours"],
@@ -1337,7 +1337,7 @@ final class Tools
     }
 
     /** Never allowed without asking, whatever TALIXIO_AUTO_APPROVE says: installing on the user's machines (talixio-debian D-8). */
-    public const ALWAYS_ASK = ['common_save', 'infra_execute', 'dolibarr_invoice_draft', 'money_spend_over'];
+    public const ALWAYS_ASK = ['common_save', 'infra_execute', 'dolibarr_invoice_draft', 'money_spend_over', 'agents_rules_change'];
 
     /** Called by the model. Sensitive tools become approval requests. */
     /** Set by ShieldedProvider while a model runs (pseudonymisation): arguments restored, results masked for it. */
@@ -1400,14 +1400,14 @@ final class Tools
      * (a test checks each tool is in one of the two). fetch_url and browser_open have their own rule (addresses in that
      * content). space_notes and spaces read with their read actions only; connectors' tools that change something already ask.
      */
-    public const READS = ['missions', 'goal_point', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'visibility', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'agents_knowledge', 'agents_list', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
+    public const READS = ['missions', 'goal_point', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'visibility', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'agents_knowledge', 'agents_list', 'agents_rules', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
         'browser_screenshot', 'calendar_events', 'check_inbox', 'common_list', 'common_read', 'common_search', 'contact_find', 'decide', 'directive_inbox', 'directive_status', 'directive_tell', 'eurlex_get', 'eurlex_search',
         'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
         'skill_read', 'space_notes', 'spaces', 'spotify_now', 'team_missions', 'team_proposals', 'team_repository_list', 'team_session_list', 'tools_more', 'indicators', 'loose_ends', 'usage_report', 'watch_events', 'watchers_list', 'web_search'];
     /** Tools that change something or send something out: after content written by others, they ask first. */
-    public const EFFECTS = ['mission_stop', 'mission_project', 'mission_tidy', 'goal_decision', 'infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
+    public const EFFECTS = ['mission_stop', 'mission_project', 'mission_tidy', 'goal_decision', 'infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'agents_rules_change', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
         'cancel_job', 'cancel_task', 'common_save', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',
@@ -1419,7 +1419,7 @@ final class Tools
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'team_missions', 'team_proposals', 'team_repository_list', 'team_session_list', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'common_list', 'common_read', 'common_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends', 'visibility'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'agents_rules', 'team_missions', 'team_proposals', 'team_repository_list', 'team_session_list', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'common_list', 'common_read', 'common_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends', 'visibility'], true);
     }
 
     /** Untrusted sources that hold the user's own data (not only the public web): a GET form must not carry it out. */

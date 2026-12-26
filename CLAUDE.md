@@ -77,7 +77,7 @@ step for the frontend — the files are served as-is. UI language is **French**
 - Every model call goes through `ShieldedProvider` (masking), the batch API included.
 - Every new tool is classified as read or act (`Tools::READS` / `EFFECTS`), and an act tool asks or is gated.
 - Every security fix comes with a test that replays the attack and failed before the fix.
-- Nothing auto-allows a push, a deletion, an install or an edit of `.claude/settings*`.
+- Nothing auto-allows a deletion, an install, an edit of `.claude/settings*` or a push; a named work branch only once the person turned it on.
 
 Pilotage (the director's cockpit, its tabs, loaders and the roles API): `docs/design/pilotage.md`.
 

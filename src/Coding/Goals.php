@@ -121,6 +121,7 @@ final class Goals
         $why = (string)$safe['why'];
         if ($tool === 'Bash') { // 1.68.2: every risk of the command, not only its first
             $cmd = (string)($in['command'] ?? '');
+            if ($this->hub->ownBranch() && PermCheck::ownBranch($cmd, $cwd)) return 'goal'; // 1.284.0: your rule for every agent
             foreach (PermCheck::risks($cmd) ?? [$why] as $w) {
                 if ($w === 'git' && preg_match(self::PUSH_NEVER, $cmd)) return 'goal-deny:git';
                 if (!in_array($w, self::ALLOW, true)) return "goal-deny:$w";

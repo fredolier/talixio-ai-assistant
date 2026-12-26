@@ -36,12 +36,12 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
 ## The menu on the left and the bar at the bottom (1.75.0)
 
 - **On a computer**, the menu on the left lists every page in groups: *Today*, *To handle* and *Notifications* at the top, then
-  *Work* (Chat, Tasks, Files, People, Mail, Apps), *Delegate* (Projects, Automations, Pilotage) and *Assistant* (Memory, Privacy, Usage,
+  *Work* (Chat, Tasks, Files, People, Mail, Apps), *Delegate* (Projects, Automations, Pilotage) and *Assistant* (Memory, Agents' rights, Privacy, Usage,
   Settings). The space switch sits under the assistant's name; your account stays at the bottom. The button next to the
   name still folds the menu down to its icons, and the choice is remembered.
 - **On a tablet or a narrow window** (761 to 1279 pixels wide), the menu shows its icons only; hover one to see its name.
 - **On a phone**, a bar at the bottom holds five entries: Chat, Tasks, To handle, Files and **More**. More opens
-  everything else (Search, New, Projects, Automations, Activity and costs, Pilotage, Apps, Mail to handle, Notifications, People,
+  everything else (Search, New, Projects, Automations, Agents' rights, Activity and costs, Pilotage, Apps, Mail to handle, Notifications, People,
   Memory, Privacy, Settings, Sign out).
 
 ## Also new for everyone

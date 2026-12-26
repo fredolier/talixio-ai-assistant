@@ -76,7 +76,8 @@ The board updates by itself every few seconds while you look at it.
     - *The assistant allows read-only*: only what reads;
     - *Always ask me*: as before 1.55.0.
 
-    A request labelled *Check first* (push, deletions, network, installs, scripts, its own settings) always waits for you.
+    A request labelled *Check first* (push, deletions, network, installs, scripts, its own settings) always waits for you, except a work
+    branch once you allowed it in **Agents' rights** (1.284.0).
   - **Mark as seen** moves a finished session to Quiet; **Forget** removes it and its thread from the board (both in the
     **⋯** menu at the top of the conversation).
   - **Stop** ends the session's work. A session started from the board (below) is ended on its machine by the listener,

@@ -39,13 +39,13 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 
 - **Sur un ordinateur**, le menu de gauche liste toutes les pages par groupes : *Aujourd'hui*, *À traiter* et *Notifications* en
   tête, puis *Travailler* (Chat, Tâches, Fichiers, Contacts, Mails, Apps), *Déléguer* (Projets, Automatisations, Pilotage) et
-  *Assistant* (Mémoire, Confidentialité, Utilisation, Réglages). Le choix de l'espace se trouve sous le nom de
+  *Assistant* (Mémoire, Droits des agents, Confidentialité, Utilisation, Réglages). Le choix de l'espace se trouve sous le nom de
   l'assistant ; votre compte reste en bas. Le bouton à côté du nom replie toujours le menu sur ses icônes, et ce choix
   est retenu.
 - **Sur une tablette ou une fenêtre étroite** (de 761 à 1279 pixels de large), le menu n'affiche que ses icônes ;
   survolez-en une pour voir son nom.
 - **Sur un téléphone**, une barre en bas réunit cinq entrées : Chat, Tâches, À traiter, Fichiers et **Plus**. Plus
-  ouvre tout le reste (Rechercher, Nouveau, Projets, Automatisations, Activité et coûts, Pilotage, Apps, Mails à traiter,
+  ouvre tout le reste (Rechercher, Nouveau, Projets, Automatisations, Droits des agents, Activité et coûts, Pilotage, Apps, Mails à traiter,
   Notifications, Contacts, Mémoire, Confidentialité, Réglages, Se déconnecter).
 
 ## Nouveau aussi pour tout le monde

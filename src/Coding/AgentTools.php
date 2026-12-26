@@ -27,6 +27,26 @@ final class AgentTools
         $this->tools->register('agents_priorities', "Read, or set when the user tells you, the ordered priorities and the standing rules (lasting preferences) by which you decide for the coding agents of the board (Pilotage → Agents → Autonomy), most important first. When they say that something no longer counts, read the list, then set it again without the lines about it. Set only what the user said; the autonomy levels and limits are the user's to change on the board.",
             ['priorities' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'the full ordered list, replacing the old one; omit to read'], 'rules' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => "the user's standing rules, one lasting preference each; the full list replaces the old one; omit to leave as is"]], [],
             fn(array $a) => $this->tools->priorities($a));
+        $this->tools->register('agents_rules', 'Every rule imposed on the agents and on you, in plain words: what it holds back, who set it, how many times it made them ask the user, the choices. '
+            . 'Read it when the user asks to review, loosen or tighten the rules (« revois les règles des agents »), or says that the agents ask too much or refuse something. '
+            . 'Then say which three to five cost the user the most questions, what you advise for each and what it lets happen, and what stays theirs.', [], [], fn() => $this->app->agentRules()->text());
+        $this->tools->register('agents_rules_change', 'Change one to five of these rules in one call: the user agrees once, on a list that names each change. Only what the user asked for or accepted; '
+            . 'ids and values as agents_rules gives them. A rule that cannot be changed stays the user\'s: say so, do not look for a way around it.',
+            ['changes' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'value' => ['type' => 'string']], 'required' => ['id', 'value']]]], ['changes'],
+            function (array $a) {
+                $done = [];
+                foreach ($a['changes'] as $c) {
+                    try { $done[] = $this->app->agentRules()->set((string)$c['id'], (string)$c['value'], 'assistant')['name'] . ': ' . $c['value']; }
+                    catch (\InvalidArgumentException | HouseRefused $e) { return 'error: ' . $e->getMessage() . ($done ? ' Changed before that: ' . implode('; ', $done) : ' Nothing was changed.'); }
+                }
+                return 'changed: ' . implode('; ', $done);
+            },
+            fn(array $a) => $this->app->agentRules()->preview($a['changes']),
+            function (array $a) { // refused now, before anything is asked
+                if (!is_array($a['changes'] ?? null) || !$a['changes'] || !array_is_list($a['changes'])) throw new \InvalidArgumentException('changes: a list of {id, value}');
+                $this->app->agentRules()->preview($a['changes']);
+                return $a;
+            });
         $this->tools->register('agent_answer', 'Answer one session of the agent board: kind "reply" sends text (it wakes a session that finished its turn, or waits for the end of its current one); '
             . '"allow" or "deny" answers its permission request. The user approves first. session: the id from agents_list.',
             ['session' => ['type' => 'string'], 'kind' => ['type' => 'string', 'enum' => ['reply', 'allow', 'deny']], 'text' => ['type' => 'string']], ['session', 'kind'],

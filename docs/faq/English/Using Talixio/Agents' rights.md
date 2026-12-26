@@ -1,0 +1,31 @@
+# Agents' rights
+
+**Agents' rights** (menu, *Assistant*; on a phone, in *More*) shows every rule that holds your agents back, in plain words, and lets you
+loosen or tighten each one. (1.284.0)
+
+## Reading a line
+Each rule says what it covers, who set it (*Your choice*, *Set at the start*, *Your organisation*, *Built in*) and how many times it made
+an agent ask you over the last 30 days. **What asks you the most** leads straight to the rules worth changing.
+
+## Fewer technical questions
+1. Turn on **The assistant answers the agents for you**.
+2. Put *Technical details* on *Answer, then tell me*, then *How it is built* if you wish.
+
+The assistant answers only when it is sure enough. The rest still waits for you in *To handle*.
+
+## Let agents commit and push
+Turn on **Record its work and send its own branch**. `git add`, `git commit` and the push of a work branch named in the command, like
+`claude/fix-menu`, then go through without a question. The main branch, a forced push, a tag, a merge or a deployment always ask.
+
+A session of your agent team does not need this: the team sends its branch after each answer.
+
+## By talking
+Write, or say, "go over the rules of my agents": the assistant tells you what asks you the most and proposes. It changes nothing before
+your yes, on a request that lists each change. *Go over them together*, on the page, opens that conversation.
+
+## What stays yours
+Merges, the main branch, deployments, deletions, installations, money over the budget you set, the agents' own settings. No setting and no
+sentence changes these. If your organisation asks for every action to be approved, its rule wins and the line says so.
+
+## Going back
+Every choice can be changed back at any time. *Last changes* says what changed, when, and whether it was you or the assistant.

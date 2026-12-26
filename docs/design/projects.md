@@ -39,4 +39,4 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 ## Differences with the mock-up
 - The pane says « It is good » whatever the mission, not a sentence per kind.
 - The history of background work keeps its page (`#jobs`), a link under the table.
-- *Change the rights* is not there: it comes with the page of the agents' rights (third lot).
+- *Change the rights* leads to the page of the agents' rights (1.284.0, `agent-rules.md`): the rules hold for every project, not one.

@@ -58,5 +58,6 @@ Projets est dans *Plus*, dans la barre du bas. Touchez le titre pour ouvrir la l
 mission prend tout l'écran, et le bouton retour ramène à la conversation.
 
 ## Ce qui ne change pas
-Rien n'est envoyé, publié ou supprimé sans votre accord, et chaque demande se valide une par une. **Pilotage** est toujours là, avec
+Rien n'est envoyé, publié ou supprimé sans votre accord, et chaque demande se valide une par une. Ce qu'un agent fait seul se choisit
+dans **Droits des agents** (*Changer les droits*, sur une mission). **Pilotage** est toujours là, avec
 les rôles, les machines et l'autonomie des agents.

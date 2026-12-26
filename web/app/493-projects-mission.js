@@ -43,7 +43,7 @@ function pjDraw(box, m) {
       ${m.result && !['work', 'wait', 'bad'].includes(m.state) ? `<details class="pj-more" ${docs ? '' : 'open'}><summary>${esc(t('What the agent answered'))}</summary><div class="doc no-i18n">${md(m.result)}</div></details>` : ''}
       ${m.asked ? `<details class="pj-more"><summary>${esc(t('What was asked'))}</summary><p class="pj-asked no-i18n">${esc(m.asked)}</p></details>` : ''}
       ${pjSect('Cost', cost)}
-      ${pjSect('What the agent may do', `<dl class="pj-rights">${m.rights.map(([a, b]) => pjRow(a, esc(b))).join('')}</dl>`)}
+      ${pjSect('What the agent may do', `<dl class="pj-rights">${m.rights.map(([a, b]) => pjRow(a, esc(b))).join('')}</dl><a class="pj-rules" href="#rules">${esc(t('Change the rights'))}</a>`)}
       ${m.technical.length ? `<details class="pj-more pj-tech"><summary>${esc(t('Technical details'))}</summary><dl class="pj-rights">${m.technical.map(([a, b]) => pjRow(a, `<span class="no-i18n">${esc(b)}</span>`)).join('')}</dl></details>` : ''}
     </div>
     <footer class="pj-acts">${m.state === 'read' ? `<button type="button" class="btn btn-primary" data-pa="read">${icon('check')}${esc(t('It is good'))}</button>` : ''}

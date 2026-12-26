@@ -10,6 +10,18 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **One conversation per project.** Under *By project*, a project opens on its own missions and its own conversation: what you entrust there
   is filed there, *Clean up* touches only its missions, and the assistant speaks of that project. *All the missions* leads back to the whole.
 
+## 1.284.0 (2026-12-26)
+- **Agents' rights: every rule imposed on your agents, on one page** (menu *Assistant*; *More* on a phone). Each says in plain words what it
+  holds back, who set it and how often it made them ask, with the choice beside it. The last changes are written down.
+- **The same by talking**: « go over the rules of my agents ». The assistant reads them, proposes, and changes them after one yes
+  (`agents_rules`, `agents_rules_change`).
+- **Record its work and send its own branch**: a new choice, off at the start. Once on, `git add`, `git commit` and the push of a named
+  work branch no longer ask, objectives included. The main branch, a forced push, a tag, a merge and a deployment always ask.
+- **Fewer questions about commits**: a commit message on several lines is no longer taken for hidden code, and the assistant ranks
+  recording work and sending a work branch as a technical matter. It no longer adds a prohibition you did not set.
+- **Security: the commands of an agent are read more strictly** before one goes on without you. A few unusual ones that used to pass now ask.
+- *What the agent may do*, on a mission, follows your real rules and leads to the page.
+
 ## 1.283.0 (2026-12-26)
 - **The notification that announces a version of your agent team has two buttons**: *Install now* and *Do not install it*. No page to open;
   what came of it is said in its place. Touching the notification itself opens *To handle → My agent team*.
