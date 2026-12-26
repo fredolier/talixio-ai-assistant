@@ -76,7 +76,7 @@ export default async ({ page, base, check, browser }) => {
   // 1.70.0: a board load still on its way when another view is chosen (the 30 s refresh, a quick second click) does not
   // draw over that view. It did: the kanban came back over the calendar, and today's cell never showed.
   const isBoard = u => u.pathname.endsWith('/api/board'); // a route gets a URL, a response wait a Response
-  await page.route(isBoard, async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); });
+  await page.route(isBoard, async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue().catch(() => {}); }); // one held when the route is taken off below has gone on by itself
   const late = page.waitForResponse(r => isBoard(new URL(r.url())));
   await page.click('#view-board .seg button[data-mode=board]');
   await page.click('#view-board .seg button[data-mode=calendar]');

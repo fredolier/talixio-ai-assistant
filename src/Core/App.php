@@ -310,6 +310,7 @@ final class App
     public function catalogue(): ModelCatalog { return new ModelCatalog($this); }
     public function links(): Links { return new Links($this); }
     public function federation(): Federation { return new Federation($this); }
+    public function automations(): Automations { return new Automations($this); } // 1.280.0: the Automations page
     public function routines(): Routines { return new Routines($this); }
     public function board(): Board { return $this->board ??= new Board($this); }
     public function agentHub(): AgentHub { return $this->agentHub ??= new AgentHub($this); }

@@ -10,7 +10,7 @@
 | `Law` | The legal references of a document, found and looked up at their source |
 | `Library` | Files and folders, previews, documents, shares, recordings, the network drive |
 | `Channels` | Email, Telegram, Signal, push, and the people behind them |
-| `Automation` | What runs by itself: the worker, jobs, routines, tasks, watchers, business follow-up |
+| `Automation` | What runs by itself: the worker, jobs, routines and the one list of automations, tasks, watchers, business follow-up |
 | `Coding` | The board of the coding agents: sessions, objectives, permissions |
 | `Team` | The agent team (Talixio Agent Network) |
 | `Talia` | The voice: its apps, voices and rules |

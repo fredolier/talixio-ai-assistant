@@ -57,10 +57,8 @@ export default async ({ browser, base, check, root, data }) => {
     check('comfort 1.235: More is a sheet of tiles, three a row, each with its icon, Today then Talia first, her light out of the way', more.n === 12 && more.icons && more.row === 1 && more.first === "Aujourd'hui,Talia" && more.light === 0, JSON.stringify(more));
     await p.keyboard.press('Escape');
 
-    await go('#tasks'); const when = await p.evaluate(() => [...document.querySelectorAll('#tasks .task')].find(x => /C1235/.test(x.textContent))?.querySelector('.when').textContent);
+    await go('#tasks'); const when = await p.evaluate(() => [...document.querySelectorAll('.am-row')].find(x => /C1235/.test(x.textContent))?.textContent);
     check('comfort 1.235: a routine\'s hours in words', /Chaque lundi à 09:00/.test(when || ''), when);
-    const crons = await p.evaluate(() => ['0 8 * * *', '5 7 * * 1-5', '0 9 1 * *', '*/5 * * * *', '0 9 1 * 1'].map(c => { const d = document.createElement('div'); d.innerHTML = cronHtml(c); return d.textContent; }));
-    check('comfort 1.235: every day, weekdays, a day of the month; another pattern stays as written', /Tous les jours à 08:00/.test(crons[0]) && /En semaine à 07:05/.test(crons[1]) && /Le 1 du mois à 09:00/.test(crons[2]) && /\*\/5/.test(crons[3]) && /0 9 1 \* 1/.test(crons[4]), JSON.stringify(crons));
 
     // the recent changes, one click from the toolbar (phone and PC) and from the tree (PC)
     await go('#library');

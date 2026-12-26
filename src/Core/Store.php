@@ -141,6 +141,7 @@ final class Store
         // 1.279.0: what the person decided about a mission, whoever carries it out: the project it belongs to, when they read its result
         $this->db->exec("CREATE TABLE IF NOT EXISTS mission_marks(id TEXT PRIMARY KEY, project TEXT NOT NULL DEFAULT '', read INTEGER NOT NULL DEFAULT 0)");
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_space ON messages(space, id)');
+        $this->automationRuns();
         $this->addColumn('summaries', 'level', 'INTEGER NOT NULL DEFAULT 1'); // 1 stretch, 2 week, 3 month
         $this->addColumn('summaries', 'merged_into', 'INTEGER');               // set once folded into a higher level
         $this->addColumn('tasks', 'tier', "TEXT NOT NULL DEFAULT 'standard'");
@@ -167,6 +168,7 @@ final class Store
             due TEXT NOT NULL DEFAULT '', by TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', seen INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS mail_triage_status ON mail_triage(status, label);");
         $this->addColumn('tasks', 'job', 'INTEGER'); // a routine that runs this job again, instead of a prompt
+        $this->addColumn('tasks', 'quiet', 'INTEGER NOT NULL DEFAULT 0'); // 1.280.0: it speaks only when there is something new (Automations::run)
         $this->addColumn('tasks', 'allow', "TEXT NOT NULL DEFAULT ''"); // what it may do without asking after reading the web (Routines::allows)
         $this->addColumn('approvals', 'routine', 'INTEGER NOT NULL DEFAULT 0'); // asked by this routine, after reading the web: "always" grants it
         $this->addColumn('approvals', 'taint', 'INTEGER NOT NULL DEFAULT 0'); // the level of what the work had read when it asked: it holds when the person agrees, in another request
@@ -484,6 +486,21 @@ final class Store
     /** A message with its real text. */
     public function message(int $id): ?array { return $this->realRows($this->q('SELECT * FROM messages WHERE id = ?', [$id])->fetchAll())[0] ?? null; }
 
+    public function lastMessageId(): int { return (int)$this->q('SELECT COALESCE(MAX(id), 0) FROM messages')->fetchColumn(); }
+
+    /** What a routine wrote after this message, or null. */
+    public function routineMessage(int $task, int $after): ?array
+    {
+        return $this->q("SELECT id, meta FROM messages WHERE id > ? AND channel = 'schedule' AND role = 'assistant' AND json_valid(meta) AND json_extract(meta, '$.routine') = CAST(? AS INTEGER) ORDER BY id DESC LIMIT 1", [$after, $task])->fetch() ?: null;
+    }
+
+    /** The numbers of a routine's message and of the instructions it answered. */
+    public function routineTurn(int $message, int $space): array
+    {
+        $asked = $this->q("SELECT MAX(id) FROM messages WHERE id < ? AND space = ? AND channel = 'schedule' AND role = 'user'", [$message, $space])->fetchColumn();
+        return array_map('intval', array_filter([$asked, $message]));
+    }
+
     /** The first message kept of a space, 0 when it has none. */
     public function firstMessageId(int $space): int { return (int)$this->q('SELECT COALESCE(MIN(id),0) FROM messages WHERE space = ?', [$space])->fetchColumn(); }
 
@@ -627,6 +644,18 @@ final class Store
     }
 
     // --- tasks ---
+    /** 1.280.0: what each run of a routine gave (Automations). The first time, the messages already sent make its history. */
+    private function automationRuns(): void
+    {
+        if ($this->q("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'automation_runs'")->fetch()) return;
+        $this->db->exec("CREATE TABLE IF NOT EXISTS automation_runs(id INTEGER PRIMARY KEY, task INTEGER NOT NULL, ts INTEGER NOT NULL, outcome TEXT NOT NULL, message INTEGER NOT NULL DEFAULT 0,
+            job INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', cost REAL);
+            CREATE INDEX IF NOT EXISTS automation_runs_task ON automation_runs(task, id);
+            INSERT INTO automation_runs(task, ts, outcome, message, cost)
+                SELECT json_extract(meta, '$.routine'), ts, 'sent', id, CASE WHEN json_extract(meta, '$.cost_known') THEN json_extract(meta, '$.cost') END
+                FROM messages WHERE channel = 'schedule' AND role = 'assistant' AND json_valid(meta) AND json_extract(meta, '$.routine') IN (SELECT id FROM tasks) ORDER BY id");
+    }
+
     public function addTask(string $title, string $prompt, ?string $cron, int $nextRun, string $tier = 'standard', int $space = 0, ?int $job = null): int
     {
         $this->q('INSERT INTO tasks(title,prompt,cron,next_run,enabled,created,tier,space,job) VALUES(?,?,?,?,1,?,?,?,?)', [$title, $prompt, $cron, $nextRun, time(), $tier, $space, $job]);
@@ -636,7 +665,12 @@ final class Store
     public function tasks(): array { return $this->q('SELECT * FROM tasks ORDER BY enabled DESC, next_run')->fetchAll(); }
     public function task(int $id): ?array { return $this->q('SELECT * FROM tasks WHERE id=?', [$id])->fetch() ?: null; }
     public function dueTasks(int $now): array { return $this->q('SELECT * FROM tasks WHERE enabled=1 AND next_run <= ? ORDER BY next_run', [$now])->fetchAll(); }
-    public function deleteTask(int $id): bool { return $this->q('DELETE FROM tasks WHERE id=?', [$id])->rowCount() > 0; }
+    /** Deletes a routine and what its runs gave (its number can be given again); its messages stay in the chat. */
+    public function deleteTask(int $id): bool
+    {
+        $this->q('DELETE FROM automation_runs WHERE task = ?', [$id]);
+        return $this->q('DELETE FROM tasks WHERE id=?', [$id])->rowCount() > 0;
+    }
 
     public function updateTask(int $id, array $fields): void { $this->update('tasks', $id, $fields); }
 

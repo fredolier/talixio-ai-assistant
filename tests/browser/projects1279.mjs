@@ -90,6 +90,21 @@ export default async ({ browser, base, check }) => {
     await go('#chat');
     const back = await p.evaluate(() => ({ nodes: [...document.querySelector('#view-chat').children].map(x => x.id || x.className).join(), space: state.space, val: document.querySelector('#input').value, brief: !!document.querySelector('#pj-brief') }));
     check('projects: the chat finds its thread, its message box, its space and its draft again', back.nodes === home && back.space === sp.id && back.val === 'a draft of mine' && !back.brief, JSON.stringify(back));
+    // 1.280.0: a draft is only ever erased by its own message. The space opened is slow to answer; what was typed just before the
+    // switch is saved 400 ms later, and the answer to a message sent from another space comes back while this one is open
+    const slow = await p.evaluate(async id => {
+      const box = document.querySelector('#input'), wait = ms => new Promise(r => setTimeout(r, ms)), real = window.fetch;
+      const key = draftKey(), kept = () => JSON.parse(localStorage.getItem(key) || 'null')?.text;
+      window.fetch = async (...a) => { if (String(a[0]).includes('api/messages?space=' + id)) await wait(700); return real(...a); };
+      await switchSpace(0); box.value = 'x'; box.dispatchEvent(new Event('input')); box.value = '';
+      await switchSpace(id); const typed = kept();
+      await switchSpace(0); box.value = 'said in General';
+      window.fetch = async (...a) => { const r = await real(...a); if (String(a[0]).includes('api/chat')) await wait(500); return r; };
+      const sent = send(); await wait(50); await switchSpace(id); await sent; window.fetch = real;
+      return { typed, answered: kept(), box: box.value };
+    }, sp.id);
+    check('projects: a draft survives what is typed or answered in another space', slow.typed === 'a draft of mine' && slow.answered === 'a draft of mine' && slow.box === 'a draft of mine', JSON.stringify(slow));
+    await idle(p);
     await go('#chat/_projects');
     check('projects: a notice of this conversation opens the page', await p.evaluate(() => location.hash === '#projects' && !document.querySelector('#view-projects').hidden));
     await go('#projects/m/job-404'); await wait(() => location.hash === '#projects');

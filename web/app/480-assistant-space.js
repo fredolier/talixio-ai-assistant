@@ -138,7 +138,6 @@ function asstNext() {
   const h3 = v => [...$('#view-' + v).children].filter(x => x.tagName === 'H3');
   const p = h3('privacy'), a = h3('activity');
   asstWrap('privacy', [['level', $('#pv-level')], ['spaces', p[0]], ['masked', p[1]], ['flows', p[2]], ['security', p[3]], ['journal', p[4]]]);
-  // the periodic checks are Automations' (D11, ux-architecture §5 row 10): automationsNext() moves them out of Usage
   asstWrap('activity', [['spending', $('#ai-gauge'), 'Spending'], ['usage', $('#usage'), 'Usage'], ['problems', a[0]], ['tools', a[1]]]);
   $('#pv-security').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/security">${icon('key-round')}<span>${esc(t('Sign-in and permissions'))}</span></a></p>`);
   $('#budget').insertAdjacentHTML('afterend', `<p class="asst-link"><a class="btn small" href="#settings/budget" id="asst-budget">${icon('sliders-horizontal')}<span>${esc(t('Change the limits'))}</span></a></p>`);
@@ -155,4 +154,4 @@ function asstNext() {
   };
 }
 asstNext();
-automationsNext();
+jobsNext();

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Redesign D11 (docs/design/redesign/maquettes/pages/automatiser/: automatisations.html, travaux.html): Automations
-// (#view-tasks) and Jobs (#view-jobs). Their CSS is one section of app.css, after the shell's (D3), where every selector needs
+// (until 1.280.0) and background work (#view-jobs). Their CSS is one section of app.css, after the shell's (D3), where every selector needs
 // one of the two views, every size is a token and the view's own sizes are the mockup's. The markup's ids and the script's
 // hooks are unchanged; the script's code renames labels and never ids, and asks for icons the sprite has. 1.88.0 (D15b): one
 // interface: no .ui-next, no flag in the script, and the old pages' reference (automations-old.json) is gone. The browser
@@ -80,7 +80,7 @@ $mock = (string)file_get_contents("$root/docs/design/redesign/maquettes/pages/au
 $off = [];
 foreach ($tok as $k => $v) if (!preg_match('/^\d+(px|ch)$/', $v) || !preg_match('/(?<![\d.])' . preg_quote($v, '/') . '\b/', $mock)) $off[] = "$k: $v";
 check('ui automations: the view\'s own sizes (cost, search, filter, tiles, intro) are the mockup\'s', isset($tok['--au-w-cost'], $tok['--au-w-search'], $tok['--au-intro']) && $off === [], json_encode($off ?: $tok));
-check('ui automations: a state is 24 px high, as in the mockup, through the common chip (1.226.3)', (bool)preg_match('/--h-status:24px/', (string)file_get_contents("$root/web/public/app.css")) && (bool)preg_match('/\.au-st,[^{]*\{[^}]*height:var\(--h-status\)/', (string)file_get_contents("$root/web/public/app.css")));
+check('ui automations: a state is 24 px high, as in the mockup, through the common chip (1.226.3)', (bool)preg_match('/--h-status:24px/', (string)file_get_contents("$root/web/public/app.css")) && (bool)preg_match('/\.au-jst \.pill,[^{]*\{[^}]*height:var\(--h-status\)/', (string)file_get_contents("$root/web/public/app.css")));
 check('ui automations: they are the view\'s own (--au-*), never the scale or another step\'s token', $tok !== [] && array_filter(array_keys($tok), fn($k) => !str_starts_with($k, '--au-')) === []);
 check('ui automations: the breakpoints are the socle\'s (760 / 1279)', str_contains($css, '(max-width:760px)') && str_contains($css, '(max-width:1279px)')
     && preg_match_all('/@media\s*\(([^)]*)\)/', $css, $mq) && array_diff($mq[1], ['max-width:760px', 'max-width:1279px']) === []);
@@ -91,27 +91,22 @@ $rule = function (string $selRe) use ($css): string {
     return implode(';', array_map(fn($x) => $x[2], $mm));
 };
 check('ui automations: the top bar sticks and does not shrink under a long page', (bool)preg_match('/position:sticky;top:0;[^}]*flex:none/', $rule('\.au-bar(?=\{)')));
-check('ui automations: the two tabs show one panel each (On a schedule, or Periodic checks)', str_contains($css, '#view-tasks[data-au-tab=checks]>:not(.au-bar,.au-checks){display:none}')
-    && str_contains($css, '#view-tasks:not([data-au-tab=checks])>.au-checks{display:none}'));
-check('ui automations: the templates go three across, then one under 1280 px', str_contains($rule('\.au-templates(?=\{)'), 'grid-template-columns:repeat(3,minmax(0,1fr))')
-    && (bool)preg_match('/@media \(max-width:1279px\)\{\s*#view-tasks \.au-templates\{grid-template-columns:minmax\(0,1fr\)\}/', $css));
 check('ui automations: on a phone every target is 44 px (--h-btn-lg)', substr_count(preg_match('/@media \(max-width:760px\)\{(.*)\}\s*$/s', $css, $ph) ? $ph[1] : '', 'var(--h-btn-lg)') >= 6);
-check('ui automations: a paused automation is not faded (its state says Paused; its text keeps its contrast)', str_contains($rule('>\.task(?=\{)'), 'opacity:1'));
 
 // ---------- the hooks the script and the tests use are unchanged ----------
-$ids = ['view-tasks', 'view-jobs', 'briefing-card', 'brief-time', 'brief-days', 'brief-save', 'brief-run', 'weekly-card', 'weekly-save', 'weekly-run', 'watch-card', 'watch-form', 'watch-save', 'watch-new', 'tasks', 'jobs', 'jobs-help', 'jobs-filters',
-    'jobs-search', 'jobs-space', 'jobs-archived', 'jobs-archive-all', 'jobs-tags', 'directives', 'hb-run', 'hb-info', 'heartbeats'];
+$ids = ['view-tasks', 'view-jobs', 'jobs', 'jobs-help', 'jobs-filters',
+    'jobs-search', 'jobs-space', 'jobs-archived', 'jobs-archive-all', 'jobs-tags', 'directives'];
 $miss = array_values(array_filter($ids, fn($id) => !str_contains($html, 'id="' . $id . '"')));
-check('ui automations: app.html keeps the views\' ids (the periodic checks keep theirs under Usage)', $miss === [], json_encode($miss));
+check('ui automations: app.html keeps the views\' ids', $miss === [], json_encode($miss));
 check('ui automations: one menu entry, one page: no tab to the background work any more (1.279.0, followed in Projects)', !str_contains($html, 'subtabs') && !str_contains($html, 'href="#jobs"') && str_contains($js, 'href="#projects/table"'));
-$cls = ['task', 'job', 'paused', 'when', 'prompt', 'actions', 'routine-allow', 'dir-hint', 'jtags', 'jreport', 'more', 'pill'];
+$cls = ['task', 'job', 'when', 'actions', 'dir-hint', 'jtags', 'jreport', 'more', 'pill'];
 $missC = array_values(array_filter($cls, fn($c) => !preg_match('/["\'` .]' . preg_quote($c, '/') . '["\'` .]/', $js)));
 check('ui automations: app.js keeps the classes the rows are built with', $missC === [], json_encode($missC));
 
 // ---------- the script: always, labels renamed (never ids), icons the sprite has ----------
-$fn = preg_match('/\nconst JOB_ICONS = .*?\nfunction automationsNext\(\) \{.*?\n\}\n/s', $js, $m) ? $m[0] : '';
-check('ui automations: app.js builds the pages always: the setup at start, each row and the hint on the one path', (bool)preg_match("/^automationsNext\(\);$/m", $js) && $fn !== ''
-    && preg_match_all("/\n\s+auTaskRow\(el, t, watches\);/", $js) === 1 && preg_match_all("/\n\s+auJobRow\(el, j\);/", $js) === 1
+$fn = preg_match('/\nconst JOB_ICONS = .*?\nfunction jobsNext\(\) \{.*?\n\}\n/s', $js, $m) ? $m[0] : '';
+check('ui automations: app.js builds the pages always: the setup at start, each row and the hint on the one path', (bool)preg_match("/^jobsNext\(\);$/m", $js) && $fn !== ''
+    && preg_match_all("/\n\s+auJobRow\(el, j\);/", $js) === 1
     && (bool)preg_match("/\n\s+auJobsHint\(/", $js) && !str_contains($js, 'uiMode('));
 check('ui automations: the setup renames labels, never an id or an href', $fn !== '' && !preg_match('/\.id\s*=(?!=)|setAttribute\(\'(id|href|data-view)\'|\.href\s*=|dataset\.view\s*=/', $fn));
 preg_match_all("/icon\('([\w-]+)'\)/", $fn, $a);
@@ -119,9 +114,9 @@ preg_match_all("/\['[\w-]+', '([a-z][a-z0-9-]*)'\]/", $fn, $b);
 preg_match_all("/auEmpty\('([\w-]+)'/", $js, $c);
 preg_match_all("/: '([\w-]+)'/", preg_match('/const JOB_ICONS = \{[^}]*\}/', $fn, $ji) ? $ji[0] : '', $d);
 preg_match_all("/'([\w-]+)'/", preg_match('/const ic = watches[^\n]*/', $fn, $ti) ? $ti[0] : '', $e);
-$names = array_unique(array_merge($a[1], $b[1], $c[1], $d[1], array_filter($e[1], fn($n) => !in_array($n, ['Morning briefing', 'Weekly review'], true))));
+$names = array_unique(array_merge($a[1], $b[1], $c[1], $d[1]));
 $sprite = (string)file_get_contents("$pub/icons.js");
 $none = array_values(array_filter($names, fn($n) => !preg_match('/"' . preg_quote($n, '/') . '"/', $sprite)));
-check('ui automations: every icon the two pages ask for is in the sprite', count($names) >= 15 && $none === [], json_encode(['missing' => $none, 'n' => count($names)]));
+check('ui automations: every icon the page asks for is in the sprite', count($names) >= 9 && $none === [], json_encode(['missing' => $none, 'n' => count($names)]));
 
 if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) tests_done();

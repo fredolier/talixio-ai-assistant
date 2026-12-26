@@ -22,7 +22,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `060-appearance.js` | Light, dark, automatic, the accent colour |
 | `070-composer.js` | Find in the conversation, send(), the messages that wait their turn, drafts, approvals, attachments |
 | `080-recording.js` | Voice notes, meeting recordings, dictation in any field |
-| `090-automations.js` | Routines, jobs, the teams' directives, the Automations page |
+| `090-automations.js` | The jobs, the teams' directives, the page of background work |
 | `100-tasks-board.js` | The tasks: loading, filters, the board, the list, the overview |
 | `110-tasks-today.js` | Dates, the quick-add line, Today |
 | `120-tasks-week.js` | The week: blocks of time to book and to drag |
@@ -57,7 +57,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `340-viewer-assistant.js` | The assistant beside a file: changes proposed, read and applied |
 | `345-viewer-references.js` | The legal references of the open file, looked up at their source |
 | `350-people-mail.js` | People, mail to handle |
-| `360-activity.js` | The heartbeat, the watchers, the charts of the Activity page |
+| `360-activity.js` | The charts of the Activity page |
 | `370-apps.js` | The small apps: list, store, sharing, the frame they run in |
 | `380-pilotage.js` | Pilotage: its tabs, the agents' autonomy |
 | `390-agents.js` | The agent board: wiring, refresh, team, new session |
@@ -76,6 +76,8 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `470-shell.js` | The command palette, New, the icons of each page |
 | `480-assistant-space.js` | The Assistant space: settings, memory, privacy, activity under one menu |
 | `485-settings-home.js` | The settings' front page, and what an organisation decided for its people |
+| `487-automations.js` | Automations: the one list, one of them in full |
+| `488-automation-form.js` | An automation made from a sentence, or changed: its form |
 | `490-inbox.js` | To handle: approvals, questions, notifications, mail |
 | `491-team-update.js` | To handle → My agent team: its version and its update |
 | `492-projects.js` | Projects: the conversation that steers every agent, the list, where everything stands |

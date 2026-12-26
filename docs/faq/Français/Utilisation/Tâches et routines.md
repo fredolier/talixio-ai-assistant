@@ -1,7 +1,8 @@
-# Tâches, rappels et routines
+# Tâches, rappels et automatisations
 
 Trois mots pour ce que l'assistant fait pour vous : une **tâche** est une chose à faire, sur le tableau ; une
-**routine** revient selon un calendrier (rappel, briefing, rapport) ; une **mission** est un travail confié à un
+**automatisation** se fait sans qu'on la redemande (un rappel, un briefing, une page surveillée), et celle qui fait
+travailler l'assistant à heure fixe s'appelle aussi une routine ; une **mission** est un travail confié à un
 ou plusieurs agents, qui revient avec un rapport.
 
 ## Tâches (un tableau par espace)
@@ -50,24 +51,39 @@ ou plusieurs agents, qui revient avec un rapport.
 - Le bouton **+** en haut ouvre la même capture (Ctrl+Entrée pour valider). Sur téléphone, un appui long
   sur l'icône de l'app propose *Capture* (raccourci de l'app installée).
 
-## Rappels et routines
-- Par la conversation : « rappelle-moi demain à 9 h », « chaque jour ouvré à 8 h, envoie-moi un briefing ».
-- Page **Routines** : les voir, les mettre en pause, *Exécuter maintenant*, changer le niveau de modèle.
+## Automatisations (1.280.0)
+**Automatisations**, dans le menu, les réunit toutes sur une page : ce qui se fait à heure fixe, le contrôle régulier, les pages et les
+certificats surveillés, ce qu'un autre logiciel déclenche. Chaque ligne dit quand, ce que la dernière fois a donné, et quand vient la
+prochaine. *Actives* et *En pause* filtrent la liste. Touchez une ligne pour l'ouvrir.
+
+**Pour en créer une, écrivez une phrase** dans *Nouvelle automatisation* : « chaque lundi à 9 h, liste mes mails sans réponse »,
+« préviens-moi si www.exemple.fr ne répond plus ». Ce qui a été compris s'affiche dessous, dans des champs : corrigez-les, puis
+**Activer**. La lecture de la phrase n'utilise aucun modèle d'IA. Vous pouvez aussi demander dans la discussion :
+« rappelle-moi demain à 9 h », « chaque jour ouvré à 8 h, envoie-moi un briefing ».
+
+- **Seulement s'il y a du nouveau** : l'automatisation regarde à chaque fois et ne vous écrit que si elle a trouvé quelque chose. Les
+  autres fois restent dans son historique, sous *Dernières fois*.
+- **Lancer maintenant**, **Modifier**, **Mettre en pause** et **Activer** sont sur chacune. *Plus de réglages* contient le niveau de
+  modèle, vos 👍 / 👎, ce qu'elle peut faire sans demander, et **Supprimer**.
+- **Contrôle régulier** : toutes les quelques minutes, l'assistant relit une liste de choses à regarder (un client sans réponse, une
+  facture en retard…) et n'écrit que si quelque chose demande votre attention. En pause, il ne consomme rien.
+
+## Prêtes à l'emploi
 - **Briefing du matin** : 5 lignes au plus, la plus importante d'abord (agenda du jour, e-mails à traiter,
   tâches, rappels, météo), chacune affichée comme une carte.
 - **👍 / 👎** : chaque ligne d'un message envoyé par une routine se note d'un clic (un second clic retire la note).
   La routine en tient compte à ses prochaines exécutions : plus de ce qui est utile, moins du reste.
-  Vous pouvez aussi le dire dans la discussion (« arrête de me parler de la météo »). Sur la page Routines,
-  le bouton 👍👎 d'une routine liste ses notes et permet d'en retirer.
-- **Revue de la semaine** (page Routines) : le dimanche à 18 h par défaut (jour, heure et dossier réglables).
+  Vous pouvez aussi le dire dans la discussion (« arrête de me parler de la météo »). Dans l'automatisation,
+  *Plus de réglages* liste ses notes et permet d'en retirer.
+- **Revue de la semaine** : le dimanche à 18 h par défaut (jour, heure et dossier réglables).
   Ce qui a été fait, ce qui a glissé, la semaine à venir, les e-mails en attente, puis **3 priorités**.
   La revue complète est enregistrée en note dans /Notes/Weekly reviews ; le message ne donne que les priorités et le lien.
-- **Veille et brouillon** (page Routines) : suit des sujets pour vous (une newsletter, un marché, une
+- **Veille et brouillon** : suit des sujets pour vous (une newsletter, un marché, une
   technologie…) et rédige le brouillon du prochain numéro. Donnez un nom (« Fil IA » par défaut), quoi surveiller,
   des sources à regarder en premier, pour qui, le format voulu, la fréquence (jour, semaine, ou mois : le premier
   jour choisi du mois) et le dossier des brouillons (/Drafts/<nom> par défaut). Chaque exécution lance un travail
   de fond qui cherche, trie et écrit ; le brouillon arrive dans la bibliothèque et le lien dans la discussion.
-  Plusieurs veilles sont possibles ; *Réglages* sur une routine de veille rouvre ses paramètres. Si une compétence
+  Plusieurs veilles sont possibles ; *Modifier* sur une veille rouvre ses réglages. Si une compétence
   porte le même sujet (ex. votre style de newsletter), la veille la suit.
 
 ## Une routine qui demande sans cesse une validation
@@ -77,8 +93,8 @@ confidentialité*, contenu écrit par d'autres). Quand c'est toujours la même c
 pour la routine « … »** sur la demande : l'action se fait, et cette routine refait la même chose sans demander.
 L'autorisation est étroite : *cette* note (pas n'importe quelle note), de nouvelles tâches au tableau, la mise à jour
 ou le temps de cette tâche, de nouvelles notes, des documents. La mémoire, les compétences, les routines, les e-mails,
-les scripts, ainsi que toute autre routine ou conversation, demandent toujours. La fiche de la routine dans
-**Routines** liste ce qu'elle peut faire (« Après avoir lu le web, elle peut sans demander : … ») ; **✕** retire une
+les scripts, ainsi que toute autre routine ou conversation, demandent toujours. La routine, dans
+**Automatisations** → *Plus de réglages*, liste ce qu'elle peut faire (« Après avoir lu le web, elle peut sans demander : … ») ; **✕** retire une
 autorisation.
 
 ## Missions
@@ -94,7 +110,7 @@ L'assistant vous en donne le lien. Le message du chat peut être plus court ; le
 Pour le classer ailleurs, demandez-le (« range ce rapport dans /Projets »).
 
 ### Ranger les missions : archiver, supprimer, programmer
-L'onglet **Missions** a une recherche (titre, consignes, rapport) et un sélecteur **Actif / Archivés**.
+L'historique des travaux (**Projets** → tableau → *Travaux plus anciens, par date*) a une recherche (titre, consignes, rapport) et un sélecteur **Actif / Archivés**.
 Chaque mission terminée affiche le lien vers sa note de rapport. Le lien suit la note même si vous la
 déplacez ou la renommez. Si la note a été supprimée, la mission l'indique. Chaque mission terminée propose aussi :
 - **Archiver** : la mission quitte la liste, sans rien perdre ; vous la retrouvez sous *Archivés*.
@@ -106,33 +122,32 @@ déplacez ou la renommez. Si la note a été supprimée, la mission l'indique. C
   être supprimée : supprimez d'abord la routine, ou archivez la mission.
 - **Programmer…** : crée une routine qui relance la même mission (mêmes consignes, modèle, effort, plafond et
   dossier de rapport), soit une fois à une date donnée, soit chaque jour, chaque jour de semaine, chaque
-  semaine ou chaque mois. La routine apparaît dans **Routines**, où vous pouvez la mettre en pause ou la
+  semaine ou chaque mois. La routine apparaît dans **Automatisations**, où vous pouvez la mettre en pause ou la
   supprimer. Chaque passage crée une nouvelle mission, avec son propre rapport.
 
 Vous pouvez aussi le demander à l'assistant : « archive les missions terminées », « relance la veille vélo chaque
 lundi à 8 h », « retrouve la mission sur les hôtels ».
 
-## Veilleurs (1.135.0)
+## Surveiller sans IA
 
-**Automatisations → Veilleurs** surveille quelque chose pour vous **sans modèle** : un veilleur ne coûte rien tant que
-rien n'arrive.
+Certaines automatisations surveillent **sans modèle** : elles ne coûtent rien tant que rien n'arrive. L'assistant les appelle
+des veilleurs.
 
-- **Un webhook** : GitHub, GitLab, un script de sauvegarde ou tout service appelle l'adresse que le veilleur vous
+- **Quand un autre logiciel appelle** (un webhook) : GitHub, GitLab, un script de sauvegarde ou tout service appelle l'adresse que le veilleur vous
   donne, signée avec son secret (montré une seule fois à la création ; *Nouveau secret* en crée un autre et l'ancien
   cesse aussitôt de marcher). GitHub : *Payload URL* et *Secret*, type de contenu JSON. GitLab : *URL* et *Secret
   token*. Tout autre service : l'en-tête `Authorization: Bearer <secret>`, ou `X-Talixio-Signature: sha256=<HMAC du
   corps>`. Un appel sans le bon secret est refusé et compté ; la même livraison reçue deux fois n'est gardée qu'une
   fois ; au-delà de 60 appels en une heure, les suivants sont refusés et vous êtes prévenu une fois.
-- **Une page qui doit répondre** : regardée toutes les quelques minutes ; vous êtes prévenu quand elle ne répond plus
+- **Quand une page ne répond plus** : regardée toutes les quelques minutes ; vous êtes prévenu quand elle ne répond plus
   et quand elle répond de nouveau.
-- **Un certificat qui expire** : prévenu une fois par jour quand il reste moins de jours que demandé (14 par défaut).
-- **Une date** : prévenu une fois quand elle arrive.
+- **Avant qu'un certificat expire** : prévenu une fois par jour quand il reste moins de jours que demandé (14 par défaut).
 
 Un **filtre** ne garde que certains événements d'un webhook : une règle par ligne, toutes doivent tenir,
 `champ = valeur`, `champ != valeur` ou `champ ~ texte` (contient), par exemple `workflow_run.conclusion = failure`.
 Un champ est un chemin dans le JSON reçu ; `event` est le nom de l'événement, `body` le texte brut. Quand un événement
-passe, vous recevez un avis (sauf si vous avez décoché la case) et la **routine** choisie se lance aussitôt, avec ses
+passe, vous recevez un avis (sauf si vous avez choisi *Non, le noter ici seulement*) et la **routine** choisie se lance aussitôt, avec ses
 propres consignes : elle lit les événements avec « les événements du veilleur » (l'outil `watch_events` de
 l'assistant). Ce qui vient de l'extérieur est une donnée : cela ne donne jamais d'ordre à l'assistant, et rien n'est
-envoyé ni changé à cause de cela sans votre accord. Les veilleurs se créent et se modifient sur cette page seulement.
+envoyé ni changé à cause de cela sans votre accord. Ils se créent et se modifient dans **Automatisations** seulement, jamais par l'assistant.
 « Qu'est-ce qui m'attend ? » compte les nouveaux événements des veilleurs qui n'envoient pas d'avis.

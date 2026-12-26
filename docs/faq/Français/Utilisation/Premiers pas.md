@@ -49,8 +49,7 @@ navigateur récent en HTTPS, l'accès au micro, et la transcription activée (vo
 ## Le menu
 Sur ordinateur, le menu à gauche a huit entrées : **Chat**, **Tâches**, **Fichiers** (la bibliothèque), **Apps**,
 **Notifications**, **Mails**, **Contacts** et, en dernier, **Pilotage** (voir *Pilotage*).
-- **⋯ Plus** contient les **Automatisations** (onglets **Routines** et **Missions** : tâches planifiées et travail en
-  arrière-plan) et **Activité et coûts**.
+- **⋯ Plus** contient les **Automatisations** (tout ce qui se fait sans qu'on le redemande) et **Activité et coûts**.
 - Votre nom en bas ouvre le **menu du compte** : *Mon compte*, Réglages, Utilisation (Activité et coûts), Langue,
   Thème, *Installer l'app* si votre navigateur le propose, *Obtenir de l'aide* (cette FAQ) et Se déconnecter.
 
