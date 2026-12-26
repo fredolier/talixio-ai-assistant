@@ -1959,6 +1959,8 @@ window.I18N.fr = {
 "The agent is not reachable: {a}": "L'agent est injoignable : {a}",
 "The app does not know its public address yet: set it in Settings → Assistant → Public address.": "L'app ne connaît pas encore son adresse publique : indiquez-la dans Réglages → Assistant → Adresse publique.",
 "the assistant": "l'assistant",
+"an agent": "un agent",
+"Everything made for this project": "Tout ce qui a été fait pour ce projet",
 "The assistant keeps the latest messages word for word. Older ones are summarised, then each past week and month is condensed further: details fade, what matters stays. It reads this digest before every answer; everything remains searchable above.": "L'assistant garde les derniers messages mot pour mot. Les plus anciens sont résumés, puis chaque semaine et chaque mois passés sont condensés davantage : les détails s'estompent, l'essentiel reste. Il lit ce condensé avant chaque réponse ; tout reste consultable ci-dessus.",
 "The assistant's brain. \"Check configuration\" makes one test call per tier.": "Le cerveau de l'assistant. « Vérifier la configuration » fait un appel de test par niveau.",
 "The assistant's own mailbox (e.g. assistant@talixio.com): notifications by email, and chat by email when IMAP is filled in. OVH MX Plan: ssl0.ovh.net, SMTP 465, IMAP 993.": "La boîte mail propre à l'assistant (ex. assistant@talixio.com) : notifications par e-mail, et discussion par e-mail quand IMAP est renseigné. OVH MX Plan : ssl0.ovh.net, SMTP 465, IMAP 993.",

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 // 1.47.0: a coding agent sends a file it made (an HTML report, a PDF, a picture) to the board. It lands in the library
-// (/Agents/<project>), shows in the session's thread with Open and Download, and the assistant sees it in the thread.
+// (/Agents/<project>, by kind since 1.290.0), shows in the session's thread with Open and Download, and the assistant sees it in the thread.
 // The hook script's own "send" mode is run for real against a real server.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{AgentHub, App};
+use Talixio\{AgentFiles, AgentHub, App, FileRepository, Preview};
 
 $d = test_dir('agent-files');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -25,7 +25,7 @@ check('agent files: a file sent from another machine than the session\'s is refu
 $html = "<!doctype html><h1>Sales</h1><script>alert(1)</script>";
 [$code, $out] = $hub->receiveFile('claude-code', 's1', 'laptop', 'report.html', $tmp($html));
 $f = $app->files()->get((int)($out['file'] ?? 0));
-check('agent files: the file is kept in the library, in /Agents/<project>, word for word', $code === 200 && $f && $f['folder'] === '/Agents/shop'
+check('agent files: the file is kept in the library, in /Agents/<project>/Pages, word for word', $code === 200 && $f && $f['folder'] === '/Agents/shop/Pages'
     && $f['name'] === 'report.html' && file_get_contents($f['path']) === $html, json_encode($out));
 $ev = end($hub->thread('claude-code:s1')['events']);
 $j = json_decode($ev['text'], true);
@@ -34,11 +34,36 @@ check('agent files: it does not move the session on (a hook waiting for a reply 
 $tt = $hub->threadText('claude-code:s1');
 check('agent files: the assistant sees the file in the thread, with its id for file_read', str_contains($tt, 'report.html') && str_contains($tt, 'file #' . $f['id']), $tt);
 [, $out2] = $hub->receiveFile('claude-code', 's1', 'laptop', 'report.html', $tmp('<p>v2</p>'));
-check('agent files: the same name again is kept beside the first, not over it', $app->files()->get((int)$out2['file'])['name'] === 'report (2).html'
-    && file_get_contents($f['path']) === $html);
+$fv = $app->files()->get((int)$out2['file']);
+check('agent files: the same name again is a new version of the same file, the first one kept', $out2['file'] === (int)$f['id'] && $out2['again'] && $fv['name'] === 'report.html' && file_get_contents($fv['path']) === '<p>v2</p>'
+    && count($vs = $app->files()->versions((int)$f['id'])) === 1 && file_get_contents($app->files()->version((int)$f['id'], (int)$vs[0]['id'])['path']) === $html, json_encode($out2));
+$logged = fn() => count(array_filter($hub->thread('claude-code:s1')['events'], fn($e) => $e['kind'] === 'file'));
+$n = $logged(); [$code, $o2] = $hub->receiveFile('claude-code', 's1', 'laptop', 'report.html', $tmp('<p>v2</p>'));
+check('agent files: the same bytes again: accepted, nothing more to show', $code === 200 && $o2['new'] === false && $o2['name'] === 'report.html' && $logged() === $n);
+[, $o2] = $hub->receiveFile('claude-code', 's1', 'laptop', 'Home.PNG', $tmp('png'));
+check('agent files: a picture goes with the captures', $o2['folder'] === '/Agents/shop/Captures');
+$app->fileRepository()->set((int)$o2['file'], ['changed_by' => 'you']);
+[, $o3] = $hub->receiveFile('claude-code', 's1', 'laptop', 'Home.PNG', $tmp('png2'));
+check('agent files: a file the person changed is theirs: the agent\'s goes beside', $o3['file'] !== $o2['file'] && !$o3['again'] && $o3['name'] !== 'Home.PNG', json_encode($o3));
+check('agent files: no project name leaves /Agents', AgentFiles::folder('../..', 'a.md') === '/Agents/agent/Documents' && !str_contains(AgentFiles::folder('a/../../b', 'a.md'), '/../') && AgentFiles::folder('', 'x.HTM') === '/Agents/agent/Pages', AgentFiles::folder('a/../../b', 'a.md'));
+// a session on my agent team's machines: read as someone else's words, its page still runs its own scripts in its sandbox
+$hub->event(['session_id' => 't1', 'hook_event_name' => 'UserPromptSubmit', 'cwd' => '/fleet/shop', 'prompt' => 'Build the page', 'agent' => 'fleet'], 'fleet');
+[$code, $o4] = $hub->receiveFile('fleet', 't1', 'fleet', 'maquette.html', $tmp('<p>x</p><script>1</script>'));
+$f4 = $app->files()->get((int)($o4['file'] ?? 0));
+check('agent files: what a session of the team makes is someone else\'s writing', $code === 200 && $f4['origin'] === 'session' && FileRepository::outside($f4) && $app->fileRepository()->namesGuestFile('see maquette.html') && !$app->files()->own((int)$f4['id']), json_encode($o4));
+check('agent files: its page runs its scripts in /Agents only; a guest\'s or a mission\'s never does', Preview::scripted($f4) && !Preview::scripted(['folder' => '/Notes'] + $f4) && !Preview::scripted(['origin' => 'guest'] + $f4) && !Preview::scripted(['origin' => 'team'] + $f4));
+[, $o5] = $hub->receiveFile('fleet', 't1', 'fleet', 'report.html', $tmp('<p>v3</p>'));
+check('agent files: two sessions of one project share its folder', $o5['file'] === (int)$f['id'] && FileRepository::outside($app->files()->get((int)$f['id'])));
+$mine = array_values(array_filter($app->missions()->all(), fn($m) => $m['id'] === 'session-fleet:t1'))[0] ?? [];
+check('agent files: the mission shows them, the newest first', array_column($mine['documents'] ?? [], 'name') === ['report.html', 'maquette.html'], json_encode($mine));
+$app->missions()->file('session-fleet:t1', 'Vitrine');
+[, $o6] = $hub->receiveFile('fleet', 't1', 'fleet', 'note.md', $tmp('# n'));
+check('agent files: a session filed in another project puts its files there', $o6['folder'] === '/Agents/Vitrine/Documents', json_encode($o6));
+$app->library()->deleteFile((int)$o6['file']);
+check('agent files: one thrown away is no longer shown', !in_array('note.md', array_column($app->agentFiles()->made(['fleet:t1'])['fleet:t1'], 'name'), true) && $app->agentFiles()->made([]) === []);
 [, $out3] = $hub->receiveFile('claude-code', 's1', 'laptop', '../../etc/passwd', $tmp('x'));
 $f3 = $app->files()->get((int)$out3['file']);
-check('agent files: a name with a path keeps only the name', $f3['folder'] === '/Agents/shop' && !str_contains($f3['name'], '/'), json_encode($f3));
+check('agent files: a name with a path keeps only the name', $f3['folder'] === '/Agents/shop/Documents' && !str_contains($f3['name'], '/'), json_encode($f3));
 
 // for real: the hook script's send mode, against a real server
 $dw = "$d/w"; @mkdir($dw, 0777, true);
@@ -64,7 +89,7 @@ $pdf = "$d/Q3 résumé.pdf"; file_put_contents($pdf, "%PDF-1.4\n% test\n");
 $sent = array_values(array_filter($wa->agentHub()->thread('claude-code:w1')['events'], fn($x) => $x['kind'] === 'file'));
 $wf = $sent ? $wa->files()->get((int)json_decode($sent[0]['text'], true)['file']) : null;
 check('agent files: "send" uploads the file, name and bytes kept, and says where it went', $rc === 0 && $wf && $wf['name'] === 'Q3 résumé.pdf'
-    && $wf['folder'] === '/Agents/site' && file_get_contents($wf['path']) === file_get_contents($pdf) && str_contains($o, 'Q3 résumé.pdf'), "$rc $o $e");
+    && $wf['folder'] === '/Agents/site/Documents' && file_get_contents($wf['path']) === file_get_contents($pdf) && str_contains($o, 'Q3 résumé.pdf'), "$rc $o $e");
 [$rc, , $e] = $runSh(['send', "$d/missing.html", 'w1']);
 check('agent files: a missing file is said, with a failing exit code', $rc !== 0 && str_contains($e, 'missing.html'), $e);
 [$rc, , $e] = $runSh(['send', $pdf]);

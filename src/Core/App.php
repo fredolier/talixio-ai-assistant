@@ -318,6 +318,7 @@ final class App
     public function automations(): Automations { return new Automations($this); } // 1.280.0: the Automations page
     public function routines(): Routines { return new Routines($this); }
     public function board(): Board { return $this->board ??= new Board($this); }
+    public function agentFiles(): AgentFiles { return new AgentFiles($this); }
     public function agentHub(): AgentHub { return $this->agentHub ??= new AgentHub($this); }
     /** My agent team: the master of a Talixio Agent Network (1.138.0, S-11). */
     public function team(): AgentNetwork { return $this->team ??= new AgentNetwork($this); }

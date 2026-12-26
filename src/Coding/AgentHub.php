@@ -345,7 +345,7 @@ final class AgentHub
 
     /**
      * A file the agent made, sent with "agent-hook.sh send <file> <session>" (1.47.0): kept in the library under
-     * /Agents/<project> (never over an earlier one), and shown in the session's thread. The session must exist and run
+     * /Agents/<project>, by kind (AgentFiles, 1.290.0), and shown in the session's thread. The session must exist and run
      * on the machine that sends. It does not move the session on: a hook waiting for a reply keeps waiting.
      */
     public function receiveFile(string $agent, string $sid, string $machine, string $name, string $tmp): array
@@ -356,15 +356,13 @@ final class AgentHub
         if (self::elsewhere($s, $machine)) return [403, ['error' => 'this session runs on another machine']];
         if (!is_file($tmp) || filesize($tmp) === 0) return [400, ['error' => 'empty file']];
         if (filesize($tmp) > self::MAX_FILE) return [413, ['error' => 'file too large (' . intdiv(self::MAX_FILE, 1_000_000) . ' MB at most)']];
-        $name = basename(str_replace('\\', '/', $name));
-        $project = Library::cleanName($s['cwd'] !== '' ? basename((string)$s['cwd']) : $s['agent']);
-        $folder = '/Agents/' . ($project !== '' && $project !== '.' && $project !== '..' ? $project : 'agent');
-        $fid = $this->app->files()->save($tmp, $name, '', $folder);
-        $f = $this->app->files()->get($fid);
-        $this->log($id, 'agent', 'file', (string)json_encode(['file' => $fid, 'name' => $f['name'], 'size' => (int)$f['size'], 'folder' => $folder], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $project = $this->app->missions()->filedIn("session-$id") ?: ($s['cwd'] !== '' ? self::projectOf((string)$s['cwd']) : (string)$s['agent']); // where the person put the session
+        $f = $this->app->agentFiles()->keep($project, $name, $tmp, in_array($s['agent'], Goals::FOLLOWS, true) ? 'session' : '');
+        if (!$f['new']) return [200, ['ok' => true] + $f]; // the same bytes again: nothing to show nor to say
+        $this->log($id, 'agent', 'file', (string)json_encode(array_diff_key($f, ['new' => 1]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->bumpRev();
         if ($this->notifyMode() === 'all') $this->app->notifier()->notify(I18n::t($this->app, 'An agent sent a file'), self::label($s) . ': ' . $f['name'], type: 'news');
-        return [200, ['ok' => true, 'file' => $fid, 'name' => $f['name'], 'folder' => $folder]];
+        return [200, ['ok' => true] + $f];
     }
 
     /**

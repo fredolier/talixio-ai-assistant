@@ -33,6 +33,11 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   With an objective, a spoken yes is not enough (class B). What waits for the person stays theirs until they answer: a turn they did not
   start (the team's wake-up, a notice of type `woken`) changes nothing to it.
 
+- **What the agents make** (1.290.0, `AgentFiles`): `/Agents/<project>/Captures`, `Pages`, `Documents`, words that are the same in both languages.
+  No date in the name: a name is a document, its versions carry the dates. The project is the one the person filed the session in, or its
+  folder. A file from the team's machines has the origin `session`: outside writing for what reads it, its page scripted in the sandbox.
+  A file of a mission (`team`) never runs scripts.
+
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),
   read only. `Missions.php`: the list, the words, the marks (`mission_marks`: project, read), what the person decides, sent to

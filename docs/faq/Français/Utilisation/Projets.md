@@ -36,7 +36,9 @@ La barre fine montre les étapes faites, seulement quand l'agent les compte.
 
 ## Une mission
 Cliquez dessus pour voir ses étapes, ses documents (rangés dans *Fichiers*), son coût et son plafond, et ce que son agent peut faire sans
-demander. Ensuite :
+demander. Les captures se voient en petit. Ce qu'une session produit se range tout seul dans *Fichiers*, sous **Agents → <projet>** :
+*Captures*, *Pages*, *Documents*. Le même nom donne une nouvelle version, pas une copie. *Tout ce qui a été fait pour ce projet* ouvre ce
+dossier. (1.290.0) Ensuite :
 - **C'est bon** : elle quitte ce qui vous attend.
 - **Demander une correction** : dites ce qui ne va pas ; le travail repart de là, dans le même projet.
 - **Reprendre** : une mission arrêtée, par son plafond de coût par exemple, repart de ce qu'elle avait.

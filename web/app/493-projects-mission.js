@@ -28,7 +28,8 @@ function pjPane(focus) {
 function pjDraw(box, m) {
   const steps = m.steps.map(s => `<li class="${s.state}">${icon({ done: 'check', now: 'loader-circle', bad: 'x' }[s.state] || 'circle-dashed')}<span class="no-i18n">${s.code ? `<code>${esc(s.name)}</code>` : esc(s.name)}</span></li>`).join('');
   const docs = m.documents.map((d, i) => d.url ? `<a class="pj-doc" href="${esc(d.url)}" target="_blank" rel="noopener">${icon('external-link')}<span><b class="no-i18n">${esc(d.name)}</b></span></a>`
-    : `<button type="button" class="pj-doc" data-doc="${i}">${icon('file-text')}<span><b class="no-i18n">${esc(d.name.replace(/\.md$/i, ''))}</b><small>${esc(t('In Files, {folder}', { folder: d.folder }))}</small></span>${icon('chevron-right')}</button>`).join('');
+    : `<button type="button" class="pj-doc" data-doc="${i}">${d.kind === 'image' ? `<img src="api/files/${d.id}/thumb" alt="" loading="lazy">` : icon(/\.html?$/i.test(d.name) ? 'globe' : 'file-text')}<span><b class="no-i18n">${esc(d.name.replace(/\.md$/i, ''))}</b><small>${esc(t('In Files, {folder}', { folder: d.folder }))}</small></span>${icon('chevron-right')}</button>`).join('');
+  const made = m.documents.map(d => /^\/Agents\/[^/]+(?=\/)/.exec(d.folder || '')?.[0]).filter(Boolean).map(f => '#library' + f.split('/').map(encodeURIComponent).join('/'))[0]; // where AgentFiles puts them away
   const cost = m.cost == null ? '' : `<p><b>${esc(usdf(m.cost))}</b> ${esc(m.cap ? t('of {cap} at most', { cap: usdf(m.cap) }) : m.estimated ? t('at list price, an estimate') : '')}</p>`;
   const since = m.ended ? t('ended {when}', { when: pilotAgo(m.at) }) : m.started ? t('for {time}', { time: pjFor(m.started) }) : '';
   const over = ['read', 'bad'].includes(m.state);
@@ -40,7 +41,7 @@ function pjDraw(box, m) {
       ${m.state === 'work' && m.note ? `<p class="pj-now no-i18n">${esc(m.note)}</p>` : ''}${m.state === 'bad' && m.note ? `<p class="pj-why no-i18n">${esc(m.note)}</p>` : ''}
       <div class="pj-pane-ask"></div>
       ${pjSect('Steps', steps ? pjBar(m) + `<ul class="pj-steplist">${steps}</ul>` : '')}
-      ${pjSect('Documents', docs)}
+      ${pjSect('Documents', docs && docs + (made ? `<a class="pj-rules" href="${esc(made)}">${esc(t('Everything made for this project'))}</a>` : ''))}
       ${m.result && !['work', 'wait', 'bad'].includes(m.state) ? `<details class="pj-more" ${docs ? '' : 'open'}><summary>${esc(t('What the agent answered'))}</summary><div class="doc no-i18n">${md(m.result)}</div></details>` : ''}
       ${m.asked ? `<details class="pj-more"><summary>${esc(t('What was asked'))}</summary><p class="pj-asked no-i18n">${esc(m.asked)}</p></details>` : ''}
       ${pjSect('Cost', cost)}

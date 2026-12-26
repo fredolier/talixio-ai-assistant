@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.290.0 (2026-12-26)
+- **What your agents make is put away by itself.** Captures, pages and documents go to the library under *Agents → <project>*, in *Captures*, *Pages*
+  or *Documents*. The same name again is a new version of the file instead of a copy beside it; a file you changed yourself is never replaced.
+- **You see the result in Projects**: a session's mission lists what it made, captures as small pictures, with a link to everything made for the project.
+- The sessions your agent team keeps open can send theirs (agent team 0.88.0). Such a file is read as someone else's writing, and a page runs its
+  scripts only in its closed sandbox, as for your own agents.
+
 ## 1.289.0 (2026-12-26)
 - **Fewer notifications.** What needs you (a question, a decision, a problem) still rings at once. What your agents have only *done* now waits up to
   an hour and comes in one message. Read it in the app meanwhile, and it does not ring at all.

@@ -35,7 +35,9 @@ the whole, whose conversation gets the news of every project.
 The thin bar shows the steps done, only when the agent counts them.
 
 ## One mission
-Click it to see its steps, its documents (filed in *Files*), what it cost and its cap, and what its agent may do without asking. Then:
+Click it to see its steps, its documents (filed in *Files*), what it cost and its cap, and what its agent may do without asking.
+Captures show as small pictures. What a session makes is put away by itself in *Files*, under **Agents → <project>**: *Captures*, *Pages*,
+*Documents*. The same name again is a new version, not a copy. *Everything made for this project* opens that folder. (1.290.0) Then:
 - **It is good**: it leaves what waits for you.
 - **Ask for a correction**: say what is wrong; the work goes on from there, in the same project.
 - **Go on**: a mission that stopped, at its cost cap for instance, starts again from what it had.
