@@ -237,11 +237,11 @@ final class PermCheck
     /** Set for one command, or for the shell: what these change is known. Any other name can make a program that reads run one. */
     private const PLAIN_VARS = '/^((LC_[A-Z]+|LANG|TZ|NO_COLOR|COLUMNS)=[\w.:+-]*|(GIT_PAGER|PAGER)=cat)$/D';
 
-    /** The variables a segment sets, but the harmless ones. */
+    /** What a segment changes for its command: the variables it sets, but the harmless ones, and the options of env (another folder…), but -i. */
     private static function sets(string $seg): array
     {
         $all = array_column(self::tokens($seg), 0);
-        return array_values(array_filter(array_slice($all, 0, count($all) - count(self::past($all))), fn($x) => preg_match('/^[A-Za-z_]\w*(\[.*\])?\+?=/s', $x) && !preg_match(self::PLAIN_VARS, $x)));
+        return array_values(array_filter(array_slice($all, 0, count($all) - count(self::past($all))), fn($x) => preg_match('/^[A-Za-z_]\w*(\[.*\])?\+?=/s', $x) && !preg_match(self::PLAIN_VARS, $x) || in_array('env', $all, true) && preg_match('/^-(?!i$)/', $x)));
     }
 
     /** Programs an option can make run or write something: their options must all show. */
@@ -258,8 +258,8 @@ final class PermCheck
     {
         if (!$w || basename($w[0]) !== 'git') return false;
         if ($moved || preg_grep('/^--(git-dir|work-tree)/', $w)) return true;
-        $at = array_search('-C', $w, true);
-        return ($at !== false && $at < (int)array_search(self::gitSub(array_slice($w, 1)), $w, true) && ($cwd === '' || rtrim($w[$at + 1] ?? '', '/') !== rtrim($cwd, '/')));
+        $folders = self::gitHead(array_slice($w, 1))[1];
+        return $folders && ($cwd === '' || count($folders) > 1 || rtrim($folders[0], '/') !== rtrim($cwd, '/'));
     }
 
     /** Does this segment only read, whatever its variables, patterns and wrappers turn into? */
@@ -314,11 +314,13 @@ final class PermCheck
         if (in_array($c, ['python', 'python3', 'node', 'perl', 'ruby', 'php'], true) && array_intersect($args, ['-c', '-e', '-r'])) return 'hidden';
         if (preg_match('#^(/tmp/|/var/tmp/|/dev/shm/)#', $w[0]) || preg_grep('#^(/tmp/|/var/tmp/)\S*\.(sh|bash|py|php|js|pl)$#', $args)) return 'script';
         if ($c === 'git') {
-            $sub = self::gitSub($args);
-            if (in_array($sub, ['push', 'filter-branch', 'filter-repo'], true)) return 'git';
-            if ($sub === 'reset' && str_contains($line, ' --hard')) return 'git';
-            if ($sub === 'clean' || ($sub === 'checkout' && str_contains($line, ' -- ')) || ($sub === 'branch' && preg_match('/ -(D|-delete)\b/', $line))) return 'delete';
-            if ($sub === 'rebase' || ($sub === 'commit' && str_contains($line, ' --amend'))) return 'git';
+            [$sub, , $known] = self::gitHead($args);
+            foreach ($known ? [$sub] : $args as $sub) { // not known: any of its words may be the subcommand
+                if (in_array($sub, ['push', 'filter-branch', 'filter-repo'], true)) return 'git';
+                if ($sub === 'reset' && str_contains($line, ' --hard')) return 'git';
+                if ($sub === 'clean' || ($sub === 'checkout' && str_contains($line, ' -- ')) || ($sub === 'branch' && preg_match('/ -(D|-delete)\b/', $line))) return 'delete';
+                if ($sub === 'rebase' || ($sub === 'commit' && str_contains($line, ' --amend'))) return 'git';
+            }
         }
         if (in_array($c, ['npm', 'pnpm', 'yarn', 'bun', 'pip', 'pip3', 'uv', 'poetry', 'gem', 'cargo', 'go', 'composer', 'apt', 'apt-get', 'brew', 'snap', 'dnf', 'yum', 'apk'], true)
             && array_intersect($args, ['install', 'i', 'add', 'publish', 'remove', 'uninstall', 'upgrade', 'update', 'ci'])) return in_array('publish', $args, true) ? 'deploy' : 'install';
@@ -383,14 +385,29 @@ final class PermCheck
     /** The agent's own folder (its settings, hooks, commands), named anywhere, even as a redirection's target (1.67.4). */
     private static function namesSettings(string $cmd): bool { return (bool)preg_match('#(?<![\w.-])\.claude(?=/|$|[\s\'"`;|&)])#', $cmd); }
 
-    private static function gitSub(array $args): string
+    /**
+     * What git is asked before its subcommand: [the subcommand, the folders of -C, whether the rest there is known]. A closed list:
+     * git has options that take a value and more to come, so after any other one, which word is the subcommand does not show.
+     * @return array{0:string,1:string[],2:bool}
+     */
+    private static function gitHead(array $args): array
     {
+        $folders = []; $known = true;
         for ($i = 0; $i < count($args); $i++) {
-            if (in_array($args[$i], ['-C', '-c', '--git-dir', '--work-tree'], true)) { $i++; continue; }
-            if ($args[$i] !== '' && $args[$i][0] === '-') continue;
-            return $args[$i];
+            if ($args[$i] === '-C') { $folders[] = $args[++$i] ?? ''; continue; }
+            if ($args[$i] === '' || $args[$i][0] !== '-') return [$args[$i], $folders, $known];
+            if (!in_array($args[$i], ['--no-pager', '-P'], true)) $known = false;
         }
-        return '';
+        return ['', $folders, $known];
+    }
+
+    /** What « git branch » lists with; a name along with it is a pattern only in the second case, else a branch it creates. */
+    private const BRANCH_LISTS = '/^(-a|-r|-v|-vv|--all|--remotes|--verbose|--show-current|--(sort|format)=.*|--list|-l|--(contains|merged|no-merged)(=.*)?)$/', BRANCH_PATTERNS = '/^(--list|-l|--(contains|merged|no-merged)(=.*)?)$/';
+
+    private static function branchLists(array $args): bool
+    {
+        $names = preg_grep('/^-/', $args, PREG_GREP_INVERT);
+        return !preg_grep(self::BRANCH_LISTS, preg_grep('/^-/', $args), PREG_GREP_INVERT) && (!$names || preg_grep(self::BRANCH_PATTERNS, $args));
     }
 
     /** An option of these names, whole or shortened as GNU and git accept it, with or without its value. */
@@ -404,14 +421,13 @@ final class PermCheck
     {
         $c = $w[0]; $args = array_slice($w, 1);
         if ($c === 'git') {
-            $sub = self::gitSub($args);
-            // 1.67.4: a setting given on the command line can run anything (core.fsmonitor, core.pager…); --output writes a file
-            foreach ($args as $a) { if ($a === $sub) break; if (preg_match('/^(-c|--config|--exec-path)/', $a)) return false; }
+            [$sub, , $known] = self::gitHead($args);
+            if (!$known) return false; // 1.67.4: a setting given on the command line can run anything (core.fsmonitor, core.pager…)
             if (self::option($args, 'output', 'ext-diff', 'textconv', 'filters', 'open-files-in-pager')) return false;
             if (!in_array($sub, self::GIT_READ, true)) return $sub === 'stash' && ($args[array_search('stash', $args, true) + 1] ?? '') === 'list' || $sub === 'config' && array_intersect($args, ['--get', '--list', '-l']);
             if ($sub === 'grep' && preg_grep('/^-[a-zA-Z]*O/', $args)) return false;
             if ($sub === 'reflog' && array_intersect($args, ['expire', 'delete', 'drop'])) return false;
-            if ($sub === 'branch' && preg_grep('/^-(-delete|-move|-copy|-force|-set-upstream-to|[a-zA-Z]*[dDmMcCfu])/', $args)) return false;
+            if ($sub === 'branch' && !self::branchLists(array_slice($args, array_search('branch', $args, true) + 1))) return false;
             if ($sub === 'remote' && array_diff($args, ['remote', '-v', '--verbose', 'show', 'get-url', 'origin'])) return false;
             return true;
         }
@@ -480,7 +496,9 @@ final class PermCheck
             foreach (self::split((string)($in['command'] ?? '')) ?? [] as $part) {
                 [$seg, $writes] = $part;
                 if (!empty($part[2])) return null; // a text of its own: another one next time
-                $w = self::words($seg); $sets = implode(' ', self::sets($seg));
+                $w = self::words($seg); $sets = self::sets($seg);
+                if (preg_grep('/^-/', $sets)) return null; // options of env
+                $sets = implode(' ', $sets);
                 if (!$w) { if ($sets !== '') $out[$sets] = [mb_substr($sets, 0, 200)]; continue; }
                 $moved = $moved || self::moves($w, $cwd);
                 if (self::otherGit($w, $moved, $cwd)) return null; // another repository each time, whatever its command
