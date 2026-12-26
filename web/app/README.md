@@ -62,6 +62,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `380-pilotage.js` | Agents: its three pages, the agents' autonomy |
 | `390-agents.js` | The agent board: wiring, refresh, team, new session |
 | `400-agents-sessions.js` | The agent board: objectives, a session's card and its pane |
+| `401-ai-sign-ins.js` | The agent board: the Google and Claude accounts the team's sessions run on |
 | `402-repositories.js` | The agent board: the repositories my agent team may open sessions on |
 | `403-git-tokens.js` | The same page: the git tokens of the team, given and never shown |
 | `404-agents-sources.js` | The agent board: what a proposed answer comes from, to forget or to keep |

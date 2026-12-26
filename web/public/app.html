@@ -178,6 +178,7 @@
             <div class="ab-tools">
               <button type="button" id="ab-new-btn" class="btn small" aria-expanded="false">New session</button>
               <button type="button" id="ab-repos-btn" class="btn small" aria-expanded="false" title="Choose the repositories your agent team may open Claude Code sessions on, GitHub and GitLab" hidden>+ Git repository</button>
+              <button type="button" id="ab-signs-btn" class="btn btn-quiet small" aria-expanded="false" title="Connect the Google account Gemini codes with, and renew the Claude one" hidden>AI sign-ins</button>
               <button type="button" id="ab-goal-btn" class="btn btn-quiet small" aria-expanded="false" title="Give a session an objective: it keeps going until the checks you set pass, then writes its report">Objectives</button>
               <button type="button" id="ab-connect" class="btn btn-quiet small" aria-expanded="false">Connect a machine</button>
               <button type="button" id="ab-auto-btn" class="btn btn-quiet small" aria-expanded="false">Autonomy</button>
@@ -290,6 +291,19 @@
               <div class="ab-pane-head"><h4>Autonomy</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
               <div class="pl-auto" id="pl-auto"></div></div>
             <div class="ab-tool ab-know" id="ab-know" hidden></div>
+            <div class="ab-tool ab-signs" id="ab-signs" hidden>
+              <div class="ab-pane-head"><h4>AI sign-ins</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
+              <p class="small muted">The accounts your agent team codes with. You sign in on Google's or Claude's own page; the sign-in stays on the team's machine.</p>
+              <div id="si-list"></div>
+              <form id="si-form" class="gt-form" hidden autocomplete="off">
+                <p id="si-for"></p>
+                <p id="si-note" class="small muted">On a personal plan, Google may keep and read what Gemini is shown. Only public repositories are given to it, unless the team's settings say otherwise; never a client's.</p>
+                <a id="si-open" class="btn btn-primary" target="_blank" rel="noopener noreferrer" hidden></a>
+                <div id="si-pw-row"><label for="si-pw">Your Talixio password</label><input id="si-pw" type="password" autocomplete="current-password"></div>
+                <div id="si-code-row"><label for="si-code" id="si-code-label">The code shown by the page</label><input id="si-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" class="no-i18n"></div>
+                <div class="row"><button class="btn" id="si-go" type="submit">Continue</button><button class="btn btn-quiet" id="si-cancel" type="button">Cancel</button><span id="si-state" class="small" role="status"></span></div>
+              </form>
+            </div>
             <div class="ab-tool ab-repos" id="ab-repos" hidden>
               <div class="ab-pane-head"><h4>Git repositories</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="Close">✕</button></div>
               <p class="small muted">Open a repository, and a sentence is enough to start a session on it. A client's stays out of Claude.</p>

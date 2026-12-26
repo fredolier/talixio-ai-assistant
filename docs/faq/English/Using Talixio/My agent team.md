@@ -281,6 +281,23 @@ Agents, **+ Git repository**, then **Git access** (version 0.77.0 of the team): 
 - « Only for the project… »: a token that the team's settings give one project; it is only changed there.
 - A forge of your own is not in the list? Write one of its repositories in the team's `CODE_PROJECTS` first.
 
+### Connect Google, for Gemini
+Agents, **AI sign-ins** (version 0.90.0 of the team). Your Google plan (AI Pro or Ultra) can code too, through Google's own program.
+
+1. **Connect Google**, then your Talixio password. The first time takes a minute or two: Google's program comes to the team's machine.
+2. **Open the page of Google**, sign in, copy the code it shows, paste it and press **Continue**. If a question comes next (which plan), type your answer.
+
+Then say « have Gemini add the total on demo », with the whole task: Gemini works alone, on its own branch, and you approve first. Follow it in Agents.
+
+- On a personal plan, Google may keep, read and learn from what Gemini is shown. So only **public repositories** are given to it. The rule `gemini` on a project's
+  line in the team's `CODE_PROJECTS` allows one more. A client's repository, or one that stays in Europe, is always refused.
+- One account only: Google does not allow the plans of several people to be put together.
+- Your plan has a quota. Past it, the session ends and says so; what it did is on its branch. No paid credit is used.
+- **Disconnect** removes the sign-in from the team's machine, once no Gemini session runs. You can also remove Antigravity's access in your Google account.
+- The code is only for this page. Never write it in a conversation.
+
+**Claude** is on the same page: **Renew** when its sign-in has ended, with the same account as before. Its very first sign-in is made on the sessions machine.
+
 ## Models and routes
 The same tab lists the team's **routes**: a route names several models in order of preference (for example a European
 model first, then another provider). For each model: its region (Europe or outside Europe), the calls and tokens it took

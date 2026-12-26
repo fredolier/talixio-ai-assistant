@@ -19,12 +19,15 @@ final class CodeSessionTools
             ['project' => ['type' => 'string', 'description' => 'the repository, as the user said it'], 'name' => ['type' => 'string', 'description' => 'optional: a short name for the session, its subject; the same name again takes up that session\'s conversation'],
              'branch' => ['type' => 'string', 'description' => 'optional: the branch its work starts from'], 'task' => ['type' => 'string', 'description' => 'optional: what it should do first, self-contained'],
              'done' => ['type' => 'string', 'description' => 'optional: what must be true and shown for it to be finished, in the user\'s words'],
+             'agent' => ['type' => 'string', 'enum' => ['claude', CodeSessions::GEMINI], 'description' => 'optional: gemini when the user asks for Gemini. It works alone on task, which it then needs, on public repositories; done, branch and another do not apply'],
              'another' => ['type' => 'boolean', 'description' => 'optional: one more beside the session already open under that name']], ['project'],
             function (array $a) {
                 if (($g = $this->tools->outsideRuntime('Open a Claude Code session on my agent team')) !== null) return $g;
+                if (self::byGemini($a)) return $this->said(fn($s) => $s->gemini($this->same($s, (string)$a['project']), (string)($a['name'] ?? ''), (string)($a['task'] ?? '')));
                 return $this->said(fn($s) => $s->open($this->same($s, (string)$a['project']), (string)($a['name'] ?? ''), (string)($a['branch'] ?? ''), (string)($a['task'] ?? ''), !empty($a['another']), (string)($a['done'] ?? '')));
             },
-            fn(array $a) => 'Open a Claude Code session on ' . $this->shown((string)$a['project']) . (trim((string)($a['name'] ?? '')) !== '' ? ', named ' . mb_substr((string)$a['name'], 0, 60) : '')
+            fn(array $a) => self::byGemini($a) ? 'Give a task to Gemini, on ' . $this->shown((string)$a['project']) . " (its code goes to Google, on your plan):\n" . AgentNetwork::shown((string)($a['task'] ?? ''), 1200)
+                : 'Open a Claude Code session on ' . $this->shown((string)$a['project']) . (trim((string)($a['name'] ?? '')) !== '' ? ', named ' . mb_substr((string)$a['name'], 0, 60) : '')
                 . (trim((string)($a['branch'] ?? '')) !== '' ? ', from the branch ' . mb_substr((string)$a['branch'], 0, 100) : '') . (trim((string)($a['task'] ?? '')) !== '' ? ":\n" . AgentNetwork::shown((string)$a['task'], trim((string)($a['done'] ?? '')) !== '' ? Goals::MAX_GUIDE : 1200) : '')
                 . (trim((string)($a['done'] ?? '')) !== '' ? "\nThe assistant follows it for " . Goals::FOLLOW_HOURS . " h at most, until: " . AgentNetwork::shown((string)$a['done'], Goals::MAX_DONE) . "\nWhen a session of that name is already open, it is the one given this objective." : ''),
             fn(array $a) => ['project' => $this->pinned($this->app->codeSessions()->project((string)($a['project'] ?? '')), (string)($a['project'] ?? ''))] + $a);
@@ -62,6 +65,8 @@ final class CodeSessionTools
                 return ['repository' => $this->pinned($r['address'], CodeRepositories::full($r) . ($r['via'] !== '' ? ", with the token given for {$r['via']}" : '') . ($r['state'] === 'client' ? ', marked as a client\'s until now' : ''))] + $a;
             });
     }
+
+    private static function byGemini(array $a): bool { return ($a['agent'] ?? '') === CodeSessions::GEMINI; }
 
     /** Keeps how to tell what was found, and gives it back as the argument. */
     private function pinned(string $found, string $told): string

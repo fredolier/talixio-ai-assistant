@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.296.0 (2026-12-27)
+- **Connect your Google account, and Gemini codes for you.** Agents → *AI sign-ins* → *Connect Google*: a Google page opens, you sign in, and you
+  paste the code it shows. Nothing to do in a terminal. Then say « have Gemini add the total on demo »: your agent team gives the task to Google's own
+  program, on your plan, with the same branch and the same checks as Claude Code. It works alone; its result comes in Agents (agent team 0.90.0).
+- **Claude's sign-in is renewed on the same page** when it ends, with the same account.
+- On a personal plan, Google may keep and read what Gemini is shown: only public repositories are given to it, unless the team's settings allow one
+  more. Never a client's.
+
 ## 1.292.0 (2026-12-26)
 - **An objective goes on until its work is in the project.** Once the second session has read it, and only where you allowed merging (Agents →
   Rights → *Merge their work*), the session asks for its merge; your agent team checks and makes it as before. Elsewhere the merge waits for you,
