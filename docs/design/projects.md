@@ -24,6 +24,31 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **One conversation per project** (1.285.0): a space of the same kind, `_projects-<hash of the name>`, made when the project is opened. The page's
   own conversation is told everything, a project's what belongs to it. A project talked about stays in the list without missions.
 
+- **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
+  the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
+  least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the
+  daily cap, the plan's share; plus 20 rounds and a day. Given from the page or by talking (`goal_follow`, approved first).
+  Opening a session with what must be true at the end (`team_session_open`, `done`) does both with one approval: the objective waits for its
+  session's first report (`Goals::opening`), half an hour at most.
+  With an objective, a spoken yes is not enough (class B). What waits for the person stays theirs until they answer: a turn they did not
+  start (the team's wake-up, a notice of type `woken`) changes nothing to it.
+
+- **A second pair of eyes** (1.291.0, `GoalReview`): « reached » opens one session more at the agent team, from the branch of the first
+  (`reviewing`, one hour at most). It gets the objective, what must be true, and the last answer as data; it is asked to change nothing (a rule
+  given to the model: what it would write stays on its own branch). Its last line is a verdict. Remarks go back once, as data; no verdict, no
+  session or no branch ends the objective on the assistant's reading, and says so: a review never holds the work, and never passes for one that
+  was made. The reviewer is no mission, nobody answers it, and it is closed once read. One review for each objective: a session more is spent.
+- **To the merge** (1.292.0, `GoalMerge`): reviewed, and only in a repository where the person turned merging on, the session is told to ask for
+  its merge (`merging`, an hour and a half at most). The agent team decides, as for any merge. Without the review, nothing is asked from here. The
+  session is told not to ask before. Production is never started; *Check what is installed* gives the session one more objective, looking only.
+- **What the others do** (1.291.0, `AgentHub::others`): each report of a team session brings back the other open ones of its project: title,
+  branch, at work or waiting. Never what they answered: a session does not speak to another through the board.
+
+- **What the agents make** (1.290.0, `AgentFiles`): `/Agents/<project>/Captures`, `Pages`, `Documents`, words that are the same in both languages.
+  No date in the name: a name is a document, its versions carry the dates. The project is the one the person filed the session in, or its
+  folder. A file from the team's machines has the origin `session`: outside writing for what reads it, its page scripted in the sandbox.
+  A file of a mission (`team`) never runs scripts.
+
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),
   read only. `Missions.php`: the list, the words, the marks (`mission_marks`: project, read), what the person decides, sent to

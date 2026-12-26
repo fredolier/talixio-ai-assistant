@@ -1409,7 +1409,7 @@ final class Tools
     /** Tools that change something or send something out: after content written by others, they ask first. */
     public const EFFECTS = ['mission_stop', 'mission_project', 'mission_tidy', 'goal_decision', 'infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'agents_rules_change', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
-        'cancel_job', 'cancel_task', 'common_save', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
+        'cancel_job', 'cancel_task', 'common_save', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'goal_follow', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',
         'kb_move', 'kb_save_note', 'kb_trash', 'mail_send', 'memory_append', 'memory_replace', 'mind_observe', 'peer_ask', 'peer_publish',
         'peer_send', 'role_case_add', 'role_evaluate', 'role_improve', 'role_install', 'role_publish', 'role_record', 'role_save', 'routine_feedback',

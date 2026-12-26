@@ -110,7 +110,7 @@ final class TeamVisibility
             if ($dow === 1 && $o['week'] !== date('o-W', $now)) {
                 $o['week'] = date('o-W', $now);
                 $this->replace($o);
-                try { $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: the week', ['title' => $o['title']]), $this->weekText($o, $now), type: 'agent'); $said++; }
+                try { $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: the week', ['title' => $o['title']]), $this->weekText($o, $now), type: 'news'); $said++; }
                 catch (\Throwable $e) { Log::info('team visibility: week notice failed: ' . $e->getMessage()); }
             }
         }
@@ -271,7 +271,7 @@ final class TeamVisibility
         $what = I18n::t($this->app, $r['channel'] === 'article' ? 'an article' : 'a post');
         try {
             $this->app->notifier()->notify(I18n::t($this->app, 'Objective « {title} »: {what} goes out at {time}', ['title' => $o['title'], 'what' => $what, 'time' => date('H:i', $r['due'])]),
-                I18n::t($this->app, '« {start} » To hold it, say « annule la publication ».', ['start' => mb_substr($r['title'], 0, 160)]) . "\n---\n" . mb_substr($text, 0, 3000), type: 'agent');
+                I18n::t($this->app, '« {start} » To hold it, say « annule la publication ».', ['start' => mb_substr($r['title'], 0, 160)]) . "\n---\n" . mb_substr($text, 0, 3000), type: 'agent', before: (int)$r['due']);
             return 1;
         } catch (\Throwable $e) { Log::info('team visibility: notice failed: ' . $e->getMessage()); return 0; }
     }

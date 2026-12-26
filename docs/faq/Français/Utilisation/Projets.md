@@ -36,10 +36,17 @@ La barre fine montre les étapes faites, seulement quand l'agent les compte.
 
 ## Une mission
 Cliquez dessus pour voir ses étapes, ses documents (rangés dans *Fichiers*), son coût et son plafond, et ce que son agent peut faire sans
-demander. Ensuite :
+demander. Les captures se voient en petit. Ce qu'une session produit se range tout seul dans *Fichiers*, sous **Agents → <projet>** :
+*Captures*, *Pages*, *Documents*. Le même nom donne une nouvelle version, pas une copie. *Tout ce qui a été fait pour ce projet* ouvre ce
+dossier. (1.290.0) Ensuite :
 - **C'est bon** : elle quitte ce qui vous attend.
 - **Demander une correction** : dites ce qui ne va pas ; le travail repart de là, dans le même projet.
 - **Reprendre** : une mission arrêtée, par son plafond de coût par exemple, repart de ce qu'elle avait.
+- **Donner un objectif**, sur une session que votre équipe d'agents garde ouverte : dites ce qu'il faut pour que ce soit fini. L'assistant lit chacune
+  de ses réponses, règle les questions techniques, l'envoie à l'étape suivante, et ne vient vous voir que pour une décision qui vous revient
+  ou quand c'est atteint. Il juge d'après ce que la session montre, sans lancer de commande lui-même. Avant de le dire fini, une seconde session, qui n'a pas écrit le travail, le relit, et ses remarques repartent une fois à la première (une session de plus sur votre forfait ; à éteindre dans Réglages → Mon équipe d'agents). Là où vous avez autorisé la fusion, son travail est ensuite fusionné tout seul, sauf si la relecture n'a pas pu se faire ou si vous avez demandé autre chose entre-temps ; ce qu'elle répare après des remarques n'est pas relu une seconde fois. Une fusion déjà demandée peut encore se faire après l'arrêt de l'objectif : la session reçoit l'ordre de la reprendre. Une fois que vous l'avez installé, *Vérifier ce qui est installé* envoie la session regarder à l'adresse que vous donnez. Il s'arrête seul au bout d'un jour, de 20 tours ou de 3 réponses identiques ;
+  arrêter l'objectif laisse la session ouverte. Aussi en le demandant : « mène l'import CSV de la boutique jusqu'à ce que
+  son test passe » ouvre la session et lui donne l'objectif, avec un seul oui.
 - **Arrêter la mission** : demandé deux fois, car une mission ne se met pas en pause.
 - **Son projet**, au-dessus du titre : cliquez pour ranger la mission sous un autre nom, ou un nouveau.
 

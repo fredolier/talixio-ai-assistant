@@ -2,7 +2,7 @@
 
 // 1.57.0: the objectives, and the form for a new one (the same machines and folders as a new session)
 const AB_GOAL_STATE = () => ({ starting: t('starting'), working: t('working'), checking: t('running the checks'), checked: t('waiting for the assistant\'s read'),
-  needs_you: t('waits for you'), reporting: t('writing its report'), done: t('objective met'), paused: t('paused'), stopped: t('stopped'), failed: t('could not start') });
+  needs_you: t('waits for you'), reporting: t('writing its report'), reviewing: t('reviewed by another session'), merging: t('waiting for its merge'), done: t('objective met'), paused: t('paused'), stopped: t('stopped'), failed: t('could not start') });
 function abGoalRender() {
   const ms = AB.machines.filter(m => m.listening), sel = $('#ab-goal-machine'), cur = sel.value;
   $('#ab-goal-none').hidden = !!ms.length; $('#ab-goal-form').hidden = !ms.length;

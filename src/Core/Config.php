@@ -85,6 +85,7 @@ final class Config
     public string $transcribeModel = '';
     public bool $teamWake = true;               // 1.239.0: a mission of the team started from the chat wakes the assistant when it ends
     public string $teamWakeTier = 'standard';   // 1.243.0: TALIXIO_TEAM_WAKE=deep: those wakes use the strongest model (never Claude at the Confidential level)
+    public bool $teamReview = true;             // 1.291.0: work found finished is read by a second session of the team first (GoalReview)
     public string $teamUrl = '';                // 1.138.0: my agent team (Talixio Agent Network's master, AgentNetwork)
     public string $teamToken = '';              // its scoped token (approve)
     public string $teamFingerprint = '';        // the master's certificate fingerprint (sha256, hex)
@@ -226,6 +227,11 @@ final class Config
     public array $notify = [];
     /** @var array<string,list<string>> notification type => channels (TALIXIO_NOTIFY_ROUTES, 1.68.0); a type not set has its default */
     public array $notifyRoutes = [];
+    /** « 23-8 »: from 23:00 to 8:00 (TALIXIO_NOTIFY_NIGHT, 1.289.0) */
+    public const NIGHT = '/^([01]?\d|2[0-3])-([01]?\d|2[0-3])$/D';
+    public string $notifyNight = '23-8';
+    /** minutes the news of the agents wait to be grouped; 0 = each at once */
+    public int $notifyGroup = 60;
     public string $smtpHost = '';
     public int $smtpPort = 587;
     public string $smtpSecurity = 'auto';       // auto | starttls | tls | none
@@ -347,6 +353,7 @@ final class Config
         }
         $c->transcribeLexicon = mb_substr($e('TALIXIO_TRANSCRIBE_LEXICON', ''), 0, 4000);
         $c->voiceClasses = mb_substr($e('TALIXIO_VOICE_CLASSES', ''), 0, 2000);
+        $c->teamReview = !in_array(strtolower(trim($e('TALIXIO_TEAM_REVIEW', '1'))), ['0', 'off', 'false', 'no'], true);
         $c->teamUrl = trim($e('TALIXIO_TEAM_URL', ''));
         $c->teamWake = strtolower(trim($e('TALIXIO_TEAM_WAKE', 'on'))) !== 'off';
         $c->teamWakeTier = strtolower(trim($e('TALIXIO_TEAM_WAKE', 'on'))) === 'deep' ? 'deep' : 'standard';
@@ -560,6 +567,8 @@ final class Config
         $c->signalAllowed = array_values(array_filter(array_map('trim', explode(',', $e('TALIXIO_SIGNAL_ALLOWED'))), 'strlen'));
         $c->notify = $list($e('TALIXIO_NOTIFY', 'ntfy,webpush,telegram,email,signal'));
         $c->notifyRoutes = self::routes($e('TALIXIO_NOTIFY_ROUTES'));
+        $c->notifyNight = str_replace(' ', '', $e('TALIXIO_NOTIFY_NIGHT', '23-8'));
+        $c->notifyGroup = max(0, min(720, (int)$e('TALIXIO_NOTIFY_GROUP', '60')));
         date_default_timezone_set($c->timezone);
         return $c;
     }

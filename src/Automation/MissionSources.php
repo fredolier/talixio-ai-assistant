@@ -16,7 +16,7 @@ final class MissionSources
     /** A session is not a mission given once: ended or read, it stays in sight for two days. */
     private const SESSION_DAYS = 2;
     private const STATES = [
-        'queued' => 'work', 'running' => 'work', 'finalizing' => 'work', 'starting' => 'work', 'working' => 'work', 'checking' => 'work', 'checked' => 'work', 'reporting' => 'work', 'waiting' => 'work', 'ready' => 'work',
+        'queued' => 'work', 'running' => 'work', 'finalizing' => 'work', 'starting' => 'work', 'working' => 'work', 'checking' => 'work', 'checked' => 'work', 'reporting' => 'work', 'reviewing' => 'work', 'merging' => 'work', 'waiting' => 'work', 'ready' => 'work',
         'needs_you' => 'wait', 'permission' => 'wait', 'paused' => 'bad', 'done' => 'read', 'achieved' => 'read', 'ended' => 'read',
         'failed' => 'bad', 'impossible' => 'bad', 'expired' => 'bad', 'cancelled' => 'stop', 'stopped' => 'stop'];
 
@@ -109,19 +109,23 @@ final class MissionSources
     private function goals(int $since): array
     {
         $list = array_filter($this->app->agentHub()->goals()->all(), fn($g) => $g['active'] || $g['updated'] >= $since);
+        $made = $this->app->agentFiles()->made(array_values(array_filter(array_column($list, 'session'))));
         return array_values(array_map(fn($g) => $this->mission('goal', $g['id'], $g['title'], $g['state'], ['project' => $g['project'], 'started' => $g['created'], 'ended' => $g['active'] || $g['state'] === 'paused' ? 0 : $g['updated'],
             'at' => $g['updated'], 'note' => (string)($g['ask']['why'] ?? $g['why']), 'ask' => $g['ask'] ? ['why' => (string)($g['ask']['why'] ?? ''), 'text' => (string)($g['ask']['text'] ?? '')] : null,
-            'steps' => array_map(fn($r) => ['name' => (string)$r['cmd'], 'state' => !empty($r['ok']) ? 'done' : ($g['active'] ? 'todo' : 'bad'), 'code' => true], $g['result']),
-            'agent' => $g['machine'], 'open' => $g['session'], 'can' => ['stop' => true, 'continue' => $g['state'] === 'paused', 'correct' => false]]), $list));
+            'steps' => $g['read'] ? array_map(fn($s) => ['name' => $this->t($s[0]), 'state' => $s[1]], $g['stages']) : array_map(fn($r) => ['name' => (string)$r['cmd'], 'state' => !empty($r['ok']) ? 'done' : ($g['active'] ? 'todo' : 'bad'), 'code' => true], $g['result']),
+            'documents' => $made[$g['session']] ?? [], 'agent' => $g['machine'], 'open' => $g['session'], 'can' => ['stop' => true, 'continue' => $g['state'] === 'paused', 'correct' => false, 'installed' => $g['read'] && $g['state'] === 'done' && $g['stages'] !== []]]), $list));
     }
 
     /** The sessions of the coding agents that no objective, role or development accounts for. */
     private function sessions(int $now): array
     {
-        $goals = array_column($this->app->agentHub()->goals()->all(), 'session');
+        // a session given an objective is a mission of its own again once it ended; one started for it never was
+        $goals = array_column(array_filter($this->app->agentHub()->goals()->all(), fn($g) => !$g['read'] || $g['active'] || $g['state'] === 'paused'), 'session');
         $jobs = $this->app->store->q("SELECT session FROM jobs WHERE session != ''")->fetchAll(\PDO::FETCH_COLUMN);
-        $out = [];
-        foreach ($this->app->agentHub()->recent($now - self::SESSION_DAYS * 86400, self::SESSIONS) as $s) {
+        $goals = [...$goals, ...$this->app->agentHub()->goals()->reviewers()]; // read with the objective they review
+        $out = []; $recent = $this->app->agentHub()->recent($now - self::SESSION_DAYS * 86400, self::SESSIONS);
+        $made = $this->app->agentFiles()->made(array_column($recent, 'id'));
+        foreach ($recent as $s) {
             if (in_array($s['id'], $goals, true) || in_array($s['id'], $jobs, true) || trim($s['asked'] . $s['last_message']) === '') continue;
             $asks = $s['question'] !== '' || (bool)preg_match('/\?\s*$|^\s*(?:\*\*)?A[).]/mu', mb_substr($s['last_message'], -600));
             $state = match (true) {
@@ -133,7 +137,7 @@ final class MissionSources
             };
             $out[] = $this->mission('session', $s['id'], MissionWords::title($s['asked']) ?: $s['project'], $state, ['project' => $s['project'], 'started' => $s['started'], 'at' => $s['updated'],
                 'ended' => $state === 'working' || $state === 'permission' || $state === 'needs_you' ? 0 : $s['updated'], 'seen' => $s['column'] !== 'need', 'note' => $s['doing'] ?: $s['last_message'], 'session' => $s,
-                'cost' => $s['cost'], 'estimated' => true, 'agent' => $s['machine'], 'open' => $s['id'], 'can' => ['stop' => !in_array($s['state'], ['ended', 'stopped'], true), 'correct' => !in_array($s['state'], ['ended', 'stopped'], true)]]);
+                'documents' => $made[$s['id']] ?? [], 'cost' => $s['cost'], 'estimated' => true, 'agent' => $s['machine'], 'open' => $s['id'], 'can' => ['objective' => in_array($s['agent'], Goals::FOLLOWS, true) && !in_array($s['state'], ['ended', 'stopped'], true), 'stop' => !in_array($s['state'], ['ended', 'stopped'], true), 'correct' => !in_array($s['state'], ['ended', 'stopped'], true)]]);
         }
         return $out;
     }
@@ -173,7 +177,7 @@ final class MissionSources
     private function mission(string $kind, string|int $key, string $title, string $state, array $more): array
     {
         $steps = $more['steps'] ?? []; $over = in_array(self::STATES[$state] ?? 'work', ['read', 'bad', 'stop'], true);
-        $can = ($more['can'] ?? []) + ['stop' => false, 'correct' => false, 'continue' => false];
+        $can = ($more['can'] ?? []) + ['stop' => false, 'correct' => false, 'continue' => false, 'objective' => false, 'installed' => false];
         if ($state !== 'paused' && $over) $can['stop'] = $kind === 'session' && $can['stop'];
         if (!$over && $kind !== 'session') $can['correct'] = false;
         if (!$over || $state === 'done' || $state === 'achieved') $can['continue'] = false;
@@ -199,7 +203,7 @@ final class MissionSources
     private function document(int $id): ?array
     {
         $f = $id ? $this->app->files()->get($id) : null;
-        return $f && empty($f['deleted_at']) ? ['id' => (int)$f['id'], 'name' => (string)$f['name'], 'folder' => (string)$f['folder']] : null;
+        return $f && empty($f['deleted_at']) ? ['id' => (int)$f['id'], 'name' => (string)$f['name'], 'folder' => (string)$f['folder'], 'kind' => (string)$f['kind']] : null;
     }
 
     private function files(string $mission): array { return array_values(array_filter(array_map(fn($f) => $this->document($f['id']), $this->app->teamFiles()->of($mission)))); }

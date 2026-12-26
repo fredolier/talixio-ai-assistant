@@ -121,7 +121,7 @@ final class TeamMissions
                 . ($files ? "\n\n" . I18n::t($this->app, 'Its files, in the library: {files}', ['files' => implode(', ', $files)]) : '')
                 . ($result !== '' ? "\n\n" . mb_substr($result, 0, 600) . (mb_strlen($result) > 600 ? '…' : '') : '')
                 . "\n\n" . I18n::t($this->app, 'The whole result: Projects, or ask « what did my team find? ».');
-            try { $this->app->notifier()->notify($title, $text, level: 'internal', type: 'agent'); return 1; } catch (\Throwable $e) { Log::info('team missions: notice failed: ' . $e->getMessage()); return 0; }
+            try { $this->app->notifier()->notify($title, $text, level: 'internal', type: in_array($o['state'], ['achieved', 'stopped'], true) ? 'news' : 'agent'); return 1; } catch (\Throwable $e) { Log::info('team missions: notice failed: ' . $e->getMessage()); return 0; }
     }
 
     public const WAKES_A_DAY = Objectives::WAKES_A_DAY;
@@ -156,7 +156,7 @@ final class TeamMissions
         $this->app->store->set(self::OTHERS_KEY, json_encode($seen));
         if ($added === 0) return 0;
         try { $this->app->notifier()->notify(I18n::t($this->app, '{n} prospect(s) added to the follow-up.', ['n' => $added]),
-            I18n::t($this->app, 'Found by my agent team in a mission given by Claude. Nobody was written to: see « my prospects ».'), level: 'internal', type: 'agent'); return 1; }
+            I18n::t($this->app, 'Found by my agent team in a mission given by Claude. Nobody was written to: see « my prospects ».'), level: 'internal', type: 'news'); return 1; }
         catch (\Throwable $e) { Log::info('team missions: notice failed: ' . $e->getMessage()); return 0; }
     }
     private const MAX_PROSPECTS = 50;

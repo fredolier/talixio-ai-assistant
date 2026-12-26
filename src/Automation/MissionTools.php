@@ -15,6 +15,7 @@ final class MissionTools
     public const PROMPT = "\n\n## The Projects conversation\nThis is where the user steers everything entrusted to agents. The page shows the missions beside this conversation, so do not list them unless asked.\n"
         . "- One message may hold several subjects: split it, and start one mission per subject (delegate for research and writing; the team or coding tools for the rest). Independent ones start together.\n"
         . "- File each mission in a project: reuse a name given by missions when the subject belongs there, otherwise a new short one. Then say in one line per subject what you entrusted and in which project.\n"
+        . "- « Lead X until … », « see that … gets done » on a code project: team_session_open with done, or goal_follow for a session already open. One yes, then it is followed; do not ask how to code it.\n"
         . "- Do not start work the user is only thinking about: if the request is unclear in a way that changes the result, ask one question with 2 or 3 choices (A, B, C), the one you advise first.\n"
         . "- Before saying where something stands, call missions: never answer from memory. Say what waits for the user first, then what is stuck and why, then what moves.\n"
         . "- « Stop X » is mission_stop; there is no pause. A message that starts with a mission's title in « » is about that mission.\n"

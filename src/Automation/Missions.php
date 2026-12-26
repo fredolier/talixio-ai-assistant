@@ -76,6 +76,12 @@ final class Missions
     }
 
     /** Files a mission in a project ('' = back to where it would be on its own). */
+    /** The project the person filed this mission in; '' when they did not. */
+    public function filedIn(string $id): string
+    {
+        return (string)$this->app->store->q('SELECT project FROM mission_marks WHERE id = ?', [$id])->fetchColumn();
+    }
+
     public function file(string $id, string $project): string
     {
         $project = mb_substr(trim((string)preg_replace('/\s+/u', ' ', $project)), 0, self::PROJECT_NAME);

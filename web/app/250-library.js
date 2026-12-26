@@ -273,7 +273,7 @@ async function showLibTrash() {
 
 // ---- recent changes: what was created or changed lately, and by whom ----
 const RECENT_RANGES = [[1, 'Last hour'], [24, 'Today'], [48, '2 days'], [168, '7 days']];
-const RECENT_BY = { you: 'you', assistant: 'the assistant', routine: 'a routine', webdav: 'the network drive', share: 'a share' };
+const RECENT_BY = { you: 'you', agent: 'an agent', assistant: 'the assistant', routine: 'a routine', webdav: 'the network drive', share: 'a share' };
 let recentHours = (() => { let h = 0; try { h = +localStorage.getItem(LSK + 'talixio.lib.recent'); } catch {} return RECENT_RANGES.some(([x]) => x === h) ? h : 24; })(); // the period last chosen (this browser)
 /** 1.235.0: the toolbar's « Recent changes » and the tree's first entry count what others changed in 7 days and you have not opened. */
 function libChanges(n) {

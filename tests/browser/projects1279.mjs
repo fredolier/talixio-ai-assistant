@@ -55,6 +55,15 @@ export default async ({ browser, base, check }) => {
     check('projects: where everything stands, what waits first', /1 question · 1 à lire · 1 bloquée · 1 en cours/.test(said.sum) && said.groups.length === 5 && said.asks === 1 && said.lines === 4, JSON.stringify(said));
     check('projects: what an agent wrote is text, never a tag', said.img === 0);
 
+    // 1.290.0: what a session made: a capture seen in small, a page, and the project's folder
+    list.push(mission({ id: 'session-fleet:a', kind: 'session', project: 'site', title: 'La page', documents: [{ id: 999991, name: 'accueil.png', folder: '/Agents/mon site/Captures', kind: 'image' }, { id: 999992, name: 'maquette.html', folder: '/Agents/mon site/Pages', kind: 'text' }] }));
+    await p.route('**/api/files/999991/thumb', r => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>' }));
+    await p.evaluate(() => pjLoad()); await go('#projects/m/session-fleet%3Aa'); await p.waitForSelector('#pj-pane .pj-doc img');
+    const made = await p.evaluate(() => ({ imgs: document.querySelectorAll('#pj-pane .pj-doc img').length, docs: document.querySelectorAll('#pj-pane .pj-doc').length, all: [...document.querySelectorAll('#pj-pane .pj-rules')].map(a => a.getAttribute('href')) }));
+    check('projects: what a session made is seen, with everything of the project', made.imgs === 1 && made.docs === 2 && made.all.includes('#library/Agents/mon%20site'), JSON.stringify(made));
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    list.pop(); await go('#projects'); await p.evaluate(() => pjLoad()); await idle(p);
+
     check('projects: a question comes with the answer it suggests', await p.inputValue('#pj-brief textarea') === 'Garder les deux');
     await p.fill('#pj-brief textarea', 'Le nouveau seulement'); await p.evaluate(() => { document.querySelector('#pj-brief textarea').dataset.same = '1'; return pjLoad(); });
     check('projects: a refresh leaves the answer being written alone', await p.evaluate(() => document.querySelector('#pj-brief textarea').dataset.same === '1' && document.querySelector('#pj-brief textarea').value === 'Le nouveau seulement'));
@@ -161,6 +170,29 @@ export default async ({ browser, base, check }) => {
     await idle(p);
     await go('#chat/_projects');
     check('projects: a notice of this conversation opens the page', await p.evaluate(() => location.hash === '#projects' && !document.querySelector('#view-projects').hidden));
+    // 1.288.0: an open session of the agent team is given an objective; a refusal is said and keeps what was written
+    const given = []; let refuse = true;
+    await p.route('**/api/agents/goals', r => {
+      given.push(r.request().postDataJSON()); if (refuse) return r.fulfill(json({ error: 'Déjà un objectif.' }, 400));
+      list.push(mission({ id: 'goal-77', kind: 'goal', title: 'L’import marche', can: { stop: true } })); return r.fulfill(json({ goal: { id: 77 } }));
+    });
+    const before = list; list = [...list, mission({ id: 'session-fleet:cs-1', kind: 'session', title: 'Boutique', open: 'fleet:cs-1', can: { objective: true, stop: true } })];
+    await p.evaluate(() => pjLoad()); await go('#projects/m/' + encodeURIComponent('session-fleet:cs-1')); await p.click('[data-pa=objective]');
+    await p.fill('#pj-pane .pj-form textarea', 'L’import marche\n10 000 lignes en test'); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => /Déjà un objectif/.test(document.querySelector('#toast').textContent));
+    check('projects: an objective refused is said, and what was written stays', /10 000/.test(await p.inputValue('#pj-pane .pj-form textarea')));
+    list = list.map(m => m.open === 'fleet:cs-1' ? { ...m, at: m.at + 9, note: 'Encore un pas' } : m); await p.evaluate(() => pjLoad()); await idle(p);
+    check('projects: the session moves on while one writes: the words stay', /10 000/.test(await p.inputValue('#pj-pane .pj-form textarea')));
+    refuse = false; await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => location.hash === '#projects/m/goal-77' && document.querySelector('#pj-pane h3')?.textContent.includes('L’import marche')); // the pane of the session stays until the mission's is read
+    check('projects: a session is given an objective, named by its first line, and its mission opens', given[1].session === 'fleet:cs-1' && given[1].title === 'L’import marche' && /10 000/.test(given[1].done));
+    check('projects: only an open session of the team offers it', await p.locator('[data-pa=objective]').count() === 0);
+    // 1.292.0: once merged and installed, its session looks at what is installed
+    let looked; await p.route('**/api/agents/goals/77/check', r => { looked = JSON.parse(r.request().postData()); return r.fulfill(json({ goal: { id: 78 } })); });
+    list = [...before, mission({ id: 'goal-77', kind: 'goal', key: '77', state: 'read', word: 'To read', title: 'L’import marche', steps: [{ name: 'Écrit', state: 'done' }, { name: 'Relu par une autre session', state: 'done' }, { name: 'Fusionné dans le projet', state: 'done' }], can: { installed: true } }),
+      mission({ id: 'goal-78', kind: 'goal', title: 'Vérifier ce qui est installé' })];
+    await go('#projects'); await p.evaluate(() => pjLoad()); await go('#projects/m/goal-77'); await p.click('[data-pa=installed]');
+    await p.fill('#pj-pane .pj-form input', 'https://boutique.example/'); await p.click('#pj-pane .pj-form [type=submit]'); await wait(() => location.hash === '#projects/m/goal-78');
+    check('projects: what is installed is checked at the address given', looked.at === 'https://boutique.example/');
+    list = before; await p.unroute('**/api/agents/goals'); await go('#projects'); await p.evaluate(() => pjLoad());
     await go('#projects/m/job-404'); await wait(() => location.hash === '#projects');
     check('projects: a mission that is gone leads back to the list', await p.isHidden('#pj-pane'));
     fails = true; await p.evaluate(() => pjLoad());

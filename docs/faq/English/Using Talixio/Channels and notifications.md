@@ -14,14 +14,21 @@ The last 200 are kept, for 60 days. In a Secret space, the list only says where 
 ## Which notification goes where
 Since 1.68.0 each notification has a kind, and **Settings → Channels → Notifications → Channels per kind of notification**
 is a table: one row per kind, one column per channel. Tick where each kind may reach you. By default:
-- **Approvals** and **Agents** (an agent asks for permission, finished its turn, sent a file, an objective): app
-  notifications only;
+- **Approvals**, **Agents: a question, a decision, a problem** and **Agents: what is done** (a finished turn, a file sent, an
+  objective met): app notifications only;
 - **Reminders, routines and briefings**: the channels ticked in *Channels used*;
 - **Security** (failed sign-ins, a shared link opened, another assistant paired or unpaired): every channel;
 - **System** (an update, a failed backup, jobs interrupted by a restart, a transfer): app notifications and email.
 
 A channel not ticked in *Channels used* stays off for every kind. The **Notifications** page of the app keeps them all,
 whatever the table says. *Send a test notification* tries every channel used.
+
+## Fewer notifications, and a silent night
+Since 1.289.0 what needs you rings at once, and what your agents have only *done* waits up to an hour, to come in one message. What you read in the
+app meanwhile does not ring. From 23:00 to 8:00 nothing rings but security and your reminders: the rest comes at 8:00, in one message, what waits
+for you first. The **Notifications** page has everything at once, night included.
+In **Settings → Channels → Notifications**: *Silent at night* takes two hours (`22-7`) or `off`; *Group what your agents have done* takes minutes,
+0 for each at once. If the assistant's background worker is stopped, nothing waits: every notification leaves at once.
 
 ## Approvals
 An approval notice says what is asked and its number: approve or refuse it in the app, under the
