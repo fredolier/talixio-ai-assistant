@@ -64,7 +64,7 @@ final class Merges
         if (!$done || count($others) < count($log) || $this->app->agentHub()->notifyMode() === 'off') return;
         $vars = ['session' => $one['session'], 'branch' => $one['branch'], 'url' => $url];
         $this->app->notifier()->notify(I18n::t($this->app, $url !== '' ? 'An agent merged its work' : 'An agent says it merged its work'),
-            I18n::t($this->app, $url !== '' ? '{session}, into {branch}. To take it back, open its pull request: {url}' : '{session}, into {branch}. Its address is not one of your agent team\'s repositories: check it there.', $vars), type: 'agent', url: '#rules');
+            I18n::t($this->app, $url !== '' ? '{session}, into {branch}. To take it back, open its pull request: {url}' : '{session}, into {branch}. Its address is not one of your agent team\'s repositories: check it there.', $vars), type: 'news', url: '#rules');
     }
 
     /** The last merges and the last refusals, the newest first: kept apart, so that many refusals never push a merge out. */

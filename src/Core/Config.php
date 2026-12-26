@@ -226,6 +226,11 @@ final class Config
     public array $notify = [];
     /** @var array<string,list<string>> notification type => channels (TALIXIO_NOTIFY_ROUTES, 1.68.0); a type not set has its default */
     public array $notifyRoutes = [];
+    /** « 23-8 »: from 23:00 to 8:00 (TALIXIO_NOTIFY_NIGHT, 1.289.0) */
+    public const NIGHT = '/^([01]?\d|2[0-3])-([01]?\d|2[0-3])$/D';
+    public string $notifyNight = '23-8';
+    /** minutes the news of the agents wait to be grouped; 0 = each at once */
+    public int $notifyGroup = 60;
     public string $smtpHost = '';
     public int $smtpPort = 587;
     public string $smtpSecurity = 'auto';       // auto | starttls | tls | none
@@ -560,6 +565,8 @@ final class Config
         $c->signalAllowed = array_values(array_filter(array_map('trim', explode(',', $e('TALIXIO_SIGNAL_ALLOWED'))), 'strlen'));
         $c->notify = $list($e('TALIXIO_NOTIFY', 'ntfy,webpush,telegram,email,signal'));
         $c->notifyRoutes = self::routes($e('TALIXIO_NOTIFY_ROUTES'));
+        $c->notifyNight = str_replace(' ', '', $e('TALIXIO_NOTIFY_NIGHT', '23-8'));
+        $c->notifyGroup = max(0, min(720, (int)$e('TALIXIO_NOTIFY_GROUP', '60')));
         date_default_timezone_set($c->timezone);
         return $c;
     }

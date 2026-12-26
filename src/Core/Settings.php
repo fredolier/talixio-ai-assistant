@@ -81,6 +81,8 @@ final class Settings
             'notify' => ['Notifications', 'Where the assistant reaches you (reminders, briefings, job results, approvals).', [
                 ['TALIXIO_NOTIFY', 'Channels used', 'multi', 'Only configured channels are used.', ['webpush' => 'App notifications', 'email' => 'Email', 'signal' => 'Signal', 'telegram' => 'Telegram', 'ntfy' => 'ntfy']],
                 ['TALIXIO_NOTIFY_ROUTES', 'Channels per kind of notification', 'routes', 'Among the channels used above. The app\'s bell keeps every notification.', ['types' => Notifier::TYPES, 'channels' => ['webpush' => 'App notifications', 'email' => 'Email', 'signal' => 'Signal', 'telegram' => 'Telegram', 'ntfy' => 'ntfy']]],
+                ['TALIXIO_NOTIFY_NIGHT', 'Silent at night', 'text', 'From one hour to another, e.g. 23-8. What comes meanwhile rings in the morning, in one message. Security and your reminders still ring. off = never silent.'],
+                ['TALIXIO_NOTIFY_GROUP', 'Group what your agents have done (minutes)', 'number', 'What needs you rings at once; what is only done waits this long, to come in one message. 0 = each at once.'],
                 ['TALIXIO_NOTIFY_NEUTRAL', 'Notifications without content', 'bool', 'Only "New message in General": the content stays in the app. Always so for Confidential and Secret spaces.'],
                 ['TALIXIO_LOOSE_ENDS_AT', 'Daily point on what is left hanging', 'text', 'At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team\'s open missions. Said once, again after a week. Empty = off. No model call.'],
                 ['TALIXIO_HEARTBEAT_MINUTES', 'Periodic check (minutes)', 'number', 'Reads the HEARTBEAT.md checklist and tells you if something needs attention. 0 = off. Each check is a model call.'],
@@ -475,6 +477,7 @@ final class Settings
             if ($f['type'] === 'list') $v = implode(',', array_filter(array_map('trim', preg_split('/[,\n]+/', $v)), 'strlen'));
             if ($f['type'] === 'url' && $v !== '' && !preg_match('#^https?://#i', $v)) { $errors[$k] = 'an http(s) address is expected'; continue; }
             if (($bad = Theme::error($k, $v)) !== '') { $errors[$k] = $bad; continue; }
+            if ($k === 'TALIXIO_NOTIFY_NIGHT' && !in_array($v = str_replace(' ', '', $v), ['', 'off'], true) && !preg_match(Config::NIGHT, $v)) { $errors[$k] = 'two hours are expected, e.g. 23-8, or off'; continue; }
             if ($k === 'TALIXIO_TIMEZONE' && $v !== '' && !in_array($v, \DateTimeZone::listIdentifiers(), true)) { $errors[$k] = 'unknown time zone, e.g. Europe/Paris'; continue; }
             if (preg_match('/[\r\n]/', $v)) { $errors[$k] = 'a single line'; continue; }
             $over[$k] = $v;

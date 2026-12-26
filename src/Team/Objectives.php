@@ -104,7 +104,7 @@ final class Objectives
             $reply = $this->app->agent()->runTask($title, "This is not a message from the user: an event of an objective you follow.\n" . $prompt
                 . "\nIf the user decided something on this objective that you have not noted, note it with goal_decision. Write the message for the user.", $this->app->cfg->teamWakeTier, $space);
             if (trim($reply) === '') return (int)$plain();
-            $this->app->notifier()->notify($title, $reply, $space, Agent::$lastLevel, type: 'agent');
+            $this->app->notifier()->notify($title, $reply, $space, Agent::$lastLevel, type: 'news');
             return 1;
         } catch (\Throwable $e) {
             Log::info('objectives: the assistant could not take it up: ' . $e->getMessage());
@@ -127,7 +127,7 @@ final class Objectives
         $points = implode("\n\n", array_map(fn($n) => "## $n\n" . $this->point($n, $now), array_slice($running, 0, 6)));
         $title = I18n::t($this->app, 'Your objectives: the week');
         $plain = function () use ($title, $points): int {
-            try { $this->app->notifier()->notify($title, $points, level: 'internal', type: 'agent'); return 1; } catch (\Throwable) { return 0; }
+            try { $this->app->notifier()->notify($title, $points, level: 'internal', type: 'news'); return 1; } catch (\Throwable) { return 0; }
         };
         if (!$this->mayWake($now)) return $plain();
         try { $fenced = AgentNetwork::fenced($points, 8000, 'The points'); } catch (\Throwable) { $fenced = $points; }

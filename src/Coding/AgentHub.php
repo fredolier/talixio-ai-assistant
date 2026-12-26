@@ -303,7 +303,7 @@ final class AgentHub
                 $set += ['state' => 'waiting', 'question' => $asked, 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
                 if ($last !== '') $this->log($id, 'agent', 'message', $last);
                 if ($asked !== '' && !$this->app->pilot()->boardReading()) $this->notifyQuestion(['question' => $asked] + $s); // read by the assistant: it says so itself if it leaves it to you
-                elseif ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'agent');
+                elseif ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'news');
                 break;
             case 'SessionEnd':
                 // 1.52.2: a session the board started runs claude -p, which ends with every turn: a turn that ended
@@ -363,7 +363,7 @@ final class AgentHub
         $f = $this->app->files()->get($fid);
         $this->log($id, 'agent', 'file', (string)json_encode(['file' => $fid, 'name' => $f['name'], 'size' => (int)$f['size'], 'folder' => $folder], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->bumpRev();
-        if ($this->notifyMode() === 'all') $this->app->notifier()->notify(I18n::t($this->app, 'An agent sent a file'), self::label($s) . ': ' . $f['name'], type: 'agent');
+        if ($this->notifyMode() === 'all') $this->app->notifier()->notify(I18n::t($this->app, 'An agent sent a file'), self::label($s) . ': ' . $f['name'], type: 'news');
         return [200, ['ok' => true, 'file' => $fid, 'name' => $f['name'], 'folder' => $folder]];
     }
 

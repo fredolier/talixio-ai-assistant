@@ -443,7 +443,7 @@ final class Pilot
         });
         if ($sendable) {
             if ($mode === 'tell') $this->app->notifier()->notify(I18n::t($this->app, 'I answered an agent for you'), "$name: " . mb_substr(trim($msg), -300) . "\n→ " . mb_substr($answer, 0, 300)
-                . ' (' . (int)round($confidence * 100) . '%)', type: 'agent');
+                . ' (' . (int)round($confidence * 100) . '%)', type: 'news');
             return 'sent';
         }
         $hub->touch();
@@ -699,8 +699,8 @@ final class Pilot
             }
         } catch (\Throwable $e) { Log::warn("pilot learning: {$e->getMessage()}"); }
         if ($promoted) $this->app->notifier()->notify(I18n::t($this->app, 'Fleet: autonomy raised'), "{$p['level']} → « $mode »: "
-            . I18n::t($this->app, 'my answers matched yours often enough. A miss lowers it again at once; you can lower it yourself in Autonomy.'), type: 'agent');
-        if ($demoted) $this->app->notifier()->notify('Fleet: autonomy lowered', "{$p['level']} goes back to « $mode » after a miss — I will propose and wait for you until my answers prove right again.", type: 'agent');
+            . I18n::t($this->app, 'my answers matched yours often enough. A miss lowers it again at once; you can lower it yourself in Autonomy.'), type: 'news');
+        if ($demoted) $this->app->notifier()->notify('Fleet: autonomy lowered', "{$p['level']} goes back to « $mode » after a miss — I will propose and wait for you until my answers prove right again.", type: 'news');
     }
 
     /** Do two answers mean the same? Option text equal, one inside the other, or very close. */

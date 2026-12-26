@@ -103,7 +103,7 @@ final class TeamFiles
         if (!$names) return 0;
         try {
             $this->app->notifier()->notify(I18n::t($this->app, '{n} file(s) from my agent team', ['n' => count($names)]),
-                implode("\n", array_map(fn($n) => "- $n", $names)) . "\n\n" . I18n::t($this->app, 'In the library, folder {folder}.', ['folder' => self::FOLDER]), level: 'internal', type: 'agent');
+                implode("\n", array_map(fn($n) => "- $n", $names)) . "\n\n" . I18n::t($this->app, 'In the library, folder {folder}.', ['folder' => self::FOLDER]), level: 'internal', type: 'news');
             return 1;
         } catch (\Throwable $e) { Log::info('team files: notice failed: ' . $e->getMessage()); return 0; }
     }

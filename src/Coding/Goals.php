@@ -226,7 +226,7 @@ final class Goals
     {
         $this->set((int)$g['id'], ['state' => 'done', 'why' => '']);
         $this->hub->log($g['session'], 'assistant', 'notice', I18n::t($this->app, 'Objective met: {title}.', ['title' => $g['title']]) . (self::read($g) ? ' ' . I18n::t($this->app, 'According to its answer: no check was run.') : ''));
-        if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr($said, 0, 1500), type: 'agent');
+        if ($this->hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Objective met: {title}', ['title' => $g['title']]), mb_substr($said, 0, 1500), type: 'news');
     }
 
     /** What only you can settle: the objective waits, and you are told. $ask: the assistant's reading, with the reply it proposes. */

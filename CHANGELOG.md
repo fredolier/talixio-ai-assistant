@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.289.0 (2026-12-26)
+- **Fewer notifications.** What needs you (a question, a decision, a problem) still rings at once. What your agents have only *done* now waits up to
+  an hour and comes in one message. Read it in the app meanwhile, and it does not ring at all.
+- **Silent at night**, from 23:00 to 8:00: what comes meanwhile rings in the morning, in one message, what waits for you first. Security and your
+  reminders still ring at any hour. The hours and the grouping are in Settings → Channels → Notifications; the app's bell keeps everything at once.
+
 ## 1.288.0 (2026-12-26)
 - **Give an objective to a session your agent team keeps open.** In Projects, open the session, *Give an objective*, and say what must be true for
   it to be finished. The assistant reads each answer, settles the technical questions, sends the session on, and comes to you only for what is

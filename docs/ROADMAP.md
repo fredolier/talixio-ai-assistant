@@ -14,6 +14,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Working with the sessions as well as in Claude's own app
+- Done (1.289.0): fewer notifications (`HeldNotices`): news grouped, a silent night.
+- Left, in this order: a session shows a capture of its result; a second session reviews before « done »; the sessions of one project know what the
+  others do; an objective goes on until the version is installed and checked. Set aside: a different night for each person's days off.
+
 ### Projects (1.279.0, `docs/design/projects.md`)
 - Done (1.279.0): the first of four lots: the page (conversation, list, table, one mission), the menu *Delegate*.
 - Done (1.280.0, `docs/design/automations.md`): 2. one list of automations (On a schedule, Periodic checks, Watchers), made from a sentence.

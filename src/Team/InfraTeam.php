@@ -79,7 +79,7 @@ final class InfraTeam
                 $text .= ' ' . I18n::t($this->app, 'Proposed: {list}.', ['list' => implode('; ', array_map(fn($a, $i) => ($start + $i + 1) . '. ' . self::said($a), $actions, array_keys($actions)))])
                     . ' ' . I18n::t($this->app, 'Say « prépare l\'action {n} » to simulate one; carrying it out asks you.', ['n' => $start + 1]);
             }
-            $this->app->notifier()->notify(I18n::t($this->app, 'The infrastructure pilot reported'), $text, level: 'internal', type: 'agent');
+            $this->app->notifier()->notify(I18n::t($this->app, 'The infrastructure pilot reported'), $text, level: 'internal', type: 'news');
             $told++;
         }
         $this->save($d);
