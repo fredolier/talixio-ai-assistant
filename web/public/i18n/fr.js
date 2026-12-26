@@ -6609,7 +6609,7 @@ window.I18N.fr = {
   "It will do this without asking you. Go on?": "Il le fera sans vous demander. Continuer ?",
   "Go over the rules of my agents with me: what asks me the most, and what I could loosen safely.": "Revois avec moi les règles de mes agents : ce qui me sollicite le plus, et ce que je pourrais assouplir sans risque.",
   "Merging their own work": "Fusionner leur travail",
-  "On the repositories of your agent team. It merges only when every check passed, and never what touches the checks, the agents' rules or a secret.": "Sur les dépôts de votre équipe d'agents. Elle ne fusionne que si tous les contrôles sont verts, et jamais ce qui touche aux contrôles, aux règles des agents ou à un secret.",
+  "On the repositories of your agent team. It merges only when every check passed, and never what touches the checks, the agents' rules or a secret. A session already open keeps the former choice until it is opened again.": "Sur les dépôts de votre équipe d'agents. Elle ne fusionne que si tous les contrôles sont verts, et jamais ce qui touche aux contrôles, aux règles des agents ou à un secret. Une session déjà ouverte garde l'ancien choix jusqu'à sa réouverture.",
   "Main branch and delivery": "Branche principale et livraison",
   "A push to the main branch, a forced push, a tag, a deployment; and a merge, but by your agent team where you allowed it.": "Un envoi sur la branche principale, un envoi forcé, une étiquette de version, un déploiement ; et une fusion, sauf par votre équipe d'agents là où vous l'avez permise.",
   "A client's repository": "Dépôt d'un client",

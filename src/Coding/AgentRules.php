@@ -17,7 +17,7 @@ final class AgentRules
     public const GROUPS = [
         'questions' => ['The questions they ask', 'When an agent asks something, the assistant can answer for you.'],
         'machines' => ['On your machines', 'The commands Claude Code asks about before it runs them.'],
-        'merge' => ['Merging their own work', 'On the repositories of your agent team. It merges only when every check passed, and never what touches the checks, the agents\' rules or a secret.'],
+        'merge' => ['Merging their own work', 'On the repositories of your agent team. It merges only when every check passed, and never what touches the checks, the agents\' rules or a secret. A session already open keeps the former choice until it is opened again.'],
         'habits' => ['What came back most', 'The commands you answered yourself, project by project.'],
         'assistant' => ['In your name', 'What the assistant prepares and then waits to do.'],
         'words' => ['Your standing rules', 'What you said once for all. The assistant applies it when it answers the agents.'],

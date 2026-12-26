@@ -42,7 +42,10 @@ final class Merges
     public function enforce(): void
     {
         if (!HouseRules::on('approvals') || !$this->app->team()->configured()) return;
-        foreach ($this->app->codeRepositories()->all()['repositories'] as $r) if ($r['merge']) $this->set($r['address'], false);
+        foreach ($this->app->codeRepositories()->all()['repositories'] as $r) {
+            if (!$r['merge']) continue;
+            try { $this->set($r['address'], false); } catch (\RuntimeException $e) { Log::info("merges: {$r['path']} stays on: " . $e->getMessage()); } // the others are still turned off
+        }
     }
 
     /**
@@ -55,10 +58,9 @@ final class Merges
         $done = $type === 'merged'; $url = $this->known($text('url', 500)); $commit = $text('commit', 64);
         $one = ['ts' => time(), 'done' => $done, 'session' => AgentNetwork::clean($label, 100), 'url' => $url, 'commit' => preg_match('/^[0-9a-f]{7,64}$/D', $commit) ? $commit : '', 'branch' => $text('branch', 100), 'reason' => $text('reason', 300)];
         $log = $this->log($done);
-        $same = fn($l) => array_diff_key($l, ['ts' => 1]) === array_diff_key($one, ['ts' => 1]);
-        if (array_filter($log, $same)) return; // said twice
-        $this->app->store->set(self::LOG . ($done ? '' : '.refused'), (string)json_encode(array_slice([$one, ...$log], 0, self::LOG_CAP), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
-        if (!$done || $this->app->agentHub()->notifyMode() === 'off') return;
+        $others = array_values(array_filter($log, fn($l) => array_diff_key($l, ['ts' => 1]) !== array_diff_key($one, ['ts' => 1]))); // said again: once in the list, at its new date
+        $this->app->store->set(self::LOG . ($done ? '' : '.refused'), (string)json_encode(array_slice([$one, ...$others], 0, self::LOG_CAP), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+        if (!$done || count($others) < count($log) || $this->app->agentHub()->notifyMode() === 'off') return;
         $vars = ['session' => $one['session'], 'branch' => $one['branch'], 'url' => $url];
         $this->app->notifier()->notify(I18n::t($this->app, $url !== '' ? 'An agent merged its work' : 'An agent says it merged its work'),
             I18n::t($this->app, $url !== '' ? '{session}, into {branch}. To take it back, open its pull request: {url}' : '{session}, into {branch}. Its address is not one of your agent team\'s repositories: check it there.', $vars), type: 'agent', url: '#rules');

@@ -78,6 +78,10 @@ foreach (['https://evil.example/login', 'https://gitlab.com/acme/site-evil/login
 }
 $says('merge_refused', ['url' => '', 'commit' => '', 'branch' => 'main', 'reason' => '']);
 check('merges: refused before the forge was asked, the reason is the message', in_array('x', array_column($app->merges()->last(), 'reason'), true));
+$app->store->set('agents.merges.refused', json_encode([['ts' => 5] + array_values(array_filter($app->merges()->last(), fn($l) => $l['reason'] === 'x'))[0]]));
+$says('merge_refused', ['branch' => 'main']);
+$again = array_values(array_filter($app->merges()->last(), fn($l) => !$l['done']));
+check('merges: the same refusal another day is shown at its new date, once', count($again) === 1 && $again[0]['ts'] > 5, json_encode($again));
 for ($i = 0; $i < 60; $i++) $says('merge_refused', ['reason' => "no $i"]);
 check('merges: many refusals never push a merge out', count(array_filter($app->merges()->last(), fn($l) => $l['done'])) === 5);
 $errors = []; set_error_handler(function (int $n, string $m) use (&$errors) { $errors[] = $m; return true; });
@@ -90,7 +94,10 @@ check('merges: said badly, nothing breaks; another notice is not a merge; no rul
 putenv('TALIXIO_RULES=approvals');
 check('merges: under « always ask », no choice, and turning it on is refused', $by()["{$long}test"]['options'] === [] && $by()['acme/cards']['from'] === 'Your organisation' && array_keys($by()['acme/cards']['options']) === ['ask'] && $why(fn() => $app->merges()->set('https://gitlab.com/acme/eu', true)) !== '');
 
-$app->merges()->enforce();
+file_put_contents("$log.sessions", json_encode(['sessions' => [], 'projects' => [], 'stuck' => ['https://gitlab.com/acme/stuck'], 'repositories' => [$row('stuck', ['merge' => true] + $free), $row('cards', ['merge' => true] + $free)]]));
+$n = count($posts()); $app->merges()->enforce();
+check('merges: ... at each repository, even after one that does not answer', array_column(array_slice($posts(), $n), 'address') === ['https://gitlab.com/acme/stuck', 'https://gitlab.com/acme/cards']);
+$team([$row('cards', ['merge' => true] + $free)]); $app->merges()->enforce();
 check('merges: ... and what was allowed before that rule is turned off at the team', !array_filter($app->agentRules()->merging(), fn($r) => $r['value'] === 'allow'));
 
 Privacy::$untrusted = false;
