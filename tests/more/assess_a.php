@@ -40,7 +40,7 @@ check('assess G2: env -S hides the command it runs', $lvl('env -S "rm -rf ~"') =
 check('assess G2: sed that executes or writes is not a read', $lvl("sed '1e id' f") !== 'read' && $lvl("sed 's/a/id/e' f") !== 'read' && $lvl("sed -n '1W out' f") !== 'read'
     && $lvl("sed -n 'w out' f") !== 'read' && $lvl("sed -e 's/a/b/w out' f") !== 'read' && $lvl("sed -n '1,5p' f") === 'read' && $lvl("sed 's/a/b/g' f") === 'read', $lvl("sed '1e id' f"));
 check('assess G2: git with a -c setting is not a read', $lvl('git -c core.fsmonitor=./x.sh status') !== 'read' && $lvl('git --config-env=core.pager=X log') !== 'read'
-    && $lvl('git -C /w status') === 'read', $lvl('git -c core.fsmonitor=./x.sh status'));
+    && PermCheck::bash('git -C /w status', '/w')['level'] === 'read' && $lvl('git -C /w status') !== 'read', $lvl('git -c core.fsmonitor=./x.sh status'));
 
 // ---- G3: the agent's own settings, through Bash; keys never learned for commands that run others
 check('assess G3: copying, editing or writing over .claude/settings through Bash is flagged', $lvl('cp /tmp/x .claude/settings.local.json') === 'risk:settings'

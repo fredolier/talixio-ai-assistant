@@ -20,7 +20,7 @@ foreach (['git push', 'git push origin', 'git push origin HEAD', 'git push origi
     'cd src && git commit -m x', 'cd link && git push origin claude/x', 'git push origin claude/x:refs/heads/main', 'git push origin claude/x:refs/heads/claude/y',
     'find . -exec sh x.sh \; && git add .', 'find x -delete; git add .', "git add . # it's\nrm -rf x\n# '", "git add . \$'\\'' ; rm -rf x ; echo '", 'GIT_EXTERNAL_DIFF=./x.sh git diff ; git add .', 'env A=b git add .',
     "git commit -m \"\$(cat <<'EOF'\nx\nEOF)\"; rm -rf x; echo \"\nEOF\n)\"", 'git commit -m x \--amend', 'git commit -m x {--no-verify,-q}', 'git add {-f,.env}', 'git add -"f" .env', 'git diff --ext-diff && git add .',
-    'git log --output=x && git add .', 'rg --pre ./x.sh a a; git add .', 'git add . | sh', 'nohup git add .', "git add . <<EOF\nx\nEOF", 'git status', 'ls', '', 'git commit -m "$(cat /etc/passwd)"', 'git commit -m x && git push'] as $c)
+    'git log --output=x && git add .', 'rg --pre ./x.sh a a; git add .', 'git add . | sh', 'git add . 2>&1x', 'nohup git add .', "git add . <<EOF\nx\nEOF", 'git status', 'ls', '', 'git commit -m "$(cat /etc/passwd)"', 'git commit -m x && git push'] as $c)
     check("own branch: asks: $c", !$own($c));
 check('own branch: without the project\'s folder, a cd asks', !PermCheck::ownBranch('cd src && git add .', ''));
 
@@ -43,11 +43,15 @@ foreach (["ls # it's\nsh x.sh\n# '", "echo \$'\\'' ; sh x.sh ; echo '", "cat <<E
     'rg --hostname-bin=./x a', 'git grep -O./x.sh a', 'git grep -nO./x.sh a', 'git grep --open-files-in-pager=./x a', 'git grep --open-f=./x a', 'git diff --ext-diff', 'git show --textconv', 'git cat-file --filters HEAD:a', 'git log --outp=x',
     'sort --compress-program=./x.sh a', 'sort --comp=./x.sh a', 'sort --output=b a', 'sort -uo b a', 'sed -ni s/a/b/ x', 'sed --in-pl s/a/b/ x', 'find . {-delete,-print}', 'find . \-delete', "find . -exe'c' sh x.sh +", 'X=-delete; find . $X', 'find . ${X:--delete}',
     'printf -v X %s -delete; find . $X', 'echo x -delete | xargs find', 'rg a *', 'sort *', 'find . -fprint x', 'uniq a b', 'xxd -r a b', 'tree -o x', 'git reflog expire --all', 'git branch -f main x', 'if true; then rm x; fi', 'r\\m x', "r''m x",
+    "test -v 'a[\$(sh x.sh)]'", "test 'a[\$(sh x.sh)]' -eq 1", "echo \$['a[\$(sh x.sh)]']", "echo \"\$[1]\"", "sed -e'1esh x.sh' a", "sed -ne'1esh x.sh' a", "sed --expr='1e sh x.sh' a", "sed -n '/s,/e sh x.sh; true /,,/p' f", "sed 's/a/b/e' a", "sed 's/a/b/w x' a", "sed '1!e sh x.sh' a", 'sed -f x a',
+    'git --git-dir=x diff', 'cd x && git --work-tree=.. diff', 'cd x && git status', 'git -C x status', 'echo x >&1name', 'echo x >/dev/null.txt', 'git stash push list',
     'time (rm x)', 'rm>x', "ls \\\n; sh x.sh", 'exec sh x.sh'] as $c) check('perm check: not a read: ' . json_encode($c), !$read($c), json_encode(PermCheck::bash($c)));
 foreach (['if true; then rm x; fi' => 'delete', "r''m x" => 'delete', 'r\\m x' => 'delete', '{ rm x; }' => 'delete', 'rm>x' => 'delete', "cat <<'EOF'\nit's\nEOF\nrm x\necho '" => 'hidden', "cat <<'EOF'\nit's\nEOF\nrm x" => 'delete'] as $c => $why)
     check('perm check: its risk is seen: ' . json_encode($c), PermCheck::bash($c) === ['level' => 'risk', 'why' => $why], json_encode(PermCheck::bash($c)));
 foreach (["# List the files\nls -la", 'git log --oneline -5 | head -3', 'LC_ALL=C sort a | uniq -c', 'GIT_PAGER=cat git log', 'grep -n "a\|b" src/*.php', 'find . -name "*.php" -not -path "./vendor/*" | xargs grep -l x', 'find . \-name x', 'ls $HOME ${HOME}/a 2>/dev/null', 'sed -n 1,20p a',
-    "sed -n '/a/p' b", 'git grep -n x', "cat <<'EOF'\nEOF\nls", 'git diff --stat HEAD~1', 'uniq -c a 2>&1'] as $c) check('perm check: still a read: ' . json_encode($c), $read($c), json_encode(PermCheck::bash($c)));
+    "sed -n '/a/p' b", "sed -n '1,5p;9p' b", "sed 's/\\./-/g' b", "sed -E -e 's|a|b|' b", "sed '1d' b", 'echo x 2>&1', 'git stash list', 'test -f a', 'git grep -n x', "cat <<'EOF'\nEOF\nls", 'git diff --stat HEAD~1', 'uniq -c a 2>&1'] as $c) check('perm check: still a read: ' . json_encode($c), $read($c), json_encode(PermCheck::bash($c)));
+foreach (['cd /p && git status', 'git -C /p diff'] as $c) check("perm check: git in the session's own folder is a read: $c", PermCheck::bash($c, '/p')['level'] === 'read' && PermCheck::bash($c, '/q')['level'] === '' && PermCheck::keys('Bash', ['command' => $c], '/p') === []);
+check('perm check: git in another folder is not learned', PermCheck::keys('Bash', ['command' => 'cd sub && git commit -m x'], '/p') === null);
 check('perm check: a variable in front is part of what is learned', PermCheck::keys('Bash', ['command' => 'NODE_OPTIONS=x npx vitest'], '/p') === [['NODE_OPTIONS=x npx vitest']] && PermCheck::keys('Bash', ['command' => 'PATH=.; npx vitest'], '/p') === [['PATH=.'], ['npx vitest']]);
 check('perm check: a text given below is not learned', PermCheck::keys('Bash', ['command' => "python3 - <<'EOF'\nprint(1)\nEOF"], '/p') === null);
 

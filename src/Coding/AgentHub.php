@@ -272,7 +272,7 @@ final class AgentHub
             case 'PermissionRequest':
                 if ($stop) break; // stopped: the hook says so at once, nothing to ask
                 $q = self::describeTool((string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []));
-                $safe = PermCheck::assess((string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []));
+                $safe = PermCheck::assess((string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), (string)($set['cwd'] ?? $s['cwd']));
                 $rules = $safe['level'] === 'risk' ? [] : PermCheck::rules((array)($e['permission_suggestions'] ?? []));
                 $keys = PermCheck::keys((string)($e['tool_name'] ?? ''), (array)($e['tool_input'] ?? []), (string)($set['cwd'] ?? $s['cwd']));
                 $set += ['state' => 'permission', 'question' => $q, 'seen' => 0, 'safety' => $safe['level'] . ($safe['why'] !== '' ? ':' . $safe['why'] : ''),

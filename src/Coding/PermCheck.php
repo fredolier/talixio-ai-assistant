@@ -35,7 +35,7 @@ final class PermCheck
      * ['level' => 'read'|'risk'|'', 'why' => a reason code when risk]: delete, network, git, install, script, admin, settings,
      * deploy, hidden (code the card cannot show: $(…), sh -c, eval).
      */
-    public static function assess(string $tool, array $in): array
+    public static function assess(string $tool, array $in, string $cwd = ''): array
     {
         if (in_array($tool, ['Read', 'Glob', 'Grep', 'LS', 'NotebookRead'], true)) return ['level' => 'read', 'why' => ''];
         if (in_array($tool, ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'], true)) {
@@ -43,19 +43,21 @@ final class PermCheck
             return preg_match('#(^|/)\.claude/settings[^/]*\.json$#', $p) ? ['level' => 'risk', 'why' => 'settings'] : ['level' => '', 'why' => ''];
         }
         if ($tool !== 'Bash') return ['level' => '', 'why' => ''];
-        return self::bash((string)($in['command'] ?? ''));
+        return self::bash((string)($in['command'] ?? ''), $cwd);
     }
 
-    public static function bash(string $cmd): array
+    /** $cwd: the folder it runs in, when it is known. */
+    public static function bash(string $cmd, string $cwd = ''): array
     {
         $parts = self::split($cmd);
         if ($parts === null) return ['level' => 'risk', 'why' => 'hidden'];
         if (self::namesSettings($cmd)) return ['level' => 'risk', 'why' => 'settings'];
-        $read = $parts !== [];
+        $read = $parts !== []; $moved = false;
         foreach ($parts as [$seg, $writes]) {
             $why = ($w = self::words($seg)) ? self::risk($w) : '';
             if ($why !== '') return ['level' => 'risk', 'why' => $why];
-            if ($writes || !self::reads($seg)) $read = false;
+            $moved = $moved || self::moves($w, $cwd);
+            if ($writes || !self::reads($seg) || self::otherGit($w, $moved, $cwd)) $read = false;
         }
         return ['level' => $read ? 'read' : '', 'why' => ''];
     }
@@ -149,13 +151,13 @@ final class PermCheck
             }
             if ($q === '"') {
                 if ($c === '"') $q = '';
-                elseif ($c === '`' || ($c === '$' && ($cmd[$i + 1] ?? '') === '(')) return null;
+                elseif ($c === '`' || ($c === '$' && in_array($cmd[$i + 1] ?? '', ['(', '['], true))) return null;
                 $cur .= $c; continue;
             }
             // 1.284.0: "$(cat <<'EOF' … EOF)", how Claude Code writes a message of several lines: quoted this way it is text and runs nothing
             if ($c === '"' && preg_match(self::QUOTED_TEXT, $cmd, $m, 0, $i)) { $cur .= '"text"'; $i += strlen($m[0]) - 1; continue; }
             if ($c === "'" || $c === '"') { $q = $c; $cur .= $c; continue; }
-            if ($c === '`' || $c === '(' || ($c === '$' && in_array($cmd[$i + 1] ?? '', ['(', "'", '"'], true))) return null;
+            if ($c === '`' || $c === '(' || ($c === '$' && in_array($cmd[$i + 1] ?? '', ['(', '[', "'", '"'], true))) return null;
             if ($c === '#' && ($cur === '' || ctype_space(substr($cur, -1)))) { // a comment, up to the end of the line
                 $len = strcspn($cmd, "\n", $i);
                 if (strpbrk(substr($cmd, $i, $len), '\'"\\`$;&|<>(){}') !== false) return null;
@@ -171,7 +173,7 @@ final class PermCheck
                 if ($c === '<') return null; // <(…)
                 // 2>&1, >/dev/null, 2>/dev/null are fine; any other > writes a file
                 $rest = substr($cmd, $i + 1);
-                if (preg_match('#^>?&[0-9]#', $rest) || preg_match('#^>?\s*/dev/null\b#', $rest)) { $cur .= $c; continue; }
+                if (preg_match('#^>?(&[0-9]|\s*/dev/null)(?=[\s;|&)]|$)#D', $rest)) { $cur .= $c; continue; }
                 $writes = true; $cur .= $c; continue;
             }
             if ($c === ';' || $c === "\n" || $c === '|' || $c === '&') {
@@ -244,6 +246,21 @@ final class PermCheck
 
     /** Programs an option can make run or write something: their options must all show. */
     private const OPTIONS_ACT = ['find', 'rg', 'git', 'sort', 'sed', 'tree', 'file', 'date', 'uniq', 'xxd', 'printf', 'hostname'];
+
+    /** Does it leave the folder the session is in? */
+    private static function moves(array $w, string $cwd): bool
+    {
+        return $w && in_array($w[0], ['cd', 'pushd', 'popd'], true) && !($cwd !== '' && $w[0] === 'cd' && count($w) === 2 && rtrim($w[1], '/') === rtrim($cwd, '/'));
+    }
+
+    /** git in another folder than the session's: that folder has settings of its own, and they can name programs to run. */
+    private static function otherGit(array $w, bool $moved, string $cwd): bool
+    {
+        if (!$w || basename($w[0]) !== 'git') return false;
+        if ($moved || preg_grep('/^--(git-dir|work-tree)/', $w)) return true;
+        $at = array_search('-C', $w, true);
+        return ($at !== false && $at < (int)array_search(self::gitSub(array_slice($w, 1)), $w, true) && ($cwd === '' || rtrim($w[$at + 1] ?? '', '/') !== rtrim($cwd, '/')));
+    }
 
     /** Does this segment only read, whatever its variables, patterns and wrappers turn into? */
     private static function reads(string $seg): bool
@@ -330,7 +347,7 @@ final class PermCheck
     public static function ownBranch(string $cmd, string $cwd): bool
     {
         if (self::namesSettings($cmd)) return false;
-        $plain = str_replace(' 2>&1', '', self::textsOut($cmd));
+        $plain = (string)preg_replace('/ 2>&1(?=[\s;|&]|$)/D', '', self::textsOut($cmd));
         if (strpbrk($plain, self::SIGNS) !== false || strpbrk((string)preg_replace('/"[^"]*"|\'[^\']*\'/', '', $plain), self::SIGNS_BARE) !== false) return false;
         if (!$parts = self::split($plain)) return false;
         $cwd = rtrim($cwd, '/'); $found = false;
@@ -391,7 +408,7 @@ final class PermCheck
             // 1.67.4: a setting given on the command line can run anything (core.fsmonitor, core.pager…); --output writes a file
             foreach ($args as $a) { if ($a === $sub) break; if (preg_match('/^(-c|--config|--exec-path)/', $a)) return false; }
             if (self::option($args, 'output', 'ext-diff', 'textconv', 'filters', 'open-files-in-pager')) return false;
-            if (!in_array($sub, self::GIT_READ, true)) return $sub === 'stash' && in_array('list', $args, true) || $sub === 'config' && array_intersect($args, ['--get', '--list', '-l']);
+            if (!in_array($sub, self::GIT_READ, true)) return $sub === 'stash' && ($args[array_search('stash', $args, true) + 1] ?? '') === 'list' || $sub === 'config' && array_intersect($args, ['--get', '--list', '-l']);
             if ($sub === 'grep' && preg_grep('/^-[a-zA-Z]*O/', $args)) return false;
             if ($sub === 'reflog' && array_intersect($args, ['expire', 'delete', 'drop'])) return false;
             if ($sub === 'branch' && preg_grep('/^-(-delete|-move|-copy|-force|-set-upstream-to|[a-zA-Z]*[dDmMcCfu])/', $args)) return false;
@@ -401,41 +418,37 @@ final class PermCheck
         if (!in_array($c, self::READ, true)) return false;
         $names = array_filter($args, fn($a) => $a === '' || $a[0] !== '-' && !preg_match('/^[\d&]*[<>]/', $a));
         return match ($c) {
-            'sed' => !preg_grep('/^-[nErsuz]*i/', $args) && !self::option($args, 'in-place') && self::sedReads($args),
+            'sed' => self::sedReads(array_values($args)),
+            'test' => !preg_grep('/^-[vR]/', $args) && !preg_grep('/`|\$\(/', $args), // an array's index is worked out, commands in it too
             'sort' => !preg_grep('/^-[a-zA-Z]*o/', $args) && !self::option($args, 'output', 'compress-program'),
             'rg' => !self::option($args, 'pre', 'hostname-bin'),
             'find' => !preg_grep('/^-(fprint|fls)/', $args),
             'tree' => !preg_grep('/^-[a-zA-Z]*o/', $args),
             'file' => !preg_grep('/^-[a-zA-Z]*C/', $args) && !self::option($args, 'compile'),
             'date' => !preg_grep('/^-[a-zA-Z]*s/', $args) && !self::option($args, 'set'),
-            'printf' => !preg_grep('/^-v/', $args),
+            'printf' => !preg_grep('/^-v|\[.*(`|\$\()/s', $args),
             'uniq', 'xxd' => count($names) < 2 && !preg_grep('/^-r/', $args), // a second name is the file it writes
             'hostname' => !$names,
             default => true,
         };
     }
 
-    /**
-     * 1.67.4: sed only reads when no script runs a command or writes a file: no e, w or W command, no s///e or s///w,
-     * no script from a file. What is left of a script once its s and y commands are taken out must hold none of e, w, W.
-     */
+    /** What sed may do and still only read: print, delete or stop at given lines or at a plain pattern, or one plain replacement in what it prints. */
+    private const SED_READS = ['/^(\d+|\$)?(,(\d+|\$))? ?[pdq=](; ?(\d+|\$)(,(\d+|\$))? ?[pdq=])*$/D', '#^/[^/\\\\\n]+/[pd]$#D', '~^s([/|,\#])(?:(?!\1)[^\\\\\n]|\\\\(?!\1)[^\n])*\1(?:(?!\1)[^\\\\\n]|\\\\(?!\1)[^\n])*\1[gIp0-9]*$~D'];
+
+    /** sed can run a command (e) or write a file (w) from its script: only the closed forms above are a read, with options written apart. */
     private static function sedReads(array $args): bool
     {
-        $scripts = []; $next = false; $explicit = false;
-        foreach ($args as $a) {
-            if ($next) { $scripts[] = $a; $next = false; continue; }
-            if (in_array($a, ['-f', '--file'], true) || str_starts_with($a, '--file=') || preg_match('/^-[a-zA-Z]*f/', $a) && $a[1] !== '-') return false;
-            if (in_array($a, ['-e', '--expression'], true)) { $next = true; $explicit = true; continue; }
-            if (str_starts_with($a, '--expression=')) { $scripts[] = substr($a, 13); $explicit = true; continue; }
-            if ($a !== '' && $a[0] === '-') continue;
-            if (!$explicit && !$scripts) $scripts[] = $a;
+        $scripts = []; $names = [];
+        while ($args) {
+            $a = array_shift($args);
+            if ($a === '-e') { if (!$args) return false; $scripts[] = array_shift($args); continue; }
+            if ($a !== '' && $a[0] === '-') { if (!in_array($a, ['-n', '-E', '-r', '-s', '-u'], true)) return false; continue; }
+            $names[] = $a;
         }
-        foreach ($scripts as $sc) {
-            $re = '/([sy])([^\\\\\n])((?:\\\\.|(?!\2).)*)\2((?:\\\\.|(?!\2).)*)\2([a-zA-Z0-9]*)/s';
-            if (preg_match_all($re, $sc, $m, PREG_SET_ORDER)) foreach ($m as $x) if ($x[1] === 's' && preg_match('/[ewW]/', $x[5])) return false;
-            if (preg_match('/[ewW]/', (string)preg_replace($re, '', $sc))) return false;
-        }
-        return true;
+        if (!$scripts && $names) $scripts[] = array_shift($names);
+        foreach ($scripts as $x) if (!array_filter(self::SED_READS, fn($re) => preg_match($re, $x))) return false;
+        return $scripts !== [];
     }
 
     /** Interpreters: a script is learned by itself, then by its folder (1.56.0). */
@@ -457,18 +470,20 @@ final class PermCheck
      */
     public static function keys(string $tool, array $in, string $cwd = ''): ?array
     {
-        $a = self::assess($tool, $in);
+        $a = self::assess($tool, $in, $cwd);
         if ($a['level'] === 'risk') return null;
         if ($a['level'] === 'read') return [];
         $cwd = rtrim($cwd, '/');
         if ($cwd !== '' && ($cwd[0] !== '/' || self::resolve('/', $cwd) !== $cwd)) $cwd = '';
         if ($tool === 'Bash') {
-            $out = []; $base = $cwd;
+            $out = []; $base = $cwd; $moved = false;
             foreach (self::split((string)($in['command'] ?? '')) ?? [] as $part) {
                 [$seg, $writes] = $part;
                 if (!empty($part[2])) return null; // a text of its own: another one next time
                 $w = self::words($seg); $sets = implode(' ', self::sets($seg));
                 if (!$w) { if ($sets !== '') $out[$sets] = [mb_substr($sets, 0, 200)]; continue; }
+                $moved = $moved || self::moves($w, $cwd);
+                if (self::otherGit($w, $moved, $cwd)) return null; // another repository each time, whatever its command
                 if ($w[0] === 'cd') { $base = $base !== '' && isset($w[1]) && $w[1][0] !== '-' ? (self::resolve($base, $w[1]) ?? '') : ''; continue; }
                 if (!$writes && self::reads($seg)) continue;
                 $l = array_map(fn($k) => mb_substr(($sets === '' ? '' : "$sets ") . $k, 0, 200) . ($writes ? ' >' : ''), self::ladder($w, $base === '' ? '' : $cwd, $base));
