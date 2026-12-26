@@ -296,6 +296,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   model call, the space's level against the model (the likely cause of « no answer » with the Max plan in a
   Confidential space); each turn's transcription time and first word, measured by the server. Left: no timed test call
   of the model from the check (it would cost a turn); the measures are not kept (no history of turns' times).
+- Done (1.293.0): the server's voices are the new Siwis, Gilles, UPMC and Alba (`FleetServices::VOICES`), all usable on a server that is
+  sold. Left: which one is the first choice (still Siwis, not heard by Fred yet); the engine follows the image's Python (3.13), so an
+  image on another Python needs its wheels; not run on an ARM server; `onnxruntime` stays at 1.28.0, later ones report to Microsoft.
 - Wake word, 18/12 measures (synthetic « Talia », 10.7 h of real audio held out): with 23,000 more positives, 82 %
   caught but 175 false wakes/h at 0.5; at most 1/h only at 25 % caught. The small MLP on openWakeWord's features does
   not reach the bar from synthetic voices alone; next: the CI run with 2 M real windows, then real « Talia » recordings

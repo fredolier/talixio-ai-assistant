@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.293.0 (2026-12-26)
+- **Two more voices for Talia made on the server: Gilles, a man, and a new Siwis, a woman.** They read French with a newer engine
+  (Piper 1.9), in about a second. The UPMC and Alba voices come in their new versions too. All four may be used on a server that is
+  sold, their authors named (FAQ, *Services on the server*). *Tom* is no longer downloaded, and stays where it already is.
+- A server where the voice is already on changes nothing by itself: turn it off, then on again.
+- **Fixed: a Piper installed by hand may come with a library that reports its use to Microsoft.** The assistant turns that off; the
+  server's own voice uses a version that has no such sender.
+- **Fixed: on Debian 13, `install-stack.sh` found no Docker Compose** and stopped without a word. It knows Debian's package, and says it
+  when there is none.
+
 ## 1.287.0 (2026-12-26)
 - **Agents takes the place of Pilotage** (menu *Delegate*; *More* on a phone), with three pages: *Sessions and machines*, *Rights*, *Roles*.
   *Agents' rights* is now one of them, so the menu has one entry less. Old links to Pilotage still open the board.

@@ -12,7 +12,7 @@ $bin = "$d/bin"; @mkdir($bin);
 $pcm = str_repeat("\0\0", 2205);
 $wav = 'RIFF' . pack('V', 36 + strlen($pcm)) . 'WAVEfmt ' . pack('VvvVVvv', 16, 1, 1, 22050, 44100, 2, 16) . 'data' . pack('V', strlen($pcm)) . $pcm;
 file_put_contents("$bin/silence.wav", $wav);
-file_put_contents("$bin/piper", "#!/bin/sh\nd=\$(dirname \"\$0\")\nprintf '%s\\n' \"\$@\" > \"\$d/args.txt\"\nwhile [ \$# -gt 0 ]; do case \"\$1\" in -f) out=\"\$2\"; shift;; esac; shift; done\ncat > \"\$d/said.txt\"\n[ -f \"\$d/slow\" ] && sleep 5\n[ -f \"\$d/broken\" ] && exit 3\ncp \"\$d/silence.wav\" \"\$out\"\n");
+file_put_contents("$bin/piper", "#!/bin/sh\nd=\$(dirname \"\$0\")\nprintf '%s\\n' \"\$@\" > \"\$d/args.txt\"\necho \"\$ORT_DISABLE_TELEMETRY\" > \"\$d/env.txt\"\nwhile [ \$# -gt 0 ]; do case \"\$1\" in -f) out=\"\$2\"; shift;; esac; shift; done\ncat > \"\$d/said.txt\"\n[ -f \"\$d/slow\" ] && sleep 5\n[ -f \"\$d/broken\" ] && exit 3\ncp \"\$d/silence.wav\" \"\$out\"\n");
 chmod("$bin/piper", 0755);
 
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PIPER', 'TALIXIO_PIPER_VOICES'];
@@ -37,6 +37,7 @@ $text = 'Bonjour ; rm -rf / $(reboot) `id` « Fred »';
 $got = $tv->say('fr_FR-siwis-medium', $text);
 $args = (string)file_get_contents("$bin/args.txt");
 check('talia voice: the sound is Piper\'s WAV', $got === $wav);
+check('talia voice: a Piper installed by hand is told not to report its use', trim((string)file_get_contents("$bin/env.txt")) === '1');
 check('talia voice: the text goes to Piper on its standard input, never on its command line', trim((string)file_get_contents("$bin/said.txt")) === $text && !str_contains($args, 'Bonjour') && !str_contains($args, 'reboot')
     && str_contains($args, "$d/data/voices/fr_FR-siwis-medium.onnx"), $args);
 foreach (['../../../etc/passwd', 'fr_FR-siwis-medium/../../x', '/tmp/fr_FR-siwis-medium', 'fr_FR-tom-medium', '-h', ''] as $bad)
