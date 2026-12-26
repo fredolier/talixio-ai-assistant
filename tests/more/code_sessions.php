@@ -203,6 +203,9 @@ check('review: nothing to change, it ends there', $goals->get((int)$g['id'])['st
 [$sid, $g] = $begin('silent'); $rid = substr((string)$g['reviewer'], 6);
 $says($rid, 'I looked around.'); $goals->tick(true);
 check('review: an answer without a verdict is not taken for a yes', $goals->get((int)$g['id'])['state'] === 'done' && str_contains($app->notifier()->inbox(1)[0]['body'], 'gave no verdict'));
+[$sid, $g] = $begin('busy'); $rid = substr((string)$g['reviewer'], 6);
+$hub->command("fleet:$sid", 'reply', 'Also rename it'); $says($rid, "page.html:3 is empty.\nVERDICT: REMARKS"); $goals->tick(true);
+check('review: its remarks are not lost when the person wrote meanwhile', $goals->get((int)$g['id'])['state'] === 'working' && (int)$app->store->q("SELECT count(*) FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply'", ["fleet:$sid"])->fetchColumn() === 2);
 [$sid, $g] = $begin('late');
 $app->store->q("UPDATE agent_goals SET review = replace(review, '\"at\":' || ?, '\"at\":1') WHERE id = ?", [json_decode($g['review'], true)['at'], $g['id']]); $goals->tick(true);
 check('review: one that never answers does not hold the objective for ever', $goals->get((int)$g['id'])['state'] === 'done' && str_contains($last()['path'], '/stop'));

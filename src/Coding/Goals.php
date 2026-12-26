@@ -139,7 +139,11 @@ final class Goals
     private function review(): GoalReview { return new GoalReview($this->app, $this->hub, $this); }
 
     /** What its review found, for the session that did the work: a run more. */
-    public function remarks(array $g, string $text): void { $this->nudge($g, $text, true); }
+    public function remarks(array $g, string $text): void
+    {
+        $this->set((int)$g['id'], ['runs' => (int)$g['runs'] + 1]);
+        $this->nudge($g, $text); // beside an answer that already waits: they would be lost otherwise
+    }
 
     /** Its review is over, with nothing to change: it is reached. */
     public function reviewed(array $g, string $said): void { $this->met($g, $said); }
