@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
     private fun Screens() {
         val a = allowed ?: return
         LaunchedEffect(talia.askMicrophone) { if (talia.askMicrophone) { talia.askMicrophone = false; askedByTalia = true; askMicrophone() } }
-        LaunchedEffect(talia.locked) { if (talia.locked) getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this@MainActivity, null) }
+        LaunchedEffect(talia.locked) { if (talia.locked) getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this@MainActivity, notUnlocked) }
         BackHandler(talia.screen != Screen.HOME && talia.screen != Screen.WELCOME || talia.shown != null) { talia.back() }
         Box(Modifier.fillMaxSize().background(Ink.background)) {
             if (talia.covered) Covered(talia) else when (talia.screen) {
@@ -113,12 +113,17 @@ class MainActivity : ComponentActivity() {
 
     private fun openWhenPaired(list: Screen) { if (talia.session.paired) talia.openList(list) }
 
+    private val notUnlocked = object : KeyguardManager.KeyguardDismissCallback() {
+        override fun onDismissCancelled() = talia.giveUp()
+        override fun onDismissError() = talia.giveUp()
+    }
+
     /** Over the lock screen, only when Talia was called to listen: what is private waits for the unlocking. */
     private fun over(on: Boolean) { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(on); setTurnScreenOn(on) } }
 
     override fun onResume() { super.onResume(); visible = true; talia.cover(); look(); talia.refresh() }
     override fun onPause() { visible = false; super.onPause() }
-    override fun onStop() { over(false); super.onStop() }
+    override fun onStop() { over(false); talia.giveUp(); super.onStop() }
 
     /** The headset's button (a wired or Bluetooth headset, while the app is in front): Talia listens, or stops. */
     override fun onKeyDown(code: Int, event: KeyEvent): Boolean {

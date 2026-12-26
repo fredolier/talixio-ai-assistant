@@ -323,6 +323,47 @@ class TaliaTest {
         until("asked") { asked("/api/chat").size == 2 }
     }
 
+    /** « Oui » said to a locked phone; then [gone] happens, and the owner unlocks. */
+    private fun nothingLeavesAfter(gone: () -> Unit) {
+        answers("C'est fait.")
+        open(paired = true); talia.session.again = false
+        calledLocked()
+        talia.say("Oui"); time()
+        assertTrue(talia.locked)
+        gone(); time()
+        assertFalse("given up", talia.locked)
+        lock.setKeyguardLocked(false); time(3000)
+        assertEquals("", talia.heard)
+        assertEquals(0, asked("/api/chat").size)
+    }
+
+    @Test fun `what was said to a locked phone is dropped when it is put down`() = nothingLeavesAfter {
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+    }
+
+    @Test fun `what was said to a locked phone is dropped after half a minute, even asleep`() = nothingLeavesAfter {
+        lock.setKeyguardLocked(false) // unlocked at the very moment the phone wakes up
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofHours(1))
+    }
+
+    @Test fun `what was said to a locked phone is dropped when the code is refused`() = nothingLeavesAfter { talia.giveUp() }
+
+    @Test fun `without a network, only what an unlocked phone was told is kept, and it leaves once unlocked`() {
+        answers("C'est noté.")
+        assistant.on("/api/talia/hear", """{"text":"Note le rendez-vous"}""")
+        open(paired = true); talia.session.again = false
+        val keep = TaliaModel::class.java.getDeclaredMethod("keep", ByteArray::class.java, String::class.java).apply { isAccessible = true }
+        calledLocked()
+        keep.invoke(talia, ByteArray(100), ""); time()
+        assertEquals(0, talia.kept.size)
+        lock.setKeyguardLocked(false); until("uncovered") { !talia.covered }
+        keep.invoke(talia, ByteArray(100), ""); lock.setKeyguardLocked(true); talia.cover()
+        talia.sendKept(); time(2000)
+        assertEquals("the network is back, the phone locked", 0, asked("/api/talia/hear").size)
+        lock.setKeyguardLocked(false)
+        until("left") { asked("/api/chat").size == 1 }
+    }
+
     @Test fun `on a locked phone, ending the meeting shows nothing of it`() {
         open(paired = true)
         meeting(MeetingService.Now(MeetingService.Stage.RECORDING, 0, "0123456789abcdef", listOf("Paul: on garde Lyon.")))

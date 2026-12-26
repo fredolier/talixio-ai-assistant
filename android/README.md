@@ -46,7 +46,8 @@ Every notification can be read on a locked phone: none says anything of the pers
 
 The side button, the wake word and the permanent notification open the app over the lock screen, in whoever's hand. While the phone is
 locked, `MainActivity` shows `ui/Covered` whatever the screen (the light and the app's own words), no card can be decided, and a sentence is
-sent to the assistant only once unlocked (`TaliaModel.cover`, `unlocked`). Only stopping, and ending a meeting, work at once.
+sent to the assistant only once unlocked (`TaliaModel.cover`, `unlocked`). Only stopping, and ending a meeting, work at once. What waits for the
+unlocking is dropped when the code is refused, when the app leaves the screen, or after 30 seconds; nothing said to a locked phone is kept offline.
 
 ## Building
 

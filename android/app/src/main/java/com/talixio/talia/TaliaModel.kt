@@ -6,6 +6,7 @@ import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -122,9 +123,22 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     /** Is the phone locked? Asked before each way in shows anything; uncovers by itself once unlocked. */
     fun cover(): Boolean {
-        if (!keyguard.isKeyguardLocked) { covered = false; return false }
-        if (!covered) { covered = true; viewModelScope.launch { while (keyguard.isKeyguardLocked) delay(UNLOCK_LOOK_MS); covered = false } }
+        if (!keyguard.isKeyguardLocked) {
+            if (covered) { covered = false; sendKept() }
+            return false
+        }
+        covered = true
+        if (uncovering?.isActive != true) uncovering = viewModelScope.launch { do delay(UNLOCK_LOOK_MS) while (MainActivity.visible && cover()) }
         return true
+    }
+    private var uncovering: Job? = null
+
+    /** What waited for the unlocking is dropped: whoever asked it has gone, or could not unlock. The next to unlock asked nothing. */
+    fun giveUp() {
+        if (!locked) return
+        turn?.cancel()
+        locked = false; heard = ""
+        rest()
     }
 
     // ---- the pairing ----
@@ -288,20 +302,24 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         hear(sound)
     }
 
-    private fun keep(sound: ByteArray) { kept += sound; shown = null; play(Tone.DONE); rest() }
+    /** Not from a locked phone: it would leave later in the owner's name, whoever said it. */
+    private fun keep(sound: ByteArray, why: String = "") {
+        if (cover()) { fail(text(R.string.server_unreachable)); return }
+        kept += sound; shown = null; play(Tone.DONE); rest(why)
+    }
 
     private suspend fun hear(sound: ByteArray) {
         light = Light.THINKING
         val said = try { away { session.api.hear(sound) } } catch (e: Refused) { throw e } catch (e: IOException) {
             // nothing was asked yet: the sentence can leave again without doing anything twice
-            kept += sound; rest(text(R.string.kept_unreachable)); return
+            keep(sound, text(R.string.kept_unreachable)); return
         }
         if (said.isEmpty()) rest(text(R.string.not_understood)) else ask(said)
     }
 
     /** Asked again by the person, or when the network is back. */
     fun sendKept() {
-        if (kept.isEmpty() || turn?.isActive == true || !session.paired) return
+        if (kept.isEmpty() || turn?.isActive == true || !session.paired || cover()) return
         val sound = kept.removeAt(0)
         begin { hear(sound); if (kept.isNotEmpty() && light == Light.REST) viewModelScope.launch { delay(NEXT_MS); sendKept() } }
     }
@@ -382,10 +400,15 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     private suspend fun unlocked() {
         if (!cover()) return
         locked = true; light = Light.WAITING; hint = text(R.string.unlock)
-        try {
-            play(Tone.YOUR_TURN)
-            while (cover()) delay(UNLOCK_LOOK_MS)
-        } finally { locked = false; hint = "" }
+        val asked = SystemClock.elapsedRealtime()
+        play(Tone.YOUR_TURN)
+        do {
+            delay(UNLOCK_LOOK_MS)
+            // before looking at the lock: the phone may have slept for an hour in between
+            if (SystemClock.elapsedRealtime() - asked > UNLOCK_MS) giveUp()
+            kotlin.coroutines.coroutineContext.job.ensureActive()
+        } while (cover())
+        locked = false; hint = ""
     }
 
     // ---- the cards ----
@@ -531,6 +554,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         const val TONE_MS = 400L
         const val NEXT_MS = 1_500L
         const val UNLOCK_LOOK_MS = 300L
+        const val UNLOCK_MS = 30_000L
     }
 }
 
