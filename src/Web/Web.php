@@ -432,6 +432,7 @@ final class Web
             $path === '/api/team/update' && $m === 'GET' => $this->team(fn($t) => ['configured' => true] + $t->update()),
             $path === '/api/team/update' && $m === 'POST' => $this->team(fn($t) => $t->askUpdate()),
             $path === '/api/team/update/hold' && $m === 'POST' => $this->team(fn($t) => $t->holdUpdate()), // 1.269.0: not the version announced
+            $path === '/api/team/update/answer' && $m === 'POST' => $this->team(fn() => ['said' => (new TeamUpdateAsk($this->app))->pressed((string)($b['do'] ?? ''), (string)($b['version'] ?? ''))]), // 1.283.0: a button of its notification
             $path === '/api/team/update/check' && $m === 'POST' => $this->team(fn($t) => $t->checkUpdate()), // 1.272.0: look for a new one now
             // 1.135.0 (PRD J7): how my agent team is doing, its improvement notebook (decided by the person), the monthly review
             $path === '/api/team/audit' && $m === 'GET' => $this->team(fn($t) => ['configured' => true, 'audit' => $t->audit(), 'improvements' => $t->improvements(),
@@ -520,8 +521,9 @@ final class Web
                 return ['automation' => $mm[2] === 'run' ? $au->now($mm[1]) : $au->toggle($mm[1])];
             })(),
             $path === '/api/projects' && $m === 'GET' => $this->app->missions()->page(), // 1.279.0: everything entrusted, in one list
+            $path === '/api/projects/tidy' && $m === 'POST' => isset($b['back']) ? ['say' => $this->app->missions()->back(array_slice(array_filter((array)$b['back'], 'is_string'), 0, 500))] : $this->app->missions()->tidy(),
             (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)$#', $path, $mm) && $m === 'GET' => $this->app->missions()->one(rawurldecode($mm[1])),
-            (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)/(read|stop|correct|answer|continue|project)$#', $path, $mm) && $m === 'POST' => $this->app->missions()->act(rawurldecode($mm[1]), $mm[2], (string)($b['text'] ?? '')),
+            (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)/(read|stop|correct|answer|continue|project|aside|back)$#', $path, $mm) && $m === 'POST' => $this->app->missions()->act(rawurldecode($mm[1]), $mm[2], (string)($b['text'] ?? '')),
             $path === '/api/jobs' => $this->jobList(),
             $path === '/api/jobs/archive-finished' && $m === 'POST' => ['count' => $this->app->jobs()->archiveFinished(isset($b['space']) && $b['space'] !== '' ? (int)$b['space'] : null, (string)($b['tag'] ?? ''))],
             (bool)preg_match('#^/api/jobs/(\d+)/archive$#', $path, $mm) && $m === 'POST' => ['job' => $this->app->jobs()->archive((int)$mm[1], ($b['archived'] ?? true) !== false)],

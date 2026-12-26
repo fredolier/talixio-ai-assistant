@@ -3,6 +3,18 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.283.0 (2026-12-26)
+- **The notification that announces a version of your agent team has two buttons**: *Install now* and *Do not install it*. No page to open;
+  what came of it is said in its place. Touching the notification itself opens *To handle → My agent team*.
+
+## 1.282.0 (2026-12-26)
+- **Projects: clean up the finished missions.** *Clean up*, beside *Ended since yesterday* and under the table, takes them all off the list;
+  *Take off the list* does it for one. Nothing is deleted: *Undo* at once, or *Off the list* later. A session still open, waiting or at
+  work stays, and a mission that moves again comes back by itself. The assistant can do it when asked (`mission_tidy`).
+- **A session is named by its work**, no longer by the beginning of its instructions (« You are the session… », « Read CLAUDE.md first… »),
+  and its summary no longer starts with a run's figures. Amounts are shown to the cent.
+- **Fixed:** a mission opened just after going back to the list could close again by itself.
+
 ## 1.281.0 (2026-12-26)
 - **« Update the fleet »**, said to Talia or written in the chat, moves your agent team to its latest version at once, and a notice says
   how it went. « Is the fleet up to date? » says which version runs, which one is out and which one is coming.

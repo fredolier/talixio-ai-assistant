@@ -39,6 +39,12 @@ Click it to see its steps, its documents (filed in *Files*), what it cost and it
 **Table** shows every mission in rows: state, project, steps, cost, last sign. Click a column to sort, a state to filter, or search. Ended
 missions stay two weeks; *Older work, by date* opens the full history of background work.
 
+## Clean up
+*Clean up* takes the finished missions off the list. Nothing is deleted or stopped: files, branches and conversations stay. A session
+that is still open, waiting for you or at work never leaves the list. *Undo* puts them back at once; later, open *Off the list* under the
+missions, then *Put back in the list*. To remove a single one, open it and choose *Take off the list*. You can also ask: "clean up the
+old sessions".
+
 ## On a phone
 Projects is in *More*, in the bar at the bottom. Touch the title to open the list. A mission takes
 the whole screen, and the back button returns to the conversation.

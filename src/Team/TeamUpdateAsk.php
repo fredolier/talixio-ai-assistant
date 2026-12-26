@@ -61,6 +61,26 @@ final class TeamUpdateAsk
         return $this->t('I asked your agent team to move to version {v}. It stops answering for a few minutes; I will tell you how it went.', ['v' => $u['available']]);
     }
 
+    /** The buttons of the notification that announces a version (1.283.0). Each names it: pressed days later, it acts on that one or on nothing. */
+    public static function buttons(App $app, string $version): array
+    {
+        $failed = I18n::t($app, 'Nothing was done: open the app to answer.');
+        return array_map(fn($do, $title) => WebPush::button($do, I18n::t($app, $title), 'api/team/update/answer', ['do' => $do, 'version' => $version], $failed),
+            ['install', 'stop'], ['Install now', 'Do not install it']);
+    }
+
+    /** One of them pressed. */
+    public function pressed(string $do, string $version): string
+    {
+        if (!in_array($do, ['install', 'stop'], true) || $version === '') throw new \InvalidArgumentException('unknown answer');
+        if ($do === 'install') return $this->answer('update', $version, true);
+        $team = $this->app->team();
+        $u = $team->update();
+        if (!$u['supported'] || $u['planned_at'] === 0 || $u['planned'] !== $version) return $this->t('Version {v} is no longer the one that is coming: nothing was changed.', ['v' => $version]);
+        $team->holdUpdate();
+        return $this->t('Stopped. It will not be installed by itself.');
+    }
+
     /** Nothing newer is known: its machine looks again, when it may. */
     private function looked(AgentNetwork $team, array $u): string
     {

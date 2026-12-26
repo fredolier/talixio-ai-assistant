@@ -100,10 +100,20 @@ final class WebPush
     public function count(): int { return (int)$this->app->store->q('SELECT COUNT(*) FROM push_subs')->fetchColumn(); }
 
     /** Push to every subscribed device. Expired subscriptions are removed. Returns devices reached. */
-    public function notify(string $title, string $text, string $url = '#chat', ?int $unread = null): int
+    /**
+     * A button of a notification: pressed, the service worker posts $body to $path with the person's session, then shows the
+     * `said` of the answer. $failed is shown when it cannot (signed out, no network). Some browsers show no button: the page opens.
+     */
+    public static function button(string $id, string $title, string $path, array $body, string $failed): array
+    {
+        return ['id' => $id, 'title' => $title, 'path' => $path, 'body' => $body, 'failed' => $failed];
+    }
+
+    /** @param list<array> $buttons from button(): two at most are shown */
+    public function notify(string $title, string $text, string $url = '#chat', ?int $unread = null, array $buttons = []): int
     {
         $subs = $this->app->store->q('SELECT * FROM push_subs')->fetchAll();
-        $payload = json_encode(['title' => $title, 'body' => mb_substr(preg_replace('/[*_`#]/', '', $text), 0, 1500), 'url' => $url] + ($unread === null ? [] : ['unread' => $unread]) + ($this->app->theme()->icon()->own() ? ['icon' => (new AppManifest($this->app))->icon(192)] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $payload = json_encode(['title' => $title, 'body' => mb_substr(preg_replace('/[*_`#]/', '', $text), 0, 1500), 'url' => $url] + ($unread === null ? [] : ['unread' => $unread]) + ($buttons ? ['buttons' => $buttons] : []) + ($this->app->theme()->icon()->own() ? ['icon' => (new AppManifest($this->app))->icon(192)] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $ok = 0;
         foreach ($subs as $s) {
             try {

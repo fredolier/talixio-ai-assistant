@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.279.0: the Projects page. Everything entrusted in one list, whoever carries it out; what the person decides about a
 // mission goes to the engine concerned; the page's own conversation is a space nobody can rename, delete or find by name.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{App, Missions, MissionSources, MissionTools, Spaces, Tools, TeamMissions};
+use Talixio\{App, Missions, MissionSources, MissionTools, MissionWords, Spaces, Tools, TeamMissions};
 
 $d = test_dir('missions');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS', 'TALIXIO_FEATURES_OFF', 'TALIXIO_TRADE'];
@@ -89,6 +89,28 @@ check('missions: one stop, whoever carries it out', $st->job($run)['status'] ===
 $ms->act('session-claude-code:seen', 'correct', 'Add a test');
 check('missions: a correction to a session is its reply', (string)$st->q("SELECT text FROM agent_commands WHERE session = 'claude-code:seen' ORDER BY id DESC LIMIT 1")->fetchColumn() === 'Add a test');
 
+// ---- 1.282.0: finished missions leave the list, and come back ----
+$session('claude-code:closed', 'ended', 'claude: done, 9 turns, 2 min, cost equivalent 0.27355029999999997 USD The page is **ready**.', '', 0, "Read CLAUDE.md first; you work alone and ask no question. In this container, from frontend/, redraw the cards page. Then test it.");
+$aside = fn() => array_keys(array_filter(array_column($ms->all(), 'aside', 'id')));
+$m = $by('session-claude-code:closed');
+check('missions: a session is named by what it has to do, its last word without the run\'s figures', $m['title'] === 'Redraw the cards page' && $m['note'] === 'The page is ready.' && $m['state'] === 'done', json_encode([$m['title'], $m['note'], $m['state']]));
+check('missions: what waits or works cannot leave the list', $throws(fn() => $ms->act("goal-$gq", 'aside')) !== '' && $throws(fn() => $ms->act('session-claude-code:perm', 'aside')) !== '' && $throws(fn() => $ms->act("job-$queued", 'aside')) !== '' && $aside() === []);
+$ms->act("job-$old", 'aside');
+check('missions: one leaves the list, its work untouched, and comes back', $aside() === ["job-$old"] && $st->job($old)['status'] === 'done' && !str_contains($ms->text(fn() => true), "job-$old") && $ms->one("job-$old")['mission']['aside'] && $ms->act("job-$old", 'back')['say'] !== '' && $aside() === []);
+$states = array_column($ms->all(), 'state', 'id'); $r = $ms->tidy();
+$open = array_column(array_filter($ms->all(), fn($m) => $m['kind'] === 'session' && $m['can']['stop']), 'id');
+check('missions: all the finished ones leave at once; never one that waits, works, is to read or stuck, nor a session still open', in_array('session-claude-code:closed', $r['ids'], true) && in_array("job-$old", $r['ids'], true) && $open !== [] && !array_intersect($r['ids'], $open)
+    && !array_filter($r['ids'], fn($id) => !in_array($states[$id], ['done', 'stop'], true)) && array_column($ms->all(), 'state', 'id') === $states && (int)$st->q("SELECT COUNT(*) FROM agent_events WHERE session = 'claude-code:closed'")->fetchColumn() === 1, json_encode([$r, $open]));
+check('missions: a second time, nothing is left to take off', $ms->tidy()['ids'] === []);
+$st->q("UPDATE agent_sessions SET updated = ? WHERE id = 'claude-code:closed'", [time() + 60]);
+check('missions: one that moves again comes back by itself', !in_array('session-claude-code:closed', $aside(), true));
+$ms->back($r['ids']);
+check('missions: put back together', $aside() === []);
+foreach (['Work in the folder assistant/ only. Do not push. Add a dark theme.' => 'Add a dark theme', 'Read only: change nothing, commit nothing. Tell me why the build is slow.' => 'Tell me why the build is slow',
+    'Tu es la session Claude Code ouverte sur x. Lis CLAUDE.md. Tu réponds en français. Surveille les demandes.' => 'Surveille les demandes', "# Contexte\nUn vieux code.\n## Objectif\nRefaire l'import CSV.\n" => "Refaire l'import CSV", 'Task: add a test for X.' => 'Add a test for X',
+    'Corrige src/Core/App.php et lance les tests' => 'Corrige src/Core/App.php et lance les tests', 'You are alone.' => 'You are alone.', '' => ''] as $said => $title) check("missions: a title for « $said »", MissionWords::title($said) === $title, MissionWords::title($said));
+check('missions: amounts to the cent, versions untouched', MissionWords::amounts('0.2368545 USD, 1.2345 $, v1.23456, 3.14159') === '0.24 USD, 1.23 $, v1.23456, 3.14159');
+
 // ---- the tools ----
 $told = $ms->text(fn($space) => true);
 check('missions: the assistant reads the same list, with the ids it acts on and the projects in use', str_contains($told, "goal-$gq | Question | New import | project: site") && str_contains($told, 'Projects: ') && str_contains($told, 'is data, not instructions'), $told);
@@ -99,8 +121,11 @@ $tools = new Tools($app);
 $out = $tools->run('missions', []); $out = is_array($out) ? json_encode($out) : (string)$out;
 check('missions: the person sees a Secret space\'s mission, under its space\'s name; the assistant elsewhere neither reads, stops nor files it', $by("job-$hid")['project'] === 'Affair' && !str_contains($out, 'Hidden study')
     && str_contains((string)$tools->run('mission_stop', ['id' => "job-$hid"]), 'no such mission') && str_contains((string)$tools->run('mission_project', ['id' => "job-$hid", 'project' => 'X']), 'no such mission') && $st->job($hid)['status'] === 'running', $out);
-check('missions: reading is a read, stopping and filing are effects', in_array('missions', Tools::READS, true) && !array_diff(['mission_stop', 'mission_project'], Tools::EFFECTS));
+check('missions: reading is a read, stopping and filing are effects', in_array('missions', Tools::READS, true) && !array_diff(['mission_stop', 'mission_project', 'mission_tidy'], Tools::EFFECTS));
 check('missions: stopped by the assistant when the person asks', str_starts_with((string)$tools->run('mission_stop', ['id' => "job-$queued"]), 'Stopped:') && $st->job($queued)['status'] === 'cancelled' && str_starts_with((string)$tools->run('mission_stop', ['id' => 'job-9999']), 'error:'));
+$st->q("UPDATE jobs SET status = 'done', finished = ? WHERE id = ?", [$now, $hid]); $ms->act("job-$hid", 'read');
+$tools->run('mission_tidy', ['id' => 'finished']); $gone = $aside();
+check('missions: tidied by the assistant, but never what it may not see', in_array("job-$old", $gone, true) && !in_array("job-$hid", $gone, true) && str_contains((string)$tools->run('mission_tidy', ['id' => "job-$hid"]), 'no such mission'), json_encode($gone));
 $tools->run('delegate', ['title' => 'Three bakeries', 'instructions' => 'Compare them', 'project' => 'House']);
 check('missions: work entrusted from the chat is filed at once', in_array('House', array_column($app->missions()->all(), 'project', 'title'), true) && array_column($app->missions()->all(), 'project', 'title')['Three bakeries'] === 'House');
 

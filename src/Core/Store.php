@@ -140,6 +140,7 @@ final class Store
         $this->addColumn('spaces', 'kind', "TEXT NOT NULL DEFAULT ''"); // 1.279.0: 'projects' = the conversation of the Projects page (Spaces::projects)
         // 1.279.0: what the person decided about a mission, whoever carries it out: the project it belongs to, when they read its result
         $this->db->exec("CREATE TABLE IF NOT EXISTS mission_marks(id TEXT PRIMARY KEY, project TEXT NOT NULL DEFAULT '', read INTEGER NOT NULL DEFAULT 0)");
+        $this->addColumn('mission_marks', 'aside', 'INTEGER NOT NULL DEFAULT 0'); // 1.282.0: when it was taken off the list
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_space ON messages(space, id)');
         $this->automationRuns();
         $this->addColumn('summaries', 'level', 'INTEGER NOT NULL DEFAULT 1'); // 1 stretch, 2 week, 3 month
