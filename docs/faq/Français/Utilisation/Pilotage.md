@@ -356,7 +356,7 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   - **Ce qui pèse le plus.** Quand l'assistant décide pour un agent, ses sources sont classées, et la plus haute l'emporte
     en cas de désaccord : 1. vos règles permanentes (*Autonomie*) ; 2. les règles confirmées ici, celles du projet
     d'abord ; 3. ce qu'il sait de votre façon de décider ; 4. vos décisions passées sur des questions semblables ; 5. son
-    propre jugement. Vos limites (L6 toujours à vous, L5 ouvert par vous seul, le plafond par jour, les mots sensibles) gardent le dernier mot.
+    propre jugement. Ce que vous avez dit récemment passe avant tout cela, sur ce qui est plus ancien. Vos limites (L6 toujours à vous, L5 ouvert par vous seul, le plafond par jour, les mots sensibles) gardent le dernier mot.
   - **Ne plus apprendre.** Coupe l'apprentissage pour un projet : ce qui en a été appris (ses règles comprises) est
     oublié, et plus rien de nouveau n'est gardé. **Oublier** efface une fois le savoir d'un projet.
   - Les résumés et dossiers sont rédigés à partir de ce que les agents ont écrit. L'assistant les lit comme des
@@ -370,6 +370,12 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   montre la même chose, avec **Envoyer cette réponse** ou **La modifier d'abord**. Une tâche terminée est laissée telle
   quelle, sans notification. Ce que vous répondez est comparé à sa proposition : il apprend ainsi votre façon de
   décider. Décochez l'interrupteur pour arrêter cette lecture (plus aucun appel au modèle).
+- **D'où vient une réponse proposée** (1.278.0) : sous *Vient de :*, la réponse montre sur quoi elle s'appuie (une de vos
+  priorités, une règle, une de vos réponses passées, ce que vous avez demandé à la session…). **Oublier** retire cette source pour
+  tous vos agents, et les réponses en attente qui s'appuyaient dessus sont refaites. **Votre dernier mot l'emporte :** dites à
+  n'importe quel agent « ce projet est terminé, n'en tiens plus compte », et une priorité ou une règle plus ancienne à ce sujet est
+  mise de côté. Vous le voyez sur la carte et dans **Autonomie**, avec vos mots ; **Ça compte toujours** la rétablit. Seuls vos
+  propres mots le peuvent, jamais ceux d'un agent.
 - **Autonomie : l'assistant répond seul à vos agents, dans vos limites** (bouton en haut du tableau). Activez *Il peut
   répondre seul, dans les limites ci-dessous*. Activé seul, il ne répond encore rien de lui-même : chaque niveau démarre
   sur *Je propose, vous répondez*, et le panneau le signale tant que vous ne donnez pas plus de latitude à un niveau. Une

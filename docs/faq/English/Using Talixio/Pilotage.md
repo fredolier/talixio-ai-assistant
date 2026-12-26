@@ -324,7 +324,7 @@ The board updates by itself every few seconds while you look at it.
     applies until you confirm it.
   - **What weighs most.** When the assistant decides for an agent, its sources are ranked, and the higher one wins when
     they disagree: 1. your standing rules (*Autonomy*); 2. the rules you confirmed here, this project's first; 3. what it
-    knows of how you decide; 4. your past decisions on similar questions; 5. its own judgement. Your limits (L6 always
+    knows of how you decide; 4. your past decisions on similar questions; 5. its own judgement. What you said lately comes before all of them, over what is older. Your limits (L6 always
     yours, L5 opened only by you, the daily cap, the sensitive words) still have the last word.
   - **Stop learning.** This turns learning off for one project: what was learned from it (its rules included) is
     forgotten, and nothing new is kept. **Forget** clears a project's knowledge once.
@@ -338,6 +338,11 @@ The board updates by itself every few seconds while you look at it.
   summary, its proposal and why it did not send it; the session's pane shows the same, with **Send this answer** or
   **Edit it first**. A task that is done is left alone, without a notice. What you answer is scored against its
   proposal, so it learns how you decide. Untick the switch to stop the reading (no model call then).
+- **Where a proposed answer comes from** (1.278.0): under *Comes from:*, the answer shows what it rests on (one of your
+  priorities, a rule, an earlier answer of yours, what you asked the session…). **Forget** removes that source for all your agents,
+  and the pending answers that rested on it are worked out again. **Your latest word wins:** tell any agent « that project is over,
+  drop it », and an older priority or rule about it is set aside. You see it on the card and in **Autonomy**, with your words;
+  **It still counts** brings it back. Only your own words can do this, never an agent's.
 - **Autonomy: the assistant answers your agents by itself, within your limits** (button at the top of the board). Switch
   on *It may answer by itself, within the limits below*. Switched on alone it still answers nothing by itself: every
   level starts on *I propose, you answer*, and the panel says so until you give a level more room. When a session

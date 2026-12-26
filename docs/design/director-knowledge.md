@@ -1,6 +1,6 @@
 # Director knowledge: from agent exchanges to knowledge
 
-Status: levels 1-2 shipped in 1.44.0; level 3 (rules) and the hierarchy (§4) in 1.46.0. Scheduled in `relay-retirement.md` §4.
+Status: levels 1-2 shipped in 1.44.0; level 3 (rules) and the hierarchy (§4) in 1.46.0; the sources of an answer and the latest word (§4.1) in 1.278.0. Scheduled in `relay-retirement.md` §4.
 
 ## 1. Why
 
@@ -66,6 +66,21 @@ hierarchy says.
 `boardPrompt` gives the sources in this order, each labelled with its rank ("Rank 1" … "Rank 5"). It also adds the
 project's dossier as context, before the ranked sources; the user's priorities stay a separate list (what matters
 most), not a rank. As shipped (1.46.0), rank 3 is Mind's whole section on the user, not only the `agents` beliefs.
+
+### 4.1 The latest word, and where an answer comes from (1.278.0)
+
+The ranking alone had a fault: an order given to an agent (« that project is over, drop it ») was only a precedent, rank 4,
+while the priority it cancelled stayed in a list with no date. `Sources` (`src/Coding/Sources.php`) now gathers all that is
+weighed, each with an id for the prompt, a lasting `ref`, and a date:
+
+- **The user's latest words** (`Knowledge::words`: the last 15 within 30 days, any project) come before the ranks. When they drop
+  something older, that line no longer counts, whatever its rank. A line typed in *Autonomy* is dated when it appears; one from before
+  1.278.0 has no date and counts as older.
+- The model says which words set which line aside. **The code accepts it only when they are the user's and newer than the line.** It is kept in
+  `pilot.json` (`dropped`), since the words themselves leave the prompt with time. Nothing is deleted: the user forgets or keeps.
+- A session's first prompt is not among those words: another agent may have written it.
+- The model cites the ids an answer rests on; the card shows them, with *Forget*. Forgetting acts where the source lives (the list,
+  the learned rule, the belief, the decision) and removes the undecided proposals that cited it: their turns are read again.
 
 ## 5. Safety rules (non-negotiable)
 

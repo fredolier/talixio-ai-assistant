@@ -14,6 +14,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Sources of a proposed answer (1.278.0)
+- Done (1.278.0): your latest words over older sources, « Comes from » on the card with *Forget*, what was set aside in *Autonomy* (`Sources`).
+- Left: Talia's spoken card does not say the sources; an objective's resume follows your latest words but does not show its sources; a
+  dossier is not corrected by *Forget* (it is rewritten from its sessions, once a day at most).
+
 ### Speed (1.237.0)
 - Done (1.237.0): indexes that hold all a frequent query needs (`Store::COVERING`; built beside the worker on a big database), the memory search in two steps
   (`Recall::search`), Claude Code's text as it is written, the start's requests sent together, scripts kept by the browser,

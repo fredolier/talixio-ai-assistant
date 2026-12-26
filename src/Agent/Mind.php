@@ -370,12 +370,25 @@ final class Mind
 
     // ---- use ----
 
+    private function established(int $space): array
+    {
+        return $this->app->store->q("SELECT id, kind, text, last_seen FROM mind_beliefs WHERE status = 'established' AND space IN (0, ?) ORDER BY confidence DESC LIMIT 30", [$space])->fetchAll();
+    }
+
+    /** What is known of how you decide, in every space: what matters to you, then how you work, each with its id and when it was last seen (1.278.0). */
+    public function decides(): array
+    {
+        if (!$this->app->cfg->mind) return [];
+        $by = fn(string $kind, int $n) => array_slice(array_values(array_filter($this->established(0), fn($b) => $b['kind'] === $kind)), 0, $n);
+        return [...$by('value', 12), ...$by('pattern', 8)];
+    }
+
     /** For the assistant's instructions: the portrait and the established beliefs (global and this space's). */
     public function section(int $space = 0, bool $withPortrait = true): string
     {
         if (!$this->app->cfg->mind) return '';
         $s = $this->app->store;
-        $rows = $s->q("SELECT kind, text FROM mind_beliefs WHERE status = 'established' AND space IN (0, ?) ORDER BY confidence DESC LIMIT 30", [$space])->fetchAll();
+        $rows = $this->established($space);
         $by = fn(string $k, int $n) => implode("\n", array_map(fn($r) => '- ' . $r['text'], array_slice(array_filter($rows, fn($r) => $r['kind'] === $k), 0, $n)));
         $portrait = $withPortrait ? $s->get('mind_portrait') : '';
         $here = $withPortrait && $space ? $s->get("mind_portrait_$space") : '';

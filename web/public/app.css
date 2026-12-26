@@ -2060,6 +2060,11 @@ div.pl-dict textarea { padding-right: 46px; }
 .ab-ka{font-size:.92em}
 .ab-sug>div{white-space:pre-wrap;word-break:break-word}
 .ab-sug-sum{font-weight:500}
+.ab-sug>.ab-src{white-space:normal}
+.ab-src ul{list-style:none;margin:0;padding:0}
+.ab-src li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-1) var(--sp-3);padding:var(--sp-1) 0}
+.ab-src li>div{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.ab-src-acts{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .ab-reopen{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);margin-top:4px}
 .ab-opts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:6px 0}
 .ab-opt{max-width:100%;text-align:left}

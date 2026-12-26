@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.278.0 (2026-12-26)
+- **Your latest word wins.** Told an agent that a priority no longer counts? Until now the assistant kept that as one past answer among
+  others, the weakest of its sources, and went on putting the old priority first. It now reads what you last said to your agents, in
+  any project, with its date: an older priority, rule, habit or answer that it goes against is set aside, and stays so.
+- **A proposed answer says where it comes from**, under *Comes from:* on Pilotage → Agents: the priority, the rule or the earlier answer it
+  rests on. **Forget** removes it for all your agents, and the answers that rested on it are worked out again. What your words set aside
+  is shown with them, on the card and in *Autonomy*, with **It still counts** if the assistant misread you.
+- Only your own words can set something aside, never what an agent wrote. A priority or rule removed in *Autonomy* also takes the pending
+  answers that rested on it.
+
 ## 1.277.0 (2026-12-25)
 - **"Git access"**, under "+ Git repository": give, replace or remove the token your agent team uses for GitHub, GitLab or your own forge.
   A masked field and your password; the team tries the token at its forge, keeps it, and only says whose it is and until when.
