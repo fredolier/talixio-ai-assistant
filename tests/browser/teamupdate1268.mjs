@@ -26,6 +26,8 @@ export default async ({ page, check }) => {
     // 1.269.0: announced a day before, and stopped
     const soon = await again({ ...at, mode: 'auto', planned_at: 1766700000 });
     check('team update: a version announced says from when, and can be stopped', /2025/.test(soon) && await page.isVisible('#team-update-hold'), soon);
+    const older = await again({ ...at, mode: 'auto', available: '0.68.0', planned: '0.67.0', planned_at: 1766700000 });
+    check('team update: the version that is coming is named when it is not the latest', /0\.68\.0/.test(older) && /0\.67\.0/.test(older), older);
     await page.click('#team-update-hold'); await idle(page);
     check('team update: stopped once, still installable by hand', held === 1 && !(await page.$('#team-update-hold')) && await page.isVisible('#team-update-go'));
 

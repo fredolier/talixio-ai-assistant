@@ -353,6 +353,9 @@ final class AgentNetwork
 
     // ---------- 1.268.0: the team's own version (agent-network 0.66.0, decision 89) ----------
 
+    /** When the person asked for an update by a sentence, until how it went was said. */
+    private const UPDATE_ASKED = 'team.update.asked';
+
     /** Its version, the one it could move to, and how its last update went. A master before 0.66.0 has no such route. */
     public function update(): array
     {
@@ -363,19 +366,20 @@ final class AgentNetwork
         return ['supported' => true, 'version' => $short($d['version'] ?? ''), 'mode' => in_array($d['mode'] ?? '', ['button', 'auto'], true) ? $d['mode'] : 'off',
             'available' => $short($d['available'] ?? ''), 'asked' => !empty($d['asked']), 'holding' => !empty($d['holding']),
             'checked_at' => intdiv((int)($d['checked_at'] ?? 0), 1000), 'can_check' => isset($d['can_check']) ? (bool)$d['can_check'] : null, // null: a master before 0.73.0
+            'planned' => $short($d['planned'] ?? '') ?: $short($d['available'] ?? ''), // a master before 0.79.0 announces the latest one only
             'planned_at' => intdiv((int)($d['planned_at'] ?? 0), 1000), 'check_error' => self::clean($d['check_error'] ?? '', 400),
             'last' => $last === [] ? null : ['state' => $short($last['state'] ?? ''), 'from' => $short($last['from'] ?? ''), 'to' => $short($last['to'] ?? ''),
                 'at' => intdiv((int)($last['at'] ?? 0), 1000), 'detail' => self::clean($last['detail'] ?? '', 400)]];
     }
 
-    /** Asks for it (the page only, never a tool). Nothing is chosen here: the machine installs the latest published version. */
+    /** Asks for it (the page, or the person's own sentence: TeamUpdateAsk; never a tool). Nothing is chosen here: the machine installs the latest published version. */
     public function askUpdate(): array
     {
         $this->call('POST', '/api/update', []);
         return ['asked' => true];
     }
 
-    /** 1.272.0 (agent-network 0.73.0): its machine looks for a new version now, not within the hour. The page only, never a tool. */
+    /** 1.272.0 (agent-network 0.73.0): its machine looks for a new version now, not within the hour. The person only, never a tool. */
     public function checkUpdate(): array
     {
         $this->call('POST', '/api/update/check', []);
@@ -390,28 +394,46 @@ final class AgentNetwork
     }
 
     /**
-     * 1.269.0: a team that updates by itself announces the version a day before: said once, so that one nobody published is
-     * stopped in time (its releases are not signed). Its file replaced meanwhile moves the moment: said again. So is a failure.
+     * 1.269.0: a team that updates by itself announces the version hours before: said once, so that one nobody published is
+     * stopped in time (its releases are not signed). Its file replaced meanwhile moves the moment: said again. How it went is
+     * said once too, also when the person asked for it by a sentence (1.281.0): they are not on the page.
      */
     public function noticeUpdate(): bool
     {
         if (!$this->configured()) return false;
         $u = $this->update();
-        if (!$u['supported'] || $u['mode'] !== 'auto') return false;
+        $asked = (int)$this->app->store->get(self::UPDATE_ASKED);
+        if ($asked < time() - 86400) $asked = 0; // it never came to an end: no longer followed
+        if (!$u['supported'] || ($u['mode'] !== 'auto' && $asked === 0)) return false;
         $last = $u['last'];
+        $over = $last !== null && $last['state'] !== 'running' && $last['at'] >= max($asked, time() - 86400);
         $failed = in_array($last['state'] ?? '', ['failed', 'interrupted'], true);
         $n = 0;
-        if ($u['planned_at'] > 0 && $u['available'] !== '' && $this->first('team.update.planned', "{$u['available']}@{$u['planned_at']}")) {
-            $this->app->notifier()->notify(I18n::t($this->app, 'Your agent team will move to version {v}', ['v' => $u['available']]),
+        if ($u['planned_at'] > 0 && $u['planned'] !== '' && $this->first('team.update.planned', "{$u['planned']}@{$u['planned_at']}")) {
+            $this->app->notifier()->notify(I18n::t($this->app, 'Your agent team will move to version {v}', ['v' => $u['planned']]),
                 I18n::t($this->app, 'From {time}, once nothing runs. If you did not publish this version, stop it: To handle → My agent team.', ['time' => date('d/m H:i', $u['planned_at'])]), type: 'security');
             $n++;
         }
-        if ($failed && $this->first('team.update.failed', "{$last['to']}:{$last['state']}")) {
+        if ($failed && ($this->first('team.update.failed', "{$last['to']}:{$last['state']}") || ($over && $asked > 0))) {
             $this->app->notifier()->notify(I18n::t($this->app, 'The update of your agent team did not go through'), I18n::t($this->app, 'What happened is in To handle → My agent team.'), type: 'system');
             $n++;
         }
+        if ($over && $last['state'] === 'updated' && $this->first('team.update.done', "{$last['to']}:{$last['at']}")) {
+            $this->app->notifier()->notify(I18n::t($this->app, 'Your agent team is now on version {v}', ['v' => $last['to']]), I18n::t($this->app, 'The last update went well: {from} → {to}.', ['from' => $last['from'], 'to' => $last['to']]), type: 'system');
+            $n++;
+        }
+        if ($over && $asked > 0) {
+            if ($last['state'] === 'busy') {
+                $this->app->notifier()->notify(I18n::t($this->app, 'Your agent team was not updated'), I18n::t($this->app, 'The update to {to} did not start: the team was at work.', ['to' => $last['to']]), type: 'system');
+                $n++;
+            }
+            $this->app->store->set(self::UPDATE_ASKED, '0');
+        }
         return $n > 0;
     }
+
+    /** The update just asked for by a sentence is followed until it is over. */
+    public function followUpdate(): void { $this->app->store->set(self::UPDATE_ASKED, (string)time()); }
 
     /** True when this is not what was said last under that key; it is from now on. */
     private function first(string $key, string $what): bool
