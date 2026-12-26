@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.281.0 (2026-12-26)
+- **« Update the fleet »**, said to Talia or written in the chat, moves your agent team to its latest version at once, and a notice says
+  how it went. « Is the fleet up to date? » says which version runs, which one is out and which one is coming.
+- **Your agent team updates itself the night after a new version is announced**, instead of a day later (team 0.79.0 or later). The notice
+  and *To handle → My agent team* name the version that is coming, which may be one before the latest.
+
 ## 1.280.0 (2026-12-26)
 - **Automations is one list.** What ran under three tabs (*On a schedule*, *Periodic checks*, *Watchers*) is one page: when, what the last
   time gave, the next time. One opens beside the list on a computer, on the whole screen on a phone.

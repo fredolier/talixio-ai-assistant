@@ -134,7 +134,7 @@ final class Worker
             $this->guard('billing', fn() => $app->billing()->sync(false, $now)); // every 6 hours at most
             $this->guard('visibility', fn() => $app->visibility()->tick($now)); // 1.202.0 (J5-4c): the site's statistics and the stars once a day; LinkedIn asked on Mondays
             if ($app->team()->configured()) $this->guard('team quotas', fn() => $app->team()->checkQuotas($now)); // 1.171.0: a team model near or at its daily cap, said once a day
-            if ($app->team()->configured()) $this->guard('team update', fn() => $app->team()->noticeUpdate()); // 1.269.0: the version it announces, a day before
+            if ($app->team()->configured()) $this->guard('team update', fn() => $app->team()->noticeUpdate()); // 1.269.0: the version it announces, and how it went
         }
         if (!$paused && $now - $this->lastInfraTeam >= InfraTeam::FOLLOW_EVERY && $app->team()->configured()) { // 1.209.0 (J5-1): the infrastructure pilot's reports
             $this->lastInfraTeam = $now;

@@ -66,15 +66,20 @@ changes, and the version before is put back if something that worked no longer d
 
 It is off until someone allows it once, on the team's machine:
 - `sudo fleet-auto button`: a new version is installed when you press the button;
-- `sudo fleet-auto auto`: it is also installed by itself, a day after it is announced, once no mission runs and no
-  agent is at work;
+- `sudo fleet-auto auto`: it is also installed by itself, the night after it is announced (from 3 am, and at least eight
+  hours later), once no mission runs and no agent is at work. A team before 0.79.0 waits a full day;
 - `sudo fleet-auto off`: neither.
 
-With `auto`, you get a notice a day before, and this page says from when. **Do not install it** sets that version aside: use
+With `auto`, you get a notice hours before, and this page says which version and from when. **Do not install it** sets that version aside: use
 it for a version you did not publish. **Update the team** installs it without waiting (1.269.0, team 0.67.0 or later).
 
-Nothing starts while a mission runs. A version that failed is not tried again by itself. Only you press this button: the
+Nothing starts while a mission runs. A version that failed is not tried again by itself. Only you can ask for it: the
 assistant's model has no way to. This needs Talixio Agent Network 0.66.0 or later; before that, `sudo fleet-update` on its machine.
+
+**In a sentence (1.281.0).** Tell Talia, or write in the chat, « update the fleet »: the latest version is installed at once, and a
+notice says how it went. « Is the fleet up to date? » says which version runs, which one is out and which one is coming. A version you set aside asks for « update the fleet anyway ». From a
+Confidential or Secret space, a forwarded message or during a meeting, the sentence asks for nothing. The same buttons are on the
+team's own page (Settings, What's new; team 0.79.0 or later).
 
 ## The team composes itself (Team proposals)
 **Give an objective in your own words (1.239.0).** Explain what you want as you would to a colleague, over one message
