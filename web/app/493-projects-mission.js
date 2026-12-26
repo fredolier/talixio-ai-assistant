@@ -126,7 +126,7 @@ function pjTable() {
     box.querySelector('tbody').onclick = e => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) pjGo(r.dataset.id); };
   }
   box.querySelector('.pj-chips').innerHTML = PJ_ONLY.map(([k, label]) => `<button type="button" data-only="${k}" aria-pressed="${PJT.only === k}">${esc(t(label))}<span class="no-i18n">${pjIn(k).length || ''}</span></button>`).join('');
-  box.querySelector('.pj-history button').hidden = PJT.only === 'aside' || !PJ.list.some(pjOver);
+  box.querySelector('.pj-history button').hidden = PJT.only === 'aside' || !pjMine().some(pjOver);
   const sel = box.querySelector('select'); if (PJT.project && !PJ.projects.includes(PJT.project)) PJT.project = '';
   sel.replaceChildren(new Option(t('Every project'), ''), ...PJ.projects.map(p => new Option(p, p))); sel.value = PJT.project; sel.hidden = !PJ.projects.length;
   box.querySelector('thead tr').innerHTML = PJ_COLS.map(([k, label]) => `<th scope="col" aria-sort="${PJT.sort !== k ? 'none' : PJT.down ? 'descending' : 'ascending'}"><button type="button" data-sort="${k}">${esc(t(label))}${PJT.sort === k ? icon(PJT.down ? 'chevron-up' : 'chevron-down') : ''}</button></th>`).join('');

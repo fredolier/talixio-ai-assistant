@@ -1,10 +1,10 @@
 // The spaces: their menu, their editor, moving one to another assistant.
 
 // ---- spaces: separate conversations ----
-state.space = 0; state.spaces = [];
-const spaceOf = id => state.spaces.find(x => x.id === id) || (state.projects?.id === id ? state.projects : null) || state.spaces[0] || { id: 0, name: 'General', slug: 'general', folder: '', color: '' };
+state.space = 0; state.spaces = []; state.rooms = []; // rooms: the conversations of the projects (Projects page)
+const spaceOf = id => state.spaces.find(x => x.id === id) || (state.projects?.id === id ? state.projects : state.rooms.find(x => x.id === id)) || state.spaces[0] || { id: 0, name: 'General', slug: 'general', folder: '', color: '' };
 async function loadSpaces(asked) { // asked: the request the start already sent
-  try { const d = await (asked || api('api/spaces')); state.spaces = d.spaces; state.projects = d.projects; state.spaceColors = d.colors; } catch { state.spaces = state.spaces.length ? state.spaces : [{ id: 0, name: 'General', slug: 'general', folder: '', color: '', unread: 0 }]; }
+  try { const d = await (asked || api('api/spaces')); state.spaces = d.spaces; state.projects = d.projects; state.rooms = d.rooms || []; state.spaceColors = d.colors; } catch { state.spaces = state.spaces.length ? state.spaces : [{ id: 0, name: 'General', slug: 'general', folder: '', color: '', unread: 0 }]; }
   renderSpaceHead();
 }
 /** The composer's hint: the attached document to ask about, or the space and its confidentiality. */
@@ -13,7 +13,7 @@ function inputPlaceholder() {
   const doc = state.pending.length === 1 && state.pending[0].id ? state.pending[0].info.name : '';
   $('#input').placeholder = doc ? t('Ask about {a}…', { a: doc }) : lvl === 'secret' ? t('Secret · nothing leaves the server')
     : lvl === 'confidential' ? t('Confidential · only the AI model receives your messages')
-    : sp.id && sp.id === state.projects?.id ? t('Entrust, ask…') : !sp.id ? t('Message {a}…', { a: state.status?.name || 'Talixio' }) : t('Message in {a}…', { a: sp.name });
+    : sp.kind === 'projects' ? t('Entrust, ask…') : !sp.id ? t('Message {a}…', { a: state.status?.name || 'Talixio' }) : t('Message in {a}…', { a: sp.name });
 }
 function renderSpaceHead() {
   const sp = spaceOf(state.space), general = !sp.id;

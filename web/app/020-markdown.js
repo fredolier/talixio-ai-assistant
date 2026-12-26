@@ -63,6 +63,7 @@ function md(src) {
     .replace(/\[([^\]]+)\]\(\/files\/(\d+)(?:#p(\d+))?\)/g, (_, t, id, pg) => keep(`<a href="#" class="cite" data-file="${id}"${pg ? ` data-page="${pg}"` : ''} title="Open the document${pg ? ' at page ' + pg : ''}">${CITE_SVG}${fmt(t)}</a>`))
     .replace(/\[([^\]]+)\]\(\/commons\/(\d+)\)/g, (_, t, id) => keep(`<a href="#commons/doc/${id}" class="cite">${CITE_SVG}${fmt(t)}</a>`)) // a document of the firm's common library
     .replace(/\[([^\]]+)\]\((#library(?:\/[^\s)"\u0000]*)?)\)/g, (_, t, h) => keep(`<a href="${h}" class="cite folder">${FOLDER_SVG}${fmt(t)}</a>`)) // a library folder ("where is…?")
+    .replace(/\[([^\]]+)\]\((#projects\/m\/[\w%.~-]+)\)/g, (_, t, h) => keep(`<a href="${h}">${fmt(t)}</a>`)) // a mission (the news of the Projects conversation)
     // buttons that open an app on the phone (phone_action, Spotify): custom schemes only from this list
     .replace(/\[([^\]]+)\]\(((?:tel|sms|mailto|geo|spotify|deezer|tg|sgnl|uber|homeassistant):[^\s)"\u0000]+)\)/g, (_, t, h) => link(h, 'action', t.replace(/^▶\s*/, '')))
     .replace(INTENT_MD, (_, t, h) => link(h, 'action', t.replace(/^▶\s*/, ''))) // Android intents: only "open this app, or its Play Store page"

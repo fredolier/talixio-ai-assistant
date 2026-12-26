@@ -15,11 +15,11 @@ export default async ({ browser, base, check }) => {
   const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
   const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await idle(p); };
   const wait = f => p.waitForFunction(f, null, { timeout: 5000 });
-  let list = [], fails = false; const sent = [];
+  let list = [], fails = false; const sent = [], tidied = [];
   try {
     await p.route('**/api/projects', r => r.fulfill(fails ? json({ error: 'down' }, 500) : json({ missions: list, projects: [...new Set(list.map(m => m.project).filter(Boolean))], now: NOW })));
     await p.route('**/api/projects/tidy', r => {
-      const { back } = r.request().postDataJSON(), ids = back || list.filter(m => ['done', 'stop'].includes(m.state) && !m.aside).map(m => m.id);
+      const { back, project = '' } = r.request().postDataJSON(); tidied.push(project); const ids = back || list.filter(m => ['done', 'stop'].includes(m.state) && !m.aside).map(m => m.id);
       list = list.map(m => ids.includes(m.id) ? { ...m, aside: !back } : m); return r.fulfill(json(back ? { say: 'Remis.' } : { say: `${ids.length} retirées.`, ids }));
     });
     await p.route('**/api/projects/missions/**', r => {
@@ -52,7 +52,7 @@ export default async ({ browser, base, check }) => {
       mission({ id: 'job-3', state: 'done', word: 'Terminé', title: 'Bail', ended: NOW - 900 })];
     await p.evaluate(() => pjLoad()); await idle(p);
     const said = await p.evaluate(() => ({ sum: document.querySelector('#pj-sum').textContent, groups: [...document.querySelectorAll('#pj-groups h3')].map(x => x.textContent), asks: document.querySelectorAll('#pj-brief .pj-ask').length, lines: document.querySelectorAll('#pj-brief .pj-lines li').length, img: document.querySelectorAll('#view-projects .pj-groups img, #pj-brief img').length }));
-    check('projects: where everything stands, what waits first', /1 question · 1 à lire · 1 bloquée · 1 en cours/.test(said.sum) && said.groups.length === 4 && said.asks === 1 && said.lines === 4, JSON.stringify(said));
+    check('projects: where everything stands, what waits first', /1 question · 1 à lire · 1 bloquée · 1 en cours/.test(said.sum) && said.groups.length === 5 && said.asks === 1 && said.lines === 4, JSON.stringify(said));
     check('projects: what an agent wrote is text, never a tag', said.img === 0);
 
     check('projects: a question comes with the answer it suggests', await p.inputValue('#pj-brief textarea') === 'Garder les deux');
@@ -83,7 +83,7 @@ export default async ({ browser, base, check }) => {
     const mine = await p.evaluate(async () => ({ t: document.querySelector('#thread .msg.user').textContent, after: !!(document.querySelector('#pj-brief').compareDocumentPosition(document.querySelector('#thread .msg.user')) & 4), chip: document.querySelector('#pj-about').hidden, there: (await api('api/messages?space=' + state.projects.id)).messages.length }));
     check('projects: a message about a mission carries its name, and goes to this conversation, under where things stand', /« Préparer la conférence » : ajoute un plan/.test(mine.t) && mine.after && mine.chip && mine.there >= 2, JSON.stringify(mine));
 
-    await p.click('[data-pj=table]'); await p.waitForSelector('#pj-table tbody tr');
+    await p.click('[data-pj=table]'); await p.click('#pj-table [data-only=""]'); await p.waitForSelector('#pj-table tbody tr');
     const rows = () => p.evaluate(() => [...document.querySelectorAll('#pj-table tbody tr')].map(r => r.dataset.id).join());
     const all = await rows(); await p.click('#pj-table [data-sort=cost]'); const cost = await rows(); await p.click('#pj-table [data-only=ended]'); const ended = await rows();
     check('projects: the table, sorted by cost, then the ended ones only', all.split(',').length === 5 && cost.startsWith('job-2,job-1') && ended === 'job-1,roles-1,job-3', [all, cost, ended].join(' | '));
@@ -103,6 +103,39 @@ export default async ({ browser, base, check }) => {
       return { n, sel: PJ.sel, shown: !document.querySelector('#pj-pane').hidden };
     });
     check('projects: a mission opened while the list is still loading stays open', raced.n >= 2 && raced.sel === 'job-3' && raced.shown, JSON.stringify(raced));
+    // 1.285.0: the conversation speaks first. What moved comes as a message, with a link that opens the mission
+    await go('#projects'); const newsTop = await p.evaluate(() => {
+      const th = document.querySelector('#thread'); for (let i = 0; i < 30; i++) th.insertAdjacentHTML('beforeend', '<p class="filler">x</p>');
+      th.style.scrollBehavior = 'auto'; th.scrollTop = 40; const top = th.scrollTop;
+      const say = (id, content, meta) => appendMessages([{ id: state.lastId + id, role: 'assistant', channel: 'mission', ts: Date.now() / 1000, content, meta, files: [] }], true);
+      say(1, '[Une étude](#projects/m/job-1) est bloquée.', { missions: ['job-1'] }); const old = state.lastId;
+      say(1, 'Des nouvelles de vos missions :\n\n- [La <b>veille</b>](#projects/m/job-3) est terminée, à lire.\n- [Une étude](#projects/m/job-1) est bloquée.', { missions: ['job-3', 'job-1'], replaces: [old] });
+      const kept = th.scrollTop === top; th.querySelectorAll('.filler').forEach(x => x.remove()); return kept;
+    });
+    const told = await p.evaluate(() => { const m = [...document.querySelectorAll('#thread .msg[data-channel=mission]')]; return { n: m.length, links: m[0].querySelectorAll('.bubble li a[href^="#projects/m/"]').length, b: !!m[0].querySelector('.bubble b'), chip: m[0].querySelector('.chip').textContent, retry: !!m[0].querySelector('[data-act=retry]') }; });
+    check('projects: news comes in the conversation, one message at a time, without pulling away from what is read', newsTop && told.n === 1 && told.links === 2 && !told.b && !told.retry && told.chip === 'Nouvelles', JSON.stringify({ newsTop, ...told }));
+    await p.click('#thread .msg[data-channel=mission] a[href$="job-3"]'); await p.waitForSelector('#pj-pane [data-pa=aside]');
+    check('projects: its link opens the mission', await p.evaluate(() => location.hash === '#projects/m/job-3'));
+    const under = await p.evaluate(() => { pjBrief(); return [document.querySelector('#thread .msg[data-channel=mission]').hidden, document.querySelector('#thread').lastElementChild.id]; });
+    check('projects: opened again, where everything stands replaces the news nobody answered', under[0] === true && under[1] === 'pj-brief', JSON.stringify(under));
+    // 1.285.0: each project has its own conversation, and shows its own missions
+    const own = await p.evaluate(async () => { const s = (await post('api/spaces', { name: 'Contrats' })).space; return { ...s, kind: 'projects' }; }), asked = [];
+    await p.route('**/api/projects/room', r => { const { project } = r.request().postDataJSON(); asked.push(project); return r.fulfill(project === 'Contrats' ? json({ space: own }) : json({ error: 'no such project' }, 400)); });
+    await go('#projects'); await p.click('.pj-room[href$="' + encodeURIComponent('Contrats') + '"]'); await wait(() => state.space !== state.projects.id && document.querySelector('#pj-brief')); await idle(p);
+    const room = await p.evaluate(() => ({ name: document.querySelector('#pj-name').textContent, space: state.space, rows: [...document.querySelectorAll('#pj-groups section:not(.pj-rooms) .pj-row')].map(r => decodeURIComponent(r.hash).split('/').pop()).join(), brief: document.querySelectorAll('#pj-brief .pj-lines li').length, asks: document.querySelectorAll('#pj-brief .pj-ask').length, on: document.querySelector('.pj-room.on').textContent, all: document.querySelector('#pj-all').classList.contains('on'), news: document.querySelectorAll('#thread .msg[data-channel=mission]').length, saved: localStorage.getItem(LSK + 'talixio.space') }));
+    check('projects: a project opens its own conversation, with its missions only', room.name === 'Contrats' && room.space === own.id && room.rows === 'job-1' && room.asks === 0 && room.brief === 1 && /Contrats/.test(room.on) && !room.all && room.news === 0 && room.saved === String(sp.id), JSON.stringify(room));
+    await p.fill('#input', 'pour ce projet'); await p.click('#send'); await p.waitForSelector('#thread .msg.assistant:not(.typing)'); await idle(p);
+    check('projects: what is said there stays there', await p.evaluate(async id => (await api('api/messages?space=' + id)).messages.some(m => /pour ce projet/.test(m.content)) && !(await api('api/messages?space=' + state.projects.id)).messages.some(m => /pour ce projet/.test(m.content)), own.id));
+    await p.click('#pj-groups section:not(.pj-rooms) .pj-row'); await p.waitForSelector('#pj-pane .pj-x'); const inside = await p.evaluate(() => [state.space, PJ.room].join()); await p.click('#pj-pane .pj-x'); await idle(p);
+    check('projects: a mission opened and closed there comes back to its project', inside === own.id + ',Contrats' && await p.evaluate(() => location.hash === '#projects/p/' + encodeURIComponent('Contrats') && state.space !== state.projects.id));
+    await p.click('[data-pj=table]'); await p.click('#pj-table [data-only=""]'); await p.waitForSelector('#pj-table tbody tr');
+    check('projects: its table shows its missions only', await rows() === 'job-1' && await p.evaluate(() => location.hash.endsWith('/table')), await rows());
+    if (await p.isVisible('#pj-table .pj-history button')) { await p.click('#pj-table .pj-history button'); await idle(p); check('projects: cleaned up from there, only its missions leave', tidied.at(-1) === 'Contrats', tidied.join()); await p.click('#toast .toast-act'); await idle(p); }
+    else check('projects: cleaned up from there, only its missions leave', false, 'no button');
+    await p.click('[data-pj=talk]'); await p.click('#pj-all'); await wait(() => state.space === state.projects.id); await idle(p);
+    check('projects: back to all the missions and the page\'s own conversation', await p.evaluate(() => PJ.room === '' && document.querySelectorAll('#pj-groups section:not(.pj-rooms) .pj-row').length > 1 && !!document.querySelector('#pj-brief')) && asked.join() === 'Contrats');
+    await go('#projects/p/Rien'); await wait(() => location.hash === '#projects' && state.space === state.projects.id);
+    check('projects: a project that does not exist leads back to the page', /existe pas/.test(await p.textContent('#toast')));
     await go('#projects/table'); if (await p.locator('#pj-table').isHidden()) await p.click('[data-pj=table]');
     await p.click('#pj-table [data-only=""]'); await p.fill('#pj-table input[type=search]', 'zzz');
     check('projects: a search that finds nothing says so', await p.isVisible('#pj-table .pj-none'));
@@ -145,7 +178,7 @@ export default async ({ browser, base, check }) => {
     await p.click('#pj-pick'); check('projects: on a phone the title opens the list', await p.isVisible('#pj-side'));
     await p.keyboard.press('Escape'); check('projects: Escape closes it, and the focus is back on the title', await p.isHidden('#pj-side') && await p.evaluate(() => document.activeElement.id === 'pj-pick'));
     await p.click('#more-btn'); check('projects: on a phone, Projects is in More, Tasks in the bar', await p.isVisible('#more-sheet a[data-view=projects]') && await p.isVisible('.rail .nav a[data-view=board]') && await p.locator('#more-btn.active').count() === 1); await p.keyboard.press('Escape');
-    await p.evaluate(async id => { await post(`api/spaces/${id}/delete`); }, sp.id);
+    await p.evaluate(async ids => { for (const id of ids) await post(`api/spaces/${id}/delete`); }, [sp.id, own.id]); // the suites that follow count the spaces
     check('projects: no error in the page', errors.length === 0, errors.join(' | '));
   } finally { await ctx.close(); }
 };

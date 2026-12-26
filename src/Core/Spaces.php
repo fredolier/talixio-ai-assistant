@@ -16,6 +16,7 @@ final class Spaces
     public const PROJECTS = 'projects';
     /** Spaces::slug() never gives an underscore: no space of the person's can take this address. */
     private const PROJECTS_SLUG = '_projects';
+    private const ROOM_NAME = 60;
 
     public function __construct(private App $app) {}
 
@@ -87,7 +88,7 @@ final class Spaces
     }
 
     /** The Projects conversation carries the page's name, in the person's language. */
-    private function named(array $s): array { return ($s['kind'] ?? '') === self::PROJECTS ? ['name' => I18n::t($this->app, 'Projects')] + $s : $s; }
+    private function named(array $s): array { return ($s['slug'] ?? '') === self::PROJECTS_SLUG ? ['name' => I18n::t($this->app, 'Projects')] + $s : $s; }
 
     /** By id, slug or name (case-insensitive). */
     public function find(string $key): ?array
@@ -132,7 +133,7 @@ final class Spaces
         $st = $this->app->store;
         $level = (string)($this->app->trade()->status()['level'] ?? 'internal');
         $st->q('INSERT OR IGNORE INTO spaces(name, slug, kind, privacy, created) VALUES(?, ?, ?, ?, ?)', ['Projects', self::PROJECTS_SLUG, self::PROJECTS, $level, time()]);
-        $id = (int)$st->q('SELECT id FROM spaces WHERE kind = ?', [self::PROJECTS])->fetchColumn();
+        $id = (int)$st->q('SELECT id FROM spaces WHERE slug = ?', [self::PROJECTS_SLUG])->fetchColumn();
         $s = $this->get($id);
         if ($s['privacy'] !== $level && $st->firstMessageId($id) === 0 && !in_array('privacy', array_column($this->history($id), 'what'), true)) {
             $st->q('UPDATE spaces SET privacy = ? WHERE id = ?', [$level, $id]);
@@ -140,6 +141,26 @@ final class Spaces
             $s = $this->get($id);
         }
         return $s;
+    }
+
+    /**
+     * 1.285.0: the conversation of one project of that page, made the first time it is opened, at the level of the page's own
+     * conversation. Known by the project's name, whatever its capitals. $make: false to only look for it.
+     */
+    public function room(string $project, bool $make = true): ?array
+    {
+        $name = mb_substr(trim($project), 0, self::ROOM_NAME); $slug = self::PROJECTS_SLUG . '-' . substr(sha1(mb_strtolower($name)), 0, 16);
+        if ($name === '') throw new \InvalidArgumentException('Give the project a name.');
+        $st = $this->app->store;
+        if ($make) $st->q('INSERT OR IGNORE INTO spaces(name, slug, kind, privacy, created) VALUES(?, ?, ?, ?, ?)', [$name, $slug, self::PROJECTS, $this->projects()['privacy'], time()]);
+        $id = (int)$st->q('SELECT id FROM spaces WHERE slug = ?', [$slug])->fetchColumn();
+        return $id ? $this->get($id) : null;
+    }
+
+    /** @return array<int, string> the projects that have a conversation: its space, the project's name */
+    public function rooms(): array
+    {
+        return array_column($this->app->store->q('SELECT id, name FROM spaces WHERE kind = ? AND slug != ? ORDER BY id', [self::PROJECTS, self::PROJECTS_SLUG])->fetchAll(), 'name', 'id');
     }
 
     public function isProjects(int $id): bool { return $id !== 0 && ($this->get($id)['kind'] ?? '') === self::PROJECTS; }
@@ -173,7 +194,7 @@ final class Spaces
         if ($projects) $d = ['name' => $before['name']] + array_intersect_key($d, array_flip(['privacy', 'tier', 'account', 'instructions', 'notes'])) + $before; // its name, address and place are the app's
         $name = trim(mb_substr((string)($d['name'] ?? ''), 0, 60));
         if ($name === '') throw new \InvalidArgumentException('Give the space a name.');
-        $slug = $projects ? self::PROJECTS_SLUG : self::slug($name);
+        $slug = $projects ? $before['slug'] : self::slug($name);
         if (in_array($slug, ['general', 'all'], true)) throw new \InvalidArgumentException('That name is reserved.');
         $dup = $this->app->store->q('SELECT id FROM spaces WHERE slug = ? AND id != ?', [$slug, $id ?? 0])->fetchColumn();
         if ($dup) throw new \InvalidArgumentException("A space called \"$name\" already exists.");
