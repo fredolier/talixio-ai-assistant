@@ -61,7 +61,8 @@ export default async ({ page, base, check, data, root }) => {
     await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => { location.hash = '#rules'; }); await p.waitForSelector('.ar-row'); await idle(p);
     const wide = await p.evaluate(() => { const v = document.querySelector('.ar-cols'); return { over: v.scrollWidth - v.clientWidth, small: [...v.querySelectorAll('button, select')].filter(b => b.getBoundingClientRect().height < 44).length }; });
     check('rules 1.284: on a phone, nothing sticks out and each choice is under the thumb', wide.over <= 1 && wide.small === 0, JSON.stringify(wide));
-    await p.click('#more-btn'); check('rules 1.284: ... in More', await p.isVisible('#more-sheet a[data-view=rules]'));
+    await p.click('#more-btn'); await p.click('#more-sheet a[data-view=agents]'); await p.click('#view-agents a[data-ag=rules]');
+    check('rules 1.284: ... reached from More, by Agents', await p.waitForSelector('#view-rules .ar-row').then(() => true, () => false));
     // in French: no text of the page is left as it was in English
     const texts = q => q.evaluate(() => [...document.querySelectorAll('#view-rules :is(h2, h3, p, button, option, small, .ar-t b, .ar-t>span)')].filter(e => !e.children.length && !e.closest('.no-i18n, .ag-top')).map(e => e.textContent.trim()).filter(Boolean));
     const english = await texts(p); await p.evaluate(() => setLang('fr')); await p.waitForSelector('.ar-row'); await idle(p);
