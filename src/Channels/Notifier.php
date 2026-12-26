@@ -44,16 +44,18 @@ final class Notifier
     /** $space: the space the message belongs to (named in the title; the app notification opens it). */
     /** $level: the level the text was written at, when what it read raised it above its space's (1.41.3). */
     /** $type: one of TYPES ('test': every channel used), which chooses the channels (1.68.0). */
-    public function notify(string $title, string $text, int $space = 0, string $level = 'internal', string $type = 'system'): array
+    /** $url: the page it opens, when it is not its space's. $buttons: shown on the notification itself, by the app only (WebPush::button()). */
+    public function notify(string $title, string $text, int $space = 0, string $level = 'internal', string $type = 'system', string $url = '', array $buttons = []): array
     {
         $c = $this->app->cfg;
         $results = [];
         $route = $type === 'test' ? self::CHANNELS : ($this->routes()[$type] ?? $this->routes()['system']);
         $sp = $this->app->spaces()->get($space) ?? $this->app->spaces()->general();
-        $url = ($sp['kind'] ?? '') === Spaces::PROJECTS ? '#projects' : '#chat/' . $sp['slug']; // relative to the app (it may live under a prefix)
+        if ($url === '') $url = ($sp['kind'] ?? '') === Spaces::PROJECTS ? '#projects' : '#chat/' . $sp['slug']; // relative to the app (it may live under a prefix)
         $unread = $this->record($title, $text, $space, $url);
         if ($c->notifyNeutral || ($this->app->privacy()->spaceLevel($space) !== 'internal' || $level !== 'internal')) { // the content stays in the app
             $title = $c->name;
+            $buttons = []; // they would tell what it is about
             $text = I18n::t($this->app, 'New message in {space}', ['space' => $space ? $sp['name'] : I18n::t($this->app, 'General')]);
         }
         if ($space) $title = "{$sp['name']} · $title";
@@ -64,7 +66,7 @@ final class Notifier
             if ($state !== 'on') { $results[$ch] = $state; continue; }
             try {
                 Privacy::as('notify', fn() => match ($ch) {
-                    'webpush' => $this->app->webPush()->notify($title, $text, $url, $unread),
+                    'webpush' => $this->app->webPush()->notify($title, $text, $url, $unread, $buttons),
                     'ntfy' => $this->ntfy($title, $text),
                     'telegram' => (new Telegram($c, null))->send($c->telegramAllowed[0], $plain),
                     'email' => $this->app->email()->notify($title, $text, $space ? $sp : null, $url),

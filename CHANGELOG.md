@@ -14,6 +14,10 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   recording work and sending a work branch as a technical matter. It no longer adds a prohibition you did not set.
 - *What the agent may do*, on a mission, follows your real rules and leads to the page.
 
+## 1.283.0 (2026-12-26)
+- **The notification that announces a version of your agent team has two buttons**: *Install now* and *Do not install it*. No page to open;
+  what came of it is said in its place. Touching the notification itself opens *To handle → My agent team*.
+
 ## 1.282.0 (2026-12-26)
 - **Projects: clean up the finished missions.** *Clean up*, beside *Ended since yesterday* and under the table, takes them all off the list;
   *Take off the list* does it for one. Nothing is deleted: *Undo* at once, or *Off the list* later. A session still open, waiting or at

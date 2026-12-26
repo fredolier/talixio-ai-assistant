@@ -386,7 +386,7 @@ final class AgentNetwork
         return ['checking' => true];
     }
 
-    /** 1.269.0 (agent-network 0.67.0): the version it announced is not installed by itself. The page only, never a tool. */
+    /** 1.269.0 (agent-network 0.67.0): the version it announced is not installed by itself. The page or its notification, never a tool. */
     public function holdUpdate(): array
     {
         $this->call('POST', '/api/update/hold', []);
@@ -411,7 +411,8 @@ final class AgentNetwork
         $n = 0;
         if ($u['planned_at'] > 0 && $u['planned'] !== '' && $this->first('team.update.planned', "{$u['planned']}@{$u['planned_at']}")) {
             $this->app->notifier()->notify(I18n::t($this->app, 'Your agent team will move to version {v}', ['v' => $u['planned']]),
-                I18n::t($this->app, 'From {time}, once nothing runs. If you did not publish this version, stop it: To handle → My agent team.', ['time' => date('d/m H:i', $u['planned_at'])]), type: 'security');
+                I18n::t($this->app, 'From {time}, once nothing runs. If you did not publish this version, stop it: To handle → My agent team.', ['time' => date('d/m H:i', $u['planned_at'])]), type: 'security',
+                url: '#inbox/team', buttons: TeamUpdateAsk::buttons($this->app, $u['planned']));
             $n++;
         }
         if ($failed && ($this->first('team.update.failed', "{$last['to']}:{$last['state']}") || ($over && $asked > 0))) {
