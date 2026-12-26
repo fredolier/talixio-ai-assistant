@@ -14,16 +14,19 @@ final class CodeSessionTools
     {
         $this->tools->register('team_session_open', 'Open a Claude Code session that stays open on one of my agent team\'s repositories, which the user then talks to in the Claude app (Remote Control) or in Agents: '
             . '« lance-moi une session sur le projet X », « ouvre une session pour X en remote ». As many as wanted, several per project, each with its name and its own branch fleet/<name>. '
+            . 'To have it led to an objective (« mène … jusqu\'au bout sur le projet X », « fais en sorte que … »), say in done what must be true for it to be finished: the assistant then follows it, answers what is technical, and comes to the user only for what is theirs. One approval for both. goal_follow is for a session already open. '
             . 'For a piece of work to do alone and hand over as a branch, use team_code_session instead. The project may be said loosely: the team\'s list is searched. The user approves first.',
             ['project' => ['type' => 'string', 'description' => 'the repository, as the user said it'], 'name' => ['type' => 'string', 'description' => 'optional: a short name for the session, its subject; the same name again takes up that session\'s conversation'],
              'branch' => ['type' => 'string', 'description' => 'optional: the branch its work starts from'], 'task' => ['type' => 'string', 'description' => 'optional: what it should do first, self-contained'],
+             'done' => ['type' => 'string', 'description' => 'optional: what must be true and shown for it to be finished, in the user\'s words'],
              'another' => ['type' => 'boolean', 'description' => 'optional: one more beside the session already open under that name']], ['project'],
             function (array $a) {
                 if (($g = $this->tools->outsideRuntime('Open a Claude Code session on my agent team')) !== null) return $g;
-                return $this->said(fn($s) => $s->open($this->same($s, (string)$a['project']), (string)($a['name'] ?? ''), (string)($a['branch'] ?? ''), (string)($a['task'] ?? ''), !empty($a['another'])));
+                return $this->said(fn($s) => $s->open($this->same($s, (string)$a['project']), (string)($a['name'] ?? ''), (string)($a['branch'] ?? ''), (string)($a['task'] ?? ''), !empty($a['another']), (string)($a['done'] ?? '')));
             },
             fn(array $a) => 'Open a Claude Code session on ' . $this->shown((string)$a['project']) . (trim((string)($a['name'] ?? '')) !== '' ? ', named ' . mb_substr((string)$a['name'], 0, 60) : '')
-                . (trim((string)($a['branch'] ?? '')) !== '' ? ', from the branch ' . mb_substr((string)$a['branch'], 0, 100) : '') . (trim((string)($a['task'] ?? '')) !== '' ? ":\n" . AgentNetwork::shown((string)$a['task'], 1200) : ''),
+                . (trim((string)($a['branch'] ?? '')) !== '' ? ', from the branch ' . mb_substr((string)$a['branch'], 0, 100) : '') . (trim((string)($a['task'] ?? '')) !== '' ? ":\n" . AgentNetwork::shown((string)$a['task'], 1200) : '')
+                . (trim((string)($a['done'] ?? '')) !== '' ? "\nThe assistant follows it until: " . AgentNetwork::shown((string)$a['done'], 1200) : ''),
             fn(array $a) => ['project' => $this->pinned($this->app->codeSessions()->project((string)($a['project'] ?? '')), (string)($a['project'] ?? ''))] + $a);
         $this->tools->register('team_session_list', 'The Claude Code sessions my agent team keeps open, each with its project and its link in the Claude app; with projects, the repositories one can be opened on.',
             ['projects' => ['type' => 'boolean', 'description' => 'optional: the repositories instead']], [],

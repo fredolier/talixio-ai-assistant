@@ -136,6 +136,30 @@ $tools->run('team_session_open', ['project' => 'demo', 'name' => 'Thème']);
 check('sessions: the tool waits for the person\'s yes', count($posts()) === $n);
 $refusal = function (callable $fn): string { try { $fn(); } catch (\InvalidArgumentException $e) { return $e->getMessage(); } return ''; };
 $s = $app->codeSessions();
+
+// —— 1.288.0: opened with an objective, in one yes, and followed from its first answer ——
+$goals = $app->agentHub()->goals();
+$app->pilot()->setPolicy(['analyse' => false, 'enabled' => false]);
+check('sessions: an objective nobody would follow is refused before anything is opened', str_contains($refusal(fn() => $s->open('demo', 'imp', '', 'Import', false, 'its test passes')), 'does not read') && count($posts()) === $n);
+$app->pilot()->setPolicy(['analyse' => true]);
+$tools->run('team_session_open', ['project' => 'demo', 'name' => 'imp', 'task' => "Write the CSV import\nwith its test", 'done' => 'the import test passes']);
+$p = $app->approvals()->pending(); $p = end($p);
+check('sessions: one request says the work and until when it is followed', str_contains($p['summary'], 'Write the CSV import') && str_contains($p['summary'], 'until: the import test passes') && count($posts()) === $n, $p['summary']);
+$app->approvals()->decide((int)$p['id'], true, 'web');
+$g = $goals->all()[0] ?? null; $sid = substr((string)($g['session'] ?? ''), 6);
+check('sessions: approved, it is opened and told both; its objective waits for it', str_contains(json_decode($last()['body'], true)['task'], 'It is reached when: the import test passes') && str_starts_with(json_decode($last()['body'], true)['task'], 'Write the CSV import')
+    && $g['state'] === 'starting' && $g['title'] === 'Write the CSV import with its test' && preg_match(CodeSessions::ID, $sid));
+$goals->tick(true);
+check('sessions: not reported yet, the objective still waits', $goals->get($g['id'])['state'] === 'starting');
+$app->agentHub()->event(['session_id' => $sid, 'cwd' => '/fleet/demo', 'agent' => 'fleet', 'hook_event_name' => 'SessionStart'], 'fleet'); $goals->tick(true);
+check('sessions: it reports, the objective is under way', $goals->get($g['id'])['state'] === 'working' && $goals->covers("fleet:$sid"));
+$goals->act($g['id'], 'stop');
+$r = $s->open('demo', 'imp', '', 'Go on', false, 'all is documented');
+check('sessions: the same one, still open, is given the objective instead', str_contains($r['say'], 'already open: I gave it') && $goals->of("fleet:$sid")['prompt'] === 'all is documented' && $goals->of("fleet:$sid")['guide'] === 'Go on', $r['say']);
+$late = $goals->opening($goals->asked('Late', 'x'), 'cs-0000000000ee', 'demo');
+$app->store->q('UPDATE agent_goals SET created = ? WHERE id = ?', [time() - 3600, $late['id']]); $goals->sync();
+check('sessions: a session that never came ends its objective, and says so', $goals->get($late['id'])['state'] === 'failed' && str_contains($goals->get($late['id'])['why'], 'did not open'));
+$n = count($posts());
 check('sessions: a client\'s project, one unknown, a branch that is an option, a task too long are refused before anything is sent', str_contains($refusal(fn() => $s->open('acme')), 'a client') && str_contains($refusal(fn() => $s->open('zzz')), 'has no project')
     && str_contains($refusal(fn() => $s->open('demo', '', '--upload-pack=x')), 'not a branch') && str_contains($refusal(fn() => $s->open('demo', '', '', str_repeat('x', 8001))), 'too long') && count($posts()) === $n);
 

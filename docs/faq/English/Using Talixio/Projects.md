@@ -42,7 +42,8 @@ Click it to see its steps, its documents (filed in *Files*), what it cost and it
 - **Give an objective**, on a session your agent team keeps open: say what must be true for it to be finished. The assistant reads each of its
   answers, settles the technical questions, sends it on to the next step, and comes to you only for a decision that is yours or once it is
   reached. It judges from what the session shows, without running a command itself. It stops by itself after a day, 20 rounds or 3 identical answers; stopping the objective
-  leaves the session open. The same by talking: « lead the shop session until the import works ».
+  leaves the session open. The same by talking: « lead the CSV import on the shop until its test passes » opens the session and gives it the
+  objective, with one yes.
 - **Stop the mission**: asked twice, because a mission cannot be paused.
 - **Its project**, above the title: click it to file the mission under another name, or a new one.
 

@@ -28,6 +28,8 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
   least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the
   daily cap, the plan's share; plus 20 rounds and a day. Given from the page or by talking (`goal_follow`, approved first).
+  Opening a session with what must be true at the end (`team_session_open`, `done`) does both with one approval: the objective waits for its
+  session's first report (`Goals::opening`), half an hour at most.
 
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),

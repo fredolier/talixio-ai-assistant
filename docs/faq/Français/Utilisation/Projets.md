@@ -43,7 +43,8 @@ demander. Ensuite :
 - **Donner un objectif**, sur une session que votre équipe d'agents garde ouverte : dites ce qu'il faut pour que ce soit fini. L'assistant lit chacune
   de ses réponses, règle les questions techniques, l'envoie à l'étape suivante, et ne vient vous voir que pour une décision qui vous revient
   ou quand c'est atteint. Il juge d'après ce que la session montre, sans lancer de commande lui-même. Il s'arrête seul au bout d'un jour, de 20 tours ou de 3 réponses identiques ;
-  arrêter l'objectif laisse la session ouverte. Aussi en le demandant : « mène la session boutique jusqu'à ce que l'import marche ».
+  arrêter l'objectif laisse la session ouverte. Aussi en le demandant : « mène l'import CSV de la boutique jusqu'à ce que
+  son test passe » ouvre la session et lui donne l'objectif, avec un seul oui.
 - **Arrêter la mission** : demandé deux fois, car une mission ne se met pas en pause.
 - **Son projet**, au-dessus du titre : cliquez pour ranger la mission sous un autre nom, ou un nouveau.
 

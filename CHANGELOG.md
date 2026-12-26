@@ -6,7 +6,8 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 ## 1.288.0 (2026-12-26)
 - **Give an objective to a session your agent team keeps open.** In Projects, open the session, *Give an objective*, and say what must be true for
   it to be finished. The assistant reads each answer, settles the technical questions, sends the session on, and comes to you only for what is
-  yours to decide or once it is reached. The same by talking. A push to the main branch, a merge, a deployment, a deletion and a payment stay yours.
+  yours to decide or once it is reached. The same by talking, and « lead the CSV import on the shop until its test passes » opens the session and
+  gives it the objective with one yes. A push to the main branch, a merge, a deployment, a deletion and a payment stay yours.
 
 ## 1.287.0 (2026-12-26)
 - **Agents takes the place of Pilotage** (menu *Delegate*; *More* on a phone), with three pages: *Sessions and machines*, *Rights*, *Roles*.

@@ -66,6 +66,8 @@ final class Goals
     /** The agents whose open sessions can be given an objective: those my agent team keeps open, which take their replies from the board. */
     public const FOLLOWS = ['fleet'];
     private const FOLLOW_RUNS = 20, FOLLOW_HOURS = 24;
+    /** How long a session being opened with an objective has to report (seconds): its image may have to be prepared. */
+    private const OPEN_WAIT = 1800;
 
     /**
      * 1.288.0: gives an open session of my agent team an objective. No listener runs checks there: after each turn the assistant reads
@@ -74,22 +76,47 @@ final class Goals
     public function follow(string $session, string $title, string $done, string $guide = '', int $hours = self::FOLLOW_HOURS): array
     {
         $s = $this->hub->get($session) ?? throw new \InvalidArgumentException('no such agent session');
-        $title = mb_substr(trim((string)preg_replace('/\s+/', ' ', $title)), 0, 200); $done = mb_substr(trim($done), 0, 2000); $guide = mb_substr(trim($guide), 0, 3000);
         if (!in_array($s['agent'], self::FOLLOWS, true)) throw new \InvalidArgumentException('Only a session my agent team keeps open can be given an objective this way.');
         if (in_array($s['state'], ['ended', 'stopped'], true)) throw new \InvalidArgumentException('This session has ended.');
-        if ($title === '') throw new \InvalidArgumentException('Give the objective a name.');
-        if ($done === '') throw new \InvalidArgumentException('Say how you will know the objective is reached.');
         if ($this->covers($session)) throw new \InvalidArgumentException('This session already has an objective: stop it first.');
+        $o = $this->asked($title, $done, $guide);
+        $goal = $this->followed($o, $session, $s['machine'], $s['cwd'], 'working', $hours);
+        $this->hub->log($session, 'you', 'notice', I18n::t($this->app, 'Objective given: {title}.', ['title' => $o['title']]));
+        $this->hub->say($s, $this->told($o), once: false);
+        return ['goal' => $goal];
+    }
+
+    /** What an objective to follow must say, checked before anything is opened or sent. @return array{title:string, done:string, guide:string} */
+    public function asked(string $title, string $done, string $guide = ''): array
+    {
+        $o = ['title' => mb_substr(trim((string)preg_replace('/\s+/', ' ', $title)), 0, 200), 'done' => mb_substr(trim($done), 0, 2000), 'guide' => mb_substr(trim($guide), 0, 3000)];
+        if ($o['title'] === '') throw new \InvalidArgumentException('Give the objective a name.');
+        if ($o['done'] === '') throw new \InvalidArgumentException('Say how you will know the objective is reached.');
         if (!$this->app->pilot()->goalReads()) throw new \InvalidArgumentException('The assistant does not read the agents\' turns now (Agents → Autonomy, or your budget is used): it could not follow an objective.');
-        $now = time(); $hours = max(1, min(72, $hours));
-        $this->app->store->q("INSERT INTO agent_goals(machine, cwd, title, prompt, guide, checks, report, allow, job, session, state, max_runs, deadline, created, updated) VALUES(?,?,?,?,?,'[]','','',0,?,'working',?,?,?,?)",
-            [$s['machine'], $s['cwd'], $title, $done, $guide, $session, self::FOLLOW_RUNS, $now + $hours * 3600, $now, $now]);
+        return $o;
+    }
+
+    /** The objective as its session is told it. */
+    public function told(array $o): string
+    {
+        return "Your objective from now on: {$o['title']}.\nIt is reached when: {$o['done']}\n\nWork through it on your own, step after step, within the rules you started with. Ask only for a decision that is not yours to take. "
+            . 'End each turn with what you did, how you checked it, and what is left of the objective.' . ($o['guide'] !== '' ? "\n\nGuidelines for this objective:\n{$o['guide']}" : '');
+    }
+
+    /** A session of my agent team is being opened with this objective in its first task: it is followed from its first answer. */
+    public function opening(array $o, string $session, string $project): array
+    {
+        return $this->followed($o, "fleet:$session", 'fleet', $project, 'starting', self::FOLLOW_HOURS);
+    }
+
+    private function followed(array $o, string $session, string $machine, string $cwd, string $state, int $hours): array
+    {
+        $now = time();
+        $this->app->store->q("INSERT INTO agent_goals(machine, cwd, title, prompt, guide, checks, report, allow, job, session, state, max_runs, deadline, created, updated) VALUES(?,?,?,?,?,'[]','','',0,?,?,?,?,?,?)",
+            [$machine, $cwd, $o['title'], $o['done'], $o['guide'], $session, $state, self::FOLLOW_RUNS, $now + max(1, min(72, $hours)) * 3600, $now, $now]);
         $gid = (int)$this->app->store->db->lastInsertId();
-        $this->hub->log($session, 'you', 'notice', I18n::t($this->app, 'Objective given: {title}.', ['title' => $title]));
-        $this->hub->say($s, "Your objective from now on: $title.\nIt is reached when: $done\n\nWork through it on your own, step after step, within the rules you started with. Ask only for a decision that is not yours to take. "
-            . 'End each turn with what you did, how you checked it, and what is left of the objective.' . ($guide !== '' ? "\n\nGuidelines for this objective:\n$guide" : ''), once: false);
         $this->hub->touch();
-        return ['goal' => $this->shape($this->get($gid))];
+        return $this->shape($this->get($gid));
     }
 
     /** Is this objective judged by reading the session (follow), not by checks? */
@@ -375,6 +402,11 @@ final class Goals
                 continue;
             }
             $s = $this->hub->get($g['session']);
+            if ($g['state'] === 'starting' && self::read($g)) { // opened with it (opening): its session has not reported yet
+                if ($s) $this->set((int)$g['id'], ['state' => 'working']);
+                elseif (time() - (int)$g['created'] > self::OPEN_WAIT) $this->set((int)$g['id'], ['state' => 'failed', 'why' => 'its session did not open']);
+                continue;
+            }
             if (!$s || in_array($s['state'], ['ended', 'stopped'], true)) $this->set((int)$g['id'], ['state' => 'stopped', 'why' => 'its session ended or was stopped']);
         }
     }

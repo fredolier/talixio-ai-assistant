@@ -18,6 +18,7 @@ final class CodeSessions
     private const BRANCH = '#^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$#D';
     private const MAX_NAME = 40;
     private const MAX_TASK = 8000;
+    private const MAX_TITLE = 120;
     /** The master prepares a container, or waits for a session to push its work, before it answers. */
     private const OPEN_WAIT = 120;
     private const STOP_WAIT = 150;
@@ -117,25 +118,37 @@ final class CodeSessions
     }
 
     /**
-     * Opens a session. $another: beside the one already there. An error of the person's words is an InvalidArgumentException.
+     * Opens a session. $another: beside the one already there. $done: what must be true for its task to be finished, and the
+     * assistant follows it until then (1.288.0, Goals). An error of the person's words is an InvalidArgumentException.
      * @return array{say:string, links:list<string>}
      */
-    public function open(string $project, string $name = '', string $branch = '', string $task = '', bool $another = false): array
+    public function open(string $project, string $name = '', string $branch = '', string $task = '', bool $another = false, string $done = ''): array
     {
         $project = $this->project($project);
         if ($branch !== '' && !preg_match(self::BRANCH, $branch)) throw new \InvalidArgumentException($this->t('« {name} » is not a branch name.', ['name' => $branch]));
-        if (mb_strlen($task) > self::MAX_TASK) throw new \InvalidArgumentException($this->t('The task is too long for a session: at most {n} characters.', ['n' => self::MAX_TASK]));
         $name = self::slug($name !== '' ? $name : basename($branch)) ?: self::NAME;
+        $goals = $this->app->agentHub()->goals();
+        $objective = trim($done) !== '' ? $goals->asked(MissionSources::line($task !== '' ? $task : $name, self::MAX_TITLE), $done) : null;
+        $first = $objective ? trim($task . "\n\n" . $goals->told($objective)) : $task;
+        if (mb_strlen($first) > self::MAX_TASK) throw new \InvalidArgumentException($this->t('The task is too long for a session: at most {n} characters.', ['n' => self::MAX_TASK]));
         if ($another) $name = $this->free($project, $name);
-        $body = array_filter(['project' => $project, 'name' => $name, 'branch' => $branch, 'task' => $task], fn($v) => $v !== '');
+        $body = array_filter(['project' => $project, 'name' => $name, 'branch' => $branch, 'task' => $first], fn($v) => $v !== '');
         $s = $this->app->team()->call('POST', '/api/sessions', $body, self::OPEN_WAIT);
         if (!preg_match(self::ID, (string)($s['id'] ?? ''))) throw new \RuntimeException('The agent team opened nothing it could name.');
         $who = ['name' => $name, 'project' => $project];
         if (!empty($s['already'])) {
             $links = array_values(array_filter(array_column(array_filter($this->running(), fn($r) => $r['id'] === $s['id']), 'address')));
+            if ($objective) {
+                $goals->follow('fleet:' . $s['id'], $objective['title'], $objective['done'], $task);
+                return ['say' => $this->t('The session {name} on {project} was already open: I gave it the objective, and I follow it until it is reached.', $who), 'links' => $links];
+            }
             return ['say' => $this->t('The session {name} on {project} is already open. For one more, say « another session on {project} ».', $who), 'links' => $links];
         }
         $this->app->store->set(self::OPENING, json_encode([...$this->opening(), $who + ['id' => (string)$s['id'], 'at' => time()]], JSON_UNESCAPED_UNICODE));
+        if ($objective) {
+            $goals->opening($objective, (string)$s['id'], $project);
+            return ['say' => $this->t('I open the session {name} on {project} and follow it until it is reached. You will find it in Projects, and I come to you only for a decision that is yours.', $who), 'links' => []];
+        }
         return ['say' => $this->t('I open the session {name} on {project}, on its own branch. You will find it in the Claude app, tab Code; I send you its link in about half a minute.', $who), 'links' => []];
     }
 
