@@ -47,25 +47,68 @@ final class Trade
         'spotify' => ['spotify'], 'assistants' => ['federation'], 'prediction' => [], 'technical' => ['shell', 'connectors', 'site-apis', 'mcp', 'store', 'scripts'],
     ];
 
+    /** A small firm that keeps its clients' papers: what is out of its sight, and what it starts from. */
+    private const OFFICE_OFF = ['apps', 'pilotage', 'team', 'business', 'dolibarr', 'infra', 'spotify', 'assistants', 'prediction', 'technical'];
+    private const OFFICE_START = ['TALIXIO_SOVEREIGN_ONLY' => '1', 'TALIXIO_NOTIFY_NEUTRAL' => '1', 'TALIXIO_GUESTS' => '1'];
+    /** Told to every profession that cites the law. */
+    private const LAW = "Law: look it up with the law tools (Légifrance, JudiLibre, EUR-Lex) rather than from memory. "
+        . "Give for each text or decision its exact reference and its link, and the date you read it. "
+        . "Never give a reference you did not find: say what you could not verify. Separate what the texts say from your own analysis.";
+    /** Told to those whose spaces are client files (ClientWords). */
+    private const CLIENT_FILES = "They call a space « un dossier client » (a client file); say it that way too. "
+        . "What a client file holds is confidential: put nothing from it (a name, a fact, a figure) in a web search or a form, and nothing from one client file in another.";
+
     /**
      * name, about; off: the features out of sight; start: settings used while nobody chose otherwise; level: what a new space
-     * starts at, when the current model may read it; simple: what only concerns whoever runs the server is out of sight
+     * starts at, when the current model may read it; first: the step that opens the first one; simple: what only concerns whoever runs the server is out of sight
      * (web/app/498-simple.js, Settings::SIMPLE); words: the interface's own texts and the server's, said another way (TradeWords); ideas: what an empty conversation proposes; prompt: what the assistant is told.
      */
     public const TRADES = [
         'lawyer' => [
             'name' => 'Lawyer', 'about' => 'A law firm in France: every matter in its place, legal research with its sources, professional secrecy first.',
-            'off' => ['apps', 'pilotage', 'team', 'business', 'dolibarr', 'infra', 'spotify', 'assistants', 'prediction', 'technical'],
-            'start' => ['TALIXIO_SOVEREIGN_ONLY' => '1', 'TALIXIO_NOTIFY_NEUTRAL' => '1', 'TALIXIO_GUESTS' => '1', 'TALIXIO_THEME' => 'cabinet'],
+            'off' => self::OFFICE_OFF,
+            'start' => self::OFFICE_START + ['TALIXIO_THEME' => 'cabinet'],
             'simple' => true,
             'level' => 'confidential',
+            'first' => 'Open your first matter',
             'words' => TradeWords::LAWYER,
             'ideas' => ['What can you do for my firm?', 'Find the case law on abusive termination of commercial relations, with links', 'Summarise the documents of this matter: facts, dates, claims', 'Remind me two weeks before each deadline of this matter'],
             'prompt' => "The user is a lawyer practising in France. They call a space « une affaire » (a matter); say it that way too. "
                 . "Their files are covered by professional secrecy: put nothing from a matter (a name, a fact, a figure) in a web search or a form, and nothing from one matter in another.\n"
-                . "Law: look it up with the law tools (Légifrance, JudiLibre, EUR-Lex) rather than from memory. Give for each text or decision its exact reference and its link, and the date you read it. "
-                . "Never give a reference you did not find: say what you could not verify. Separate what the texts say from your own analysis.\n"
+                . self::LAW . "\n"
                 . "Drafts (letters, submissions, notes) are proposals the lawyer reviews and signs. A procedural time limit you work out is to be checked: show the rule, the starting point and the calculation.",
+        ],
+        'wealth' => [
+            'name' => 'Wealth adviser', 'about' => 'Wealth management in France: every client in their place, meetings written up, tax rules with their sources.',
+            'off' => self::OFFICE_OFF,
+            'start' => self::OFFICE_START + ['TALIXIO_THEME' => 'conseil'],
+            'simple' => true,
+            'level' => 'confidential',
+            'first' => 'Open your first client file',
+            'words' => ClientWords::WEALTH,
+            'ideas' => ['What can you do for my firm?', 'Prepare my next client meeting: situation, goals, open questions', 'Write up this meeting: facts, goals, decisions, documents to ask for', 'Compare what this client told me with what we propose: is there a contradiction?'],
+            'prompt' => "The user is a wealth adviser practising in France (conseiller en gestion de patrimoine). " . self::CLIENT_FILES . "\n"
+                . self::LAW . "\n"
+                . "Never choose an investment for a client, never promise a return: set out the options with their risks and costs, the adviser decides. "
+                . "When something is proposed, compare it with what the client said (goals, horizon, need for cash, attitude to risk, capacity for loss) and point out every contradiction.\n"
+                . "A tax figure you work out is an estimate to be checked: show the rule, its date and the calculation.\n"
+                . "Drafts (minutes, letters, reports, suitability statements) are proposals the adviser reviews and signs. Never say that a document meets the regulations: list what remains to be checked.",
+        ],
+        'accountant' => [
+            'name' => 'Accountant', 'about' => 'An accounting firm in France: every client in their place, documents to ask for, reminders ready to send, professional secrecy first.',
+            'off' => self::OFFICE_OFF,
+            'start' => self::OFFICE_START + ['TALIXIO_THEME' => 'etude'],
+            'simple' => true,
+            'level' => 'confidential',
+            'first' => 'Open your first client file',
+            'words' => ClientWords::ACCOUNTANT,
+            'ideas' => ['What can you do for my firm?', 'List the documents still missing in this client file', 'Prepare a reminder to this client for the missing documents', 'Read these accounts and list what needs an explanation'],
+            'prompt' => "The user is a chartered accountant practising in France (expert-comptable), bound by professional secrecy. " . self::CLIENT_FILES . "\n"
+                . self::LAW . "\n"
+                . "The books are kept in the firm's own accounting software, which you do not reach: never say that you entered, filed or declared anything. "
+                . "Never make up an amount, a date or a document: quote the one you read, and say what is missing.\n"
+                . "Documents to ask for: keep the list per client, with what was received and when. A reminder is a draft: it leaves only once the user agreed.\n"
+                . "A filing date or a tax figure you work out is to be checked: show the rule, the starting point and the calculation. Drafts (letters, notes, summaries) are proposals the accountant reviews and signs.",
         ],
     ];
 
@@ -196,13 +239,14 @@ final class Trade
     /** What only the person can do, with whether it is done. */
     private function steps(): array
     {
-        if ($this->id() !== 'lawyer') return [];
+        $t = self::TRADES[$this->id()] ?? null;
+        if (!$t) return [];
         $c = $this->app->cfg;
         $steps = [
             ['label' => 'Choose an AI hosted in Europe, or on your own server', 'href' => '#settings/model', 'done' => $c->provider === 'sovereign' || $c->localModels()],
             ['label' => 'Mask names and personal data before they reach the AI', 'href' => '#privacy/masked', 'done' => $this->app->pii()->enabled()],
             ['label' => 'Connect your mailbox', 'href' => '#settings/accounts', 'done' => $c->mailboxImapHost !== ''],
-            ['label' => 'Open your first matter', 'href' => '#new-space', 'done' => count($this->app->spaces()->listed(true)) > 1],
+            ['label' => $t['first'], 'href' => '#new-space', 'done' => count($this->app->spaces()->listed(true)) > 1],
             ['label' => 'Connect French law (a free PISTE account)', 'href' => '#settings/accounts', 'done' => $c->pisteClientId !== '' && $c->pisteClientSecret !== ''],
             ['label' => 'Turn on two-step sign-in', 'href' => '#settings/security', 'done' => (new Auth($this->app))->twoSteps()],
         ];

@@ -1,0 +1,11 @@
+{
+  "name": "Démonstration (client fictif)",
+  "folder": "/Dossier client de démonstration",
+  "color": "#0f5566",
+  "instructions": "Dossier client entièrement fictif, pour essayer l'assistant. Aucune personne, aucun montant ni aucun contrat n'y est réel, sauf les textes de loi cités. Le cabinet conseille Claude et Dominique Exemple, qui préparent leur retraite et une transmission à leurs deux enfants.",
+  "tasks": [
+    { "title": "Relire le projet de synthèse et vérifier ses références", "days": 3 },
+    { "title": "Demander aux clients leurs relevés de retraite et leur livret de famille", "days": 7 },
+    { "title": "Préparer le deuxième rendez-vous", "days": 21 }
+  ]
+}

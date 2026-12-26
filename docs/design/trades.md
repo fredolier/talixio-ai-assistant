@@ -24,6 +24,15 @@ matter starts at *Confidential* when the current model may read it. Notices do n
 people invited. The assistant is told: nothing from a matter in a web search, a reference for each text cited, never a reference
 it did not find, a time limit always to be checked.
 
+## Wealth adviser and accountant (1.289.0)
+The two others start from the same features and settings as the lawyer (`OFFICE_OFF`, `OFFICE_START`), and share the rule on the law (`LAW`).
+- **A space is a client file**, « un dossier client »: `ClientWords::SPACES`, once for both. « Un dossier » alone would be a folder of the
+  library. What a profession says of the assistant itself (no machine, no model) is `TradeWords::SIMPLE`, once for the three.
+- **Their limits are told to the assistant.** Wealth: no investment chosen, no return promised, a tax figure is an estimate, no document said to meet
+  the regulations. Accountant: nothing entered nor filed (the books are in another program), no amount made up, a reminder leaves only once approved.
+- **Themes:** *Counsel* and *Study*, which were already neutral; every other one can be taken.
+- Not there, and not to be promised: a link with a wealth or accounting program, a tax computation, a regulatory document.
+
 ## The simple display (1.247.0)
 A profession with `'simple' => true` hides what only concerns whoever runs the server: model names, providers, connectors, server
 names and ports, set-up steps, logs, updates, token tables.

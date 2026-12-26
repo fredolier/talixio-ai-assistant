@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.289.0 (2026-12-26)
+- **Two more professions**: *Wealth adviser* and *Accountant* (Settings → Essentials → *Your profession*). As for a lawyer: what concerns a
+  server is out of sight, a European AI is asked for, notices do not quote the content, people can be invited to a folder.
+  - a space is a *client file*, at the *Confidential* level when the AI may read it;
+  - the examples, the watch (tax and wealth, tax and payroll) and the first questions are those of the profession;
+  - the assistant is told the limits: it never chooses an investment for a wealth adviser, and never says that it entered or filed
+    anything for an accountant;
+  - each has a **made-up client file** to try it on, with contradictions and a false reference to find.
+- **Legal references**: article 990 I of the tax code is read under its whole name.
+- **On a phone**, a long name of space no longer runs over its level at the top of the chat.
+
 ## 1.287.0 (2026-12-26)
 - **Agents takes the place of Pilotage** (menu *Delegate*; *More* on a phone), with three pages: *Sessions and machines*, *Rights*, *Roles*.
   *Agents' rights* is now one of them, so the menu has one entry less. Old links to Pilotage still open the board.

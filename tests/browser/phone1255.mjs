@@ -5,6 +5,24 @@ import { idle, track } from './flows.mjs';
 const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#7a1f2b"/><path d="M6 18V6l6 7 6-7v12" stroke="#fff" stroke-width="2" fill="none"/></svg>';
 const SPACE = /\bespaces?\b/i;
 
+const seen = (p, f) => p.evaluate(`(${f})([...document.querySelectorAll('.view')].find(v => !v.hidden))`);
+/** Every page on a phone: what is too wide, cut, opened halfway or still says « espace ». Read again for each profession. */
+export async function phonePages(p, go, snap = async () => {}) {
+  const bad = [];
+  for (const h of ['chat', 'home', 'inbox', 'board', 'tasks', 'jobs', 'library', 'people', 'mail', 'memory/mind', 'privacy', 'activity', 'talia', 'settings/essentials', 'settings/model', 'settings/channels', 'settings/accounts']) {
+    await go('#' + h); await p.waitForTimeout(150); await snap('phone-' + h.replace('/', '-'));
+    const r = await seen(p, v => ({ top: v.scrollTop, wide: document.scrollingElement.scrollWidth - innerWidth, text: [...v.querySelectorAll('.msg')].reduce((all, m) => all.replace(m.innerText, ''), v.innerText), // not what was said: the tests' echo model names a setting
+     
+      cut: [...v.querySelectorAll('.asst-nav .an-page span')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }));
+    if (h !== 'chat' && r.top > 0) bad.push(`${h}: opens at ${r.top}px`);
+    if (r.wide > 0) bad.push(`${h}: ${r.wide}px too wide`);
+    if (r.cut.length) bad.push(`${h}: cut ${r.cut}`);
+    const m = r.text.match(SPACE) || r.text.match(/TALIXIO_\w+/); if (m) bad.push(`${h}: « ${m[0]} »`);
+    await seen(p, v => { v.scrollTop = 600; }); // the next section must not open halfway
+  }
+  return bad;
+}
+
 export default async ({ browser, base, check }) => {
   const SHOTS = process.env.PHONE_SHOTS;
   const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: SHOTS ? 2 : 1 });
@@ -14,7 +32,6 @@ export default async ({ browser, base, check }) => {
   const ready = async () => { await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await p.waitForFunction(() => state.status && state.spaces?.length); await idle(p); };
   const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await idle(p); };
   const reloaded = async act => { await p.evaluate(() => { window.__old = 1; }); await act(); await p.waitForFunction(() => !window.__old, null, { timeout: 10000 }); await ready(); };
-  const view = f => p.evaluate(`(${f})([...document.querySelectorAll('.view')].find(v => !v.hidden))`);
   try {
     await p.goto(`${base}/`); await p.waitForSelector('#login:not([hidden]), #shell:not([hidden])', { timeout: 10000 });
     if (await p.isVisible('#password')) { await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); }
@@ -34,18 +51,7 @@ export default async ({ browser, base, check }) => {
     check('phone 1.255: with the firm\'s, the app installs under its name and logo', JSON.stringify(drawn) === JSON.stringify({ name: 'Cabinet Durand', sizes: [192, 512, 192, 512], tab: 32 }), JSON.stringify(drawn));
 
     check('phone 1.255: ... and no new version is announced for it', await p.evaluate(() => !document.querySelector('#banner') || document.querySelector('#banner').hidden));
-    const bad = [];
-    for (const h of ['chat', 'home', 'inbox', 'board', 'tasks', 'jobs', 'library', 'people', 'mail', 'memory/mind', 'privacy', 'activity', 'talia', 'settings/essentials', 'settings/model', 'settings/channels', 'settings/accounts']) {
-      await go('#' + h); await p.waitForTimeout(150); await snap('phone-' + h.replace('/', '-'));
-      const r = await view(v => ({ top: v.scrollTop, wide: document.scrollingElement.scrollWidth - innerWidth, text: [...v.querySelectorAll('.msg')].reduce((all, m) => all.replace(m.innerText, ''), v.innerText), // not what was said: the tests' echo model names a setting
-       
-        cut: [...v.querySelectorAll('.asst-nav .an-page span')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }));
-      if (h !== 'chat' && r.top > 0) bad.push(`${h}: opens at ${r.top}px`);
-      if (r.wide > 0) bad.push(`${h}: ${r.wide}px too wide`);
-      if (r.cut.length) bad.push(`${h}: cut ${r.cut}`);
-      const m = r.text.match(SPACE) || r.text.match(/TALIXIO_\w+/); if (m) bad.push(`${h}: « ${m[0]} »`);
-      await view(v => { v.scrollTop = 600; }); // the next section must not open halfway
-    }
+    const bad = await phonePages(p, go, snap);
     check('phone 1.255: every page fits, opens at its top and speaks of matters', bad.length === 0, bad.join(' | '));
 
     await go('#chat'); await p.click('#space-btn'); await snap('phone-matters');

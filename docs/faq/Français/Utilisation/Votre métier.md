@@ -28,11 +28,26 @@ ses routines tournent encore et ses données restent. L'assistant ne la propose 
   passe. Les serveurs sont remplis pour vous ; *Une autre* vous les demande.
 - Pour revoir la partie technique, sur un appareil : Réglages → Essentiel → Apparence → *Afficher les détails techniques*.
 
+## Conseiller en gestion de patrimoine, expert-comptable
+Tout ce qui est dit plus haut pour un avocat vaut pour ces deux métiers, avec leurs mots :
+- Un espace s'appelle un *dossier client*, un par client ou par foyer. Un nouveau commence au niveau *Confidentiel*, si votre IA a le droit
+  de le lire.
+- Les exemples et la veille sont ceux de votre travail : fiscale et patrimoniale pour l'un, fiscale et sociale pour l'autre.
+- **En gestion de patrimoine**, l'assistant prépare les rendez-vous, rédige les comptes rendus et signale ce qui contredit ce que le client a
+  dit. Il ne choisit jamais un placement, et un chiffre fiscal qu'il donne est une estimation à vérifier. Vos rapports restent des
+  projets, que vous relisez et signez.
+- **En expertise comptable**, il tient la liste des pièces qui manquent et prépare les relances ; aucune ne part sans votre accord. Il n'est
+  pas relié à votre logiciel comptable : il ne saisit rien et ne déclare rien.
+
 ## Essayer sur une affaire fictive
 Pour un avocat, *Aujourd'hui* (ou Réglages → Essentiel → *Votre métier*) propose une **affaire de démonstration** : un licenciement, avec
 cinq documents et trois tâches. Tout y est fictif. Le premier document dit quoi essayer ; le projet de conclusions contient deux références
 fausses, à trouver avec *Vérifier les références juridiques*. *Retirer l'affaire de démonstration*, dans les mêmes réglages, envoie ses
 documents et ses tâches à la corbeille et efface sa conversation. Si vous y avez mis vos propres fichiers, déplacez-les d'abord.
+
+Un conseiller en gestion de patrimoine a de la même façon un **dossier client de démonstration** (un couple qui prépare sa retraite, et un
+projet qui contredit ce qu'il a dit), et un expert-comptable aussi (une boulangerie à la clôture, avec des pièces qui manquent et des soldes à
+expliquer). Chacun contient une référence fausse.
 
 ## Vos couleurs et votre logo
 Réglages → Essentiel → *Vos couleurs*, avec ou sans métier : le nom de votre organisation, un thème (*Talixio*,

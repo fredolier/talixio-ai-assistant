@@ -38,9 +38,9 @@ foreach (Trade::TRADES as $id => $t) {
         if ($fr($w) === $w) $bad[] = "$id: « $w » is not a text of the interface";
         $holes = fn(string $x) => preg_match_all('/\{\w+\}/', $x, $m) ? (sort($m[0]) ? $m[0] : []) : [];
         if (count($said) !== 2 || array_filter($said, fn($x) => trim($x) === '' || $holes($x) !== $holes($w))) $bad[] = "$id: « $w » is not said in the two languages, with the same {placeholders}";
-        if ($id === 'lawyer' && preg_match('/\bspaces?\b(?! name| general)/i', str_replace('/space', '', $said[0])) || $id === 'lawyer' && preg_match('/\bespaces?\b/iu', str_replace('/espace', '', $said[1]))) $bad[] = "$id: « $w » still says space";
+        if (preg_match('/\bspaces?\b(?! name| general)/i', str_replace('/space', '', $said[0])) || preg_match('/\bespaces?\b/iu', str_replace('/espace', '', $said[1]))) $bad[] = "$id: « $w » still says space";
     }
-    foreach ([$t['name'], $t['about'], ...$t['ideas']] as $s) if ($fr($s) === $s) $bad[] = "$id: « $s » has no French";
+    foreach ([$t['name'], $t['about'], $t['first'], ...$t['ideas']] as $s) if ($fr($s) === $s) $bad[] = "$id: « $s » has no French";
 }
 foreach (Trade::FEATURES as [$label, $about]) if ($fr($about) === $about) $bad[] = "« $about » has no French";
 check('trade: its features, settings and words all exist', $bad === [], implode(' | ', $bad));
@@ -66,6 +66,17 @@ $env(['TALIXIO_PROVIDER' => 'sovereign', 'TALIXIO_SOVEREIGN_ONLY' => '0', 'TALIX
 check('trade: what the server set wins over a starting setting', !$b->cfg->sovereignOnly && !$b->cfg->guests);
 $env(['TALIXIO_PROVIDER' => 'echo']);
 Settings::save($dir, ['TALIXIO_GUESTS' => '0']); check('trade: what the person set wins too', !$fresh()->cfg->guests); Settings::save($dir, [], ['TALIXIO_GUESTS']);
+
+// --- 1.289.0: those whose spaces are client files
+$env(['TALIXIO_PROVIDER' => 'sovereign']);
+foreach (['wealth' => ['conseil', 'Never choose an investment'], 'accountant' => ['etude', 'never say that you entered, filed or declared']] as $id => [$theme, $rule]) {
+    $a = $fresh(); $a->trade()->save($id, null); $a = $fresh(); $st = $a->trade()->status(); $p = $a->agent()->systemPrompt();
+    check("trade: $id: the Europe lock, neutral notices, invitations, their theme, a confidential client file", $a->cfg->sovereignOnly && $a->cfg->notifyNeutral && $a->cfg->guests && $a->cfg->theme === $theme && $st['simple'] && $st['level'] === 'confidential', json_encode($st['level']));
+    check("trade: $id: the law shows, what concerns a server or a developer does not", !array_diff(['pilotage', 'technical', 'apps'], $st['off']) && !in_array('law', $st['off'], true) && $a->lawCheck()->offered());
+    check("trade: $id: the assistant is told their limits, and nothing of a lawyer", str_contains($p, $rule) && str_contains($p, 'nothing from one client file in another') && str_contains($p, 'Never give a reference you did not find') && !str_contains($p, 'lawyer'));
+    check("trade: $id: a space is a client file, in what the server says too", Trade::word($id, 'fr', 'Space “{a}” created.') === 'Dossier client « {a} » créé.' && Trade::word($id, 'fr', 'Model') === 'IA' && array_column($a->trade()->page()['steps'], 'label')[3] === 'Open your first client file');
+}
+$env(['TALIXIO_PROVIDER' => 'echo']); $fresh()->trade()->save('lawyer', null);
 
 // --- one's own list, and leaving
 $a = $fresh(); $a->trade()->save('lawyer', array_merge(array_diff(Trade::TRADES['lawyer']['off'], ['apps']), ['talia', 'nonsense']));
