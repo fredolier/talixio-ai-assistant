@@ -8,14 +8,19 @@ import org.json.JSONObject
 /**
  * A meeting on its way from this device to the assistant. The sound is written here first ([sound]) and leaves in small
  * pieces, so a network that comes and goes loses nothing; every half minute is also transcribed at once, so that the
- * summary starts as soon as the meeting ends. Where it stands is kept beside the sound: stopped at any moment, [step]
+ * summary starts as soon as the meeting ends. It leaves for the assistant it was recorded for ([to], an address) and no other,
+ * whatever the device is connected to later. Where it stands is kept beside the sound: stopped at any moment, [step]
  * takes it up again.
  */
-class Meeting(private val folder: File, private val name: String = "") {
+class Meeting(private val folder: File, private val name: String = "", to: String = "") {
     val sound = Sound(File(folder.apply { mkdirs() }, "sound.${Sound.EXTENSION}"))
     private val kept = File(folder, "meeting.json")
-    private var at = if (kept.exists()) At.of(JSONObject(kept.readText())) else At(name)
+    private var at = if (kept.exists()) At.of(JSONObject(kept.readText())) else At(name, to)
 
+    init { if (to.isNotEmpty() && !kept.exists()) keep(at) } // known before the first sound
+
+    /** The assistant it is for. */
+    val to get() = at.to
     /** The recording's id at the assistant, empty until it has one. */
     val id get() = at.id
     val over get() = at.over
@@ -30,6 +35,7 @@ class Meeting(private val folder: File, private val name: String = "") {
         /** Nothing to send for now. */ UP_TO_DATE,
         /** The assistant has the whole meeting and prepares its summary. */ DONE,
         /** Nothing was recorded. */ EMPTY,
+        /** This is not the assistant it was recorded for: nothing leaves. */ ELSEWHERE,
     }
 
     @Synchronized fun end() = keep(at.copy(over = true))
@@ -37,6 +43,7 @@ class Meeting(private val folder: File, private val name: String = "") {
     /** The next thing to send, one at a time. Throws when it could not leave: the same step is to be tried again. */
     fun step(api: AssistantApi): Step {
         val a = synchronized(this) { at }
+        if (api.address != a.to) return Step.ELSEWHERE
         if (a.file > 0) {
             // asked once only: the answer may have been lost on the way
             if (api.meeting(a.file).state == Summary.State.NONE) api.summarise(a.file)
@@ -44,7 +51,7 @@ class Meeting(private val folder: File, private val name: String = "") {
         }
         if (a.id.isEmpty()) {
             if (sound.bytes == 0L) return if (a.over) Step.EMPTY else Step.UP_TO_DATE
-            keep(At(a.name, api.startRecording(a.name, Sound.TYPE), over = a.over, lost = a.lost))
+            keep(At(a.name, a.to, api.startRecording(a.name, Sound.TYPE), over = a.over, lost = a.lost))
             return Step.SENT
         }
         try {
@@ -71,7 +78,7 @@ class Meeting(private val folder: File, private val name: String = "") {
             return Step.SENT
         } catch (e: Refused) {
             if (e.code != HttpURLConnection.HTTP_NOT_FOUND || a.lost >= MOST_LOST) throw e
-            keep(At(a.name, over = at.over, lost = a.lost + 1)) // it is not there any more: from the start, all of it is still here
+            keep(At(a.name, a.to, over = at.over, lost = a.lost + 1)) // it is not there any more: from the start, all of it is still here
             return Step.SENT
         }
     }
@@ -89,7 +96,7 @@ class Meeting(private val folder: File, private val name: String = "") {
 
     /** Forgets it, here; [api]: and there. */
     fun discard(api: AssistantApi?) {
-        if (api != null && at.id.isNotEmpty() && at.file == 0) try { api.discardRecording(at.id) } catch (e: IOException) { /* the assistant drops what nobody comes back for after a week */ }
+        if (api != null && api.address == at.to && at.id.isNotEmpty() && at.file == 0) try { api.discardRecording(at.id) } catch (e: IOException) { /* the assistant drops what nobody comes back for after a week */ }
         sound.delete(); kept.delete(); folder.delete()
     }
 
@@ -105,12 +112,12 @@ class Meeting(private val folder: File, private val name: String = "") {
      * [sent] and [told]: how far in the sound the recording, and what was transcribed, have gone; [pieces] and [heard]: how
      * many of each. [unheard]: transcribed at the end. [lost]: how many times it had to start again.
      */
-    private data class At(val name: String, val id: String = "", val pieces: Int = 0, val sent: Long = 0, val heard: Int = 0, val told: Long = 0,
+    private data class At(val name: String, val to: String, val id: String = "", val pieces: Int = 0, val sent: Long = 0, val heard: Int = 0, val told: Long = 0,
                           val tries: Int = 0, val unheard: Boolean = false, val over: Boolean = false, val file: Int = 0, val lost: Int = 0) {
-        fun json(): JSONObject = JSONObject().put("name", name).put("id", id).put("pieces", pieces).put("sent", sent).put("heard", heard).put("told", told)
+        fun json(): JSONObject = JSONObject().put("name", name).put("to", to).put("id", id).put("pieces", pieces).put("sent", sent).put("heard", heard).put("told", told)
             .put("unheard", unheard).put("over", over).put("file", file).put("lost", lost)
         companion object {
-            fun of(o: JSONObject) = At(o.optString("name"), o.optString("id"), o.optInt("pieces"), o.optLong("sent"), o.optInt("heard"), o.optLong("told"),
+            fun of(o: JSONObject) = At(o.optString("name"), o.optString("to"), o.optString("id"), o.optInt("pieces"), o.optLong("sent"), o.optInt("heard"), o.optLong("told"),
                 0, o.optBoolean("unheard"), o.optBoolean("over"), o.optInt("file"), o.optInt("lost"))
         }
     }

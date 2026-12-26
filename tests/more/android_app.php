@@ -67,10 +67,12 @@ check('android: its services are the wake word, the meeting, the look at what wa
 check('android: the wake word only uses the microphone', str_contains($services['WakeService'] ?? '', 'android:foregroundServiceType="microphone"'));
 preg_match_all('/<receiver\b[^>]*>/', $manifest, $receivers);
 check('android: the widget is the only receiver, not exported', count($receivers[0]) === 1 && str_contains($receivers[0][0], 'android:name=".Widget"') && str_contains($receivers[0][0], 'android:exported="false"'));
+// over the lock screen, one rule: whatever the screen, only the light
+check('android: a locked phone shows only the light, whatever the screen', str_contains($main, 'if (talia.covered) Covered(talia) else when (talia.screen)') && !preg_match('/m\.(shown|heard|held|hint|todo|goals|summary)\b/', $app('ui/Covered')));
 // a meeting: recorded from one place, the touch that says the room knows; never by itself after Android stopped the app
 $meeting = $app('MeetingService');
 check('android: a meeting is recorded only by the touch that says the room was told', substr_count($all, 'MeetingService.record(') === 1 && substr_count($all, '::recordMeeting') === 1 && !str_contains($all, '.recordMeeting()')
-    && str_contains($meeting, 'null -> if (!active) { if (left(this)) begin(record = false) else stopSelf() }'));
+    && str_contains($meeting, 'null -> if (!active) { if (left(this) && !elsewhere(this)) begin(record = false) else stopSelf() }'));
 check('android: a meeting shows its notice the whole time, with a way to end it', str_contains($meeting, 'startForeground(') && str_contains($meeting, 'R.string.meeting_end'));
 check('android: the wake word starts from the person\'s switch only, in the foreground with a notice to stop it', substr_count($all, 'WakeService.start(') === 2 && str_contains($main, 'talia.session.wake && !WakeService.running') && str_contains($app('Session'), 'Choice("wake", false)')
     && str_contains($svc, 'startForeground(') && str_contains($svc, 'R.string.wake_stop'));

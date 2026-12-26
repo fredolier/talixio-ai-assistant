@@ -124,8 +124,9 @@ private const val LONGEST_NAME = 30
 @Composable
 private fun ColumnScope.Left(m: TaliaModel, trouble: String) {
     var sure by remember { mutableStateOf(false) }
-    Middle(stringResource(R.string.meeting_left), listOf(trouble, stringResource(R.string.meeting_left_more)))
-    Press(stringResource(R.string.send_kept), Modifier.fillMaxWidth(), enabled = m.online, onClick = m::sendMeeting)
+    val other = remember { MeetingService.elsewhere(m.getApplication()) }
+    Middle(stringResource(R.string.meeting_left), listOf(trouble, stringResource(if (other) R.string.meeting_other else R.string.meeting_left_more)))
+    if (!other) Press(stringResource(R.string.send_kept), Modifier.fillMaxWidth(), enabled = m.online, onClick = m::sendMeeting)
     Press(stringResource(if (sure) R.string.meeting_drop_sure else R.string.meeting_drop), Modifier.fillMaxWidth(), Look.QUIET) { if (sure) m.discardMeeting() else sure = true }
 }
 

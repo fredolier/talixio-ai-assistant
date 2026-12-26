@@ -31,6 +31,7 @@ import com.talixio.talia.ui.Access
 import com.talixio.talia.ui.Address
 import com.talixio.talia.ui.Allowed
 import com.talixio.talia.ui.Confirm
+import com.talixio.talia.ui.Covered
 import com.talixio.talia.ui.Goals
 import com.talixio.talia.ui.Home
 import com.talixio.talia.ui.Ink
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
         val dark = SystemBarStyle.dark(getColor(R.color.background))
         enableEdgeToEdge(dark, dark)
         look()
+        talia.cover()
         setContent { Screens() }
         if (state == null) enter(intent)
         if (Notices.allowed(this) && talia.session.paired) Notices.always(this)
@@ -81,7 +83,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(talia.locked) { if (talia.locked) getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this@MainActivity, null) }
         BackHandler(talia.screen != Screen.HOME && talia.screen != Screen.WELCOME || talia.shown != null) { talia.back() }
         Box(Modifier.fillMaxSize().background(Ink.background)) {
-            when (talia.screen) {
+            if (talia.covered) Covered(talia) else when (talia.screen) {
                 Screen.WELCOME -> Welcome(talia)
                 Screen.SCAN -> Scan(talia)
                 Screen.ADDRESS -> Address(talia)
@@ -97,7 +99,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); enter(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); talia.cover(); enter(intent) }
 
     private fun enter(i: Intent?) {
         when (i?.action) {
@@ -114,7 +116,7 @@ class MainActivity : ComponentActivity() {
     /** Over the lock screen, only when Talia was called to listen: what is private waits for the unlocking. */
     private fun over(on: Boolean) { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(on); setTurnScreenOn(on) } }
 
-    override fun onResume() { super.onResume(); visible = true; look(); talia.refresh() }
+    override fun onResume() { super.onResume(); visible = true; talia.cover(); look(); talia.refresh() }
     override fun onPause() { visible = false; super.onPause() }
     override fun onStop() { over(false); super.onStop() }
 

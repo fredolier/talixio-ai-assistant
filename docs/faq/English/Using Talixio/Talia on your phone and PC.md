@@ -31,6 +31,7 @@ Then allow the microphone, and touch the light to speak. The keyboard at the top
 - It says a short answer and shows the rest as cards. A decision shows *Yes* and *No*.
 - An action you agree to by voice waits ten seconds: say « stop » or touch *Cancel*.
 - In its settings (top right): answer to the word « Talia », read aloud, listen again by itself, faster answers, sounds.
+- **Phone locked**: she listens, and waits for you to unlock before she shows, asks or does anything.
 - *For you*, at the bottom left, lists what waits for you. Open one to decide, choose an answer or write your own.
 - *Objectives*, at the bottom right, shows what your agents work on and how far they are. Open one for the details, or to stop it.
 - Your files are in the assistant: settings, *The whole assistant*.

@@ -71,7 +71,7 @@
     <string name="still_thinking">C\'est un peu long, je m\'en occupe.</string>
     <string name="your_turn">Ta réponse ?</string>
     <string name="say_stop">Dis « stop » pour annuler</string>
-    <string name="unlock">Déverrouille pour avoir la réponse</string>
+    <string name="unlock">Déverrouille le téléphone pour continuer</string>
     <string name="speak_talia">Parler à Talia</string>
     <string name="stop_talia">Arrêter Talia</string>
     <string name="write">Écrire au lieu de parler</string>
@@ -170,6 +170,7 @@
     <string name="meeting_summarising_more">Je te préviens dès qu\'il est prêt. Il sera aussi dans la conversation de ton assistant.</string>
     <string name="meeting_left">Une réunion est restée dans le téléphone</string>
     <string name="meeting_left_more">Elle n\'est pas encore arrivée à ton assistant.</string>
+    <string name="meeting_other">Elle a été enregistrée pour un autre assistant : relie de nouveau ce téléphone à celui-là pour l\'envoyer, ou supprime-la.</string>
     <string name="meeting_none">Rien n\'a été enregistré</string>
     <string name="meeting_none_more">Le téléphone n\'a pas pu enregistrer. Redémarre-le, puis réessaie.</string>
     <string name="meeting_drop">Supprimer l\'enregistrement</string>

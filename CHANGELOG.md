@@ -8,6 +8,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   come, « What did we decide? » answers in writing, and a notification says when the summary is ready. Without a network, the sound stays on the
   phone and leaves when it is back.
 - **It tells you when something waits for you**, usually within a quarter of an hour, on a locked phone too: how many things, never what.
+- **On a locked phone, she shows and does nothing before you unlock it**: neither the last answer nor a card to decide, whoever holds the phone.
 - **Talia is at hand everywhere**: the phone's side button, a button in the quick settings, a widget on the home screen. All are in the app's
   settings, *Always at hand*.
 

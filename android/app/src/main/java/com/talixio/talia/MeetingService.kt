@@ -49,27 +49,35 @@ class MeetingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            RECORD -> if (!active || now?.stage != Stage.RECORDING && now?.stage != Stage.SENDING) begin(record = !left(this)) // one still on the phone leaves first
-            SEND -> if (!active) begin(record = false)
+            RECORD -> if (!active || now?.stage != Stage.RECORDING && now?.stage != Stage.SENDING) { if (elsewhere(this)) refuse() else begin(record = !left(this)) } // one still on the phone leaves first
+            SEND -> if (!active) { if (elsewhere(this)) refuse() else begin(record = false) }
             END -> recording = false
             // Android took the app down and starts it again without a word: what is recorded leaves, nothing more is
             // recorded without the person
-            null -> if (!active) { if (left(this)) begin(record = false) else stopSelf() }
+            null -> if (!active) { if (left(this) && !elsewhere(this)) begin(record = false) else stopSelf() }
         }
         return START_STICKY
     }
 
     override fun onDestroy() { recording = false; active = false; awake?.takeIf { it.isHeld }?.release(); super.onDestroy() }
 
+    /** The one on the phone is another assistant's: nothing leaves, nothing is recorded over it. */
+    private fun refuse() {
+        startForeground(Notices.MEETING, notice()) // Android wants it of a service it started
+        turn++
+        finish(turn, "")
+    }
+
     private fun begin(record: Boolean) {
         val hears = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (record && !hears) { stopSelf(); return }
+        if (record && !hears) { refuse(); return }
         val kind = if (record) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         now = Now(if (record) Stage.RECORDING else Stage.SENDING, SystemClock.elapsedRealtime())
         if (Build.VERSION.SDK_INT >= 30) startForeground(Notices.MEETING, notice(), kind) else startForeground(Notices.MEETING, notice())
         awake?.takeIf { it.isHeld }?.release()
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "talia:meeting").apply { acquire(LONGEST_MS) }
-        val m = Meeting(folder(this), "meeting-${SimpleDateFormat("yyyy-MM-dd-HH-mm", Locale.ROOT).format(Date())}.${Sound.EXTENSION}")
+        if (record) Meeting(folder(this)).discard(null) // what a start that recorded nothing may have left
+        val m = Meeting(folder(this), "meeting-${SimpleDateFormat("yyyy-MM-dd-HH-mm", Locale.ROOT).format(Date())}.${Sound.EXTENSION}", Session(this).address)
         active = true
         val mine = ++turn
         recording = record
@@ -131,7 +139,8 @@ class MeetingService : Service() {
                     Meeting.Step.SENT -> continue
                     Meeting.Step.UP_TO_DATE -> Thread.sleep(AGAIN_MS)
                     Meeting.Step.EMPTY -> { m.discard(null); finish(mine, now?.trouble?.ifEmpty { null }); return }
-                    Meeting.Step.DONE -> { Session(this).summary = m.file; m.discard(null); summary(m.file, mine); return }
+                    Meeting.Step.ELSEWHERE -> { recording = false; if (m.over) { finish(mine, ""); return } else Thread.sleep(AGAIN_MS) }
+                    Meeting.Step.DONE -> { Session(this).summary = m.file; m.discard(null); summary(m.file, m.to, mine); return }
                 }
             } catch (e: IOException) {
                 tell { copy(late = true) }
@@ -144,12 +153,14 @@ class MeetingService : Service() {
     }
 
     /** Waits for the summary a while; later, the look every quarter of an hour tells it (Watch). */
-    private fun summary(file: Int, mine: Int) {
+    private fun summary(file: Int, of: String, mine: Int) {
         tell { copy(stage = Stage.SUMMARISING) }
         again()
         val until = SystemClock.elapsedRealtime() + SUMMARY_MS
         while (active && turn == mine && SystemClock.elapsedRealtime() < until) {
-            val state = try { Session(this).api.meeting(file).state } catch (e: IOException) { Summary.State.WORKING }
+            val api = Session(this).api
+            if (api.address != of) break
+            val state = try { api.meeting(file).state } catch (e: IOException) { Summary.State.WORKING }
             if (state != Summary.State.WORKING) { Watch.summary(this, state); break }
             Thread.sleep(SUMMARY_LOOK_MS)
         }
@@ -200,6 +211,9 @@ class MeetingService : Service() {
         private fun folder(c: Context) = File(c.filesDir, "meeting")
         /** A meeting that is still on the phone, whole or in part. */
         fun left(c: Context) = File(folder(c), "sound.${Sound.EXTENSION}").length() > 0
+
+        /** That meeting is for another assistant than the one this phone is connected to now. */
+        fun elsewhere(c: Context) = left(c) && Meeting(folder(c)).to != Session(c).address
 
         fun record(c: Context) { c.startForegroundService(Intent(c, MeetingService::class.java).setAction(RECORD)) }
         fun send(c: Context) { c.startForegroundService(Intent(c, MeetingService::class.java).setAction(SEND)) }

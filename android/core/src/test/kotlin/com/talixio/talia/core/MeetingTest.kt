@@ -50,7 +50,7 @@ class MeetingTest {
 
     @Test fun `it leaves as it goes, is transcribed every half minute, and its summary is asked`() {
         assistant()
-        val m = Meeting(folder, "réunion.aac")
+        val m = Meeting(folder, "réunion.aac", api.address)
         assertEquals(Meeting.Step.UP_TO_DATE, m.step(api), "nothing said yet, nothing sent")
         m.speak(65)
         assertEquals(Meeting.Step.UP_TO_DATE, m.send())
@@ -73,7 +73,7 @@ class MeetingTest {
 
     @Test fun `without a network nothing is lost, even when the app is closed`() {
         assistant()
-        Meeting(folder, "a.aac").apply { speak(12); send(); speak(20); end() }
+        Meeting(folder, "a.aac", api.address).apply { speak(12); send(); speak(20); end() }
         a.on("/api/recordings/$ID/chunk") { throw IOException("cut") }
         assertFailsWith<IOException> { Meeting(folder).send() }
         assistant()
@@ -86,7 +86,7 @@ class MeetingTest {
 
     @Test fun `an answer that was lost on the way does not send a piece twice`() {
         assistant()
-        val m = Meeting(folder, "a.aac"); m.speak(6); m.step(api)
+        val m = Meeting(folder, "a.aac", api.address); m.speak(6); m.step(api)
         // the assistant took the first two pieces, this device knows of none
         val whole = File(folder, "sound.aac")
         m.speak(6); there.write(m.sound.part(0, 2 * Sound.frames(5)).bytes); next = 2
@@ -97,7 +97,7 @@ class MeetingTest {
 
     @Test fun `a recording the assistant no longer has starts again from this device`() {
         assistant()
-        val m = Meeting(folder, "a.aac"); m.speak(12); m.send()
+        val m = Meeting(folder, "a.aac", api.address); m.speak(12); m.send()
         there.reset(); next = 0
         var gone = true
         a.on("/api/recordings/$ID/chunk") { q -> if (gone) { gone = false; 404 to """{"error":"gone"}""" } else { there.write(q.body); next++; 200 to """{"next":$next}""" } }
@@ -110,7 +110,7 @@ class MeetingTest {
     @Test fun `one that is never there stops asking`() {
         assistant()
         a.on("/api/recordings/$ID/chunk", """{"error":"gone"}""", 404)
-        val m = Meeting(folder, "a.aac"); m.speak(12)
+        val m = Meeting(folder, "a.aac", api.address); m.speak(12)
         assertEquals(404, assertFailsWith<Refused> { m.send() }.code)
     }
 
@@ -118,7 +118,7 @@ class MeetingTest {
         for ((code, tries) in listOf(400 to 1, 503 to 3)) {
             folder.deleteRecursively(); a.asked.clear(); next = 0; there.reset(); assistant()
             a.on("/api/recordings/$ID/live", """{"error":"off"}""", code)
-            val m = Meeting(folder, "a.aac"); m.speak(35); m.end()
+            val m = Meeting(folder, "a.aac", api.address); m.speak(35); m.end()
             repeat(tries - 1) { assertFailsWith<Refused> { m.send() } }
             assertEquals(Meeting.Step.DONE, m.send())
             assertEquals(tries, asked("/api/recordings/$ID/live").size)
@@ -129,19 +129,19 @@ class MeetingTest {
     @Test fun `signed out, it waits`() {
         assistant()
         a.on("/api/recordings/$ID/live", """{"error":"Please sign in."}""", 401)
-        val m = Meeting(folder, "a.aac"); m.speak(35); m.end()
+        val m = Meeting(folder, "a.aac", api.address); m.speak(35); m.end()
         repeat(5) { assertTrue(assertFailsWith<Refused> { m.send() }.signedOut) }
     }
 
     @Test fun `nothing recorded, nothing asked, and given up, nothing left`() {
         assistant()
-        val m = Meeting(folder, "a.aac"); m.end()
+        val m = Meeting(folder, "a.aac", api.address); m.end()
         assertEquals(Meeting.Step.EMPTY, m.step(api))
         assertEquals(0, a.asked.size)
         a.on("/api/recordings/$ID/discard", """{"ok":true}""")
-        val n = Meeting(folder, "b.aac"); n.speak(6)
+        val n = Meeting(folder, "b.aac", api.address); n.speak(6)
         folder.resolve("meeting.json").delete()
-        val o = Meeting(folder, "b.aac"); o.send(); o.discard(api)
+        val o = Meeting(folder, "b.aac", api.address); o.send(); o.discard(api)
         assertEquals(1, asked("/api/recordings/$ID/discard").size)
         assertFalse(folder.exists())
     }
@@ -154,4 +154,17 @@ class MeetingTest {
     }
 
     private companion object { const val ID = "0123456789abcdef" }
+
+    @Test fun `it leaves for its own assistant only`() {
+        assistant()
+        FakeAssistant().use { other ->
+            val b = AssistantApi(other.address, "talixio=b", "Talia/1")
+            Meeting(folder, "a.aac", api.address).apply { speak(12); assertEquals(Meeting.Step.SENT, step(api)); end() }
+            val left = Meeting(folder, "b.aac", other.address)
+            assertEquals(api.address, left.to)
+            assertEquals(Meeting.Step.ELSEWHERE, left.step(b))
+            left.discard(b)
+            assertEquals(0, other.asked.size)
+        }
+    }
 }

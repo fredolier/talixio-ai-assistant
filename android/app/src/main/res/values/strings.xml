@@ -71,7 +71,7 @@
     <string name="still_thinking">It takes a while, I\'m on it.</string>
     <string name="your_turn">Your answer?</string>
     <string name="say_stop">Say « stop » to cancel</string>
-    <string name="unlock">Unlock to hear the answer</string>
+    <string name="unlock">Unlock the phone to go on</string>
     <string name="speak_talia">Speak to Talia</string>
     <string name="stop_talia">Stop Talia</string>
     <string name="write">Write instead of speaking</string>
@@ -170,6 +170,7 @@
     <string name="meeting_summarising_more">I tell you when it is ready. It will also be in your assistant\'s conversation.</string>
     <string name="meeting_left">A meeting is still on the phone</string>
     <string name="meeting_left_more">It has not reached your assistant yet.</string>
+    <string name="meeting_other">It was recorded for another assistant: connect this phone to that one again to send it, or delete it.</string>
     <string name="meeting_none">Nothing was recorded</string>
     <string name="meeting_none_more">The phone could not record. Restart it, then try again.</string>
     <string name="meeting_drop">Delete the recording</string>

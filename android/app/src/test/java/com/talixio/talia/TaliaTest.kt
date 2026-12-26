@@ -285,6 +285,66 @@ class TaliaTest {
         until("unlocked") { talia.screen == Screen.TODO }
     }
 
+    private val lock by lazy { shadowOf(app.getSystemService(android.app.KeyguardManager::class.java)) }
+    /** The phone is locked, then someone presses its side button. */
+    private fun calledLocked() {
+        lock.setKeyguardLocked(true)
+        scenario.onActivity { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, Intent(Intent.ACTION_ASSIST)) }
+        time()
+    }
+
+    @Test fun `on a locked phone, the last answer is not shown and its card cannot be touched`() {
+        answers("Je relance l'Atelier Morel ?", """{"approval":{"id":7,"what":"Relancer Atelier Morel","detail":"La facture 1042.","how":"b"}}""")
+        assistant.on("/api/approvals/7/approve", """{"message":"Envoyé à Atelier Morel."}""")
+        open(paired = true); talia.session.again = false
+        talia.say("Relance Morel"); until("answer") { talia.shown?.card?.decision != null && talia.light != Light.THINKING }
+        calledLocked()
+        ui.onNodeWithText("Morel", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Oui").assertDoesNotExist()
+        shot("27-verrouille")
+        talia.decide(7, true); talia.choose("s", "A"); talia.close(1, true); talia.settle(talia.todo.orEmpty().firstOrNull() ?: com.talixio.talia.core.Todo.of(org.json.JSONObject(waiting).getJSONArray("items").getJSONObject(1))); time()
+        assertEquals(0, asked("/api/approvals/7/approve").size)
+        lock.setKeyguardLocked(false)
+        until("uncovered") { !talia.covered }
+        ui.onNodeWithText("Oui").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun `on a locked phone, nothing is repeated, asked or decided aloud`() {
+        answers("L'Atelier Morel doit 1 200 euros.")
+        open(paired = true); talia.session.again = false
+        talia.say("Qui me doit de l'argent ?"); until("answer") { talia.shown != null && talia.light == Light.REST }
+        calledLocked()
+        talia.say("Répète"); time()
+        assertEquals(Light.WAITING, talia.light)
+        talia.say("Oui"); time(2000)
+        assertEquals("only the first one was asked", 1, asked("/api/chat").size)
+        ui.onNodeWithText("Déverrouille le téléphone pour continuer").assertIsDisplayed()
+        lock.setKeyguardLocked(false)
+        until("asked") { asked("/api/chat").size == 2 }
+    }
+
+    @Test fun `on a locked phone, ending the meeting shows nothing of it`() {
+        open(paired = true)
+        meeting(MeetingService.Now(MeetingService.Stage.RECORDING, 0, "0123456789abcdef", listOf("Paul: on garde Lyon.")))
+        calledLocked()
+        talia.say("Fin de la réunion"); time()
+        ui.onNodeWithText("Lyon", substring = true).assertDoesNotExist()
+        assertEquals("it ends all the same", MeetingService::class.java.name, generateSequence { shadowOf(app).nextStartedService }.last().component?.className)
+        assertEquals(Screen.HOME, talia.screen)
+        lock.setKeyguardLocked(false)
+        until("the meeting") { talia.screen == Screen.MEETING }
+    }
+
+    @Test fun `on a locked phone without the microphone, the list left open is not shown`() {
+        assistant.on("/api/talia/todo", waiting)
+        open(paired = true)
+        talia.openList(Screen.TODO); until("list") { talia.screen == Screen.TODO && talia.todo?.size == 3 }
+        ui.onNodeWithText("Atelier Morel", substring = true).assertIsDisplayed()
+        calledLocked()
+        ui.onNodeWithText("Atelier Morel", substring = true).assertDoesNotExist()
+        assertEquals(Screen.HOME, talia.screen)
+    }
+
     // ---- a meeting ----
 
     private fun meeting(now: MeetingService.Now?) { MeetingService.now = now; time() }
@@ -374,10 +434,37 @@ class TaliaTest {
         assertTrue(shadowOf(meetings.get()).isStoppedBySelf)
     }
 
+    /** A meeting for the assistant this phone is connected to, that has not left. */
+    private fun leftBehind() = File(app.filesDir, "meeting").also { folder ->
+        com.talixio.talia.core.Meeting(folder, "a.aac", Session(app).address).sound.write().use { w -> repeat(100) { w.add(ByteArray(200)) } }
+    }
+
+    @Test fun `a meeting left behind never goes to another assistant`() {
+        val before = com.talixio.talia.core.FakeAssistant()
+        Session(app).apply { pair(before.address, "talixio=a"); summary = 42 }
+        val folder = leftBehind()
+        shadowOf(app).grantPermissions("android.permission.RECORD_AUDIO")
+        open(paired = true)
+        assertEquals("nor its summary's number", 0, Session(app).summary)
+        service { MeetingService.send(app) }; time()
+        service { MeetingService.record(app) }; time()
+        meetings.get().onStartCommand(null, 0, 1); time()
+        assertFalse(MeetingService.recording)
+        assertTrue("it is still here", MeetingService.left(app))
+        assertEquals(emptyList<String>(), assistant.asked.map { it.path }.filter { it.startsWith("/api/recordings") })
+        talia.openList(Screen.MEETING); time()
+        ui.onNodeWithText("Elle a été enregistrée pour un autre assistant", substring = true).assertIsDisplayed()
+        ui.onNodeWithText("Envoyer maintenant").assertDoesNotExist()
+        ui.onNodeWithText("Supprimer l'enregistrement").performClick(); time()
+        ui.onNodeWithText("Touche encore pour supprimer définitivement").performClick()
+        until("deleted") { !MeetingService.left(app) }
+        assertEquals(emptyList<String>(), (assistant.asked + before.asked).map { it.path }.filter { it.startsWith("/api/recordings") })
+        before.close(); folder.deleteRecursively()
+    }
+
     @Test fun `signed out, the meeting stays on the phone`() {
         Session(app).pair(assistant.address, "talixio=s")
-        val folder = File(app.filesDir, "meeting").apply { mkdirs() }
-        com.talixio.talia.core.Sound(File(folder, "sound.aac")).write().use { w -> repeat(100) { w.add(ByteArray(200)) } }
+        val folder = leftBehind()
         assistant.on("/api/recordings", """{"error":"Please sign in."}""", 401)
         service { MeetingService.send(app) }
         wait("left") { MeetingService.now?.stage == MeetingService.Stage.LEFT }
