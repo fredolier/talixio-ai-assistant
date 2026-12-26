@@ -28,7 +28,7 @@ final class GoalMerge
 
     private function allowed(array $g): bool
     {
-        if (!$this->app->cfg->teamReview || !$this->app->team()->configured()) return false; // without a review, no merge is asked from here
+        if (HouseRules::on('approvals') || !$this->app->cfg->teamReview || !$this->app->team()->configured()) return false; // without a review, no merge is asked from here
         try {
             foreach ($this->app->codeRepositories()->all()['repositories'] as $r) if ($r['name'] === AgentHub::projectOf((string)$g['cwd'])) return $r['merge'] === true && $r['merge_locked'] === '';
         } catch (\RuntimeException $e) { Log::info('goal merge: not asked: ' . $e->getMessage()); }

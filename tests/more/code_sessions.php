@@ -225,6 +225,8 @@ $allow($repo(false)); [$sid, $gid] = $reviewed('off');
 check('merge: not allowed there, the objective ends and nothing is asked', $goals->get($gid)['state'] === 'done' && $pending($sid) === '');
 $allow($repo(true, 'client')); [$sid, $gid] = $reviewed('client');
 check('merge: a repository its team keeps closed is not asked either', $goals->get($gid)['state'] === 'done' && $pending($sid) === '');
+putenv('TALIXIO_RULES=approvals'); $allow($repo(true)); [$sid, $gid] = $reviewed('ruled'); putenv('TALIXIO_RULES');
+check('merge: an organisation that wants every action asked: nothing is asked for the person', $goals->get($gid)['state'] === 'done' && $pending($sid) === '');
 $allow($repo(true)); $app->merges()->repositories(); [$sid, $gid] = $reviewed('on');
 check('merge: allowed, and reviewed: the session is told to ask for it', $goals->get($gid)['state'] === 'merging' && str_contains($pending($sid), 'ask for its merge now'));
 $says($sid, 'Asked.'); $goals->tick(true);
