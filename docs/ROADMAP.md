@@ -21,6 +21,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   routine that looks every so often, it does not listen; the regular check has one list for the whole assistant, not one a space.
 - Left: 3. *Agents' rights* (roles, machines,
   autonomy) on a page of its own, then Pilotage goes. 4. The conversation speaks first when a mission ends or asks; a conversation per project.
+- Done (1.282.0): finished missions leave the list and come back; a session named by its work.
+- Left: rename a mission by hand.
 - Left, from the readers of the mock-up: due dates; « Asks you » by default for a profession bound to secrecy; what waits on Today,
   To handle and Projects counted the same way; an objective's question and a proposed team in To handle too.
 - Faults seen, not fixed: stopping an objective says it can be resumed, which it cannot; « its session is gone » and the names of

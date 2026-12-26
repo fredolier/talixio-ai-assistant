@@ -51,6 +51,7 @@ function pjDraw(box, m) {
       ${m.can.correct || over ? `<button type="button" class="btn" data-pa="correct">${esc(t('Ask for a correction'))}</button>` : ''}
       ${m.state === 'bad' && m.ended ? `<button type="button" class="btn btn-quiet" data-pa="read">${esc(t('Set aside'))}</button>` : ''}
       ${m.open && !tradeOff().includes('pilotage') ? `<button type="button" class="btn" data-pa="session">${esc(t('See its conversation'))}</button>` : ''}
+      ${pjOver(m) ? `<button type="button" class="btn btn-quiet" data-pa="${m.aside ? 'back' : 'aside'}">${esc(t(m.aside ? 'Put back in the list' : 'Take off the list'))}</button>` : ''}
       ${m.can.stop ? `<button type="button" class="btn" data-pa="stop">${esc(t('Stop the mission'))}</button>` : ''}
       ${!over && !m.can.correct ? `<button type="button" class="btn btn-quiet" data-pa="talk">${esc(t('Talk about it'))}</button>` : ''}</footer>`;
   if (m.state === 'wait') box.querySelector('.pj-pane-ask').append(pjAsk(pjOf(m.id) || m));
@@ -61,7 +62,7 @@ const pjFor = ts => { const d = Math.max(60, Date.now() / 1000 - ts); return d <
 
 function pjPress(m, a, b) {
   if (a === 'close') return pjGo('');
-  if (a === 'read' || a === 'continue') return pjAct(m.id, a, '', b);
+  if (['read', 'continue', 'aside', 'back'].includes(a)) return pjAct(m.id, a, '', b);
   if (a === 'session') return inboxOpenAgent(m.open);
   if (a === 'talk') return pjTalk(m);
   if (a === 'correct') return m.can.correct ? pjForm(b.closest('.pj-acts'), t('What should be corrected?'), t('Send'), 'textarea', '', v => pjAct(m.id, 'correct', v)) : pjTalk(m);
@@ -109,26 +110,28 @@ function pjDocDraw(box) {
 // ---- the table ----
 const PJT = { sort: 'state', down: false, only: '', project: '', q: '' };
 const PJ_COLS = [['state', 'State'], ['title', 'Mission'], ['project', 'Project'], ['steps', 'Steps'], ['cost', 'Cost'], ['at', 'Last sign']];
-const PJ_ONLY = [['', 'Every mission'], ['wait', 'Questions'], ['read', 'To read'], ['bad', 'Stuck'], ['work', 'Under way'], ['ended', 'Finished']];
-const pjIs = (m, k) => !k || (k === 'ended' ? ['done', 'stop'].includes(m.state) : m.state === k);
+const PJ_ONLY = [['', 'Every mission'], ['wait', 'Questions'], ['read', 'To read'], ['bad', 'Stuck'], ['work', 'Under way'], ['ended', 'Finished'], ['aside', 'Off the list']];
+const pjIn = k => k === 'aside' ? PJ.aside : PJ.list.filter(m => !k || (k === 'ended' ? pjOver(m) : m.state === k));
 function pjTable() {
   const box = $('#pj-table'); if (!box || box.hidden) return;
   if (!box.firstChild) {
     box.innerHTML = `<div class="pj-tools"><div class="pj-chips" role="group" aria-label="${esc(t('State'))}"></div><select class="no-i18n" aria-label="${esc(t('Project'))}"></select><input type="search" aria-label="${esc(t('Find a mission'))}" placeholder="${esc(t('Find a mission'))}"></div>
       <div class="pj-scroll" tabindex="0" role="region" aria-label="${esc(t('Table of the missions'))}"><table><thead><tr></tr></thead><tbody></tbody></table><p class="pj-none" hidden></p></div>
-      <p class="pj-history"><a href="#jobs">${esc(t('Older work, by date'))}</a></p>`;
+      <p class="pj-history"><a href="#jobs">${esc(t('Older work, by date'))}</a> <button type="button" class="btn btn-quiet small">${esc(t('Clean up the finished missions'))}</button></p>`;
+    box.querySelector('.pj-history button').onclick = e => pjTidy(e.target);
     box.querySelector('select').onchange = e => { PJT.project = e.target.value; pjTable(); };
     box.querySelector('input').oninput = e => { PJT.q = e.target.value.trim().toLowerCase(); pjTable(); };
     box.querySelector('.pj-chips').onclick = e => { const b = e.target.closest('button'); if (b) { PJT.only = b.dataset.only; pjTable(); } };
     box.querySelector('thead').onclick = e => { const b = e.target.closest('button'); if (!b) return; PJT.down = PJT.sort === b.dataset.sort ? !PJT.down : false; PJT.sort = b.dataset.sort; pjTable(); box.querySelector(`[data-sort=${PJT.sort}]`).focus(); };
     box.querySelector('tbody').onclick = e => { const r = e.target.closest('tr'); if (r && !e.target.closest('a')) pjGo(r.dataset.id); };
   }
-  box.querySelector('.pj-chips').innerHTML = PJ_ONLY.map(([k, label]) => `<button type="button" data-only="${k}" aria-pressed="${PJT.only === k}">${esc(t(label))}<span class="no-i18n">${PJ.list.filter(m => pjIs(m, k)).length || ''}</span></button>`).join('');
+  box.querySelector('.pj-chips').innerHTML = PJ_ONLY.map(([k, label]) => `<button type="button" data-only="${k}" aria-pressed="${PJT.only === k}">${esc(t(label))}<span class="no-i18n">${pjIn(k).length || ''}</span></button>`).join('');
+  box.querySelector('.pj-history button').hidden = PJT.only === 'aside' || !PJ.list.some(pjOver);
   const sel = box.querySelector('select'); if (PJT.project && !PJ.projects.includes(PJT.project)) PJT.project = '';
   sel.replaceChildren(new Option(t('Every project'), ''), ...PJ.projects.map(p => new Option(p, p))); sel.value = PJT.project; sel.hidden = !PJ.projects.length;
   box.querySelector('thead tr').innerHTML = PJ_COLS.map(([k, label]) => `<th scope="col" aria-sort="${PJT.sort !== k ? 'none' : PJT.down ? 'descending' : 'ascending'}"><button type="button" data-sort="${k}">${esc(t(label))}${PJT.sort === k ? icon(PJT.down ? 'chevron-up' : 'chevron-down') : ''}</button></th>`).join('');
   const rank = Object.keys(PJ_STATE), key = { state: m => rank.indexOf(m.state), title: m => m.title.toLowerCase(), project: m => m.project.toLowerCase() || '\uffff', steps: m => m.of ? -m.done / m.of : 1, cost: m => -(m.cost ?? -1), at: m => -m.at }[PJT.sort];
-  const list = PJ.list.filter(m => pjIs(m, PJT.only) && (!PJT.project || m.project === PJT.project) && (!PJT.q || [m.title, m.project, m.agent, m.note].join(' ').toLowerCase().includes(PJT.q)))
+  const list = pjIn(PJT.only).filter(m => (!PJT.project || m.project === PJT.project) && (!PJT.q || [m.title, m.project, m.agent, m.note].join(' ').toLowerCase().includes(PJT.q)))
     .map((m, i) => [m, key(m), i]).sort(([, a, i], [, b, j]) => (a < b ? -1 : a > b ? 1 : 0) * (PJT.down ? -1 : 1) || i - j).map(x => x[0]);
   box.querySelector('tbody').innerHTML = list.map(m => `<tr data-id="${esc(m.id)}" class="${m.id === PJ.sel ? 'on' : ''}"><td>${pjMark(m)}</td><td><a class="no-i18n" href="#projects/m/${encodeURIComponent(m.id)}">${esc(m.title)}</a></td><td class="no-i18n">${esc(m.project)}</td>
     <td>${m.of ? `<span class="pj-count">${pjBar(m)}<span class="no-i18n" aria-hidden="true">${m.done}/${m.of}</span></span>` : ''}</td><td class="pj-num">${m.cost == null ? '' : esc(usdf(m.cost))}</td><td class="pj-num">${esc(pilotAgo(m.at))}</td></tr>`).join('');

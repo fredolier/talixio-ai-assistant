@@ -33,6 +33,8 @@ final class MissionTools
             ['id' => ['type' => 'string']], ['id'], fn(array $a) => $this->on($sees, (string)$a['id'], 'stop'));
         $this->tools->register('mission_project', 'File a mission in a project (a short name; reuse an existing one when it fits; empty takes it out).',
             ['id' => ['type' => 'string'], 'project' => ['type' => 'string']], ['id', 'project'], fn(array $a) => $this->on($sees, (string)$a['id'], 'project', (string)$a['project']));
+        $this->tools->register('mission_tidy', 'Take finished missions off the list of Projects (« clean up the old sessions »). Nothing is deleted nor stopped, and the page can put them back. id: one mission, or "finished" for every finished one; a session still open stays. Only when the user asks.',
+            ['id' => ['type' => 'string']], ['id'], fn(array $a) => (string)$a['id'] === 'finished' ? $this->app->missions()->tidy($sees)['say'] : $this->on($sees, (string)$a['id'], 'aside'));
     }
 
     private function on(callable $sees, string $id, string $act, string $text = ''): string

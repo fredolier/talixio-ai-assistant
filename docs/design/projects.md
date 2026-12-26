@@ -12,6 +12,10 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - Never one yes for several requests: approvals stay one by one.
 - A step, a cost or a cap is shown only when the engine gives it. Nothing is estimated except a session's cost, and it says so.
 
+- **Clean up** (1.282.0): off the list is a mark (`mission_marks.aside`), not a deletion. Only what is finished and read; in one go, never a
+  session still open. A mission that moves after the mark is back by itself.
+- A session's title is the first thing asked that says what the work is (`MissionWords.php`, no model); its first words when none does.
+
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),
   read only. `Missions.php`: the list, the words, the marks (`mission_marks`: project, read), what the person decides, sent to
