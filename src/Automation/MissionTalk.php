@@ -194,6 +194,7 @@ final class MissionTalk
         $turn = $m['state'] === 'wait' ? $this->app->missions()->turn($m) : null;
         [$sent, $echo] = self::choice($words, $m['state'] === 'wait' ? $this->app->missions()->question($m)[1] : [], $spoken);
         $this->app->missions()->say($m, $sent, turn: $turn);
+        if ($row && $this->app->plainAsk()->started($row)) { [$say, $meta] = $this->aloud($m, $channel); return ['say' => $this->t('Noted.') . ' ' . $say, 'meta' => $meta + ['told' => $m['id']] + self::QUOTED]; } // the next of its questions
         return ['say' => $this->t($m['state'] === 'work' ? 'Sent to {project}, which reads it at the end of what it is doing: « {text} ».' : 'Sent to {project}: « {text} ».', ['project' => $name, 'text' => self::flat($echo)]), 'meta' => ['told' => $m['id']] + self::QUOTED];
     }
 
@@ -221,8 +222,9 @@ final class MissionTalk
         $short = count(preg_split('/\s+/u', $words)) <= self::OPTION_WORDS;
         $a = ($letter = self::letter($words)) !== null ? ['reply', $letter]
             : (TaliaQuestions::parseAnswer($words) ?? ($spoken && $short ? TaliaQuestions::byWord($words, $options) : null));
+        if (($a[0] ?? '') === 'reply' && !isset($options[$a[1]])) foreach (array_keys($options) as $k) if (ltrim((string)$k, '0..9') === $a[1]) $a[1] = (string)$k; // « B » said to the second of its questions
         if (($a[0] ?? '') !== 'reply' || !isset($options[$a[1]])) return [$words, $words];
-        return [$a[1], "{$a[1]}, " . MissionSources::line($options[$a[1]], self::OPTION)];
+        return [$a[1], ltrim($a[1], '0..9') . ', ' . MissionSources::line($options[$a[1]], self::OPTION)];
     }
 
     // ---------- who is meant ----------

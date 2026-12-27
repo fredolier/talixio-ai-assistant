@@ -15,7 +15,7 @@ namespace Talixio;
 final class AgentHub
 {
     public const MAX_TEXT = 8000;
-    private const MAX_QUESTION = 500;
+    private const MAX_QUESTION = 1000;
     /** The largest file an agent can send to the board (1.47.0). */
     public const MAX_FILE = 25_000_000;
     private const BRANCH = '#^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$#D';
@@ -309,11 +309,11 @@ final class AgentHub
             case 'Stop':
                 $last = (string)($e['last_assistant_message'] ?? '');
                 // 1.252.0: a code session of my agent team says apart what it asks, and holds its container open for the answer
-                $asked = $stop ? '' : mb_substr(trim((string)($e['question'] ?? '')), 0, self::MAX_QUESTION);
+                $asked = $stop ? '' : self::cutQuestion(trim((string)($e['question'] ?? '')));
                 $set += ['state' => 'waiting', 'question' => $asked, 'last_message' => $this->goals()->reviews($id) ? mb_substr($last, -self::MAX_TEXT) : mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
                 if ($last !== '') $this->log($id, 'agent', 'message', $last);
                 if ($this->goals()->reviews($id)) break; // 1.291.0: its answer is for the objective it reviews
-                if ($asked !== '' && !$this->app->pilot()->boardReading()) $this->notifyQuestion(['question' => $asked] + $s); // read by the assistant: it says so itself if it leaves it to you
+                if ($asked !== '' && !$this->app->pilot()->boardReading()) $this->notifyQuestion(['question' => $asked, 'state' => 'waiting', 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seq' => (int)$s['seq'] + 1] + $s); // read by the assistant: it says so itself if it leaves it to you
                 elseif ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'news');
                 break;
             case 'SessionEnd':
@@ -502,10 +502,11 @@ final class AgentHub
         if ($s['state'] === 'ended') throw new \InvalidArgumentException('This session has ended.');
         if ($s['state'] === 'stopped') throw new \InvalidArgumentException('This session was stopped.');
         if ($kind !== 'reply') $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
-        if ($kind === 'reply' && $s['state'] === 'waiting') $this->learn($id, (int)$s['seq'], $text, $by, $seq === null ? 0 : $rule);
+        $quiet = $kind === 'reply' && !empty($meta['plain']); // « say it simply » answers no question: nothing to learn from it
+        if ($kind === 'reply' && $s['state'] === 'waiting' && !$quiet) $this->learn($id, (int)$s['seq'], $text, $by, $seq === null ? 0 : $rule);
         if ($kind !== 'reply') $this->decided($s, (string)$s['question'], $kind === 'allow' ? 'allowed' : 'denied', $by, $meta);
         if ($kind !== 'reply' && $by === 'you') $this->permLearn($s, $kind === 'allow');
-        elseif ($s['state'] === 'waiting' && !$this->answeredTurn($id))
+        elseif ($s['state'] === 'waiting' && !$quiet && !$this->answeredTurn($id))
             $this->decided($s, (string)$s['last_message'], $text, $by, $meta); // the first answer to this turn (a second one adds to it)
         $this->app->store->q('INSERT INTO agent_commands(session, ts, kind, text, by) VALUES(?,?,?,?,?)', [$id, time(), $kind, $text, $by]);
         $this->log($id, $by, 'queued', $kind === 'reply' ? $text : $kind);
@@ -814,10 +815,13 @@ final class AgentHub
 
     public function notifyMode(): string { $m = (string)$this->app->store->get('agents.notify'); return in_array($m, self::NOTIFY, true) ? $m : 'permission'; }
 
+    /** A question never loses its end in silence: that is where its last choice, or « cannot be undone », stands. */
+    private static function cutQuestion(string $q): string { return mb_strlen($q) > self::MAX_QUESTION ? mb_substr($q, 0, self::MAX_QUESTION) . '… (the rest is in the message)' : $q; }
+
     /** A session asks the person something and waits (1.252.0): said on their phone, unless they turned the board's notices off. */
     public function notifyQuestion(array $s): void
     {
-        if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks you a question'), self::label($s) . ': ' . $s['question'], type: 'agent');
+        if ($this->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent asks you a question'), self::label($s) . ': ' . $this->app->plainAsk()->line($s), type: 'agent');
     }
 
     public function setNotify(string $mode): array
@@ -908,7 +912,7 @@ final class AgentHub
         foreach ($b as $s) {
             $line = "- {$s['id']} [{$s['column']}] {$s['state']}" . ($s['stopping'] ? ' (stop asked)' : '') . ($s['doing'] !== '' ? " (now: " . mb_substr($s['doing'], 0, 120) . ')' : '') . ($s['machine'] !== '' ? " on {$s['machine']}" : '') . ($s['cwd'] !== '' ? " in {$s['cwd']}" : '')
                 . ', updated ' . date('Y-m-d H:i', $s['updated']);
-            if ($s['question'] !== '') $line .= "\n  " . ($s['state'] === 'permission' ? 'asks permission: ' : 'asks: ') . mb_substr($s['question'], 0, 300);
+            if ($s['question'] !== '') $line .= "\n  " . ($s['state'] === 'permission' ? 'asks permission: ' : 'asks: ') . self::cutQuestion($s['question']);
             elseif ($s['last_message'] !== '') $line .= "\n  last message: " . mb_substr(preg_replace('/\s+/', ' ', $s['last_message']), 0, 600);
             $lines[] = $line;
         }
@@ -1398,6 +1402,7 @@ final class AgentHub
         $pending ??= (int)$this->app->store->q('SELECT COUNT(*) FROM agent_commands WHERE session = ? AND delivered IS NULL', [$s['id']])->fetchColumn();
         return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'agent' => $s['agent'], 'machine' => $s['machine'], 'cwd' => $s['cwd'], 'project' => basename((string)$s['cwd']),
             'state' => $s['state'], 'column' => $col, 'last_message' => $s['last_message'], 'question' => $s['question'],
+            'asks' => $col === 'need' && $this->app->plainAsk()->asks($s), 'plain' => $s['state'] === 'waiting' && $col === 'need' ? $this->app->plainAsk()->shown($s) : null,
             'started' => (int)$s['started'], 'updated' => (int)$s['updated'], 'pending' => $pending,
             'since' => $s['state'] === 'working' ? $this->workingSince($s) : 0, 'doing' => (string)$s['doing'], 'stopping' => (int)$s['stop'] === 1, 'job' => (int)$s['job'],
             'safety' => $s['state'] === 'permission' ? (string)$s['safety'] : '',

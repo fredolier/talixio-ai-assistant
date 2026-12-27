@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.SystemClock
@@ -18,10 +20,12 @@ import androidx.lifecycle.viewModelScope
 import com.talixio.talia.core.Answer
 import com.talixio.talia.core.AssistantAddress
 import com.talixio.talia.core.AssistantApi
+import com.talixio.talia.core.Filled
 import com.talixio.talia.core.Goal
 import com.talixio.talia.core.Held
 import com.talixio.talia.core.Pairing
 import com.talixio.talia.core.Piece
+import com.talixio.talia.core.Question
 import com.talixio.talia.core.Refused
 import com.talixio.talia.core.Reply
 import com.talixio.talia.core.SentenceFeeder
@@ -470,7 +474,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun decide(id: Int, yes: Boolean) = act(done = yes) { session.api.decide(id, yes) }
-    fun choose(session_: String, key: String) = act(done = true) { session.api.answer(session_, key); text(R.string.sent) }
+    fun choose(q: Question, key: String) = act(done = true) { session.api.answer(q.session, key, q.seq); text(R.string.sent) }
+    fun fill(q: Question, answers: List<Filled>) = act(done = true) { session.api.fill(q, answers); text(R.string.sent_all) }
     fun close(gesture: Int, done: Boolean) = act(done) { session.api.close(gesture, done); text(if (done) R.string.gesture_done else R.string.gesture_dropped) }
 
     /** A touch on a card: what the assistant says of it replaces the card. */
@@ -510,8 +515,18 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         when {
             d != null -> session.api.decide(d.id, yes)
             g != null -> { session.api.close(g.id, yes); text(if (yes) R.string.gesture_done else R.string.gesture_dropped) }
-            else -> { session.api.answer(t.session, answer); text(R.string.sent) }
+            else -> { session.api.answer(t.session, answer, t.card.question?.seq); text(R.string.sent) }
         }
+    }
+    fun settle(q: Question, answers: List<Filled>) = fromList(Screen.TODO) { session.api.fill(q, answers); text(R.string.sent_all) }
+    /** A picture to look at, never larger in memory than a phone can draw; null when it cannot be read. */
+    suspend fun picture(file: Int): Bitmap? = try { away { small(session.api.file(file)) } } catch (e: Refused) { null } catch (e: IOException) { null }
+    private fun small(b: ByteArray): Bitmap? {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(b, 0, b.size, size)
+        var less = 1
+        while (size.outWidth / less > PICTURE_W || size.outHeight / less > PICTURE_H) less *= 2
+        return BitmapFactory.decodeByteArray(b, 0, b.size, BitmapFactory.Options().apply { inSampleSize = less })
     }
     fun stopGoal(g: Goal) = fromList(Screen.GOALS) { session.api.stopGoal(g.id) }
 
@@ -590,6 +605,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
+        const val PICTURE_W = 2_000 // a mockup of a wide screen stays readable once made larger
+        const val PICTURE_H = 8_000
         const val SLOW_MS = 5_000L
         const val TONE_MS = 400L
         const val NEXT_MS = 1_500L

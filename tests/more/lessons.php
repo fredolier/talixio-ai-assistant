@@ -90,6 +90,7 @@ foreach (['production' => 'Deploy to production or wait?', 'money' => 'Spend the
 foreach (['Ce choix touche chaque utilisateur final : on y va ?', 'Les budgets changent : on y va ?', 'This costs 1200 euros more: go?', 'Cela coûte plus cher : on y va ?', "Le droit d'accès à tous les comptes : oui ou non ?",
     'On ne pourra pas revenir en arrière : on y va ?', 'This can’t be undone: go?', 'Les permissions administrateur : oui ou non ?', 'Le choix est définitif : on y va ?', 'Motif : hors du mandat. On y va ?'] as $q)
     check("alone: never « $q »", $try($q)[0] === 'proposed');
+check('alone: never a mockup, by a rule that does not speak of it (1.311.0)', $try("The mockup is ready: is it fine for you?\n$LATE")[0] === 'proposed');
 check('alone: never above L4', $try($LATE, ['level' => 'L5'])[0] === 'proposed' && $try($LATE, ['level' => 'L6'])[0] === 'proposed' && $try("Niveau : valeurs\n$LATE")[0] === 'proposed' && $try("Niveau : L5\n$LATE")[0] === 'proposed');
 check('alone: never when it is not sure', $try($LATE, ['confidence' => 0.6])[0] === 'proposed');
 check('alone: never when the rule is not cited first, or is made up', $try($LATE, ['sources' => ['T1', 'L1']])[0] === 'proposed' && $try($LATE, ['sources' => ['L7']])[0] === 'proposed' && $try($LATE, ['sources' => []])[0] === 'proposed');

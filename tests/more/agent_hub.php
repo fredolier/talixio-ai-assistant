@@ -155,9 +155,9 @@ check('agent hub: agents_list with an unknown session says so', str_contains($T-
 $fleet = fn(array $e) => $hub->event($e + ['session_id' => 'cs-0123456789ab', 'cwd' => '/fleet/shop', 'agent' => 'fleet'], 'fleet');
 $app->pilot()->setPolicy(['analyse' => false, 'enabled' => false]); $hub->setNotify('permission');
 $fleet(['hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Add the export']);
-[, $r] = $fleet(['hook_event_name' => 'Stop', 'last_assistant_message' => "pushed to fleet/export-20261224-1900\nCSV or Excel?", 'question' => "CSV or Excel?" . str_repeat('x', 600)]);
+[, $r] = $fleet(['hook_event_name' => 'Stop', 'last_assistant_message' => "pushed to fleet/export-20261224-1900\nCSV or Excel?", 'question' => "CSV or Excel?" . str_repeat('x', 1100)]);
 $s = $col('fleet:cs-0123456789ab');
-check('agent hub: a team session\'s question is kept apart, cut, in Needs you', $s['column'] === 'need' && $s['state'] === 'waiting' && str_starts_with($s['question'], 'CSV or Excel?') && mb_strlen($s['question']) === 500);
+check('agent hub: a team session\'s question is kept apart, cut, in Needs you', $s['column'] === 'need' && $s['state'] === 'waiting' && str_starts_with($s['question'], 'CSV or Excel?') && str_starts_with(mb_substr($s['question'], 1000), '… (') && mb_strlen($s['question']) < 1050);
 check('agent hub: a question is notified even when finished turns are not', $nn('An agent asks you a question') === 1);
 check('agent hub: the summary says it asks, not that it asks permission', str_contains($hub->summary(), 'asks: CSV or Excel?') && !str_contains($hub->summary(), 'asks permission: CSV'));
 $hub->command('fleet:cs-0123456789ab', 'reply', 'CSV.');

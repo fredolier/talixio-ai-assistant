@@ -1962,6 +1962,7 @@ div.pl-dict textarea { padding-right: 46px; }
 .ab-dock-top:empty{display:none}
 .ab-dock-top{display:flex;flex-direction:column;gap:var(--sp-2);max-height:40vh;overflow:auto}
 .ab-perm{display:flex;flex-direction:column;gap:var(--sp-2);background:color-mix(in srgb,var(--destructive) 8%,var(--card));border:1px solid color-mix(in srgb,var(--destructive) 30%,var(--border));border-radius:var(--r);padding:var(--sp-2) var(--sp-3)}
+.ab-plain{display:grid;gap:var(--sp-2);margin-bottom:var(--sp-3)}
 .ab-sug,.ab-judge{display:flex;flex-direction:column;gap:var(--sp-2);background:color-mix(in srgb,var(--brand) 10%,var(--card));border-radius:var(--r);padding:var(--sp-2) var(--sp-3)}
 .ab-compose{display:flex;gap:var(--sp-2);align-items:flex-end}
 .ab-alone{margin-top:var(--sp-1)}
@@ -4199,13 +4200,13 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :is(#view-inbox,#view-home,#view-projects) .ix-acts .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
 /* 1.238.0: an agent's question answered in the row: its options, one per line, or your own words */
-:is(#view-inbox,#view-home,#view-projects) .ix-opts{position:relative;z-index:1;display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-1) 0}
-:is(#view-inbox,#view-home,#view-projects) .ix-opts .btn{justify-content:flex-start;align-items:center;gap:var(--sp-2);height:auto;min-height:var(--h-btn);padding:var(--sp-2) var(--sp-3);white-space:normal;text-align:start}
-:is(#view-inbox,#view-home,#view-projects) .ix-opts .btn span{flex:1;min-width:0;overflow-wrap:anywhere}
-:is(#view-inbox,#view-home,#view-projects) .ix-opts .btn b{flex:none;color:var(--muted-foreground)}
-:is(#view-inbox,#view-home,#view-projects) .ix-opts .btn em{flex:none;font-style:normal;font-size:var(--fs-1);color:var(--brand)}
-:is(#view-inbox,#view-home,#view-projects) .ix-opts .btn.best{border-color:var(--brand)}
-:is(#view-inbox,#view-home,#view-projects) .ix-row:has(.ix-write){grid-template-areas:"ic main acts" "write write write"}
+:is(#view-inbox,#view-home,#view-projects,.ab-plain) .ix-opts{position:relative;z-index:1;display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-1) 0}
+:is(#view-inbox,#view-home,#view-projects,.ab-plain) .ix-opts .btn{justify-content:flex-start;align-items:center;gap:var(--sp-2);height:auto;min-height:var(--h-btn);padding:var(--sp-2) var(--sp-3);white-space:normal;text-align:start}
+:is(#view-inbox,#view-home,#view-projects,.ab-plain) .ix-opts .btn span{flex:1;min-width:0;overflow-wrap:anywhere}
+:is(#view-inbox,#view-home,#view-projects,.ab-plain) .ix-opts .btn b{flex:none;color:var(--muted-foreground)}
+:is(#view-inbox,#view-home,#view-projects,.ab-plain) .ix-opts .btn em{flex:none;font-style:normal;font-size:var(--fs-1);color:var(--brand)}
+:is(#view-inbox,#view-home,#view-projects,.ab-plain) .ix-opts .btn.best{border-color:var(--brand)}
+:is(#view-inbox,#view-home,#view-projects) .ix-row:has(.ix-write,.ask-form){grid-template-areas:"ic main acts" "form form form" "write write write"}
 :is(#view-inbox,#view-home,#view-projects) .ix-write{grid-area:write;position:relative;z-index:1;display:flex;align-items:flex-end;gap:var(--sp-2)}
 :is(#view-inbox,#view-home,#view-projects) .ix-write textarea{flex:1;min-width:0;resize:vertical}
 
@@ -4227,8 +4228,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-inbox .ix-bulk-acts .btn{min-height:var(--h-btn-lg)}
   :is(#view-inbox,#view-home,#view-projects) .ix-acts .btn{flex:1 1 auto;height:var(--h-btn-lg);min-height:var(--h-btn-lg)}
   :is(#view-inbox,#view-home,#view-projects) .ix-acts:has(.btn:nth-child(3)) .btn-primary{order:-1;flex-basis:100%}
-  :is(#view-inbox,#view-home,#view-projects) .ix-row:has(.ix-write){grid-template-areas:"ic main" "write write" "acts acts"}
-  :is(#view-inbox,#view-home,#view-projects) :is(.ix-opts,.ix-write) .btn{min-height:var(--h-btn-lg)}
+  :is(#view-inbox,#view-home,#view-projects) .ix-row:has(.ix-write,.ask-form){grid-template-areas:"ic main" "form form" "write write" "acts acts"}
+  :is(#view-inbox,#view-home,#view-projects,.ab-plain) :is(.ix-opts,.ix-write) .btn{min-height:var(--h-btn-lg)}
   :is(#view-inbox,#view-home,#view-projects) .what-args summary{min-height:var(--h-btn-lg)}
   #view-inbox :is(.inbox-foot a,.inbox-foot .btn,.empty .btn){display:inline-flex;align-items:center;min-height:var(--h-btn-lg);height:var(--h-btn-lg)}
   #view-inbox .inbox-foot #inbox-all-read{margin-left:0}
@@ -4374,6 +4375,43 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-agents .pnode{min-height:var(--h-btn-lg)}
 }
 
+/* === section: an agent's questions on one form (1.310.0) === */
+.ask-form{display:grid;gap:var(--sp-4);margin:var(--sp-2) 0}
+.ask-q{display:grid;gap:var(--sp-2);min-width:0;margin:0;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.ask-q legend{float:left;width:100%;padding:0;font-size:var(--fs-3);font-weight:600;overflow-wrap:anywhere}
+.ask-q p{margin:0}
+.ask-n{margin-right:var(--sp-1);font-size:var(--fs-1);font-weight:400;color:var(--muted-foreground)}
+.ask-o{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-btn-lg);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-3);color:var(--foreground);cursor:pointer}
+.ask-o:hover{background:var(--accent)}
+.ask-o:has(:checked){border-color:var(--brand);background:var(--brand-soft)}
+.ask-o:has(:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.ask-o input{flex:none;width:auto;margin:0;accent-color:var(--brand)}
+.ask-o span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ask-o em{flex:none;font-style:normal;font-size:var(--fs-1);color:var(--brand)}
+.ask-say{display:flex;align-items:flex-end;gap:var(--sp-2)}
+.ask-say textarea{flex:1;min-width:0;resize:vertical}
+.ask-say .btn{flex:none;width:var(--h-btn-lg);height:var(--h-btn-lg)}
+.ask-one{display:grid;gap:var(--sp-2);min-width:0;padding-top:var(--sp-2)}
+.ask-pic{position:relative;display:block;width:100%;max-height:50vh;padding:0;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted);cursor:zoom-in}
+.ask-pic img{display:block;width:100%;max-height:50vh;object-fit:cover;object-position:top}
+.ask-pic .i{position:absolute;right:var(--sp-2);bottom:var(--sp-2);padding:var(--sp-1);border-radius:var(--r-sm);background:var(--card);box-sizing:content-box}
+.ask-pic:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.ask-text{max-height:50vh;overflow:auto;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-3);overflow-wrap:anywhere}
+.ask-marks{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.ask-full{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:var(--background);color:var(--foreground)}
+.ask-full[open]{display:flex;flex-direction:column}
+.ask-full :is(header,footer){display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3)}
+.ask-full footer{padding-bottom:max(var(--sp-3),env(safe-area-inset-bottom))}
+.ask-full header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ask-full footer .btn:not(.icon){flex:1}
+.ask-full .btn{min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
+.ask-full-pic{flex:1;min-height:0;overflow:auto;background:var(--muted);touch-action:pan-x pan-y pinch-zoom}
+.ask-full-pic img{display:block;max-width:none;margin:0 auto}
+.ask-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-2) var(--sp-3)}
+.ask-foot p{flex:1;min-width:0;margin:0}
+.ask-foot .btn{min-height:var(--h-btn-lg)}
+.ask-form.sent .ask-q{opacity:var(--talia-fade)}
+.ix-row>.ask-form{grid-area:form;position:relative;z-index:1}
 /* === section: a11y pass (D14) === */
 /* The accessibility pass over the interface: a skip link, focus on the page and the reader without a ring round the
    whole of them, field edges at 3:1 where an old id rule kept --border, Privacy's chips and chosen letter at 4.5:1, the palette

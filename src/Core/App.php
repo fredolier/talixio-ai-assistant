@@ -264,6 +264,7 @@ final class App
     public function approvals(): Approvals { return new Approvals($this); }
     public function voiceRules(): VoiceRules { return new VoiceRules($this); }
     public function taliaQuestions(): TaliaQuestions { return new TaliaQuestions($this); }
+    public function plainAsk(): PlainAsk { return new PlainAsk($this); }
     public function taliaApp(): TaliaApp { return new TaliaApp($this); }
     public function taliaWake(): TaliaWake { return new TaliaWake($this); }
     public function taliaVoice(): TaliaVoice { return new TaliaVoice($this); }
@@ -370,7 +371,7 @@ final class App
         foreach ($q->pending() as $s) {
             $c = $q->card($s);
             $items[] = ['kind' => 'question', 'at' => (int)$s['updated'], 'question' => ['id' => $c['id'], 'kind' => $c['kind'], 'project' => $c['project'], 'ask' => $c['ask'], 'say' => $c['say'],
-                'options' => $c['options'], 'recommended' => $c['recommended']]];
+                'options' => $c['options'], 'recommended' => $c['recommended'], 'seq' => $c['seq'], 'form' => $c['form']]];
         }
         foreach ($this->gestures()->waiting(true) as $g) $items[] = ['kind' => 'gesture', 'at' => (int)($g['created'] ?? $g['due'] ?? 0), 'gesture' => $g];
         usort($items, fn($x, $y) => $x['at'] <=> $y['at']);

@@ -8,6 +8,10 @@ Each rule says what it covers, who set it (*Your choice*, *Set at the start*, *Y
 an agent ask you over the last 30 days. **What asks you the most** leads straight to the rules worth changing.
 
 ## Fewer technical questions
+With an agent team, **Technical points that can be undone** is on at the start: the session is told to do what it recommends and to write it down. Money, access,
+production, a deletion, a mockup to approve or what cannot be undone still comes to you. (1.308.0)
+
+To go further:
 1. Turn on **The assistant answers the agents for you**.
 2. Put *Technical details* on *Answer, then tell me*, then *How it is built* if you wish.
 
