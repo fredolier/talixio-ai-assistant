@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.304.0 (2026-12-27)
+- **« Let it go on alone… », under the reply box of a session.** One press writes the words that let an agent go far: how far, questions kept for the end
+  unless one stops all the work, what it recommends for the rest. Where it stops is selected: change it, then send.
+- **The assistant's proposals no longer hold an agent back.** When a task is not finished, it proposes all that is left, up to the next real boundary of the
+  project's plan, instead of one small step followed by a wait. What asks for you is unchanged.
+- An objective, and a session opened by talking, start with the same words.
+
 ## 1.302.0 (2026-12-27)
 - **Your morning point comes by itself.** At 8:00, one notification says how many things wait for you and what your agents did alone since the
   evening before. It opens Projects, where each question has its answers beside it. It takes the place of the agents' notices kept during the

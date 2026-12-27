@@ -348,6 +348,10 @@ The board updates by itself every few seconds while you look at it.
   summary, its proposal and why it did not send it; the session's pane shows the same, with **Send this answer** or
   **Edit it first**. A task that is done is left alone, without a notice. What you answer is scored against its
   proposal, so it learns how you decide. Untick the switch to stop the reading (no model call then).
+- **Let a session go on alone** (1.304.0): under the reply box, **Let it go on alone…** writes the words for you: go on until the end of your plan, keep
+  your questions for the end unless one stops all the work, do what you recommend for the rest. Where it stops is selected: type or dictate another place
+  (« the end of step 5 »), then **Send**. A far stop works best when the project has a written plan. It opens no right: what
+  asks for you today still does. To have the assistant read each turn and send the session on, give it an objective in **Projects** instead.
 - **Where a proposed answer comes from** (1.278.0): under *Comes from:*, the answer shows what it rests on (one of your
   priorities, a rule, an earlier answer of yours, what you asked the session…). **Forget** removes that source for all your agents,
   and the pending answers that rested on it are worked out again. **Your latest word wins:** tell any agent « that project is over,

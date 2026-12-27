@@ -39,6 +39,7 @@ $app->pilot()->setPolicy(['analyse' => true]);
 $g = $goals->follow($s, 'CSV import', 'A 10,000 line file is imported and its test passes.', 'Prices are mine to decide.', 500)['goal'];
 check('follow: the session is told the objective, what proves it and the guidelines; the hours are bounded',
     $g['state'] === 'working' && $g['read'] && $g['deadline'] <= time() + 72 * 3600 && str_contains($text($s), 'It is reached when: A 10,000 line file') && str_contains($text($s), 'Prices are mine'));
+check('follow: ... and to keep for the end the questions that do not stop it', str_contains($text($s), Goals::ALONE));
 check('follow: one objective at a time', str_contains($err(fn() => $goals->follow($s, 'Other', 'x')), 'already has'));
 $mission = fn(string $id) => array_values(array_filter($app->missions()->all(), fn($m) => $m['id'] === $id))[0] ?? null;
 check('follow: Projects shows the objective, not its session a second time', ($mission("goal-{$g['id']}")['state'] ?? '') === 'work' && $mission("session-$s") === null);

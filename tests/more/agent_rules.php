@@ -107,6 +107,8 @@ $row = ['id' => 'claude-code:r1', 'machine' => 'laptop', 'cwd' => '/home/me/shop
 $prompt = $app->pilot()->boardPrompt($row);
 check('agent rules: the assistant is told that a work branch is technical, and not to add a prohibition', str_contains($prompt, 'sending the branch the agent works on, is L1') && str_contains($prompt, 'Never forbid something the user did not')
     && str_contains($prompt, 'Pushes to the main branch, forced pushes, merges'));
+check('agent rules: ... to give the work whole, and to keep the questions for the end', str_contains($prompt, 'as far as the end of the task or the next real boundary') && str_contains($prompt, 'only inside what the user asked')
+    && str_contains($prompt, \Talixio\Goals::ALONE) && str_contains($prompt, 'Never ask the agent to wait for a signal'));
 $limits = fn(string $text) => (new ReflectionMethod(Pilot::class, 'limits'))->invoke($app->pilot(), $app->pilot()->state(), 'L1', 0.95, $text)[0];
 $rules->set('answers', 'allow'); $rules->set('level.L1', 'auto');
 check('agent rules: an answer about a push waits for the person', !$limits('A) I push my branch B) I wait. → A') && $limits('A) tabs B) spaces → A'));

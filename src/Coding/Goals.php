@@ -51,7 +51,7 @@ final class Goals
         $lines = implode("\n", array_map(fn($c) => '- `' . $c['cmd'] . '`' . ($c['expect'] !== '' ? ' (its output shows "' . $c['expect'] . '")' : ' (exit code 0)'), $list));
         $full = trim($prompt) . "\n\n" . "Objective, set on the Talixio board: $title.\nIt is met when every one of these checks passes, run from the project folder:\n$lines\n\n"
             . "Work through it on your own, step after step, without waiting for a confirmation: you have it. Ask only for a decision that is not yours to take "
-            . "(product direction, values, anything irreversible). End each turn with a short status: what you did, and what comes next. "
+            . "(product direction, values, anything irreversible). " . self::ALONE . " End each turn with a short status: what you did, and what comes next. "
             . "After each of your turns the board runs the checks and tells you what is still missing."
             . ($guide !== '' ? "\n\nThe user's guidelines for this objective:\n$guide" : '');
         $job = $this->hub->start($machine, $cwd, $full, $by)['job'];
@@ -62,6 +62,9 @@ final class Goals
         $this->hub->touch();
         return ['goal' => $this->shape($this->get($gid))];
     }
+
+    /** 1.304.0: how an agent goes far without the person, said the same way wherever the assistant gives it work. */
+    public const ALONE = 'Keep the questions that do not stop all the work for the end, each with what you recommend; until then do what you recommend, when it can be undone, and write it down.';
 
     /** The agents whose open sessions can be given an objective: those my agent team keeps open, which take their replies from the board. */
     public const FOLLOWS = ['fleet'];
@@ -102,7 +105,7 @@ final class Goals
     /** The objective as its session is told it. */
     public function told(array $o): string
     {
-        return "Your objective from now on: {$o['title']}.\nIt is reached when: {$o['done']}\n\nWork through it on your own, step after step, within the rules you started with. Ask only for a decision that is not yours to take. "
+        return "Your objective from now on: {$o['title']}.\nIt is reached when: {$o['done']}\n\nWork through it on your own, step after step, within the rules you started with. Ask only for a decision that is not yours to take. " . self::ALONE . ' '
             . 'End each turn with what you did, how you checked it, and what is left of the objective.' . ($this->app->cfg->teamReview ? ' Do not ask for the merge of your work by yourself: another session reads it first, then you are told.' : '') . ($o['guide'] !== '' ? "\n\nGuidelines for this objective:\n{$o['guide']}" : '');
     }
 

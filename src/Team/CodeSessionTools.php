@@ -17,7 +17,7 @@ final class CodeSessionTools
             . 'To have it led to an objective (« mène … jusqu\'au bout sur le projet X », « fais en sorte que … »), say in done what must be true for it to be finished: the assistant then follows it, answers what is technical, and comes to the user only for what is theirs. One approval for both. goal_follow is for a session already open. '
             . 'For a piece of work to do alone and hand over as a branch, use team_code_session instead. The project may be said loosely: the team\'s list is searched. The user approves first.',
             ['project' => ['type' => 'string', 'description' => 'the repository, as the user said it'], 'name' => ['type' => 'string', 'description' => 'optional: a short name for the session, its subject; the same name again takes up that session\'s conversation'],
-             'branch' => ['type' => 'string', 'description' => 'optional: the branch its work starts from'], 'task' => ['type' => 'string', 'description' => 'optional: what it should do first, self-contained'],
+             'branch' => ['type' => 'string', 'description' => 'optional: the branch its work starts from'], 'task' => ['type' => 'string', 'description' => 'optional: what it should do, self-contained: the whole goal and where to stop, not a first small step'],
              'done' => ['type' => 'string', 'description' => 'optional: what must be true and shown for it to be finished, in the user\'s words'],
              'another' => ['type' => 'boolean', 'description' => 'optional: one more beside the session already open under that name']], ['project'],
             function (array $a) {
