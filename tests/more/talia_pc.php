@@ -68,4 +68,4 @@ check('talia pc: whatever stops it is said in words', $code === 1 && str_contain
 exec('LANG=C.UTF-8 python3 ' . escapeshellarg(dirname(__DIR__) . '/talia_pc_listen.py') . ' 2>&1', $lines, $code);
 $listened = array_filter($lines, fn($l) => str_starts_with($l, 'ok   ') || str_starts_with($l, 'FAIL '));
 foreach ($listened as $l) check(substr($l, 5), str_starts_with($l, 'ok'), $l);
-check('talia pc: the listening tests ran to the end', $code === 0 && count($listened) === 11, implode("\n", $lines));
+check('talia pc: the listening tests ran to the end', $code === 0 && count($listened) === 12, implode("\n", $lines));

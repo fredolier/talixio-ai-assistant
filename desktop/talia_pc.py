@@ -496,7 +496,13 @@ class Microphone:
 
     def drop(self) -> list[bytes]:
         """Forgets what was heard until now, and returns it."""
-        return [self.pieces.get_nowait() for _ in range(self.pieces.qsize())]
+        out: list[bytes] = []
+        while len(out) < self.KEPT:
+            try:
+                out.append(self.pieces.get_nowait())
+            except queue.Empty:  # not counted ahead: the microphone takes pieces out too, when it is full
+                break
+        return out
 
 
 def loudness(piece: bytes) -> float:

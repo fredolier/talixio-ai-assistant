@@ -394,7 +394,7 @@ final class Transcriber
             if ($code !== 0 || !is_file($wav)) throw new \RuntimeException('local transcription: ffmpeg could not read the audio: ' . mb_substr(implode(' ', $o), 0, 200));
             $threads = self::cores();
             $names = self::names(self::lexicon($this->cfg()->transcribeLexicon));
-            $cmd = 'nice -n 10 ' . escapeshellarg($bin) . ' -m ' . escapeshellarg($model) . ' -f ' . escapeshellarg($wav) . " -l " . ($this->lang ?: 'auto') . " -t $threads -np -oj -of " . escapeshellarg($tmp)
+            $cmd = 'nice -n 10 ' . escapeshellarg($bin) . ' -m ' . escapeshellarg($model) . ' -f ' . escapeshellarg($wav) . " -l " . escapeshellarg($this->lang ?: 'auto') . " -t $threads -np -oj -of " . escapeshellarg($tmp)
                 . ($names ? ' --prompt ' . escapeshellarg(implode(', ', $names) . '.') : '') . ' 2>&1';
             $o = []; exec($cmd, $o, $code);
             $json = json_decode((string)@file_get_contents("$tmp.json"), true);

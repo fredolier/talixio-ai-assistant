@@ -127,5 +127,12 @@ api = Api(OSError("cut"), "still there?")
 out = session(api, voice + quiet, voice + quiet)
 check("talia pc: a cut network loses the turn, not the next", api.asked == ["still there?"] and "Error: cut" in out, out)
 
+mic = t.Microphone()
+for p in sound(40, 80 * t.Microphone.KEPT):
+    mic.heard(p, 0, None, None)
+size = mic.pieces.qsize
+mic.pieces.qsize = lambda: size() + 1  # one taken out by the microphone since it was counted
+check("talia pc: after a long wait, Enter does not stop the program", len(mic.drop()) == t.Microphone.KEPT and mic.drop() == [])
+
 out = session(Api(), voice[:3])
 check("talia pc: a microphone unplugged is said", "ended: The microphone no longer" in out, out)
