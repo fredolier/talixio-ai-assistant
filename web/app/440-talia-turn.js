@@ -206,7 +206,7 @@ async function taliaListen() {
   const media = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
   const r = { media, chunks: [], stream, spoke: false, quiet: 0, started: Date.now() };
   media.ondataavailable = e => e.data.size && r.chunks.push(e.data);
-  media.onstop = () => { clearInterval(r.watch); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
+  media.onstop = () => { clearInterval(r.watch); pjEar(null); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
   try { // the level of the voice, to find the end of the sentence (and whether anything was said at all)
     const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === 'suspended') ac.resume().catch(() => {});
@@ -224,7 +224,7 @@ async function taliaListen() {
     }, 100);
   } catch { r.spoke = true; } // no level to read: the tap ends the sentence
   talia.rec = r;
-  media.start(250); taliaSet('ecoute');
+  media.start(250); taliaSet('ecoute'); pjEar(stream);
 }
 async function taliaToggle() {
   if (talia.rec) { const r = talia.rec; talia.rec = null; r.spoke = true; r.media.stop(); return; }

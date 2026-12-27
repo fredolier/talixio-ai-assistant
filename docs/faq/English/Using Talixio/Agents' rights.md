@@ -11,6 +11,8 @@ an agent ask you over the last 30 days. **What asks you the most** leads straigh
 1. Turn on **The assistant answers the agents for you**.
 2. Put *Technical details* on *Answer, then tell me*, then *How it is built* if you wish.
 
+For product questions, put *Product questions a confirmed rule covers* on *Without asking*: it answers those alone, by a rule you confirmed, and tells you. (1.300.0)
+
 The assistant answers only when it is sure enough. The rest still waits for you in *To handle*.
 
 ## Let agents commit and push

@@ -14,6 +14,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Decisions that teach (`docs/design/director-knowledge.md` §4.2)
+- Done (1.300.0): one answer at L4 or above gives a rule on trial, one confirmation makes it count, and L4 may then be answered alone.
+- Left: the rules given to the sessions themselves (their hook, the agent team), so that they do not even ask; reading the question apart from the
+  report, so that a word in passing does not hold an answer back; a second agent's opinion on hard choices; Talia saying which rule a proposal rests on.
+
 ### Working with the sessions as well as in Claude's own app
 - Done (1.289.0): fewer notifications (`HeldNotices`): news grouped, a silent night.
 - Done (1.290.0): what the agents make, put away by project and kind (`AgentFiles`), shown in Projects.
@@ -29,6 +34,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.285.0): 4. the conversation speaks first when a mission asks, ends or gets stuck; a conversation per project.
 - Left there: a project renamed as a whole (its conversation is known by its name); an advice written by the assistant with the news
   (a model call each time); the news read aloud by Talia.
+- Done (1.301.0): steering by a sentence, typed or said (`MissionTalk`), and *Speak* on the page.
+- Left there: a name the voice heard almost right goes to the model, it is not guessed; one sentence for several agents; the next question
+  read by itself once one is answered; the Android app speaks in the general conversation, not in that of Projects.
 - Done (1.284.0, `docs/design/agent-rules.md`): 3. *Agents' rights*, the page and the same by talking.
 - Done (1.286.0): the agent team merges its own work, repository by repository (with agent-network 0.85.0).
 - Left on the rights: a stricter rule for one project; the brief and rules of the agent team's sessions on the same page.
@@ -630,7 +638,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-3 without a gesture (1.133.0): CI publishes the unsigned build (`android-build.yml`, release `talia-build`),
   the assistant fetches it, checks its sha256 and signs it with its own key (`ApkSigner`, JAR v1 signature, made once
   in the data folder); `targetSdk` 29 so Android accepts that signature. The owner's keystore path stays as an option.
-- Left from J6a: J6-2's headset button with the screen off; a test on a real phone; an APK v2 signature in PHP (would
+- Done (1.299.0): the headset's button with the screen off (`Headset.kt`, `android/README.md`). Left: a try with real headsets (Galaxy Buds keep
+  their long press for what their own app says); a wired headset's long press while the screen is on (Android then asks for a web search);
+  answering on a locked phone without a trusted headset, for questions that only read.
+- Left from J6a: a test on a real phone; an APK v2 signature in PHP (would
   allow `targetSdk` ≥ 30 and Play-style installs); the key's backup goes with the data folder's.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).

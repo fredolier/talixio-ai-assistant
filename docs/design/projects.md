@@ -27,7 +27,7 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **The morning point** (1.302.0, `MorningPoint`): pushed once a day at `TALIXIO_MORNING_AT`, after the quiet hours, never more than three
   hours late. Numbers only, no model. It stands for the agents' notices the night held when they go to the same channels
   (`HeldNotices::takeAs`): one ring, not two; security and the system's still ring. « Alone » = since 19:00 the evening before: missions
-  ended well, the assistant's own answers (`predictions` sent), merges. The page shows it until noon (`486-morning.js`), never in a project's conversation.
+  ended well, the assistant's own answers (`predictions` sent), merges. The page shows it until noon (`487-morning.js`), never in a project's conversation.
 
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
@@ -53,6 +53,18 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   No date in the name: a name is a document, its versions carry the dates. The project is the one the person filed the session in, or its
   folder. A file from the team's machines has the origin `session`: outside writing for what reads it, its page scripted in the sandbox.
   A file of a mission (`team`) never runs scripts.
+
+- **Steered by a sentence** (1.301.0, `MissionTalk`, called by `QuickAnswers`, no model): « where are we? » and « answer <name>: … », typed or
+  said, in the French or English a person uses. The bare « where are we? » is taken only here and aloud in the general conversation:
+  elsewhere it is about what was being said. What an agent asks is quoted there, short and between « », as Talia already did when she reads
+  a question; the news still never quotes it: the page shows the question itself under the news (`pjNews`).
+  A short answer (« A », « yes », a place) is kept to the turn last said in a conversation (`Missions::told`, `turn`); a request to approve is pinned to
+  its turn too. Titles come from a machine's report: with a project of the same name, both are named and nothing is sent. These messages carry `trust`.
+- **The person's words go without an approval** when they name the agent themselves, as when they type on its card. Not from an e-mail, a
+  scheduled task or a relayed message, not while other people's words are at hand, not from a conversation above Internal, not aloud when
+  `agent_answer` was made stricter: the model then asks first (`mission_answer`). A name that fits two agents sends nothing. A permission is
+  never given by a sentence. The name is looked for before the answer to a question read aloud, so that « answer X » never goes to Y.
+- ***Speak*** (`web/app/486-projects-voice.js`) is Talia's own ear and voice, with this conversation as the space: no second voice engine.
 
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),

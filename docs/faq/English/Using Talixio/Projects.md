@@ -27,6 +27,21 @@ At 8:00, one notification says how many things wait for you and what your agents
 - With nothing to say, nothing is sent. The hour is in *Settings → Channels → Notifications*, "Morning point of your agents"; `off` turns it off.
 - By voice: "morning briefing".
 
+## Steer everything from here, by voice too
+- **« Where are we? »** (or « sum up my sessions », « what are my agents doing? ») answers at once: how many wait for you, what each one asks and
+  its options, what is stuck, what moves. « Where is billing? » says it for one project. (1.301.0)
+- **« Answer billing: A »**, « tell the web shop to keep the images »: name the project or the title of the mission, then say it in your words. It
+  goes straight to that agent, without one more approval. If two agents fit the name, nothing is sent and you are asked which one. The
+  name alone (« answer billing ») shows what it asks.
+- « A », « yes » or « the first one » answer the question you were last read in a conversation. If the agent asks something else since, nothing is
+  sent: the new question is read to you, and you answer again. An answer in full words goes at once.
+- **Start something**: « open a session on the shop to fix the import », or say what you want done.
+- ***Speak***, at the top: touch it, say your sentence, and the answer is read to you. Both stay in the conversation. When a question was just
+  read, it listens again: answer « the first one » or « go ahead ». Leaving the page stops it. Your voice and hands-free are set on Talia's screen.
+- Talia understands the same sentences, on her screen and in her apps.
+- An agent that asks for a **permission** (to run a command) is never answered by a sentence: use its buttons. From a confidential conversation,
+  your words are not passed on directly: the assistant asks you first.
+
 ## One project at a time
 Under *By project*, choose a project: the page shows its missions only, and it has **its own conversation**. What you entrust there is filed
 there, and *Clean up* touches only its missions. The number beside a project counts what waits for you. *All the missions* leads back to

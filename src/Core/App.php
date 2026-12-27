@@ -17,6 +17,8 @@ final class App
     public int $editingFile = 0;
     /** The user drives (Talia's mode trajet, 1.116.0): answers said aloud show nothing. */
     public bool $driving = false;
+    /** Said to a phone behind its lock screen (1.299.0): answered, but nothing is decided or changed. It only ever restricts. */
+    public bool $locked = false;
     /** The channel of the conversation being answered: approvals it raises are answered by a bare "yes" there only. */
     public string $channel = '';
     public int $routine = 0; // the routine being run (Agent::runTask): what it may do without asking after reading the web (Routines::allows)
@@ -333,6 +335,7 @@ final class App
     public function teamMissions(): TeamMissions { return new TeamMissions($this); }
     public function objectives(): Objectives { return new Objectives($this); } // 1.243.0: point, decisions and wake of an objective
     public function teamVisibility(): TeamVisibility { return new TeamVisibility($this); }
+    public function lessons(): Lessons { return new Lessons($this); }
     public function knowledge(): Knowledge { return $this->knowledge ??= new Knowledge($this); }
     public function google(): Google { return new Google($this); }
     public function microsoft(string $purpose = ''): Microsoft { return new Microsoft($this, $purpose); }

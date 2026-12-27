@@ -1,6 +1,7 @@
 package com.talixio.talia
 
 import android.annotation.SuppressLint
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -20,12 +21,13 @@ class Ear {
 
     /** Listens until the sentence ends; null when nothing was said, or when the microphone cannot be had. */
     @SuppressLint("MissingPermission") // asked for by the screen, before
-    suspend fun listen(onLevel: (Float) -> Unit): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun listen(from: AudioDeviceInfo? = null, onLevel: (Float) -> Unit): ByteArray? = withContext(Dispatchers.IO) {
         enough = false
         val rate = EndOfSpeech.SAMPLE_RATE
         val least = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val mic = open(rate, maxOf(least, CHUNK * BUFFERED)) ?: return@withContext null
         try {
+            if (from != null) mic.preferredDevice = from
             mic.startRecording()
             val all = ShortArray(rate * EndOfSpeech.LONGEST_MS / 1000 + CHUNK)
             var n = 0

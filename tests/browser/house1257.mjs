@@ -34,7 +34,7 @@ export default async ({ browser, base, check: ok }) => {
     check('… and gives the front page back', await p.isVisible('#set-home'));
 
     house = { rules: ['settings', 'ai', 'connectors'], ai: 'Mistral AI' }; locks = ['TALIXIO_DOLIBARR_URL', 'TALIXIO_GOOGLE_CLIENT_ID', 'TALIXIO_GOOGLE_CLIENT_SECRET', 'TALIXIO_CLAUDE_MODEL'];
-    await p.reload(); await p.waitForFunction(() => state.status && state.spaces?.length); await go('#settings'); await p.waitForSelector('#house-list:not([hidden])');
+    await p.reload(); await p.waitForSelector('#shell:not([hidden])'); await p.waitForFunction(() => state.status && state.spaces?.length); await go('#settings'); await p.waitForSelector('#house-list:not([hidden])');
     check('what was decided is said, a name never read as HTML', /Décidé par votre organisation/.test(await text('#house-list')) && /Mistral AI/.test(await text('#house-list')) && !await p.$('#house-list b b')); await snap('telephone-organisation');
     await go('#settings/model'); check('the AI of the organisation: nothing to set', await p.isVisible('#house-ai') && !await p.isVisible('#mb-tabs') && !await p.isVisible('#eu-card') && !await p.isVisible('#acc-card'));
     await go('#settings/accounts'); await p.evaluate(() => sectionTabs('accounts', 'calendar')); check('a setting it keeps is out of sight, the others stay', !await p.isVisible('.field[data-key=TALIXIO_GOOGLE_CLIENT_ID]') && await p.isVisible('.group-card[data-id=calendar]'));

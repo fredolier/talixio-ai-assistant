@@ -339,7 +339,7 @@ final class Web
     private function routeChat(string $m, string $path, array $b): array
     {
         $s = $this->app->store;
-        $this->app->driving = !empty($b['voice']) && !empty($b['drive']); // Talia's mode trajet (1.116.0): nothing shown, answers said only
+        $this->fromWhere($b);
         if (str_starts_with($path, '/api/approvals')) $this->app->approvals()->release(); // a « yes » said aloud whose time is up goes ahead, worker or not
         return match (true) {
             $path === '/api/messages' => (function () use ($s) {
@@ -401,7 +401,7 @@ final class Web
             $path === '/api/approvals' => ['approvals' => array_map(fn($a) => $a + ['args_decoded' => json_decode($a['args'], true),
                 'class' => $this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: []), // C: never in « approve them together »
                 'routine_title' => (int)$a['routine'] && Routines::grantable($a['tool']) ? ($this->app->store->task((int)$a['routine'])['title'] ?? null) : null], $this->app->approvals()->pending()),
-                'held' => $this->app->approvals()->held('web')],
+                'held' => $this->app->approvals()->held('web'), 'asked' => $this->app->taliaQuestions()->asked('web')],
             // 1.110.0: Talia reads a request aloud, then a spoken « yes » can approve it, for a short while
             (bool)preg_match('#^/api/approvals/(\d+)/read$#', $path, $mm) && $m === 'POST' => $this->app->approvals()->readBack((int)$mm[1], 'web')
                 ?? $this->fail(404, 'No pending request with this number.'),
@@ -1571,6 +1571,13 @@ final class Web
         Privacy::$untrusted = true; // what other people said is not an instruction: an action after it asks first
     }
 
+    /** Where the person speaks from: at the wheel (Talia's mode trajet, 1.116.0: nothing shown, answers said only), or behind a phone's lock screen. */
+    private function fromWhere(array $b): void
+    {
+        $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
+        $this->app->locked = !empty($b['locked']);
+    }
+
     private static function spoken(array $b): string
     {
         $text = (string)($b['text'] ?? '');
@@ -1617,7 +1624,7 @@ final class Web
         };
         echo ": stream\n\n"; @flush();
         try {
-            $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
+            $this->fromWhere($b);
             $this->liveMeeting($b);
             $this->chatTier = !empty($b['voice']) && ($b['tier'] ?? '') === 'fast' ? 'fast' : 'standard';
             $t0 = microtime(true); $first = null; // 1.203.0: when the first word left, and the whole answer, measured here
@@ -2865,7 +2872,7 @@ final class Web
             })(),
             $id('(reply|allow|deny|always)') !== null && $m === 'POST' => (function () use ($hub, $path, $b) {
                 preg_match('#^/api/agents/s/([\w.:-]+)/(reply|allow|deny|always)$#', $path, $mm);
-                try { return $hub->command($mm[1], $mm[2], (string)($b['text'] ?? ''), seq: isset($b['seq']) ? (int)$b['seq'] : null); }
+                try { return $hub->command($mm[1], $mm[2], (string)($b['text'] ?? ''), seq: isset($b['seq']) ? (int)$b['seq'] : null, rule: (int)($b['rule'] ?? 0)); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
             })(),
             default => $this->fail(404, 'not found'),

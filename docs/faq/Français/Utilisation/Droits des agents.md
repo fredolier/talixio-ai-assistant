@@ -11,6 +11,8 @@ fois un agent vous a sollicité à cause d'elle en 30 jours. **Ce qui vous solli
 1. Mettez **L'assistant répond aux agents à votre place** sur *Oui*.
 2. Mettez *Détail technique* sur *Répondre, puis me le dire*, puis *La conception* si vous le souhaitez.
 
+Pour les questions de produit, mettez *Les questions de produit couvertes par une règle confirmée* sur *Sans demander* : il y répond seul, d'après une règle que vous avez confirmée, et vous le dit. (1.300.0)
+
 L'assistant ne répond que s'il est assez sûr. Le reste vous attend toujours dans *À traiter*.
 
 ## Laisser les agents enregistrer et envoyer leur travail

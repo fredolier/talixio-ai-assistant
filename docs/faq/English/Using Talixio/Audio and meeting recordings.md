@@ -3,6 +3,9 @@
 - **Voice note**: the microphone in the app, or a voice message on Telegram/Signal. It is transcribed, then handled.
   A voice message you **forward** (or an audio file) holds someone else's words: the assistant reads it like a document
   written by others, so what it would change or send afterwards waits for your approval.
+- **Knowing that it hears you** (1.301.0): as soon as a microphone records (dictation, voice note, meeting, *Speak* on the
+  Projects page), red bars move with your voice, and the phone vibrates once if it can. The bars follow the real sound: when
+  nothing is heard they stay flat, and after a few seconds the page says so (microphone covered or muted).
 - **« Yes » said aloud** (a voice note, or Talia, the voice mode being built): it approves only the request just read
   back to you, within 30 seconds, whatever number you say. A « yes » with nothing read back approves nothing, not even
   the only request waiting. Say or type « lis-moi la demande » (« read me the request »): the oldest request waiting is
@@ -105,7 +108,7 @@
 - **Cards** (1.126.2): when Talia answers with figures, the screen shows them as a card under the spoken answer: a
   figure with its change, a curve, or a table (the chat shows the same cards).
 - **The Android app** (1.123.0, being built): Talia's screen in an app, with the phone's own voice, a *Speak* shortcut
-  on the home screen (long press on the icon) and the headset's button while it is open. It asks for your assistant's
+  on the home screen (long press on the icon) and the headset's button (since 1.299.0, screen off too). It asks for your assistant's
   address on first launch and shows nothing else inside. A permanent notification « Talia · Touch to speak » (1.124.0)
   opens it listening, even over the lock screen. Get it from Talia's screen on your phone (*Get Talia for Android*), once
   the server holds it (1.126.1: the owner runs the *android release* workflow, then `talixio talia-apk`, see
