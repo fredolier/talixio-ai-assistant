@@ -92,6 +92,7 @@ Vous aviez l'ancien programme, celui du terminal ? Le PC reste relié, il n'y a 
 ### S'en servir
 - **Parler** : dites « Talia », ou cliquez sur la lumière. Cliquez encore pour finir votre phrase ou pour l'arrêter. Rien ne quitte le PC avant le mot.
   PC verrouillé : elle n'écoute plus et ne répond plus, une réponse en cours s'arrête ; elle reprend quand vous le déverrouillez.
+  Ce que vous veniez d'approuver à voix haute et qui n'était pas encore parti est annulé : redemandez-le.
 - **Écrire** : le champ est toujours là. Ce qui est écrit reçoit une réponse écrite.
 - *À toi* et *Objectifs* sont en bas. Agrandissez la fenêtre : ils se rangent de chaque côté de la conversation. *Échap* revient en arrière.
 - **Fenêtre fermée**, Talia reste près de l'heure. Dites « Talia » : la réponse s'affiche dans le coin de l'écran. Un clic droit sur son icône permet de
