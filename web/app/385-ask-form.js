@@ -1,4 +1,4 @@
-// Several questions of an agent on one small form (1.309.0): one choice, boxes to tick, or your words; what is advised is ticked.
+// Several questions of an agent on one small form (1.310.0): one choice, boxes to tick, or your words; what is advised is ticked.
 // The server says the questions (PlainAsk::form) and what each choice stands for: nothing here comes from an agent as HTML.
 /** One form per session and turn: a page drawn again finds it as it was, with what is ticked and written. */
 const ASK_FORMS = new Map();
@@ -23,22 +23,22 @@ function askFormNew(id, seq, qs) {
       <span${k ? ' class="no-i18n"' : ''}>${esc(say)}</span>${q.recommended.includes(k) ? `<em>${esc(t('recommended'))}</em>` : ''}</label>`;
   f.innerHTML = qs.map((q, i) => {
     const opts = Object.entries(q.options), label = opts.length ? t('A detail? (optional)') : t('Your answer');
-    return `<fieldset class="ask-q"><legend><span class="ask-n no-i18n">${i + 1}/${qs.length}</span> <span class="no-i18n">${esc(q.ask)}</span></legend>
+    return `<fieldset class="ask-q"><legend>${qs.length > 1 ? `<span class="ask-n no-i18n">${i + 1}/${qs.length}</span> ` : ''}<span class="no-i18n">${esc(q.ask)}</span></legend>
       ${q.many ? `<p class="muted small">${esc(t('Tick all that you want.'))}</p>` : ''}
       ${opts.map(([k, v]) => choice(q, i, k, v)).join('')}${opts.length && !q.many ? choice(q, i, '', t('Something else')) : ''}
-      <div class="ask-say"><textarea rows="${opts.length ? 1 : 2}" aria-label="${esc(label)}" placeholder="${esc(label)}"></textarea>
-        <button class="btn btn-quiet icon ask-mic" type="button" aria-label="${esc(t('Dictate'))}">${icon('mic')}</button></div></fieldset>`;
+      ${q.shows?.length ? askShows(q.shows, `ask${n}-${i}`) : askSay(label, opts.length ? 1 : 2)}</fieldset>`;
   }).join('') + `<div class="ask-foot"><p class="small muted" aria-live="polite"></p><button class="btn btn-primary" type="submit">${esc(t('Send my answers'))}</button></div>`;
   const sets = [...f.querySelectorAll('.ask-q')], note = f.querySelector('.ask-foot p'), send = f.querySelector('[type=submit]');
-  const read = () => sets.map(s => ({ keys: [...s.querySelectorAll('input:checked')].map(x => x.value).filter(Boolean), text: s.querySelector('textarea').value.trim() }));
+  const read = () => sets.map((s, i) => qs[i].shows?.length ? { marks: askMarks(s) } : { keys: [...s.querySelectorAll('input:checked')].map(x => x.value).filter(Boolean), text: s.querySelector('textarea').value.trim() });
   const look = () => {
-    const left = read().filter((a, i) => !a.keys.length && !a.text && !qs[i].many).length;
+    const left = read().filter((a, i) => a.marks ? a.marks.some(askMarkLeft) : !a.keys.length && !a.text && !qs[i].many).length;
     note.textContent = left ? t(left === 1 ? 'One question still has no answer.' : '{n} questions still have no answer.', { n: left }) : '';
     send.disabled = left > 0;
   };
-  sets.forEach(s => {
+  f.querySelectorAll('.ask-mic').forEach(b => { b.onclick = () => toggleDictate(b.previousElementSibling, b); });
+  sets.forEach((s, i) => {
+    if (qs[i].shows?.length) { askShowsWire(s, qs[i].shows); return; }
     const ta = s.querySelector('textarea');
-    s.querySelector('.ask-mic').onclick = e => toggleDictate(ta, e.currentTarget);
     s.addEventListener('change', e => { if (e.target.type === 'radio' && !e.target.value && matchMedia('(pointer: fine)').matches) ta.focus(); });
   });
   f.addEventListener('input', look); f.addEventListener('change', look);

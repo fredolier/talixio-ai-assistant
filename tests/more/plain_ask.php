@@ -99,7 +99,7 @@ check('plain ask: all go together, each with its question, and the technical res
 $turn('atonce', 'Several.', ['asks' => $three, 'level' => 'L4']); $plain->answer('fleet:atonce', "1. les plus utilisés\n2. oui\n3. aucun");
 check('plain ask: all answered in one message, it goes as it is', $queued('fleet:atonce')[0]['text'] === "1. les plus utilisés\n2. oui\n3. aucun");
 
-// ---- the form: all of them on one screen, sent once (1.309.0) ----
+// ---- the form: all of them on one screen, sent once (1.310.0) ----
 $four = [...$three, ['ask' => 'Que faut-il garder ?', 'many' => true, 'options' => [['say' => 'Les images', 'of' => '', 'best' => true], ['say' => 'Les sons', 'of' => '', 'best' => true], ['say' => 'Les brouillons', 'of' => '']]]];
 $turn('form', 'Four questions.', ['asks' => $four, 'level' => 'L4']); $seq = (int)$row('fleet:form')['seq'];
 $f = $plain->card($row('fleet:form'))['form'];
@@ -120,6 +120,50 @@ $turn('boxes', 'Boxes.', ['asks' => [$four[3]], 'level' => 'L4']); $plain->fill(
 check('plain ask: no box ticked is an answer', $queued('fleet:boxes')[0]['text'] === 'None of them');
 $turn('danger', 'Two.', ['asks' => [['ask' => 'Et les anciennes lignes ?', 'options' => [['say' => 'Les supprimer'], ['say' => 'Les garder']]], $three[1]], 'level' => 'L4']);
 check('plain ask: what the person always decides is never ticked beforehand', $plain->card($row('fleet:danger'))['form'][0]['recommended'] === []);
+
+// ---- mockups and texts to look at (1.311.0) ----
+$send = function (string $sid, string $name, string $bytes) use ($hub, $d): array { file_put_contents("$d/up", $bytes); return $hub->receiveFile('fleet', $sid, 'server', $name, "$d/up")[1]; };
+$png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+$hub->event(['session_id' => 'look', 'cwd' => '/fleet/look', 'agent' => 'fleet', 'hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Go'], 'server');
+$send('look', 'old.png', $png . 'o'); $hub->event(['session_id' => 'look', 'cwd' => '/fleet/look', 'agent' => 'fleet', 'hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Three screens'], 'server');
+$home = $send('look', 'accueil-mobile_v2.png', $png); $send('look', 'mail.md', "# Bonjour\n\n<script>x</script>"); $send('look', 'page.html', '<h1>x</h1>');
+/** The turn that asks, without a new prompt: what was sent before it still counts. */
+$ask = function (string $msg, array $read) use ($hub, $pilot, &$reply, &$at) { $hub->event(['session_id' => 'look', 'cwd' => '/fleet/look', 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => $msg, 'question' => $msg], 'server');
+    $reply = $read + ['kind' => 'answer', 'answer' => 'Yes.', 'level' => 'L2', 'confidence' => 0.99, 'summary' => 'x']; $at += 100; $pilot->boardTick($at); };
+$ask('Do you approve the mockups?', ['settle' => true, 'asks' => [['ask' => 'Ces écrans te vont ?', 'options' => [['say' => 'Oui'], ['say' => 'Non']], 'shows' => ['F1', 'F2', 'F3', 'F9', ['x']]]]]);
+$seq = (int)$row('fleet:look')['seq'];
+check('look: the assistant is told what was sent since the last words of the person', str_contains(end($asked), 'F1: "accueil-mobile_v2.png", F2: "mail.md", F3: "page.html"') && !str_contains(end($asked), 'old.png'));
+check('look: a mockup is never settled by its session', !$queued('fleet:look'));
+$l = $plain->card($row('fleet:look'))['form'][0] ?? [];
+check('look: a picture, a short text in place, the rest in the reader; no other choice', array_column($l['shows'] ?? [], 'look') === ['image', 'text', 'open'] && $l['shows'][0]['name'] === 'accueil mobile v2' && $l['shows'][0]['file'] === $home['file'] && $l['shows'][1]['text'] === "# Bonjour\n\n<script>x</script>" && $l['shows'][2]['text'] === '' && $l['options'] === [], json_encode($l));
+$fine = [['ok' => true], ['ok' => true, 'text' => 'merci'], ['ok' => false, 'text' => 'Le titre plus grand']];
+foreach (['one not looked at' => [array_slice($fine, 0, 2), 'missing'], 'not a yes' => [['yes', ['ok' => 1], ['ok' => 'true']], 'missing'], 'a change not said' => [[$fine[0], ['ok' => false], $fine[2]], 'what to change'], 'no marks' => [null, 'missing']] as $what => [$marks, $says])
+    check("look: refused: $what", str_contains($throws(fn() => $plain->fill('fleet:look', $seq, [['marks' => $marks, 'text' => 'ok']])), $says) && !$queued('fleet:look'));
+$send('look', 'accueil-mobile_v2.png', $png . '2');
+check('look: what changed since it was shown is not approved', str_contains($throws(fn() => $plain->fill('fleet:look', $seq, [['marks' => $fine]])), 'changed') && $plain->card($row('fleet:look'))['form'][0]['shows'][0]['look'] === 'gone');
+$ask('Do you approve the mockups now?', ['asks' => [['ask' => 'Ces écrans te vont ?', 'shows' => ['F1', 'F2', 'F3']]]]); $seq = (int)$row('fleet:look')['seq'];
+$names = array_column($plain->card($row('fleet:look'))['form'][0]['shows'], 'name'); $plain->fill('fleet:look', $seq, [['marks' => $fine]]);
+check('look: the session reads what is said of each', count($names) === 3 && ($queued('fleet:look')[0]['text'] ?? '') !== '' && str_contains($queued('fleet:look')[0]['text'], ' : it suits me, merci') && str_contains($queued('fleet:look')[0]['text'], ' : to change : Le titre plus grand'), json_encode($queued('fleet:look'), JSON_UNESCAPED_UNICODE));
+// the assistant, allowed to answer L2 alone, still leaves a mockup to the person
+$pilot->setPolicy(['enabled' => true, 'autonomy' => ['L2' => 'auto']]);
+$p = $turn('look2', 'Is this mockup fine for you?', ['confidence' => 0.99, 'level' => 'L2'], 'Is this mockup fine for you?');
+check('look: never approved in the person\'s place, whatever the level allows', $p['action'] === 'proposed' && !$queued('fleet:look2'), json_encode($p));
+$p = $turn('look3', 'Is this name fine for you?', ['confidence' => 0.99, 'level' => 'L2'], 'Is this name fine for you?');
+check('look: ... a name is still answered', $p['action'] === 'sent', json_encode($p));
+$turn('look4', 'Do you approve the mockup of `a_b`?', ['asks' => []], 'Do you approve the mockup of `a_b`?');
+check('look: « let it do what it recommends » is not offered for it', array_keys($plain->card($row('fleet:look4'))['options']) === ['B']);
+$p = $turn('look5', "Two points:\n1. The mockup, fine for you?\n2. `a_b` or `c_d`?", ['asks' => [['ask' => 'Quel nom ?', 'options' => []]], 'rest' => true, 'level' => 'L2', 'confidence' => 0.99]);
+check('look: nor left among « the technical points »', !isset($p['asks']) && !$queued('fleet:look5'));
+$hub->event(['session_id' => 'look6', 'cwd' => '/fleet/look6', 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => 'Does the mockup suit you?'], 'server');
+$p = $turn('look6', 'I wait for your answer. Shall I go on?', ['settle' => true, 'confidence' => 0.99], 'Shall I go on?');
+check('look: nor when it was asked in the message before', $p['action'] === 'proposed' && !$queued('fleet:look6'), json_encode($p));
+Pilot::$model = fn() => json_encode(['situation' => 'question', 'summary' => 'x', 'question' => 'x', 'resume' => 'Yes, go on with it.', 'needs_person' => false, 'level' => 'L2', 'confidence' => 0.99]);
+$r = $pilot->goalResume(['title' => 'x', 'prompt' => 'x', 'guide' => '', 'result' => '[]', 'crash' => '', 'checks' => 'true'] + array_fill_keys(['id', 'session', 'runs', 'max_runs'], 1), $row('fleet:look6'));
+check('look: nor by an objective that follows the session', $r !== null && $r['send'] === false && str_contains($r['why'], 'mockup'), json_encode($r));
+Pilot::$model = function (string $p) use (&$reply, &$asked) { $asked[] = $p; return (string)json_encode($reply, JSON_UNESCAPED_UNICODE); };
+$pilot->setPolicy(['enabled' => false]);
+foreach (['Tu valides les écrans ?', 'Peux-tu relire le texte ?', 'Do you approve the design?', 'La maquette te convient ?', 'Please review these screenshots?'] as $x) check("look: to look at: $x", PlainAsk::toLookAt(['question' => $x, 'last_message' => '']));
+foreach (['Keep the name?', 'Is the screen height a setting?', 'Garder ce nom ?'] as $x) check("look: not to look at: $x", !PlainAsk::toLookAt(['question' => $x, 'last_message' => '']));
 
 // ---- nothing plain to show ----
 $turn('dark', 'QUESTION: Use `open_max_memory` or `lru_cap`?', ['asks' => [['ask' => 'Use `lru_cap`?', 'options' => []]], 'summary' => 'It set `lru_cap`.'], 'Use `open_max_memory` or `lru_cap`?');

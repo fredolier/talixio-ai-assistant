@@ -3,7 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.309.0 (2026-12-27)
+## 1.311.0 (2026-12-27)
+- **Mockups and texts to approve are looked at right in the question**, in *To handle*, *Projects*, the session and Talia, on the web and in the Android app. A picture opens full screen: scroll it, make it
+  larger, then « It suits me » or « To change » with a remark, typed or dictated. A short text is read in place. A long document or a page opens in the assistant, on the right file, with one touch.
+- Each thing gets its own answer, and all of them go to the agent together. If a mockup was changed since you opened it, your answer is not sent: you are asked to look again.
+- **The assistant never approves a mockup or a text for you**, whatever you let it answer by itself. Only a rule you confirmed can do it.
+
+## 1.310.0 (2026-12-27)
 - **Several questions of an agent are one small form**: one choice, boxes to tick, or your own words, typed or dictated. What is recommended is already ticked; a deletion, a payment
   or anything you always decide is never ticked for you. One button sends all your answers together. The same form is in *To handle*, *Today*, *Projects*, the session and Talia, on the
   web and in the Android app. It keeps what you ticked and wrote while the page refreshes.

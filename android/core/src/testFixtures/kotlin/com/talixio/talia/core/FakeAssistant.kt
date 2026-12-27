@@ -33,6 +33,10 @@ class FakeAssistant : AutoCloseable {
         }
     }
 
+    fun onFile(path: String, type: String, bytes: ByteArray) {
+        answers[path] = { x -> x.responseHeaders.add("Content-Type", type); x.sendResponseHeaders(200, bytes.size.toLong()); x.responseBody.write(bytes) }
+    }
+
     /** Answers with what [reply] makes of the request: a status and a body. */
     fun on(path: String, reply: (Asked) -> Pair<Int, String>) {
         answers[path] = { x ->

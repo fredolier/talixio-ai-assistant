@@ -2876,7 +2876,7 @@ final class Web
             $id('reopen') !== null && $m === 'POST' => (function () use ($hub, $id) { // 1.51.0: resume an ended session, the assistant reads where it stopped
                 try { return $hub->reopen($id('reopen')); } catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
             })(),
-            $id('form') !== null && $m === 'POST' => (function () use ($id, $b) { // 1.309.0: several questions answered together
+            $id('form') !== null && $m === 'POST' => (function () use ($id, $b) { // 1.310.0: several questions answered together
                 try { return $this->app->plainAsk()->fill($id('form'), (int)($b['seq'] ?? -1), is_array($b['answers'] ?? null) ? $b['answers'] : []); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, I18n::t($this->app, $e->getMessage())); }
             })(),

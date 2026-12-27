@@ -13,6 +13,11 @@ final class AgentFiles
     /** Words that are the same in English and in French: a folder's name is not translated. */
     private const KINDS = ['Captures' => ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'], 'Pages' => ['html', 'htm']];
     private const OTHER = 'Documents';
+    /** What a phone draws by itself; an SVG or a page may run a script, and opens in the assistant's reader. */
+    private const PICTURES = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+    private const TEXTS = ['md', 'txt'];
+    /** A text up to this many characters is read in place. */
+    private const SHORT = 6000;
     /** What a mission shows: the newest ones. */
     private const SHOWN = 12;
 
@@ -46,6 +51,43 @@ final class AgentFiles
         $f = $files->get($id);
         return ['file' => $id, 'name' => (string)$f['name'], 'size' => (int)$f['size'], 'folder' => $folder, 'again' => $again, 'new' => $new];
     }
+
+    /**
+     * What this session sent since the person last wrote to it, for them to look at (1.311.0): F1, F2… in the order sent; the same
+     * file sent again counts once. v: its content, so that what is approved is what was seen.
+     * @return array<string, array{id:int,name:string,v:string}>
+     */
+    public function toLookAt(string $session): array
+    {
+        $rows = $this->app->store->q("SELECT text FROM agent_events WHERE session = ? AND kind = 'file' AND id > COALESCE((SELECT MAX(id) FROM agent_events WHERE session = ? AND who = 'you' AND kind IN ('started', 'prompt', 'queued', 'delivered')), 0) ORDER BY id DESC", [$session, $session])->fetchAll();
+        $out = [];
+        foreach ($rows as $r) {
+            $id = (int)(json_decode((string)$r['text'], true)['file'] ?? 0);
+            if ($id && !isset($out[$id]) && count($out) < self::SHOWN && ($f = $this->app->files()->get($id)) && ($v = self::version($f)) !== '') $out[$id] = ['id' => $id, 'name' => (string)$f['name'], 'v' => $v];
+        }
+        $out = array_reverse(array_values($out)); $keys = array_map(fn($i) => 'F' . ($i + 1), array_keys($out));
+        return $out ? array_combine($keys, $out) : [];
+    }
+
+    private static function version(array $f): string { return is_file((string)$f['path']) ? (string)sha1_file((string)$f['path']) : ''; }
+
+    /**
+     * How one of them is looked at: a picture full screen, a short text in place, anything else in the assistant's reader.
+     * null when it is gone or is no longer the one that was sent.
+     * @param array{id:int,name:string,v:string} $file @return ?array{file:int,name:string,look:string,text:string}
+     */
+    public function look(array $file): ?array
+    {
+        $f = $this->app->files()->get((int)$file['id']);
+        if (!$f || self::version($f) !== $file['v']) return null;
+        $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)); $text = '';
+        $look = in_array($ext, self::PICTURES, true) ? 'image' : 'open';
+        if (in_array($ext, self::TEXTS, true) && (int)$f['size'] <= self::SHORT * 4 && mb_check_encoding($text = (string)file_get_contents((string)$f['path']), 'UTF-8') && mb_strlen($text) <= self::SHORT) $look = 'text';
+        return ['file' => (int)$f['id'], 'name' => self::title((string)$f['name']), 'look' => $look, 'text' => $look === 'text' ? $text : ''];
+    }
+
+    /** « accueil-mobile_v2.png »: « accueil mobile v2 ». */
+    public static function title(string $name): string { return trim((string)preg_replace('/[-_\s]+/u', ' ', pathinfo($name, PATHINFO_FILENAME))) ?: $name; }
 
     private static function byAgent(array $f): bool { return $f['changed_by'] === 'agent' && empty($f['note']); }
 

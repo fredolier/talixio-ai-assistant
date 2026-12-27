@@ -11,6 +11,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -77,7 +80,7 @@ class TaliaTest {
         val to = System.getProperty("talia.shots") ?: ""
         if (to.isEmpty()) return
         scenario.onActivity {
-            val v = it.window.decorView
+            val v = (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { d -> d.isShowing }?.window ?: it.window).decorView
             val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(Canvas(b))
             File(to).mkdirs()
@@ -270,6 +273,37 @@ class TaliaTest {
         val sent = org.json.JSONObject(asked("/api/agents/s/fleet:q/form").single().text)
         assertEquals("""[["B"],["A"],[]]""", sent.getJSONArray("answers").let { all -> (0 until all.length()).map { all.getJSONObject(it).getJSONArray("keys").toString() }.toString().replace(" ", "") })
         assertEquals("Cartable", sent.getJSONArray("answers").getJSONObject(2).getString("text"))
+    }
+
+    @Test fun `a mockup is looked at full screen, approved or sent back with what to change`() {
+        assistant.on("/api/talia/todo", """{"items":[{"kind":"question","at":${System.currentTimeMillis() / 1000 - 600},"question":{"id":"fleet:q","seq":5,"kind":"question","project":"cartes","ask":"Ces écrans te conviennent ?","options":[],"recommended":null,
+            "form":[{"ask":"Ces écrans te conviennent ?","many":false,"options":[],"recommended":[],"shows":[{"file":91,"name":"accueil","look":"image","text":""},{"file":92,"name":"fiche","look":"image","text":""},
+            {"file":93,"name":"mail de bienvenue","look":"text","text":"## Bonjour\\n\\nMerci d'être là."},{"file":94,"name":"dossier","look":"open","text":""}]}]}}]}""")
+        val mockup = java.io.ByteArrayOutputStream().also { o ->
+            Bitmap.createBitmap(600, 1800, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFEEF4F2.toInt()); Canvas(this).drawRect(0f, 0f, 600f, 120f, android.graphics.Paint().apply { color = 0xFF0F766E.toInt() }) }.compress(Bitmap.CompressFormat.PNG, 100, o)
+        }.toByteArray()
+        assistant.onFile("/api/files/91", "image/png", mockup); assistant.on("/api/files/92", "", 404)
+        assistant.on("/api/agents/s/fleet:q/form", "{}"); assistant.on("/api/agents/s/fleet%3Aq/form", "{}")
+        open(paired = true)
+        until("count") { talia.waiting == 1 }
+        talia.openList(Screen.TODO); time()
+        talia.open(talia.todo!![0]); time()
+        until("pictures") { asked("/api/files/91").isNotEmpty() && asked("/api/files/92").isNotEmpty() }; time(); shot("17d-maquettes")
+        ui.onNodeWithText("Cette image ne peut pas être lue.").assertExists()
+        ui.onNodeWithContentDescription("Regarder accueil en plein écran").performSemanticsAction(SemanticsActions.OnClick); time()
+        until("full") { asked("/api/files/91").size == 2 }; time()
+        ui.onNodeWithText("1 / 2").assertExists(); shot("17e-maquette-plein-ecran")
+        ui.onAllNodesWithText("Ça me va").onLast().performSemanticsAction(SemanticsActions.OnClick); time()
+        ui.onNodeWithText("2 / 2").assertExists()
+        ui.onAllNodesWithText("À changer").onLast().performSemanticsAction(SemanticsActions.OnClick); time()
+        ui.onAllNodesWithContentDescription("Ce qu'il faut changer, fiche").onLast().performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Le titre plus grand")) }; time()
+        touch("Continuer")
+        ui.onNodeWithText("2 / 2").assertDoesNotExist()
+        for (n in 2..3) { ui.onAllNodesWithText("Ça me va")[n].performSemanticsAction(SemanticsActions.OnClick); time() }
+        touch("Envoyer mes réponses")
+        until("sent") { talia.listNote == "Tes réponses sont envoyées." }
+        val marks = org.json.JSONObject(asked("/api/agents/s/fleet:q/form").single().text).getJSONArray("answers").getJSONObject(0).getJSONArray("marks")
+        assertEquals(listOf("true:", "false:Le titre plus grand", "true:", "true:"), (0 until marks.length()).map { marks.getJSONObject(it).let { m -> "${m.getBoolean("ok")}:${m.getString("text")}" } })
     }
 
     @Test fun `a refusal keeps the thing open, in the assistant's words`() {

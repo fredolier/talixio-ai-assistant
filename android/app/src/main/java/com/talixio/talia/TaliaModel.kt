@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.SystemClock
@@ -517,6 +519,15 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun settle(q: Question, answers: List<Filled>) = fromList(Screen.TODO) { session.api.fill(q, answers); text(R.string.sent_all) }
+    /** A picture to look at, never larger in memory than a phone can draw; null when it cannot be read. */
+    suspend fun picture(file: Int): Bitmap? = try { away { small(session.api.file(file)) } } catch (e: Refused) { null } catch (e: IOException) { null }
+    private fun small(b: ByteArray): Bitmap? {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(b, 0, b.size, size)
+        var less = 1
+        while (size.outWidth / less > PICTURE_W || size.outHeight / less > PICTURE_H) less *= 2
+        return BitmapFactory.decodeByteArray(b, 0, b.size, BitmapFactory.Options().apply { inSampleSize = less })
+    }
     fun stopGoal(g: Goal) = fromList(Screen.GOALS) { session.api.stopGoal(g.id) }
 
     private fun fromList(list: Screen, call: () -> String) {
@@ -594,6 +605,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
+        const val PICTURE_W = 2_000 // a mockup of a wide screen stays readable once made larger
+        const val PICTURE_H = 8_000
         const val SLOW_MS = 5_000L
         const val TONE_MS = 400L
         const val NEXT_MS = 1_500L

@@ -11,19 +11,28 @@ data class Decision(val id: Int, val what: String, val detail: String, val how: 
 
 /**
  * The question of a working session, answered by one of its options. [seq]: the turn it is for, so that a card left open never
- * answers another one. [form]: every question left, answered together (1.309.0); empty when there is a single one.
+ * answers another one. [form]: every question left, answered together (1.310.0); empty when there is a single one.
  */
 data class Question(val session: String, val options: List<Option>, val seq: Int? = null, val form: List<Ask> = emptyList()) {
     data class Option(val key: String, val text: String, val recommended: Boolean)
 }
 
-/** One question of a form: one choice, or several ([many]), or words when it has no option. */
-data class Ask(val ask: String, val many: Boolean, val options: List<Question.Option>)
+/** One question of a form: one choice, or several ([many]), or words when it has no option; or things to look at ([shows]). */
+data class Ask(val ask: String, val many: Boolean, val options: List<Question.Option>, val shows: List<Show> = emptyList())
 
-/** The answer to one [Ask]: what is ticked, and words. */
-data class Filled(val keys: List<String>, val text: String = "") {
+/** A mockup or a text to look at: a file of the library, or a short text, read in place. */
+data class Show(val file: Int, val name: String, val look: Look, val text: String) {
+    /** [ELSEWHERE]: in the whole assistant's reader; [GONE]: changed or deleted since. */
+    enum class Look { PICTURE, TEXT, ELSEWHERE, GONE }
+}
+
+/** What is said of one [Show]: it suits the person, or what to change; [ok] is null until they say. */
+data class Mark(val ok: Boolean? = null, val text: String = "") { val said get() = ok == true || (ok == false && text.isNotBlank()) }
+
+/** The answer to one [Ask]: what is ticked, and words; or what is said of each thing looked at. */
+data class Filled(val keys: List<String>, val text: String = "", val marks: List<Mark> = emptyList()) {
     /** Several boxes may all stay empty: none of them is an answer. */
-    fun answers(a: Ask) = keys.isNotEmpty() || text.isNotBlank() || a.many
+    fun answers(a: Ask) = if (a.shows.isNotEmpty()) marks.size == a.shows.size && marks.all { it.said } else keys.isNotEmpty() || text.isNotBlank() || a.many
 }
 
 /** Something only the person can do; it is shown, never run. */
@@ -65,12 +74,19 @@ internal fun question(o: JSONObject): Question? {
     if (o.optString("kind") != "question") return null // a permission is given on the board
     val form = objects(o.optJSONArray("form")).map { a ->
         val best = a.optJSONArray("recommended")
-        Ask(a.optString("ask"), a.optBoolean("many"), options(a) { k -> (0 until (best?.length() ?: 0)).any { best!!.optString(it) == k } })
+        Ask(a.optString("ask"), a.optBoolean("many"), options(a) { k -> (0 until (best?.length() ?: 0)).any { best!!.optString(it) == k } }, objects(a.optJSONArray("shows")).map(::show))
     }
     val options = options(o) { it == o.optString("recommended") }
     if (options.isEmpty() && form.isEmpty()) return null
     return Question(o.optString("id"), options, o.optInt("seq").takeIf { o.has("seq") }, form)
 }
+
+private fun show(o: JSONObject) = Show(o.optInt("file"), o.optString("name"), when (o.optString("look")) {
+    "image" -> Show.Look.PICTURE
+    "text" -> Show.Look.TEXT
+    "gone" -> Show.Look.GONE
+    else -> Show.Look.ELSEWHERE
+}, o.optString("text"))
 
 private fun options(o: JSONObject, best: (String) -> Boolean): List<Question.Option> {
     val all = o.optJSONObject("options") ?: return emptyList()

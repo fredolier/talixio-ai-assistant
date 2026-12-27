@@ -13,8 +13,10 @@ final class PlainAsk
     /** Sent to an agent whose question is technical and can be undone: it allows nothing more. */
     public const SETTLE = 'Settle this yourself: keep what you did, or do what you recommend, write it down in one line, and go on with your work. This allows nothing that cannot be undone, and nothing you were told to leave to me: that, ask it. This is not the person\'s answer: ask for no merge on that point before they have answered.';
     public const AGAIN = 'I did not understand. Say it again for someone who has not seen the code. Write in full every question you still wait on, and for each: in everyday words, what it changes for me, then two or three choices, one per line, « A) … », « B) … », the one you recommend first. No name of a file, a setting, a branch, a function or a pull request. What is technical and can be undone, settle it yourself and write it down.';
-    private const MAX_ASKS = 10, MAX_ASK = 300, MAX_SAY = 220, MAX_WORDS = 2000, TAIL = 800;
+    private const MAX_ASKS = 10, MAX_ASK = 300, MAX_SAY = 220, MAX_WORDS = 2000, MAX_SHOWS = 12, TAIL = 800;
     private const LETTERS = ['A', 'B', 'C', 'D'];
+    /** What is asked to be looked at: only the person says that it suits them. */
+    private const TO_LOOK_AT = '/\b(?:maquettes?|mock-?ups?|wireframes?|storyboards?|(?:valid|approuv|approv|relire|relis|review|look at|regard)\w*.{0,60}\b(?:design|écrans?|screens?|captures?|screenshots?|pages?|textes?|texts?|visuel|drafts?|brouillons?))/iu';
     private const MOVED = 'This session has moved on since: read what it asks now.';
 
     /** Written for a developer: code, names of files and settings, internal numbers, the words of git. */
@@ -38,6 +40,9 @@ final class PlainAsk
     public function __construct(private App $app) {}
 
     public static function technical(string $text): bool { return (bool)preg_match(self::TECHNICAL, $text); }
+
+    /** It asks the person to look at a mockup, a screen or a text: never approved in their place, but by a rule they confirmed. */
+    public static function toLookAt(array $s, string $before = ''): bool { return (bool)preg_match(self::TO_LOOK_AT, trim((string)($s['question'] ?? '')) . "\n" . self::asking((string)$s['last_message']) . "\n" . self::asking($before)); }
 
     /** The part of a turn that asks: the question said apart with its options, else the end of the message. */
     public static function asked(array $s, string $before = ''): string
@@ -77,9 +82,10 @@ final class PlainAsk
 
     /**
      * The model's `asks`, kept whole or not at all: a question dropped would be answered without being seen.
-     * @return list<array{ask: string, options: list<array{say: string, of: string, best?: bool}>, many?: bool}>
+     * @return list<array{ask: string, options: list<array{say: string, of: string, best?: bool}>, many?: bool, shows?: list<array>}>
+     * @param array<string, array> $files what the session sent for the person to look at (AgentFiles::toLookAt)
      */
-    public static function read(mixed $list, array $s, string $before = ''): array
+    public static function read(mixed $list, array $s, string $before = '', array $files = []): array
     {
         if (!is_array($list) || !$list || count($list) > self::MAX_ASKS) return [];
         $own = TaliaQuestions::options((string)$s['last_message']); $out = []; $words = '';
@@ -92,9 +98,11 @@ final class PlainAsk
                 $options[] = ['say' => $say, 'of' => count($list) === 1 && isset($own[$of]) ? $of : ''] + (($o['best'] ?? false) === true ? ['best' => true] : []); // the letters of several questions repeat
             }
             if ($ask === '' || mb_strlen($ask) > self::MAX_ASK || count($options) === 1 || count($options) > count(self::LETTERS)) return [];
-            $out[] = ['ask' => $ask, 'options' => $options] + (($x['many'] ?? false) === true && $options ? ['many' => true] : []); $words .= "\n$ask\n" . implode("\n", array_column($options, 'say'));
+            $shows = array_values(array_intersect_key($files, array_flip(array_filter(is_array($x['shows'] ?? null) ? $x['shows'] : [], is_string(...)))));
+            if ($shows) $options = []; // each one has its own answer
+            $out[] = ['ask' => $ask, 'options' => $options] + ($shows ? ['shows' => $shows] : []) + (($x['many'] ?? false) === true && $options ? ['many' => true] : []); $words .= "\n$ask\n" . implode("\n", array_column($options, 'say'));
         }
-        return self::technical($words) || self::hides(self::asked($s, $before), $words) ? [] : $out;
+        return array_sum(array_map(fn($a) => count($a['shows'] ?? []), $out)) > self::MAX_SHOWS || self::technical($words) || self::hides(self::asked($s, $before), $words) ? [] : $out;
     }
 
     /** The agent speaks of something the person always decides, and the plain words do not speak of that same thing. */
@@ -152,7 +160,9 @@ final class PlainAsk
     {
         $t = fn(string $x) => I18n::t($this->app, $x);
         if (!$asks) return ['ask' => $t('It has finished what it was doing, and tells it in technical words.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => null];
-        if (Pilot::sensitive(self::recommends($s, $this->before((string)$s['id'])))) return ['ask' => $t('It asks you something in technical words, which may touch what you always decide.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
+        $before = $this->before((string)$s['id']);
+        if (self::toLookAt($s, $before)) return ['ask' => $t('It asks you to approve something it made, in technical words.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
+        if (Pilot::sensitive(self::recommends($s, $before))) return ['ask' => $t('It asks you something in technical words, which may touch what you always decide.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
         return ['ask' => $t('It asks for your opinion on a technical point.'), 'options' => ['A' => $t('Let it do what it recommends'), 'B' => $t('Ask it to say it simply')], 'recommended' => 'A'];
     }
 
@@ -186,15 +196,17 @@ final class PlainAsk
     }
 
     /**
-     * Every question left, at once, for a screen that has room (1.309.0): null when there is a single one, answered by a touch. What is
+     * Every question left, at once, for a screen that has room (1.310.0): null when there is a single one, answered by a touch. What is
      * recommended is ticked beforehand, except where the words say that it touches what the person always decides.
-     * @return ?list<array{ask: string, many: bool, options: array<string,string>, recommended: list<string>}>
+     * @return ?list<array{ask: string, many: bool, options: array<string,string>, recommended: list<string>, shows: list<array{file:int,name:string,look:string,text:string}>}>
      */
     private function form(array $asks, string $rest): ?array
     {
-        if (count($asks) < 2 && empty($asks[0]['many'])) return null;
+        if (count($asks) < 2 && empty($asks[0]['many']) && empty($asks[0]['shows'])) return null;
+        $files = $this->app->agentFiles();
         return array_map(fn($a, $i) => ['ask' => $a['ask'] . ($i ? '' : $rest), 'many' => !empty($a['many']), 'options' => array_combine(array_slice(self::LETTERS, 0, count($a['options'])), array_column($a['options'], 'say')),
-            'recommended' => array_values(array_map(fn($k) => self::LETTERS[$k], array_filter(self::best($a), fn($k) => self::advisable($a['options'][$k]['say']))))], $asks, array_keys($asks));
+            'recommended' => array_values(array_map(fn($k) => self::LETTERS[$k], array_filter(self::best($a), fn($k) => self::advisable($a['options'][$k]['say'])))),
+            'shows' => array_map(fn($f) => $files->look($f) ?? ['file' => 0, 'name' => AgentFiles::title($f['name']), 'look' => 'gone', 'text' => ''], $a['shows'] ?? [])], $asks, array_keys($asks));
     }
 
     /** What is recommended of one question: its first choice, or the boxes to tick. @return int[] */
@@ -208,7 +220,9 @@ final class PlainAsk
         $all = $p['said'] ?? []; $had = count($all);
         if (!$p || !$answers || count($asks = array_slice($p['asks'] ?? [], $had)) !== count($answers)) throw new \InvalidArgumentException(self::MOVED);
         foreach ($asks as $i => $ask) {
-            $a = is_array($answers[$i]) ? $answers[$i] : []; $text = mb_substr(trim((string)(is_string($a['text'] ?? '') ? $a['text'] ?? '' : '')), 0, self::MAX_WORDS);
+            $a = is_array($answers[$i]) ? $answers[$i] : [];
+            if (!empty($ask['shows'])) { $all[] = ['text' => $this->marks($ask['shows'], is_array($a['marks'] ?? null) ? array_values($a['marks']) : []), 'best' => null]; continue; }
+            $text = mb_substr(trim((string)(is_string($a['text'] ?? '') ? $a['text'] ?? '' : '')), 0, self::MAX_WORDS);
             $keys = array_values(array_unique(array_map(fn($k) => is_string($k) ? array_search($k, self::LETTERS, true) : false, is_array($a['keys'] ?? null) ? $a['keys'] : []), SORT_REGULAR));
             foreach ($keys as $k) if ($k === false || !isset($ask['options'][$k])) throw new \InvalidArgumentException('This is not one of the choices.');
             if (count($keys) > 1 && empty($ask['many'])) throw new \InvalidArgumentException('One choice only for this question.');
@@ -217,6 +231,20 @@ final class PlainAsk
         }
         if (!$this->app->pilot()->saidAll($session, $seq, $all, $had)) throw new \InvalidArgumentException(self::MOVED);
         return $this->send($s, $p, $all);
+    }
+
+    /** What the person says of each thing looked at: it suits them, or what to change. */
+    private function marks(array $shows, array $marks): string
+    {
+        $out = [];
+        foreach ($shows as $i => $f) {
+            $ok = $marks[$i]['ok'] ?? null; $text = is_string($marks[$i]['text'] ?? null) ? mb_substr(trim($marks[$i]['text']), 0, self::MAX_WORDS) : '';
+            if (!is_bool($ok)) throw new \InvalidArgumentException('An answer is missing.');
+            if (!$ok && $text === '') throw new \InvalidArgumentException('Say what to change.');
+            if ($this->app->agentFiles()->look($f) === null) throw new \InvalidArgumentException('It was changed or deleted since: look at it again.');
+            $out[] = "« {$f['name']} » : " . I18n::t($this->app, $ok ? 'it suits me' : 'to change') . ($text === '' ? '' : ($ok ? ', ' : ' : ') . $text);
+        }
+        return implode("\n   ", $out);
     }
 
     /** One answer, in the words the person read. best: whether it is what was recommended (null: their own words alone). @param int[] $keys */

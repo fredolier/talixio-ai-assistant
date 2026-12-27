@@ -2,6 +2,7 @@ package com.talixio.talia.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -70,6 +71,7 @@ import com.talixio.talia.core.Figures
 import com.talixio.talia.core.Filled
 import com.talixio.talia.core.Gesture
 import com.talixio.talia.core.Held
+import com.talixio.talia.core.Mark
 import com.talixio.talia.core.Markdown
 import com.talixio.talia.core.Piece
 import com.talixio.talia.core.Question
@@ -90,7 +92,7 @@ fun Answered(m: TaliaModel) {
     val r = s.card ?: return
     r.decision?.let { DecisionCard(it, m.session.address) { yes -> m.decide(it.id, yes) } }
     r.confirm?.let { id -> if (r.decision == null) Card { YesNo(stringResource(R.string.confirm), { m.decide(id, true) }) { m.decide(id, false) } } }
-    r.question?.let { if (it.form.isNotEmpty()) FormCard(it, true) { all -> m.fill(it, all) } else QuestionCard(it) { key -> m.choose(it, key) } }
+    r.question?.let { if (it.form.isNotEmpty()) FormCard(it, true, m::picture, m.session.address) { all -> m.fill(it, all) } else QuestionCard(it) { key -> m.choose(it, key) } }
     r.gesture?.let { GestureCard(it) { done -> m.close(it.id, done) } }
 }
 
@@ -139,19 +141,29 @@ fun QuestionCard(q: Question, onChoose: (String) -> Unit) = Column(verticalArran
 
 /** Every question left on one card, what is advised ticked, sent together once each has its answer. */
 @Composable
-fun FormCard(q: Question, free: Boolean, onSend: (List<Filled>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+fun FormCard(q: Question, free: Boolean, picture: suspend (Int) -> Bitmap?, address: String, onSend: (List<Filled>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     val on = "${q.session} ${q.seq} ${q.form.size}"
     // one text per question: the keys ticked, one letter each; and the words
     var ticked by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.map { a -> a.options.filter { it.recommended }.joinToString("") { it.key } })) }
     var words by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.map { "" })) }
+    // what is said of the things to look at, all the questions' one after the other: "ok", "change" or nothing; and the words
+    var marks by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.flatMap { it.shows }.map { "" })) }
+    var changes by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.flatMap { it.shows }.map { "" })) }
+    val first = q.form.runningFold(0) { n, a -> n + a.shows.size }
     fun put(all: ArrayList<String>, i: Int, s: String) = ArrayList(all).also { it[i] = s }
-    val filled = q.form.indices.map { Filled(ticked[it].map(Char::toString), words[it]) }
+    val filled = q.form.indices.map { Filled(ticked[it].map(Char::toString), words[it], (first[it] until first[it + 1]).map { n -> Mark(when (marks[n]) { "ok" -> true; "change" -> false; else -> null }, changes[n]) }) }
     q.form.forEachIndexed { i, a ->
         Card {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (q.form.size > 1) Say("${i + 1} / ${q.form.size}", style = Type.tiny, color = Ink.quiet)
-                Heading(a.ask, style = Type.title)
+                if (q.form.size > 1) { // alone, it is the title above, or what was just said
+                    Say("${i + 1} / ${q.form.size}", style = Type.tiny, color = Ink.quiet)
+                    Heading(a.ask, style = Type.title)
+                }
                 if (a.many) Say(stringResource(R.string.tick_all), style = Type.small, color = Ink.quiet)
+            }
+            if (a.shows.isNotEmpty()) {
+                Shows(a.shows, filled[i].marks, picture, address) { n, m -> marks = put(marks, first[i] + n, if (m.ok == true) "ok" else "change"); changes = put(changes, first[i] + n, m.text) }
+                return@Card
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (o in a.options) {
@@ -171,7 +183,7 @@ fun FormCard(q: Question, free: Boolean, onSend: (List<Filled>) -> Unit) = Colum
 
 /** One choice of a form: a round to choose one, a square to tick several. */
 @Composable
-private fun Tick(text: String, on: Boolean, many: Boolean, advised: Boolean, onTouch: () -> Unit) {
+internal fun Tick(text: String, on: Boolean, many: Boolean, advised: Boolean, onTouch: () -> Unit) {
     val brand = Ink.brand; val edge = Ink.edge; val mark = Ink.onBrand
     val base = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Shape.card).border(1.dp, if (on) brand else Ink.line, Shape.card)
     Row((if (many) base.toggleable(on, role = Role.Checkbox) { onTouch() } else base.selectable(on, role = Role.RadioButton, onClick = onTouch)).padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -282,7 +294,7 @@ private fun Code(text: String) = Box(Modifier.fillMaxWidth().clip(Shape.card).ba
 }
 
 @Composable
-private fun Details(text: String, address: String) = SelectionContainer {
+internal fun Details(text: String, address: String) = SelectionContainer {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val look = TextLinkStyles(SpanStyle(color = Ink.brand))
         for (l in Markdown.lines(text)) {

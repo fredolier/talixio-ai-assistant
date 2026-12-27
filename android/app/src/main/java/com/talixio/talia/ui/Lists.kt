@@ -92,7 +92,7 @@ private fun OneTodo(m: TaliaModel, t: Todo) {
         t.card.decision?.let { DecisionCard(it, m.session.address, aloud = false) { yes -> m.settle(t, yes) } }
         t.card.gesture?.let { GestureCard(it) { done -> m.settle(t, done) } }
         val q = t.card.question
-        if (q != null && q.form.isNotEmpty()) FormCard(q, !m.listBusy) { m.settle(q, it) }
+        if (q != null && q.form.isNotEmpty()) FormCard(q, !m.listBusy, m::picture, m.session.address) { m.settle(q, it) }
         else {
             q?.let { QuestionCard(it) { key -> m.settle(t, answer = key) } }
             if (t.kind == Todo.Kind.QUESTION) OwnWords(m, t)
