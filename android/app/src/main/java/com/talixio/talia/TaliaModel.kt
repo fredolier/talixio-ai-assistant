@@ -470,7 +470,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun decide(id: Int, yes: Boolean) = act(done = yes) { session.api.decide(id, yes) }
-    fun choose(session_: String, key: String) = act(done = true) { session.api.answer(session_, key); text(R.string.sent) }
+    fun choose(q: com.talixio.talia.core.Question, key: String) = act(done = true) { session.api.answer(q.session, key, q.seq); text(R.string.sent) }
     fun close(gesture: Int, done: Boolean) = act(done) { session.api.close(gesture, done); text(if (done) R.string.gesture_done else R.string.gesture_dropped) }
 
     /** A touch on a card: what the assistant says of it replaces the card. */
@@ -510,7 +510,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         when {
             d != null -> session.api.decide(d.id, yes)
             g != null -> { session.api.close(g.id, yes); text(if (yes) R.string.gesture_done else R.string.gesture_dropped) }
-            else -> { session.api.answer(t.session, answer); text(R.string.sent) }
+            else -> { session.api.answer(t.session, answer, t.card.question?.seq); text(R.string.sent) }
         }
     }
     fun stopGoal(g: Goal) = fromList(Screen.GOALS) { session.api.stopGoal(g.id) }

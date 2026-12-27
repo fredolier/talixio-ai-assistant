@@ -166,7 +166,7 @@ function taliaOptions(card, q, next = null) {
     b.onclick = async () => {
       row.querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.toggle('chosen', x === b); });
       const note = document.createElement('p'); note.className = 'small talia-opt-note'; row.after(note);
-      try { const r = await post(`api/agents/s/${encodeURIComponent(q.id)}/reply`, { text: k }); note.textContent = r.next ? t('Noted. The next question is there.') : t('Sent to the session: {text}', { text: v }); if (r.next) next?.(); }
+      try { const r = await post(`api/agents/s/${encodeURIComponent(q.id)}/reply`, { text: k, seq: q.seq }); note.textContent = r.next ? t('Noted. The next question is there.') : t('Sent to the session: {text}', { text: v }); if (r.next) next?.(); }
       catch (e) { note.textContent = e.message; }
     };
     row.append(b);

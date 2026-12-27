@@ -203,7 +203,7 @@ class TaliaTest {
     }
 
     private val waiting = """{"items":[
-        {"kind":"question","at":${System.currentTimeMillis() / 1000 - 3600},"question":{"id":"claude-code:q","kind":"question","project":"conference","ask":"Garder le champ « région » dans l'inscription ?","options":{"A":"Le garder, sans le rendre obligatoire","B":"Le retirer"},"recommended":"A"}},
+        {"kind":"question","at":${System.currentTimeMillis() / 1000 - 3600},"question":{"id":"claude-code:q","kind":"question","project":"conference","ask":"Garder le champ « région » dans l'inscription ?","options":{"A":"Le garder, sans le rendre obligatoire","B":"Le retirer"},"recommended":"A","seq":4}},
         {"kind":"approval","at":${System.currentTimeMillis() / 1000 - 600},"approval":{"id":7,"what":"Envoyer la relance à Atelier Morel","detail":"Bonjour, la facture de novembre reste à régler.","how":"b"}},
         {"kind":"question","at":5,"question":{"id":"claude-code:p","kind":"permission","project":"site","ask":"make deploy","options":[]}}]}"""
 
@@ -236,7 +236,7 @@ class TaliaTest {
         talia.open(talia.todo!![0]); time(); shot("17-a-toi-question")
         ui.onNodeWithText("Le garder, sans le rendre obligatoire").performScrollTo().performClick()
         until("answered") { talia.listNote.isNotEmpty() }
-        assertEquals("""{"text":"A"}""", asked("/api/agents/s/claude-code:q/reply").single().text)
+        assertEquals("""{"text":"A","seq":4}""", asked("/api/agents/s/claude-code:q/reply").single().text)
         talia.open(talia.todo!![2]); time()
         ui.onNodeWithText("Ouvrir mon assistant").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Oui").assertDoesNotExist()
@@ -302,7 +302,7 @@ class TaliaTest {
         ui.onNodeWithText("Morel", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Oui").assertDoesNotExist()
         shot("27-verrouille")
-        talia.decide(7, true); talia.choose("s", "A"); talia.close(1, true); talia.settle(talia.todo.orEmpty().firstOrNull() ?: com.talixio.talia.core.Todo.of(org.json.JSONObject(waiting).getJSONArray("items").getJSONObject(1))); time()
+        talia.decide(7, true); talia.choose(com.talixio.talia.core.Question("s", emptyList()), "A"); talia.close(1, true); talia.settle(talia.todo.orEmpty().firstOrNull() ?: com.talixio.talia.core.Todo.of(org.json.JSONObject(waiting).getJSONArray("items").getJSONObject(1))); time()
         assertEquals(0, asked("/api/approvals/7/approve").size)
         lock.setKeyguardLocked(false)
         until("uncovered") { !talia.covered }

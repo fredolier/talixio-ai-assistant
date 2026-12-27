@@ -11,7 +11,7 @@ namespace Talixio;
 final class PlainAsk
 {
     /** Sent to an agent whose question is technical and can be undone: it allows nothing more. */
-    public const SETTLE = 'Settle this yourself: keep what you did, or do what you recommend, write it down in one line, and go on with your work. This allows nothing that cannot be undone, and nothing you were told to leave to me: that, ask it.';
+    public const SETTLE = 'Settle this yourself: keep what you did, or do what you recommend, write it down in one line, and go on with your work. This allows nothing that cannot be undone, and nothing you were told to leave to me: that, ask it. This is not the person\'s answer: ask for no merge on that point before they have answered.';
     public const AGAIN = 'I did not understand. Say it again for someone who has not seen the code. Write in full every question you still wait on, and for each: in everyday words, what it changes for me, then two or three choices, one per line, « A) … », « B) … », the one you recommend first. No name of a file, a setting, a branch, a function or a pull request. What is technical and can be undone, settle it yourself and write it down.';
     private const MAX_ASKS = 10, MAX_ASK = 300, MAX_SAY = 220, TAIL = 800;
     private const LETTERS = ['A', 'B', 'C', 'D'];
@@ -22,31 +22,60 @@ final class PlainAsk
         . '|#\d+|\b[A-Z]\d{2,}[a-z]?\b(?<!\bS\d\d)|(?<![\w\/])[~.]?\/\w+\/|\b(?:fleet|claude|feature|feat|fix|src|origin|refs)\/\w|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b'
         . '|\b(?:pull requests?|merge requests?|PRs?|MR|CI|API|JSON|SQL|KDF|regex|commit\w*|merge[ds]?|rebas\w+|branch(?:es)?|branches?|hooks?|endpoints?|backend|frontend|middleware|callbacks?|refactor\w*|linter|parser|runtime|mutex|argon2\w*)\b/u';
     /** What a choice must not hide behind plain words. */
-    private const GRAVE = '/\b(?:delet|supprim|effac|erase|wipe|purge|drop\b|force.?push|reset --hard|deploy|déploi|production\b|prod\b|publi|release|go live|mettre en ligne|mise en ligne|payment|paiement|pay\b|buy|achet|factur|invoice|e-?mails?\b|secret|password|mot de passe|token|jeton|credential|migrat|contrat|contract|merg|fusionn|main\b|master\b)/iu';
+    private const GRAVE = [ // by family: what the agent writes => what the plain words must then say
+        '/\b(?:delet|supprim|remov(?:e|ing) |effac|eras(?:e|ing)|wip(?:e|ing)\b|purg|drop(?:ping)?\b|truncat|destroy|détrui|overwrit|écras|rm -|reset --hard|réinitiali)/iu' => '/\b(?:supprim|effac|détrui|retir|enlev|vide|écras|perd|disparai|remis? à zéro|réinitiali|delet|remov|eras|wip(?:e|ing)|destroy|overwrit|los[et])/iu',
+        '/\b(?:payments?|pay(?:er|ing)?\b|paiement|virement|wire transfer|buy|achet|refund|rembours|factur|invoic)/iu' => '/\b(?:pay|paie|virement|transfer|buy|achet|achat|refund|rembours|factur|invoic|argent|money|prix|price|coût|cost)|[$€£]/iu',
+        '/\b(?:deploy|déplo[iy]|production\b|prod\b|publish|publi(?:er|cation)|release\b|go live|(?:mettre|mise) en ligne)/iu' => '/\b(?:deploy|déplo[iy]|production|publi|release|live\b|en ligne|en service|online)/iu',
+        '/\b(?:secrets?\b|passwords?|mots? de passe|tokens?\b|jetons?\b|credential|admin(?:istrat(?:or|eur))?\b|(?:open|ouvr)\w* .{0,20}\bports?\b|rotat(?:e|ing)\b)/iu' => '/\b(?:secret|password|mots? de passe|token|jeton|clés?\b|keys?\b|accès|access|droits?|admin|rights?|connexion|sign.?in|ports?\b)/iu',
+        '/\b(?:merg(?:e|ing)|fusionn|force.?push|(?:rewrit|réécri)\w* .{0,20}histor|(?:push|pouss)\w* .{0,20}\b(?:main|master)\b)/iu' => '/\b(?:merg|fusion|intégr|version (?:principale|officielle)|main version|histori|history)/iu',
+        '/\b(?:e-?mails?\b|courriels?)/iu' => '/\b(?:e-?mails?|courriels?|messages?|envo[iy]|send)/iu',
+        '/\b(?:migrat|restor(?:e|ing) |restaur(?:er|ation))/iu' => '/\b(?:migr|déplac|transf|convert|restor|restaur|données|data|reveni)/iu',
+        '/\b(?:contrats?|contracts?)\b/iu' => '/\b(?:contrat|contract)/iu',
+    ];
+    /** Keeping things as they are, and nothing else in the sentence. */
+    private const KEEPS = '/^(?:non, )?(?:garder|laisser|conserver|ne (?:rien|pas)|keep|leave|do not|don\'t)\b(?!.*(?:,|;|\bet\b|\band\b|\bpuis\b|\bthen\b|\bmais\b|\bbut\b))/iu';
 
     public function __construct(private App $app) {}
 
     public static function technical(string $text): bool { return (bool)preg_match(self::TECHNICAL, $text); }
 
     /** The part of a turn that asks: the question said apart with its options, else the end of the message. */
-    public static function asked(array $s): string
+    public static function asked(array $s, string $before = ''): string
     {
         $msg = (string)$s['last_message']; $q = trim((string)($s['question'] ?? ''));
-        return $q === '' ? mb_substr($msg, -self::TAIL) : $q . "\n" . implode("\n", TaliaQuestions::options($msg));
+        return ($q === '' ? mb_substr($msg, -self::TAIL) : $q . "\n" . implode("\n", TaliaQuestions::options($msg))) . "\n" . self::asking($msg) . "\n" . self::asking($before);
     }
 
-    /** What « do what you recommend » would decide: the question without the options it does not recommend. */
-    public static function recommends(array $s): string
+    /** Every line of a message that asks, offers a choice or recommends: a turn may ask more than its last question. */
+    public static function asking(string $msg): string
     {
-        $msg = (string)$s['last_message']; $all = TaliaQuestions::options($msg); $best = TaliaQuestions::recommended($msg, $all);
-        return $best === null ? self::asked($s) : str_replace(array_values(array_diff_key($all, [$best => ''])), '', self::asked($s));
+        return implode("\n", preg_grep('/\?|^[\s>*_-]*\**\(?[A-D]\)?\**\s*[).:—–-]|\b(?:recomm[ae]nd|conseill|préconis|advis|sugg|propos|shall i\b|should i\b|dois-je|faut-il)|^\s*QUESTION\b/iu', explode("\n", $msg)) ?: []);
     }
+
+    /** The agent's message before its last one, when it asked something there: « both points », « your answers » mean those. */
+    public function before(string $session): string
+    {
+        $t = trim((string)$this->app->store->q("SELECT text FROM agent_events WHERE session = ? AND kind = 'message' ORDER BY id DESC LIMIT 1 OFFSET 1", [$session])->fetchColumn());
+        return self::asking($t) === '' ? '' : $t;
+    }
+
+    /** What « do what you recommend » would decide: all it asks, without the options it does not recommend. */
+    public static function recommends(array $s, string $before = ''): string
+    {
+        $msg = (string)$s['last_message']; $all = TaliaQuestions::options($msg); $best = TaliaQuestions::recommended($msg, $all); $asked = self::asked($s, $before);
+        if ($best !== null) foreach (array_diff_key($all, [$best => '']) as $k => $o) // the option itself, never the same words in the question
+            $asked = (string)preg_replace('/(?:\(?\b' . $k . '\)?\**\s*[).:—–-]\s*\**\s*|^)' . preg_quote($o, '/') . '/mu', '', $asked);
+        return $asked;
+    }
+
+    /** What is recommended among the choices, unless it does what the person always decides: that is never advised by a mark. */
+    private static function advised(array $says): ?int { return $says && (!Pilot::sensitive($says[0]) || preg_match(self::KEEPS, $says[0])) ? 0 : null; }
 
     /**
      * The model's `asks`, kept whole or not at all: a question dropped would be answered without being seen.
      * @return list<array{ask: string, options: list<array{say: string, of: string}>}>
      */
-    public static function read(mixed $list, array $s): array
+    public static function read(mixed $list, array $s, string $before = ''): array
     {
         if (!is_array($list) || !$list || count($list) > self::MAX_ASKS) return [];
         $own = TaliaQuestions::options((string)$s['last_message']); $out = []; $words = '';
@@ -61,11 +90,15 @@ final class PlainAsk
             if ($ask === '' || mb_strlen($ask) > self::MAX_ASK || count($options) === 1 || count($options) > count(self::LETTERS)) return [];
             $out[] = ['ask' => $ask, 'options' => $options]; $words .= "\n$ask\n" . implode("\n", array_column($options, 'say'));
         }
-        return self::technical($words) || self::hides(self::asked($s), $words) ? [] : $out;
+        return self::technical($words) || self::hides(self::asked($s, $before), $words) ? [] : $out;
     }
 
-    /** The agent speaks of something the person always decides, and the plain words do not. */
-    private static function hides(string $agent, string $plain): bool { return preg_match(self::GRAVE, $agent) && !Pilot::sensitive($plain); }
+    /** The agent speaks of something the person always decides, and the plain words do not speak of that same thing. */
+    private static function hides(string $agent, string $plain): bool
+    {
+        foreach (self::GRAVE as $said => $plainly) if (preg_match($said, $agent) && !preg_match($plainly, $plain)) return true;
+        return false;
+    }
 
     /**
      * What this waiting session asks now. own: these are the agent's words, plain enough to be shown as they are.
@@ -78,7 +111,7 @@ final class PlainAsk
             $i = min(count($p['said'] ?? []), count($asks) - 1); $n = count($asks); $options = [];
             foreach ($asks[$i]['options'] as $k => $o) $options[self::key($i, $k, $n)] = $o['say'];
             $rest = $i === 0 && !empty($p['rest']) ? ' ' . I18n::t($this->app, '(It settles the technical points itself.)') : ''; // what goes with the answer is said before it
-            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => $options ? (string)array_key_first($options) : null, 'step' => $i + 1, 'of' => $n, 'own' => false];
+            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => self::advised(array_values($options)) === null ? null : (string)array_key_first($options), 'step' => $i + 1, 'of' => $n, 'own' => false];
         }
         $msg = (string)$s['last_message']; $options = TaliaQuestions::options($msg);
         $summary = trim((string)($p['summary'] ?? '')); if (self::technical($summary)) $summary = '';
@@ -115,7 +148,7 @@ final class PlainAsk
     {
         $t = fn(string $x) => I18n::t($this->app, $x);
         if (!$asks) return ['ask' => $t('It has finished what it was doing, and tells it in technical words.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => null];
-        if (Pilot::sensitive(self::recommends($s))) return ['ask' => $t('It asks you something in technical words, which may touch what you always decide.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
+        if (Pilot::sensitive(self::recommends($s, $this->before((string)$s['id'])))) return ['ask' => $t('It asks you something in technical words, which may touch what you always decide.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
         return ['ask' => $t('It asks for your opinion on a technical point.'), 'options' => ['A' => $t('Let it do what it recommends'), 'B' => $t('Ask it to say it simply')], 'recommended' => 'A'];
     }
 

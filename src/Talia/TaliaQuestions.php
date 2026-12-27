@@ -55,12 +55,13 @@ final class TaliaQuestions
         return count($out) >= 2 ? $out : [];
     }
 
-    /** « Recommandation : A », « Recommended: B », « je recommande C »: the letter, if it is one of the options. */
+    /** « Recommandation : A », « Recommended: B », « je recommande C »: the letter, if it is one of the options; none when they disagree. */
     public static function recommended(string $msg, array $options): ?string
     {
-        foreach ($options as $k => $v) if (preg_match('/\((?:recommand|recommend|conseill|advised)/iu', $v)) return $k;
-        if (!preg_match('/(?:recommand\w*|recommend\w*|préconis\w*|reco)\s*[:：]?\s*\**\s*(?:l\'option\s+|option\s+)?\(?([A-D])\b/iu', $msg, $m)) return null;
-        return isset($options[$m[1]]) ? $m[1] : null;
+        $all = array_keys(array_filter($options, fn($v) => preg_match('/\((?:recommand|recommend|conseill|advised)/iu', $v)));
+        preg_match_all('/\b(?:recommand\w*|recommend\w*|préconis\w*|reco)(?:\s*[:：]\s*|[ \t]*)\**[ \t]*(?:l\'option\s+|option\s+)?\(?(?-i:([A-D]))\b(?!\')/iu', $msg, $m);
+        $all = array_values(array_unique([...$all, ...array_filter($m[1], fn($k) => isset($options[$k]))]));
+        return count($all) === 1 ? $all[0] : null;
     }
 
     /** The question in the message: its last line ending with « ? », else its last paragraph, short. */
@@ -86,8 +87,8 @@ final class TaliaQuestions
     public function read(array $s, string $channel): array
     {
         $card = $this->card($s); $st = $this->app->store;
-        $st->set("talia.question.$channel", (string)json_encode(['id' => $card['id'], 'seq' => $card['seq'], 'at' => time()]));
-        $this->app->missions()->toldTurn("session-{$card['id']}", $this->app->plainAsk()->turn($s));
+        $st->set("talia.question.$channel", (string)json_encode(['id' => $card['id'], 'turn' => $turn = $this->app->plainAsk()->turn($s), 'at' => time()]));
+        $this->app->missions()->toldTurn("session-{$card['id']}", $turn);
         $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]); // the last thing read is the one answered
         return $card;
     }
@@ -98,13 +99,13 @@ final class TaliaQuestions
         return $this->app->approvals()->spokenTarget($channel) !== null || $this->target($channel) !== null;
     }
 
-    /** The session whose question was read on this channel, still waiting on the same turn, within the window; else null. */
+    /** The session whose question was read on this channel, still waiting on the same question, within the window; else null. */
     public function target(string $channel): ?array
     {
         $r = json_decode((string)$this->app->store->get("talia.question.$channel"), true);
         if (!is_array($r) || (int)($r['at'] ?? 0) < time() - self::WINDOW) return null;
         $s = $this->app->agentHub()->get((string)$r['id']);
-        return $s && (int)$s['seq'] === (int)$r['seq'] && in_array($s['state'], ['waiting', 'permission'], true) ? $s : null;
+        return $s && in_array($s['state'], ['waiting', 'permission'], true) && $this->app->plainAsk()->turn($s) === (string)($r['turn'] ?? '') ? $s : null;
     }
 
     /**
@@ -177,7 +178,7 @@ final class TaliaQuestions
         }
         if ($kind === 'allow') $text = 'oui';
         $said = $this->card($s)['options'][$text] ?? $text;
-        if ($this->app->plainAsk()->answer((string)$s['id'], $text)['next']) return I18n::t($this->app, 'Noted.') . ' ' . $this->read($hub->get((string)$s['id']), $channel)['say']; // the next question, and its window
+        if ($this->app->plainAsk()->answer((string)$s['id'], $text, (int)$s['seq'])['next']) return I18n::t($this->app, 'Noted.') . ' ' . $this->read($hub->get((string)$s['id']), $channel)['say']; // the next question, and its window
         $this->forget($channel);
         $text = $said;
         return I18n::t($this->app, 'Sent to {project}: « {text} ».', ['project' => $project, 'text' => $text]);

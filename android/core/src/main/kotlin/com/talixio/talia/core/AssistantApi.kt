@@ -77,7 +77,7 @@ class AssistantApi(val address: String, private val cookie: String, private val 
     // ---- the cards ----
 
     fun decide(id: Int, yes: Boolean): String = json(post("api/approvals/$id/" + if (yes) "approve" else "reject", JSONObject())).optString("message").lineSequence().first()
-    fun answer(session: String, option: String) { json(post("api/agents/s/${encoded(session)}/reply", JSONObject().put("text", option))) }
+    fun answer(session: String, option: String, seq: Int? = null) { json(post("api/agents/s/${encoded(session)}/reply", JSONObject().put("text", option).putOpt("seq", seq))) }
     fun close(gesture: Int, done: Boolean) { json(post("api/gestures/$gesture/" + if (done) "done" else "drop", JSONObject())) }
 
     // ---- a meeting (Recordings on the server) ----

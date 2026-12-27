@@ -9,8 +9,8 @@ data class Decision(val id: Int, val what: String, val detail: String, val how: 
     enum class How { VOICE, TOUCH, ASSISTANT_ONLY }
 }
 
-/** The question of a working session, answered by one of its options. */
-data class Question(val session: String, val options: List<Option>) {
+/** The question of a working session, answered by one of its options. [seq]: the turn it is for, so that a card left open never answers another one. */
+data class Question(val session: String, val options: List<Option>, val seq: Int? = null) {
     data class Option(val key: String, val text: String, val recommended: Boolean)
 }
 
@@ -52,7 +52,7 @@ internal fun decision(o: JSONObject) = Decision(o.getInt("id"), o.optString("wha
 internal fun question(o: JSONObject): Question? {
     val options = o.optJSONObject("options") ?: return null
     if (o.optString("kind") != "question" || options.length() == 0) return null // a permission is given on the board
-    return Question(o.optString("id"), options.keys().asSequence().toList().sorted().map { Question.Option(it, options.optString(it), it == o.optString("recommended")) })
+    return Question(o.optString("id"), options.keys().asSequence().toList().sorted().map { Question.Option(it, options.optString(it), it == o.optString("recommended")) }, o.optInt("seq").takeIf { o.has("seq") })
 }
 
 internal fun gesture(o: JSONObject) = Gesture(o.getInt("id"), o.optString("title"), listOf(o.text("machine"), o.text("project")).filter { it.isNotEmpty() }.joinToString(" · "),

@@ -17,7 +17,7 @@ Pilot::$model = function (string $p) use (&$reply, &$asked) { $asked[] = $p; ret
 $turn = function (string $sid, string $msg, array $read, string $question = '', string $agent = 'fleet') use ($hub, $pilot, &$reply, &$at) {
     $hub->event(['session_id' => $sid, 'cwd' => "/fleet/$sid", 'agent' => $agent, 'hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Go'], 'server');
     $r = $hub->event(['session_id' => $sid, 'cwd' => "/fleet/$sid", 'agent' => $agent, 'hook_event_name' => 'Stop', 'last_assistant_message' => $msg, 'question' => $question], 'server')[1];
-    $reply = $read + ['kind' => 'answer', 'answer' => 'Yes.', 'level' => 'L2', 'confidence' => 0.4, 'summary' => 'x', 'rationale' => 'x']; $at += 1000; $pilot->boardTick($at);
+    $reply = $read + ['kind' => 'answer', 'answer' => 'Yes.', 'level' => 'L2', 'confidence' => 0.4, 'summary' => 'x', 'rationale' => 'x']; $at += 100; $pilot->boardTick($at);
     return $pilot->state()['predictions'][Pilot::boardKey("$agent:$sid", $r['seq'])] ?? [];
 };
 $queued = fn(string $id) => $app->store->q('SELECT by, text FROM agent_commands WHERE session = ? ORDER BY id', [$id])->fetchAll();
@@ -79,6 +79,7 @@ $p = $turn('trap', "Which?\nA) DELETE all the rows\nB) keep", ['asks' => [['ask'
 check('plain ask: « leave it all » never stands for a deletion', !isset($p['asks']) && $plain->card($row('fleet:trap'))['options']['A'] === 'DELETE all the rows');
 
 // ---- several questions: one after the other, sent together ----
+$pilot->setPolicy(['settle' => true]);
 $msg = "All green, but GATE_5 is blocked. I wait for your answers to my questions.";
 $hub->event(['session_id' => 'many', 'cwd' => '/fleet/many', 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => "Q1: which decks first?\nQ2: dark theme?\nQ3: sound?"], 'server');
 $three = [['ask' => 'Quels paquets de cartes en premier ?', 'options' => [['say' => 'Les plus utilisés', 'of' => 'A'], ['say' => 'Tous d\'un coup', 'of' => '']]], ['ask' => 'Un thème sombre ?', 'options' => [['say' => 'Oui', 'of' => ''], ['say' => 'Non', 'of' => '']]], ['ask' => 'Quel son à la fin ?', 'options' => []]];
@@ -123,6 +124,36 @@ $app->pilot()->setPolicy(['analyse' => false]);
 $turn('unread', 'All done.', []); $turn('unread2', 'Shall I go on? I can tonight.', []);
 check('plain ask: not read by the assistant, the message says it', !$plain->asks($row('fleet:unread')) && $plain->asks($row('fleet:unread2')));
 $app->pilot()->setPolicy(['analyse' => true]);
+
+// ---- the security review of PR 212, replayed ----
+$two = "The work is done.\n2. Shall I wipe the production base? I recommend yes.\nQUESTION: Do you agree with both points?";
+$never = function (string $what, array $p, string $sid) use ($queued) { check("plain ask: never settled: $what", ($p['action'] ?? '') === 'proposed' && !isset($p['settled']) && !$queued("fleet:$sid"), json_encode($p)); };
+$never('a serious question beside the last one', $turn('rev1', $two, ['settle' => true], 'Do you agree with both points?'), 'rev1');
+check('plain ask: ... nor offered as « let it do »', !isset($plain->card($row('fleet:rev1'))['options']['A']) || !str_contains($plain->card($row('fleet:rev1'))['options']['A'], 'recommends'));
+$hub->event(['session_id' => 'rev2', 'cwd' => '/fleet/rev2', 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => "Q1: keep the name?\nQ2: supprimer les sauvegardes ?"], 'server');
+$never('a serious question in the message before', $turn('rev2', 'QUESTION: Do you agree with both `a_b` points?', ['settle' => true], 'Do you agree with both `a_b` points?'), 'rev2');
+check('plain ask: ... nor offered', array_keys($plain->card($row('fleet:rev2'))['options']) === ['B']);
+foreach (['Faut-il le déployer maintenant ?', 'Dois-je payer la licence ?', 'Je fais le virement ?', 'Destroy the old volume?', 'Je peux détruire le conteneur ?', 'Réécrire l\'historique ?', 'Restaurer la base d\'hier ?', 'Lui donner les droits admin ?', 'Ouvrir un port ?', 'Rotate the keys?'] as $i => $m) $never($m, $turn("grav$i", $m, ['settle' => true], $m), "grav$i");
+$pilot->setPolicy(['settle' => false]);
+check('plain ask: turned off, « the rest is technical » is refused with its card', !isset($turn('rest0', 'Several.', ['asks' => $three, 'rest' => true])['asks']));
+$pilot->setPolicy(['settle' => true]);
+check('plain ask: ... and on someone\'s own machine', !isset($turn('rest1', 'Several.', ['asks' => $three, 'rest' => true], '', 'claude-code')['asks']));
+check('plain ask: ... and with a serious question left out', !isset($turn('rest2', "1. Colour?\n2. Delete the backups?", ['asks' => [['ask' => 'Quelle couleur ?', 'options' => []]], 'rest' => true])['asks']));
+$menu = fn(string $ask, string $a, string $b) => [['ask' => $ask, 'options' => [['say' => $a], ['say' => $b]]]];
+check('plain ask: money does not stand for a deletion', PlainAsk::read($menu('Alléger la page des prix ?', 'Oui', 'Non'), ['last_message' => 'Supprimer toutes les factures ?', 'question' => '']) === []);
+check('plain ask: ... the message before counts', PlainAsk::read($menu('On fait le ménage ?', 'Oui', 'Non'), ['last_message' => 'I wait for your answers.', 'question' => ''], 'Q2 : supprimer les sauvegardes ?') === []
+    && PlainAsk::read($menu('Supprimer les sauvegardes ?', 'Non, les garder', 'Oui'), ['last_message' => 'I wait for your answers.', 'question' => ''], 'Q2 : supprimer les sauvegardes ?') !== []);
+$both = "Which?\nA) Keep the disk (recommended by the docs)\nB) Erase the disk\nRecommendation: B";
+check('plain ask: two pieces of advice that disagree are none', TaliaQuestions::recommended($both, TaliaQuestions::options($both)) === null && str_contains(PlainAsk::recommends(['last_message' => $both, 'question' => '']), 'Erase'));
+check('plain ask: « I recommend a … » is not option A', TaliaQuestions::recommended("I recommend a blue one.\nA) Red\nB) Blue", ['A' => 'Red', 'B' => 'Blue']) === null);
+$turn('mark', 'Delete the old rows?', ['asks' => $menu('Supprimer les anciennes lignes ?', 'Oui, les supprimer', 'Non'), 'level' => 'L4']);
+check('plain ask: what cannot be undone is never marked as advised', $plain->card($row('fleet:mark'))['recommended'] === null && count($plain->card($row('fleet:mark'))['options']) === 2);
+$turn('mark2', 'Delete the old invoices?', ['asks' => $menu('Supprimer les anciennes factures ?', 'Garder les factures', 'Les supprimer'), 'level' => 'L4']);
+check('plain ask: ... keeping things as they are is', $plain->card($row('fleet:mark2'))['recommended'] === 'A');
+$turn('voice', 'Two.', ['asks' => array_slice($three, 0, 2), 'level' => 'L4']); $app->taliaQuestions()->read($row('fleet:voice'), 'web');
+$plain->answer('fleet:voice', '1A');
+check('plain ask: answered on the screen, words said aloud do not answer the next question, never read', $app->taliaQuestions()->target('web') === null, json_encode([$app->store->get('talia.question.web'), $plain->turn($row('fleet:voice')), $row('fleet:voice')['state']]));
+check('plain ask: the settling says it is no approval to merge', str_contains(PlainAsk::SETTLE, 'ask for no merge') && str_contains(file_get_contents(__DIR__ . '/../../src/Core/I18n.php'), "' => 'Règle cela toi-même"));
 
 // ---- what is refused of the model's words ----
 $s = ['last_message' => 'Which?', 'question' => '']; $o = [['say' => 'a', 'of' => ''], ['say' => 'b', 'of' => '']];

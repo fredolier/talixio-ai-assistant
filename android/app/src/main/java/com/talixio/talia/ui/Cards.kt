@@ -80,7 +80,7 @@ fun Answered(m: TaliaModel) {
     val r = s.card ?: return
     r.decision?.let { DecisionCard(it, m.session.address) { yes -> m.decide(it.id, yes) } }
     r.confirm?.let { id -> if (r.decision == null) Card { YesNo(stringResource(R.string.confirm), { m.decide(id, true) }) { m.decide(id, false) } } }
-    r.question?.let { QuestionCard(it) { key -> m.choose(it.session, key) } }
+    r.question?.let { QuestionCard(it) { key -> m.choose(it, key) } }
     r.gesture?.let { GestureCard(it) { done -> m.close(it.id, done) } }
 }
 
