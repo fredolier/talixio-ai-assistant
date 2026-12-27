@@ -9,6 +9,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - Its window speaks French on a French PC, stays open to be read when something is wrong, and says so when no microphone can be used.
 - **Reading the answer aloud no longer stops the program** (« WinError 50 »). Windows' voice now speaks the PC's language, with its accents. When
   the voice, the network or the microphone fails, it is said in words, and listening goes on when it can.
+- Security: Windows' voice is started from Windows' own folder, never from a file of the same name left in the downloads.
 - `./talia-pc.exe --check` says what works on this PC: the assistant, the microphone, the wake word, the voice.
 - **It no longer stops in MobaXterm or Git Bash** (« UnicodeEncodeError »): a character the terminal cannot show is replaced.
 - The button in your devices now says *Connect a phone or a PC*.

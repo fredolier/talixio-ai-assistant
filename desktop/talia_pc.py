@@ -380,7 +380,9 @@ VOICE_WAIT = 300  # seconds, for the longest answer
 def windows_voice(text: str) -> str:
     """Windows reads the text aloud. Every handle is given: those of some terminals cannot be passed on (WinError 50)."""
     env = {**os.environ, "TALIA_CULTURE": "fr-FR" if language() == "fr" else "en-US"}
-    done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", WINDOWS_VOICE], input=text.encode("utf-8"),
+    # by its full path: Windows would look beside talia-pc.exe first, in the downloads
+    powershell = os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    done = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", WINDOWS_VOICE], input=text.encode("utf-8"),
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=VOICE_WAIT, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
     if done.returncode:
         raise RuntimeError(done.stderr.decode("utf-8", "replace").strip().split("\n")[0].strip() or f"powershell {done.returncode}")
