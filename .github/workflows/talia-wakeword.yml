@@ -1,4 +1,4 @@
-# Talia's wake word (J6-1, 1.164.0): trains the model « Talia » from about a thousand synthetic voices (Piper's, given the French
+# Talia's wake word (J6-1, 1.164.0): measures the weights kept in tools/wakeword/start.npz, or trains the model « Talia » from about a thousand synthetic voices (Piper's, given the French
 # sounds) against real audio and real readers (LibriVox: French, English), and measures it on held-out voices and on real audio.
 # Only when it holds the bar (80 % caught, at most one false wake per hour) does it go, with openWakeWord's two feature models, on the
 # pre-release « talia-wake »: the assistant's server takes them from there (src/Talia/TaliaWake.php), the Android app from the server.
@@ -9,11 +9,14 @@ on:
   workflow_dispatch:
     inputs:
       scale:
-        description: 'Fewer clips and steps, to try the chain (1 = the full run, about 4 hours)'
+        description: 'Fewer clips and steps, to try the chain (1 = all of them)'
         default: '1'
       windows:
         description: 'Windows of real audio taken from ACAV100M as negatives (80 ms each)'
         default: '2000000'
+      rounds:
+        description: 'Rounds of training from start.npz (0 = these weights are only measured, about 1 hour)'
+        default: '0'
       publish:
         description: 'Put the model on talia-wake when it holds the bar'
         type: boolean
@@ -74,15 +77,16 @@ jobs:
           . "$RUNNER_TEMP/venv/bin/activate"
           python3 tools/wakeword/fetch_speech.py --features "$RUNNER_TEMP/features" --out "$RUNNER_TEMP/speech"
           rm -f "$RUNNER_TEMP/speech/"*.parquet
-      - name: Train and measure
+      - name: Train, when rounds are asked for, and measure
         env:
           SCALE: ${{ inputs.scale || '1' }}
+          ROUNDS: ${{ inputs.rounds || '0' }}
         run: |
           . "$RUNNER_TEMP/venv/bin/activate"
           python3 tools/wakeword/train.py --features "$RUNNER_TEMP/features" --voices "$RUNNER_TEMP/voices" --out "$RUNNER_TEMP/out" --clips "$RUNNER_TEMP/clips" \
             --negatives "$RUNNER_TEMP/negatives/acav_negatives.npy" --validation "$RUNNER_TEMP/negatives/validation_set_features.npy" --scale "$SCALE" \
             --speech "$RUNNER_TEMP/speech/speech.npy" --french "$RUNNER_TEMP/speech/french_validation.npy" \
-            --start tools/wakeword/start.npz --rounds 4
+            --start tools/wakeword/start.npz --rounds "$ROUNDS"
           cp "$RUNNER_TEMP/features/"*.onnx "$RUNNER_TEMP/out/"
       - name: The report
         if: always()
@@ -102,7 +106,7 @@ jobs:
 
   publish:
     needs: train
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (inputs.publish && inputs.scale == '1'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

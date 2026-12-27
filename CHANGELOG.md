@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.312.0 (2026-12-27)
+- **« Talia » as a wake word: a model that just reaches the bar.** It hears 80 % of synthetic « Talia » it never learnt from, the least we ask, with
+  less than one false wake per hour of real sound. Words that sound close (« Dalia », « Italia ») still wake it about one time in seven. The phone
+  takes it by itself once it is measured again and published, which happens only if it still reaches the bar; not tried with a real voice yet.
+
 ## 1.311.1 (2026-12-27)
 - **Talia understands your language, even a single word.** « Allô » could come back in Russian: the language was guessed at each sentence.
   When the interface is in French, what you say to Talia and dictate is now read as French, on the PC, the web page and the Android app.
