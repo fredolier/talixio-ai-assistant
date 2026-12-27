@@ -201,6 +201,7 @@ final class Settings
                 ['TALIXIO_AUTO_FILE', 'Filing new documents (Inbox)', 'select', 'The folder is guessed from your documents already filed (free), the fast model helps when unsure or to give a clear name.', ['suggest' => 'suggest, I confirm', 'auto' => 'file the obvious ones myself', 'off' => 'off']],
                 ['TALIXIO_GUESTS', 'Invite people to folders', 'bool', 'A colleague or a client gets their own account and sees only the folders you open to them (Library → ⋮ → People invited). They never reach the assistant or your search. Off: every access stops, nothing is lost.'],
                 ['TALIXIO_VISION_INDEX', 'Read images and scanned PDFs', 'select', 'Library: the fast model describes photos and transcribes scans so they can be searched (small cost per image or page).', ['1' => 'on', '0' => 'off']],
+                ['TALIXIO_SPOKEN_LANG', 'Language I speak', 'select', 'For what you say to Talia and dictate. Automatic: French when the interface is in French, otherwise recognised each time. Meetings and recordings keep the language spoken in them.', Transcriber::SPOKEN],
                 ['TALIXIO_TRANSCRIBE_LEXICON', 'Names for transcription', 'text', 'Your proper names, so that voice notes and Talia spell them right: « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate them with « ; »; after « = », how they get misheard (replaced after transcription). Given to the transcription service as hints.'],
                 ['TALIXIO_VOICE_CLASSES', 'Stricter rules for a « yes » said aloud', 'text', 'By default a « yes » said to Talia approves what can be undone (A), asks a touch on the screen for what leaves the server (B), and never approves code, installs or money (C). Make an action stricter, never looser: « mail_send = C; calendar_add = B ».'],
                 ['TALIXIO_COLLABORA_URL', 'Collabora Online address', 'url', 'Word, Excel and PowerPoint files are then edited in the app (see the FAQ). Empty = a read-only preview. Collabora reads each file you open: use one on this server (Docker: install-stack.sh --with-collabora), or one you trust.'],
@@ -308,7 +309,7 @@ final class Settings
 
     /** What is left on the Settings page when a profession shows the simple display (Trade, 'simple'): what the person decides, not what whoever runs the server sets. */
     public const SIMPLE = [
-        'TALIXIO_NAME', 'TALIXIO_LANG', 'TALIXIO_TASK_REMINDER', 'TALIXIO_TASKS_GOOGLE', 'TALIXIO_NOTIFY_NEUTRAL', 'TALIXIO_LOOSE_ENDS_AT',
+        'TALIXIO_NAME', 'TALIXIO_LANG', 'TALIXIO_SPOKEN_LANG', 'TALIXIO_TASK_REMINDER', 'TALIXIO_TASKS_GOOGLE', 'TALIXIO_NOTIFY_NEUTRAL', 'TALIXIO_LOOSE_ENDS_AT',
         'TALIXIO_MAILBOX_USER', 'TALIXIO_MAILBOX_PASSWORD', 'TALIXIO_MAILBOX_FROM', 'TALIXIO_MAIL_TRIAGE', 'TALIXIO_CALENDAR_ICS',
         'TALIXIO_PISTE_CLIENT_ID', 'TALIXIO_PISTE_CLIENT_SECRET', 'TALIXIO_WEB_TRUSTED', 'TALIXIO_WEB_BLOCKED',
     ];
@@ -317,7 +318,7 @@ final class Settings
 
     /** Defaults used by Config when nothing is set (shown in the app as placeholders). */
     public const DEFAULTS = [
-        'TALIXIO_NAME' => 'Talixio', 'TALIXIO_FORECAST_MODEL' => 'timesfm-2.5', 'TALIXIO_LANG' => 'auto', 'TALIXIO_TIMEZONE' => 'UTC', 'TALIXIO_HISTORY_MESSAGES' => '40', 'TALIXIO_HISTORY_TOKENS' => '12000', 'TALIXIO_PROVIDER' => 'anthropic',
+        'TALIXIO_NAME' => 'Talixio', 'TALIXIO_FORECAST_MODEL' => 'timesfm-2.5', 'TALIXIO_LANG' => 'auto', 'TALIXIO_SPOKEN_LANG' => 'auto', 'TALIXIO_TIMEZONE' => 'UTC', 'TALIXIO_HISTORY_MESSAGES' => '40', 'TALIXIO_HISTORY_TOKENS' => '12000', 'TALIXIO_PROVIDER' => 'anthropic',
         'TALIXIO_DEEP_THINKING_TOKENS' => '8000', 'TALIXIO_BUDGET_DAILY_USD' => '0', 'TALIXIO_BUDGET_MONTHLY_USD' => '0', 'TALIXIO_EUR_USD' => '1.10', 'TALIXIO_MAX_PARALLEL_JOBS' => '3',
         'TALIXIO_JOB_MAX_USD' => '2.00', 'TALIXIO_JOB_MAX_USD_LIMIT' => '10', 'TALIXIO_JOB_EFFORT' => 'medium', 'TALIXIO_NOTIFY' => 'webpush,email,signal,telegram,ntfy', 'TALIXIO_HEARTBEAT_MINUTES' => '0', 'TALIXIO_TASK_REMINDER' => '18:00', 'TALIXIO_LOOSE_ENDS_AT' => '09:00', 'TALIXIO_MORNING_AT' => '08:00', 'TALIXIO_TASKS_GOOGLE' => '1',
         'TALIXIO_SMTP_PORT' => '587', 'TALIXIO_SMTP_AUTH' => 'password', 'TALIXIO_MAILBOX_AUTH' => 'password', 'TALIXIO_SMTP_SECURITY' => 'auto', 'TALIXIO_IMAP_PORT' => '993', 'TALIXIO_EMAIL_REQUIRE_AUTH' => '1',

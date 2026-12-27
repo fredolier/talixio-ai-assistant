@@ -20,6 +20,8 @@ Needs: numpy, onnxruntime, sounddevice (pip install numpy onnxruntime sounddevic
 from __future__ import annotations
 
 import argparse
+import array
+import codecs
 import ctypes
 import hashlib
 import hmac
@@ -29,13 +31,16 @@ import http.cookiejar
 import http.server
 import io
 import json
+import math
 import os
+import queue
 import re
 import secrets
 import subprocess
 import sys
 import time
 import traceback
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -52,6 +57,7 @@ MAX_MELS = 970
 MAX_FEATS = 120
 FILES = ("melspectrogram.onnx", "embedding_model.onnx", "talia.onnx")
 STOP_WORDS = {"stop", "arrête", "arrete", "annule", "cancel"}
+ALONE = re.compile(r"(?:(?:ok|hey|hé|eh|dis)[\s,]+)?(?:talia|thalia|tahlia|talya|dalia)", re.I)  # her name and nothing else
 SILENCE_WORDS = {"silence", "tais-toi", "tais toi", "chut", "be quiet", "quiet"}  # R108: « Talia, silence » stops listening until Enter
 
 CONNECT_WAIT = 600  # seconds the assistant's page has to answer
@@ -79,7 +85,11 @@ FRENCH = {
     "Error: {why}": "Erreur : {why}",
     "Press Enter to close.": "Appuyez sur Entrée pour fermer.",
     "The microphone cannot be used ({why}). Check that one is plugged in, and Windows → Settings → Privacy → Microphone.": "Le micro n'est pas utilisable ({why}). Vérifiez qu'il est branché, et Windows → Paramètres → Confidentialité → Microphone.",
-    "No wake word model on the server yet: press Enter, then speak. ": "Pas encore de mot d'éveil sur le serveur : appuyez sur Entrée, puis parlez. ",
+    "Talia cannot be woken by her name yet: your assistant has no wake word model.": "Talia ne se réveille pas encore à son nom : votre assistant n'a pas de modèle de mot d'éveil.",
+    "Press Enter, then ask your question at once, without « Talia ». ": "Appuyez sur Entrée, puis posez directement votre question, sans dire « Talia ». ",
+    "Yes?": "Oui ?",
+    "I did not catch that. Say it again.": "Je n'ai pas compris. Répétez.",
+    "The microphone no longer sends any sound.": "Le micro n'envoie plus aucun son.",
     "● Listening for « Talia » (nothing is sent before the word). Ctrl+C to quit.": "● J'écoute « Talia » (rien n'est envoyé avant ce mot). Ctrl+C pour quitter.",
     "🎤 Speak…": "🎤 Parlez…",
     "Nothing was said.": "Rien n'a été dit.",
@@ -275,13 +285,13 @@ def spoken(content: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def to_wav(samples) -> bytes:
+def to_wav(samples: bytes) -> bytes:
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(RATE)
-        w.writeframes(samples.astype("<i2").tobytes())
+        w.writeframes(samples)
     return buf.getvalue()
 
 
@@ -445,20 +455,120 @@ def turn(api: Assistant, text: str, args) -> None:
     speak(api, args.voice, spoken(content))
 
 
-def record(stream, level: int):
-    """After the word: until 1.1 s of silence once you spoke, 8 s if you say nothing, 30 s at most."""
-    import numpy as np
-    out, spoke, quiet, start = [], False, 0, time.time()
+class MicrophoneLost(RuntimeError):
+    """Unplugged, or taken away."""
+
+
+class Microphone:
+    """What the microphone hears, in pieces of 80 ms. Kept as it comes: nothing is lost while something else is being done."""
+
+    KEPT = 375  # pieces: 30 s, the longest sentence
+    LOST = 5    # seconds without a sound: unplugged
+
+    def __init__(self) -> None:
+        import sounddevice as sd
+        self.pieces: queue.Queue[bytes] = queue.Queue(self.KEPT)
+        self.stream = sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK, callback=self.heard)
+
+    def __enter__(self) -> Microphone:
+        self.stream.start()
+        return self
+
+    def __exit__(self, *_) -> None:
+        self.stream.close()
+
+    def heard(self, data, _frames, _time, _status) -> None:
+        if self.pieces.full():
+            try:
+                self.pieces.get_nowait()
+            except queue.Empty:
+                pass
+        self.pieces.put_nowait(bytes(data))
+
+    def read(self) -> bytes:
+        try:
+            return self.pieces.get(timeout=self.LOST)
+        except queue.Empty:
+            raise MicrophoneLost(tr("The microphone no longer sends any sound.")) from None
+
+    def waiting(self) -> int:
+        return self.pieces.qsize()
+
+    def drop(self) -> list[bytes]:
+        """Forgets what was heard until now, and returns it."""
+        out: list[bytes] = []
+        while len(out) < self.KEPT:
+            try:
+                out.append(self.pieces.get_nowait())
+            except queue.Empty:  # not counted ahead: the microphone takes pieces out too, when it is full
+                break
+        return out
+
+
+def loudness(piece: bytes) -> float:
+    samples = array.array("h", piece)
+    return math.sqrt(sum(v * v for v in samples) / len(samples)) if samples else 0.0
+
+
+class EndOfSpeech:
+    """Finds the end of a sentence, as the Android app does (Listening.kt): a silence once the person spoke. The level that counts
+    as a voice follows the noise of the place."""
+
+    VOICE_MS = 160      # a key pressed is not a word
+    SILENCE_MS = 1100
+    PATIENCE_MS = 8000
+    LONGEST_MS = 30000
+    NOISIEST = 1600.0
+    ABOVE_NOISE = 3
+    NOISE_KEPT = 0.9
+
+    def __init__(self, faintest: int, noise: float = 0.0):
+        self.faintest, self.noise = faintest, min(noise, self.NOISIEST)
+        self.spoke, self.quiet, self.loud, self.elapsed = False, 0, 0, 0
+
+    def feed(self, piece: bytes) -> bool:
+        """Whether the sentence is over (or none came)."""
+        ms, level = len(piece) // 2 * 1000 // RATE, loudness(piece)
+        self.elapsed += ms
+        if level > max(self.faintest, self.noise * self.ABOVE_NOISE):
+            self.loud, self.quiet = self.loud + ms, 0
+            self.spoke = self.spoke or self.loud >= self.VOICE_MS
+        else:
+            self.loud, self.quiet = 0, self.quiet + ms
+            self.noise = min(self.noise * self.NOISE_KEPT + level * (1 - self.NOISE_KEPT), self.NOISIEST)
+        return self.spoke and self.quiet >= self.SILENCE_MS or self.elapsed >= (self.LONGEST_MS if self.spoke else self.PATIENCE_MS)
+
+
+def record(mic: Microphone, end: EndOfSpeech) -> bytes:
+    """One sentence; what was said during the signal is kept, but the signal itself is not taken for a voice."""
+    out = [mic.read() for _ in range(mic.waiting())]
     while True:
-        a, _ = stream.read(CHUNK)
-        a = a.reshape(-1)
-        out.append(a.copy())
-        loud = float(np.sqrt(np.mean(a.astype(np.float32) ** 2))) > level
-        spoke = spoke or loud
-        quiet = 0 if loud else quiet + 80
-        el = time.time() - start
-        if (spoke and quiet >= 1100) or el > 30 or (not spoke and el > 8):
-            return np.concatenate(out), spoke
+        out.append(mic.read())
+        if end.feed(out[-1]):
+            return b"".join(out)
+
+
+def question(api: Assistant, mic: Microphone, args, noise: float) -> str:
+    """What the person asks, or nothing. Her name alone, or a sentence not understood, opens the microphone again."""
+    again = True
+    while True:
+        say_line(tr("🎤 Speak…"))
+        end = EndOfSpeech(args.level, noise)
+        audio = record(mic, end)
+        if not end.spoke:
+            say_line(tr("Nothing was said."))
+            return ""
+        text = api.hear(to_wav(audio), args.space)
+        if text and not ALONE.fullmatch(text.strip(" .!?,…")):
+            return text
+        if not text and not again:
+            say_line(tr("Nothing was recognised."))
+            return ""
+        again = again and bool(text)
+        reply = tr("Yes?") if text else tr("I did not catch that. Say it again.")
+        say_line(reply)
+        speak(api, args.voice, reply)
+        mic.drop()
 
 
 def listen(api: Assistant, folder: str, args) -> None:
@@ -470,44 +580,45 @@ def listen(api: Assistant, folder: str, args) -> None:
 
 
 def listening(api: Assistant, folder: str, args) -> None:
-    import sounddevice as sd
     m, info = models(api, folder)
     det = WakeDetector(*m) if m else None
     threshold = args.threshold or float(info.get("threshold") or 0.5)
     patience = int(info.get("patience") or 1)
-    with sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK) as stream:
+    if det is None:
+        say_line(tr("Talia cannot be woken by her name yet: your assistant has no wake word model."))
+    with Microphone() as mic:
         while True:
-            if det is None:
-                input(tr("No wake word model on the server yet: press Enter, then speak. "))
+            noise = 0.0
+            if det is None:  # Enter is the signal: no sound that would cover the first word
+                input(tr("Press Enter, then ask your question at once, without « Talia ». "))
+                noise = min((loudness(p) for p in mic.drop()), default=0.0)
             else:
                 say_line(tr("● Listening for « Talia » (nothing is sent before the word). Ctrl+C to quit."))
-                hits = 0
-                while True:
-                    a, _ = stream.read(CHUNK)
-                    hits = hits + 1 if det.feed(a.reshape(-1)) >= threshold else 0
-                    if hits >= patience:
-                        break
-            tone()
-            say_line(tr("🎤 Speak…"))
-            audio, spoke = record(stream, args.level)
-            if not spoke:
-                say_line(tr("Nothing was said."))
-            else:
-                try:
-                    text = api.hear(to_wav(audio), args.space)
-                    if not text:
-                        say_line(tr("Nothing was recognised."))
-                    elif re.sub(r"^talia[ ,]*", "", text.lower().strip(" .!?,")) in SILENCE_WORDS:
-                        say_line(tr("Silence: I no longer listen. Press Enter to listen again."))
-                        input()
-                        say_line(tr("Listening again."))
-                    else:
-                        turn(api, text, args)
-                except FAILURES as e:  # this turn is lost, not the next
-                    say_line(tr("Error: {why}", why=str(e) or type(e).__name__))
-            stream.read(stream.read_available or 0)  # what was heard while Talia spoke is not a new word
+                wake(mic, det, threshold, patience)
+                tone()
+            try:
+                text = question(api, mic, args, noise)
+                if re.sub(r"^talia[ ,]*", "", text.lower().strip(" .!?,")) in SILENCE_WORDS:
+                    say_line(tr("Silence: I no longer listen. Press Enter to listen again."))
+                    input()
+                    say_line(tr("Listening again."))
+                elif text:
+                    turn(api, text, args)
+            except MicrophoneLost:
+                raise
+            except FAILURES as e:  # this turn is lost, not the next
+                say_line(tr("Error: {why}", why=str(e) or type(e).__name__))
+            mic.drop()  # what was heard while Talia spoke is not a new word
             if det is not None:
                 det.reset()
+
+
+def wake(mic: Microphone, det: WakeDetector, threshold: float, patience: int) -> None:
+    """Until her name is heard, on this PC."""
+    import numpy as np
+    hits = 0
+    while hits < patience:
+        hits = hits + 1 if det.feed(np.frombuffer(mic.read(), dtype="<i2")) >= threshold else 0
 
 
 class Answer(http.server.BaseHTTPRequestHandler):
@@ -639,7 +750,7 @@ def main(argv=None) -> int:
     p.add_argument("--quick", action="store_true", default=cfg.get("quick", False), help="quick answers: the fast model")
     p.add_argument("--space", type=int, default=cfg.get("space", 0), help="the space to talk in (its number)")
     p.add_argument("--threshold", type=float, default=0.0, help="the wake word's threshold (the server's when not given)")
-    p.add_argument("--level", type=int, default=cfg.get("level", 1500), help="the voice level that counts as speaking (0–32767)")
+    p.add_argument("--level", type=int, default=cfg.get("level", 330), help="the faintest level that counts as speaking (0–32767); it rises with the noise of the place")
     p.add_argument("--check", action="store_true", help="what works on this PC: the assistant, the microphone, the wake word, the voice")
     p.add_argument("--version", action="version", version=VERSION)
     a = p.parse_args(argv)
@@ -700,11 +811,38 @@ def keep_trace() -> str:
     return path
 
 
+# What a terminal without these characters shows instead: MobaXterm's and Git Bash's read the console's old code page.
+PLAIN = {"→": "->", "…": "...", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-", "œ": "oe", "Œ": "OE", "€": "EUR", "✓": "OK", "✗": "X",
+         "\u202f": " ", "🎤": ">"}
+
+
+def plainer(e: UnicodeError) -> tuple[str, int]:
+    """An encoding's error handler: the nearest thing the terminal can show, else « ? »."""
+    if not isinstance(e, UnicodeEncodeError):
+        raise e
+    out = ""
+    for c in e.object[e.start:e.end]:
+        s = PLAIN.get(c) or unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode("ascii")
+        out += s or "?"
+    return out, e.end
+
+
+def console_encoding() -> str:
+    """The code page of the console a program of Windows writes in: such a terminal turns it into its own characters."""
+    page = ctypes.windll.kernel32.GetConsoleOutputCP() or ctypes.windll.kernel32.GetOEMCP()
+    name = "utf-8" if page == 65001 else f"cp{page}"
+    try:
+        return codecs.lookup(name).name
+    except LookupError:
+        return "ascii"
+
+
 def run() -> int:
     """main(), with what a person reads when it stops, in a window that stays open until they have read it."""
     if not sys.stdout.isatty() and sys.platform == "win32" and os.environ.get("TERM"):
-        sys.stdout.reconfigure(encoding="utf-8")  # a terminal of another kind (MobaXterm, Git Bash) reads UTF-8
-    sys.stdout.reconfigure(errors="replace")
+        sys.stdout.reconfigure(encoding=console_encoding())  # a terminal of another kind (MobaXterm, Git Bash)
+    codecs.register_error("plainer", plainer)
+    sys.stdout.reconfigure(errors="plainer")
     try:
         code = main()
     except KeyboardInterrupt:

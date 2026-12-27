@@ -12,6 +12,9 @@
   read back, in its own words (from the server, never from the model), with how many follow; then « oui » or « non ».
   On Telegram or Signal, a request from a space above Internal is only named by its number. « Qu'est-ce qui m'attend ? »
   counts the requests, the agent sessions that need you and the unread notifications (1.113.0).
+- **The language you speak** (1.311.1): when the interface is in French, what you say to Talia and dictate is read as French, even
+  a single word. Settings → Documents → *Language I speak* chooses another one, or leaves it recognised each time. Meetings
+  and recordings keep the language spoken in them.
 - **Your proper names** (1.112.0): Settings → Documents → *Names for transcription*, for example
   « Talia = Thalia, Tahlia; Talixio; Dolibarr ». Separate the names with « ; »; after « = », the ways a name gets
   misheard, replaced by the name after every transcription (voice notes, dictation, meetings). The names are also given

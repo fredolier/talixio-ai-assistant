@@ -8,6 +8,15 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   less than one false wake per hour of real sound. Words that sound close (« Dalia », « Italia ») still wake it about one time in seven. The phone
   takes it by itself once it is measured again and published, which happens only if it still reaches the bar; not tried with a real voice yet.
 
+## 1.311.1 (2026-12-27)
+- **Talia understands your language, even a single word.** « Allô » could come back in Russian: the language was guessed at each sentence.
+  When the interface is in French, what you say to Talia and dictate is now read as French, on the PC, the web page and the Android app.
+  Settings → Documents → *Language I speak* chooses another one, or leaves it recognised each time. Meetings are unchanged.
+- **talia-pc listens better.** After Enter, ask your question at once. « Talia » alone opens the microphone again, and a sentence
+  not understood is asked again, without Enter. Its own signal and the key pressed are no longer taken for a voice, which could end
+  the listening before you spoke; the first word is kept, a soft voice is heard, and the noise of the place is taken into account.
+- talia-pc writes its accents correctly in MobaXterm and Git Bash.
+
 ## 1.311.0 (2026-12-27)
 - **Mockups and texts to approve are looked at right in the question**, in *To handle*, *Projects*, the session and Talia, on the web and in the Android app. A picture opens full screen: scroll it, make it
   larger, then « It suits me » or « To change » with a remark, typed or dictated. A short text is read in place. A long document or a page opens in the assistant, on the right file, with one touch.

@@ -43,7 +43,7 @@ check('talia pc: one spoken turn: the answer comes back and its time is shown', 
 $old = proc_open(['python3', '-I', '-c', 'import runpy, sys; sys.stdout.reconfigure(encoding="cp1252", errors="strict"); sys.argv = ["talia-pc", "--say", "vers → 🎤"]; runpy.run_path("' . dirname(__DIR__, 2) . '/desktop/talia_pc.py", run_name="__main__")'],
     [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $op, null, ['APPDATA' => "$d/pc", 'PATH' => getenv('PATH'), 'HOME' => "$d/pc"]);
 $out = stream_get_contents($op[1]) . stream_get_contents($op[2]);
-check('talia pc: what the terminal cannot show is replaced, and the program goes on', proc_close($old) === 0 && str_contains($out, 'vers ? ?') && str_contains($out, 'answered in'), $out);
+check('talia pc: what the terminal cannot show is replaced, and the program goes on', proc_close($old) === 0 && str_contains($out, 'vers -> >') && str_contains($out, 'answered in'), $out);
 [$code, $out] = $pc(['pair', $base, $code1]);
 check('talia pc: a used code is refused', $code !== 0 && str_contains($out, 'already used'), $out);
 
@@ -63,3 +63,9 @@ check('talia pc: --check says line by line what is missing, without a traceback'
 file_put_contents("$d/pc/Talia/config.json", '{broken');
 [$code, $out] = $pc([], ['LANG' => 'fr_FR.UTF-8']);
 check('talia pc: whatever stops it is said in words', $code === 1 && str_contains($out, 'Erreur') && !str_contains($out, 'Traceback'), $out);
+
+// 1.311.1: what the microphone gives, sentence by sentence
+exec('LANG=C.UTF-8 python3 ' . escapeshellarg(dirname(__DIR__) . '/talia_pc_listen.py') . ' 2>&1', $lines, $code);
+$listened = array_filter($lines, fn($l) => str_starts_with($l, 'ok   ') || str_starts_with($l, 'FAIL '));
+foreach ($listened as $l) check(substr($l, 5), str_starts_with($l, 'ok'), $l);
+check('talia pc: the listening tests ran to the end', $code === 0 && count($listened) === 12, implode("\n", $lines));
