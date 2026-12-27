@@ -27,7 +27,7 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **The morning point** (1.302.0, `MorningPoint`): pushed once a day at `TALIXIO_MORNING_AT`, after the quiet hours, never more than three
   hours late. Numbers only, no model. It stands for the agents' notices the night held when they go to the same channels
   (`HeldNotices::takeAs`): one ring, not two; security and the system's still ring. « Alone » = since 19:00 the evening before: missions
-  ended well, the assistant's own answers (`predictions` sent), merges. The page shows it until noon (`487-morning.js`), never in a project's conversation.
+  ended well, the assistant's own answers (`predictions` sent), merges. The page shows it until noon (`484-morning.js`), never in a project's conversation.
 
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
