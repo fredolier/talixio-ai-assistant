@@ -348,6 +348,13 @@ The board updates by itself every few seconds while you look at it.
   summary, its proposal and why it did not send it; the session's pane shows the same, with **Send this answer** or
   **Edit it first**. A task that is done is left alone, without a notice. What you answer is scored against its
   proposal, so it learns how you decide. Untick the switch to stop the reading (no model call then).
+- **Its questions are written for you** (1.308.0). You read one short question in everyday words, what each choice brings, and the recommended one first, here,
+  in *To handle*, in *Projects*, in Talia and in the notification. Several questions are one small form (1.310.0): tick, write or dictate, then *Send my answers*. What is recommended is already ticked, never what you always decide. Aloud, they come one after the other.
+  Mockups and texts the agent sent are in the question (1.311.0): touch a picture to see it full screen, then *It suits me* or *To change* with a remark; a short text is read in place, anything else opens with *Open in the assistant*. The assistant never approves them for you. What you write under
+  the thread goes to the agent as it is. *It asks for your opinion on a technical point* means nothing plain could be shown: let it do what it recommends, or ask it to say it simply.
+  A session that only reports is marked *To read*, not as a question.
+- **Technical points settle without you** (1.308.0): when a session of your agent team asks something technical that can be undone, it is told to do what it
+  recommends and to write it down, five times a day at most for one session. You find it in its thread, with *Was this the right call?*: a *No* stops it. *Agents' rights* turns it on or off.
 - **Let a session go on alone** (1.304.0): under the reply box, **Let it go on alone…** writes the words for you: go on until the end of your plan, keep
   your questions for the end unless one stops all the work, do what you recommend for the rest. Where it stops is selected: type or dictate another place
   (« the end of step 5 »), then **Send**. A far stop works best when the project has a written plan. It opens no right: what

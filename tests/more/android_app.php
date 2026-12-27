@@ -73,6 +73,7 @@ check('talia wake: below 80 % caught or over one false wake an hour, French read
 check('talia wake: what runs fetched code can only read; the job that can write runs none of it, nor the repository\'s',
     substr_count($train, 'contents: write') === 1 && str_contains($writes, 'contents: write') && !str_contains($fetches, 'GH_TOKEN')
     && !preg_match('/pip |venv|checkout@|tools\//', $writes));
+check('talia wake: a trial on fewer clips is never published, it could hold the bar by chance', str_contains($writes, "(github.event_name == 'push' || (inputs.publish && inputs.scale == '1'))"));
 check('talia wake: what is fetched is pinned', str_contains($train, '--only-binary=:all: --require-hashes -r tools/wakeword/requirements.txt')
     && !preg_match('/^(?!#)(?!\S+==\S+ --hash=sha256:[0-9a-f]{64}$).+$/m', $read('tools/wakeword/requirements.txt'))
     && !str_contains($read('tools/wakeword/fetch_speech.py') . $read('tools/wakeword/fetch_negatives.py'), 'resolve/main'));

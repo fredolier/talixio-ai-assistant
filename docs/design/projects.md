@@ -35,6 +35,27 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   those sent one step at a time waited between each. So the proposed answer, the resumed objective and the opened session say the same words. They change
   how an agent asks, never what it may do. *Let it go on alone…* (`abAlone`) only writes them in the reply box: the person sends.
 
+- **A question is written for the person** (1.308.0, `PlainAsk`). Seen on real sessions: a setting's name to confirm, « nothing to do » recommended among internal numbers, « your six
+  answers » without the questions, a report shown as a question. One reading (`Pilot::decideBoard`, `asks`), one card, every display. The model writes, the code refuses: technical words
+  (`TECHNICAL`), plain words that hide what the agent says of a deletion or a payment (`GRAVE`), a list it cannot show whole. The agent receives the words the person read, never others the model wrote.
+  A key names its question (`2A`), so a card left on a screen never answers the next one.
+- **What is technical and can be undone goes back** (`Pilot::settles`, on at the start). Only to a session of the agent team (its own branch, its own container), L1 to L3, nothing `sensitive`
+  in the question nor in what it recommends, five a day per session, within the daily cap. The text is fixed (`PlainAsk::SETTLE`): whatever an agent wrote, all it can obtain is « do
+  what you recommend, nothing that cannot be undone ».
+
+- **What the code holds in it** (security review of 1.308.0). Every paragraph that asks, offers a choice, recommends or announces what comes next is weighed, in the turn and in the message before it, not only the last question. « The rest is technical »
+  goes back with the person's answers only where the session might settle it by itself; otherwise the card is refused as incomplete. Plain words must speak of the same thing as the agent (a deletion, money, going
+  online, an access, a merge, a message, a move of data, a contract), each family for itself. A choice that does one of these is never marked « recommended ». Advice that disagrees with itself is none. An answer
+  names the question it was read for (`seq`, and the step when read aloud). `SETTLE` says that it is no approval to merge.
+- **Several questions are a form** (1.310.0, `PlainAsk::form`, `fill`, `web/app/385-ask-form.js`, `FormCard` on Android). The card says every question left (one choice, `many`, or words), with what is ticked
+  beforehand; the answers go back as letters and words, checked against the questions kept on the server, in one message. An answer given meanwhile elsewhere makes the form refuse to send. A voice, and
+  an app older than this, keep one question at a time. A single question with one choice stays a touch.
+- **What is to be looked at is in the question** (1.311.0, `AgentFiles::toLookAt`, `web/app/386-ask-look.js`, `Looks.kt`). The files a session sent since the person's last words are named to the model as F1, F2…; it
+  only says which question is about which (`shows`). The code draws: a picture full screen, a short text through the same Markdown as the thread, anything that may run a script (SVG, HTML) in the reader only.
+  Each has its own answer, none given beforehand. The file's hash is kept with the question: changed since, it cannot be approved. `PlainAsk::toLookAt` keeps such a question for the person: never settled,
+  never answered alone by a level nor by an objective. `toSee` closes the same doors as soon as a file was sent since their last words, whatever the words: a screenshot sent as a proof costs a question too many.
+  For an objective (`toSeeFirst`), a file sent by a message that asks nothing is that proof; anything else gives `met: false`, and `GoalMerge` asks no merge. A confirmed rule counts only when its text speaks
+  of what is looked at. Changed since: the card only offers to see it again, for the voice too. The same name keeps its file number, so its hash is in the address (`v`): a page left open would show the older one.
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
   least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the

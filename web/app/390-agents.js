@@ -174,13 +174,17 @@ function abWire() {
         toast(ok ? t('Noted, thank you.') : t('Noted: I will take that into account.')); plRenderAuto();
       } else if (act === 'sendsug') {
         AB.follow = true;
-        const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text, ...(b.dataset.rule ? { rule: +b.dataset.rule, seq: +b.dataset.seq } : {}) });
+        const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text, whole: true, ...(b.dataset.rule ? { rule: +b.dataset.rule, seq: +b.dataset.seq } : {}) });
         toast((r.confirmed ? t('Rule confirmed.') + ' ' : '') + (r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.')));
+      }
+      else if (act === 'plain') { // one of the choices written for you: the server knows what it stands for
+        const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text, seq: +b.dataset.seq }); AB.follow = !r.next;
+        toast(r.next ? t('Noted. The next question is there.') : r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
       }
       else if (act === 'send') {
         const ta = $('#ab-reply'), text = ta.value.trim(); if (!text) return;
         AB.follow = true; // what you just wrote is shown, wherever you were reading
-        const r = await post(`api/agents/s/${id}/reply`, { text }); ta.value = ''; ta.style.height = '';
+        const r = await post(`api/agents/s/${id}/reply`, { text, whole: true }); ta.value = ''; ta.style.height = '';
         toast(r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
       } else {
         const r = await post(`api/agents/s/${id}/${act}`, {});

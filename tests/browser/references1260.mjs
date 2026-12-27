@@ -37,7 +37,7 @@ export default async ({ browser, root, check }) => {
   try {
     await p.goto(`http://127.0.0.1:${port}/`); await p.waitForSelector('#login:not([hidden]), #shell:not([hidden])', { timeout: 10000 });
     if (await p.isVisible('#password')) { await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); }
-    await p.waitForSelector('#shell:not([hidden])'); await p.waitForFunction(() => state.status && state.spaces?.length); await idle(p);
+    await p.waitForSelector('#shell:not([hidden])'); await p.waitForFunction(() => typeof state !== 'undefined' && state.status && state.spaces?.length); await idle(p);
     const brief = await note('Conclusions.md', BRIEF), letter = await note('Lettre.md', '# Lettre\n\nBonjour.\n');
     await p.evaluate(() => { location.hash = '#library/Affaire Exemple'; }); await idle(p);
     await open(brief);

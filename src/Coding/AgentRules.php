@@ -95,6 +95,7 @@ final class AgentRules
         $said = match ($kind) {
             'answers' => $this->pilot(['enabled' => $value === 'allow']),
             'by_rule' => $this->pilot(['by_rule' => $value === 'allow']),
+            'settle' => $this->pilot(['settle' => $value === 'allow']),
             'level' => $this->pilot(['autonomy' => [$key => $value]]),
             'commands' => $this->app->agentHub()->setPerms($value),
             'branch' => $this->app->agentHub()->setOwnBranch($value === 'allow'),
@@ -158,6 +159,8 @@ final class AgentRules
             $s['enabled'] ? 'allow' : 'ask', ['ask' => 'No, it proposes', 'allow' => 'Yes'], $s['enabled'] ? self::YOU : self::USUAL)];
         $out[] = $this->rule('by_rule', 'questions', 'Product questions a confirmed rule covers', 'The assistant answers these alone and tells you. What it recognises as touching money, access, production, a deletion or what cannot be undone still comes to you.',
             $s['by_rule'] ? 'allow' : 'ask', self::ASK, $s['by_rule'] ? self::YOU : self::USUAL);
+        if ($this->app->team()->configured()) $out[] = $this->rule('settle', 'questions', 'Technical points that can be undone', 'A session of your agent team is told to do what it recommends and to write it down. Money, access, production, a deletion or what cannot be undone still comes to you.',
+            $s['settle'] ? 'allow' : 'ask', self::ASK, $s['settle'] ? self::USUAL : self::YOU);
         foreach (self::LEVELS as $l => [$name, $about]) $out[] = $this->rule("level.$l", 'questions', $name, $about, $s['autonomy'][$l], self::ANSWERS, $s['autonomy'][$l] === 'ask' ? self::USUAL : self::YOU, $asked[$l] ?? 0);
         return $out;
     }

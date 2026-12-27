@@ -101,7 +101,7 @@ final class QuickAnswers
     private function sessionAnswer(): ?string
     {
         if (!$this->spoken || ($q = $this->app->taliaQuestions()->target($this->channel)) === null) return null;
-        $a = TaliaQuestions::parseAnswer($this->plain) ?? TaliaQuestions::byWord($this->plain, TaliaQuestions::options((string)$q['last_message']));
+        $a = TaliaQuestions::parseAnswer($this->plain) ?? TaliaQuestions::byWord($this->plain, $this->app->taliaQuestions()->card($q)['options']);
         if ($a === null) return null;
         if ($this->app->locked) return $this->mustUnlock();
         $this->heard();
@@ -483,7 +483,7 @@ final class QuickAnswers
     /** What waits for you, counted: approvals, agents that need you, unread notifications. */
     private function waitingText(): string
     {
-        $n = [count($this->app->approvals()->pending()), $this->app->agentHub()->needCount(), $this->app->notifier()->unread(), count($this->app->gestures()->waiting()), $this->app->watchers()->unseenQuiet()];
+        $n = [count($this->app->approvals()->pending()), count($this->app->taliaQuestions()->pending()), $this->app->notifier()->unread(), count($this->app->gestures()->waiting()), $this->app->watchers()->unseenQuiet()];
         if (!array_sum($n)) return I18n::t($this->app, 'Nothing waits for you.');
         $parts = array_filter([
             $n[0] ? I18n::t($this->app, '{n} request(s) to approve', ['n' => $n[0]]) : '',
