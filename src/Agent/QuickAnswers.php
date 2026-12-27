@@ -33,11 +33,11 @@ final class QuickAnswers
     /** The reply, already kept in the conversation; null when the message is for the model. */
     public function answer(): ?string
     {
-        return $this->later() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
+        return $this->later() ?? $this->tellAgent() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
             ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
             ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates()
             ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
-            ?? $this->typedYes() ?? $this->capture();
+            ?? $this->agents() ?? $this->typedYes() ?? $this->capture();
     }
 
     /**
@@ -150,6 +150,33 @@ final class QuickAnswers
         if (!$this->spoken || !self::isStop($this->plain)) return null;
         $this->heard();
         return $this->say($this->app->approvals()->stop($this->channel)['say'], ['stop' => true]);
+    }
+
+    // ---------- the agents ----------
+
+    /**
+     * 1.301.0: « réponds à <agent> : … », typed or said: sent at once, the person's own words to the agent they name. Same guards
+     * as a session asked for below. Before the answer to a question read aloud: the agent named here may be another one. An answer to an agent made stricter by the person (VoiceRules) is not taken aloud.
+     */
+    private function tellAgent(): ?string
+    {
+        if (!$this->attended() || !$this->internal() || Privacy::$untrusted || ($this->spoken && $this->app->voiceRules()->classOf('agent_answer') !== 'A')) return null;
+        try { $r = (new MissionTalk($this->app, $this->space))->tell($this->plain, $this->spoken, $this->channel); }
+        catch (\InvalidArgumentException $e) { $r = ['say' => I18n::t($this->app, $e->getMessage()), 'meta' => []]; }
+        return $r === null ? null : $this->told($r);
+    }
+
+    /** 1.301.0: « où en est-on ? », « que font mes agents ? », « où en est <projet> ? »: every engine, what is asked first. */
+    private function agents(): ?string
+    {
+        $r = $this->attended() && $this->mayName() ? (new MissionTalk($this->app, $this->space))->where($this->plain, $this->spoken, $this->channel) : null;
+        return $r === null ? null : $this->told($r);
+    }
+
+    private function told(array $r): string
+    {
+        $this->heard();
+        return $this->say($r['say'], ['agents' => true] + $r['meta']);
     }
 
     // ---------- the day, the business ----------

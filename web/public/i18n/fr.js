@@ -6719,5 +6719,13 @@ window.I18N.fr = {
   "Developments of my agent team ({n} under way)": "Développements de mon équipe d'agents ({n} en cours)",
   "Follow what you entrusted in Projects": "Suivez ce que vous avez confié dans Projets",
   "Everything in Projects": "Tout dans Projets",
-  "Your machines, their sessions, your repositories and the roles": "Vos machines, leurs sessions, vos dépôts et les rôles"
+  "Your machines, their sessions, your repositories and the roles": "Vos machines, leurs sessions, vos dépôts et les rôles",
+  "I have finished": "J'ai fini",
+  "I am listening. Touch the microphone again when you have finished.": "Je vous écoute. Touchez à nouveau le micro quand vous avez fini.",
+  "I hear nothing. Is the microphone covered or muted?": "Je n'entends rien. Le micro est-il couvert ou coupé ?",
+  "No agent is at work, and none waits for you.": "Aucun agent ne travaille, et aucun ne vous attend.",
+  "To answer from here: « answer {name}: … ».": "Pour répondre d'ici : « réponds à {name} : … ».",
+  "Several could hear it: {list}. Say it again with the title of the one you mean.": "Plusieurs peuvent l'entendre : {list}. Redites-le avec le titre de celui que vous voulez.",
+  "{project} asks for a permission first: decide it with its buttons, in Projects.": "{project} demande d'abord une autorisation : décidez-la avec ses boutons, dans Projets.",
+  "Sent to {project}, which reads it at the end of what it is doing: « {text} ».": "Envoyé à {project}, qui le lira à la fin de ce qu'il fait : « {text} »."
 };

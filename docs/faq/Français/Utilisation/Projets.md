@@ -18,6 +18,20 @@ les missions de votre équipe d'agents. (1.279.0)
 - Cette conversation est à part : votre chat, ses espaces et vos brouillons restent comme ils étaient.
 - Elle part du niveau de confidentialité de votre assistant. Les missions d'un espace plus confidentiel n'apparaissent pas dans ses réponses, mais vous les voyez dans la liste.
 
+## Tout diriger d'ici, à la voix aussi
+- **« Où en est-on ? »** (ou « résume mes sessions », « que font mes agents ? ») répond tout de suite : combien vous attendent, ce que chacun
+  demande et ses options, ce qui est bloqué, ce qui avance. « Où en est la facturation ? » le dit pour un seul projet. (1.301.0)
+- **« Réponds à la facturation : A »**, « dis à la boutique de garder les images » : nommez le projet ou le titre de la mission, puis dites-le avec
+  vos mots. Cela part directement à cet agent, sans validation de plus. Si deux agents correspondent au nom, rien ne part et on vous demande
+  lequel. Le nom seul (« réponds à la facturation ») montre ce qu'il demande.
+- **Lancer un travail** : « ouvre une session sur la boutique pour corriger l'import », ou dites ce que vous voulez faire avancer.
+- ***Parler***, en haut : touchez, dites votre phrase, et la réponse vous est lue. Les deux restent dans la conversation. Quand une question
+  vient d'être lue, l'écoute reprend : répondez « la première » ou « vas-y ». Quitter la page l'arrête. La voix et le mode mains libres se
+  règlent sur l'écran de Talia.
+- Talia comprend les mêmes phrases, sur son écran et dans ses applis.
+- Un agent qui demande une **autorisation** (lancer une commande) ne reçoit jamais son accord par une phrase : utilisez ses boutons. Depuis une
+  conversation confidentielle, vos mots ne sont pas transmis directement : l'assistant vous demande d'abord.
+
 ## Un projet à la fois
 Sous *Par projet*, choisissez un projet : la page ne montre plus que ses missions, et il a **sa propre conversation**. Ce que vous y confiez y
 est rangé, et *Nettoyer* ne touche que ses missions. Le chiffre à côté d'un projet compte ce qui vous attend. *Toutes les missions* ramène à

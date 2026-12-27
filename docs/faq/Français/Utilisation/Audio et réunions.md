@@ -3,6 +3,9 @@
 - **Note vocale** : le micro dans l'app, ou un message vocal sur Telegram/Signal. Elle est transcrite puis traitée.
   Un message vocal que vous **transférez** (ou un fichier audio) contient les mots de quelqu'un d'autre : l'assistant le lit
   comme un document écrit par d'autres, et ce qu'il changerait ou enverrait ensuite attend votre validation.
+- **Savoir qu'il vous entend** (1.301.0) : dès qu'un micro enregistre (dictée, note vocale, réunion, *Parler* sur la page
+  Projets), des barres rouges bougent avec votre voix, et le téléphone vibre une fois s'il le peut. Les barres suivent le vrai
+  son : si rien n'est entendu, elles restent plates, et après quelques secondes la page le dit (micro couvert ou coupé).
 - **« Oui » dit à la voix** (une note vocale, ou Talia, le mode vocal en construction) : il ne valide que la demande
   qu'on vient de vous relire, dans les 30 secondes, quel que soit le numéro dit. Un « oui » sans relecture ne valide rien,
   pas même la seule demande en attente. Dites ou tapez « lis-moi la demande » : la plus ancienne demande en attente vous est

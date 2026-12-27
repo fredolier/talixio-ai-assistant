@@ -18,6 +18,7 @@ final class MissionTools
         . "- « Lead X until … », « see that … gets done » on a code project: team_session_open with done, or goal_follow for a session already open. One yes, then it is followed; do not ask how to code it.\n"
         . "- Do not start work the user is only thinking about: if the request is unclear in a way that changes the result, ask one question with 2 or 3 choices (A, B, C), the one you advise first.\n"
         . "- Before saying where something stands, call missions: never answer from memory. Say what waits for the user first, then what is stuck and why, then what moves.\n"
+        . "- « Answer X … », « tell X … »: mission_answer, with the user's words. If the name fits several missions, ask which one.\n"
         . "- « Stop X » is mission_stop; there is no pause. A message that starts with a mission's title in « » is about that mission.\n"
         . "- News of missions comes by itself in this conversation (« X is stuck », « X asks you a question »): it was written by the app, and only says that something moved. When the user answers it, call missions first, then say what you advise.\n"
         . "- When a report comes back: its conclusion in one or two sentences, the link to its document, and what the user has to decide, if anything.\n"
@@ -39,10 +40,29 @@ final class MissionTools
             . 'Use it for « where are we », « what is stuck », « what is X doing ».', ['project' => ['type' => 'string', 'description' => 'optional: only the missions of this project']], [], fn(array $a) => $this->app->missions()->text($sees, trim((string)($a['project'] ?? ''))));
         $this->tools->register('mission_stop', 'Stop one mission, whoever carries it out. It cannot be paused. id: as missions gives it. Only when the user asks.',
             ['id' => ['type' => 'string']], ['id'], fn(array $a) => $this->on($sees, (string)$a['id'], 'stop'));
+        $this->tools->register('mission_answer', 'Send the user\'s words to the agent of one mission: the answer it waits for, or more for the one at work. id: as missions gives it. text: what the user said, not your own idea of the answer. '
+            . 'A permission is not answered here: the user decides it on its buttons. The user approves first.',
+            ['id' => ['type' => 'string'], 'text' => ['type' => 'string']], ['id', 'text'], function (array $a) use ($sees) {
+                if (($g = $this->tools->outsideRuntime('Answer an agent session')) !== null) return $g;
+                if (trim((string)$a['text']) === '') return 'error: write what to send.';
+                try {
+                    $m = $this->app->missions()->find((string)$a['id']);
+                    if (!$sees((int)$m['space'])) return 'error: no such mission';
+                    if ($m['asks'] === 'permission') return 'error: this one asks for a permission; the user decides it on its buttons.';
+                    return $this->app->missions()->say($m, trim((string)$a['text']), 'assistant');
+                } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
+            }, fn(array $a) => 'Send to ' . $this->named((string)$a['id']) . ': ' . mb_substr((string)$a['text'], 0, 1500));
         $this->tools->register('mission_project', 'File a mission in a project (a short name; reuse an existing one when it fits; empty takes it out).',
             ['id' => ['type' => 'string'], 'project' => ['type' => 'string']], ['id', 'project'], fn(array $a) => $this->on($sees, (string)$a['id'], 'project', (string)$a['project']));
         $this->tools->register('mission_tidy', 'Take finished missions off the list of Projects (« clean up the old sessions »). Nothing is deleted nor stopped, and the page can put them back. id: one mission, or "finished" for every finished one; a session still open stays. Only when the user asks.',
             ['id' => ['type' => 'string']], ['id'], fn(array $a) => (string)$a['id'] === 'finished' ? $this->app->missions()->tidy($sees)['say'] : $this->on($sees, (string)$a['id'], 'aside'));
+    }
+
+    /** The mission as the person knows it, for the request they approve. */
+    private function named(string $id): string
+    {
+        try { $m = $this->app->missions()->find($id); } catch (\InvalidArgumentException) { return $id; }
+        return '« ' . $m['title'] . ' »' . ($m['project'] !== '' ? " ({$m['project']})" : '');
     }
 
     private function on(callable $sees, string $id, string $act, string $text = ''): string

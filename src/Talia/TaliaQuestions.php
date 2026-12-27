@@ -75,12 +75,18 @@ final class TaliaQuestions
     {
         $all = $this->pending();
         if (!$all) return ['say' => I18n::t($this->app, 'No agent session needs you.'), 'card' => null];
-        $card = $this->card($all[0]);
-        $st = $this->app->store;
-        $st->set("talia.question.$channel", (string)json_encode(['id' => $card['id'], 'seq' => $card['seq'], 'at' => time()]));
-        $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]); // the last thing read is the one answered
+        $card = $this->read($all[0], $channel);
         $more = count($all) - 1;
         return ['say' => $card['say'] . ($more > 0 ? ' ' . I18n::t($this->app, '({n} more after this one.)', ['n' => $more]) : ''), 'card' => $card];
+    }
+
+    /** This session's question as it is about to be read aloud: for a while, the answer said aloud goes to it. */
+    public function read(array $s, string $channel): array
+    {
+        $card = $this->card($s); $st = $this->app->store;
+        $st->set("talia.question.$channel", (string)json_encode(['id' => $card['id'], 'seq' => $card['seq'], 'at' => time()]));
+        $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]); // the last thing read is the one answered
+        return $card;
     }
 
     /** The session whose question was read on this channel, still waiting on the same turn, within the window; else null. */
