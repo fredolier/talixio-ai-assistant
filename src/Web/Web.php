@@ -418,6 +418,10 @@ final class Web
             $path === '/api/team/repositories' && $m === 'GET' => $this->team(fn() => ['configured' => true] + $this->app->codeRepositories()->all()),
             $path === '/api/team/repositories' && $m === 'POST' => $this->team(fn() => $this->app->codeRepositories()->set((string)($b['address'] ?? ''), (string)($b['state'] ?? ''))),
             // 1.277.0: the team's git tokens: given with the password, never given back
+            $path === '/api/team/sign-ins' && $m === 'GET' => $this->team(fn() => ['configured' => true, 'sign_ins' => $this->app->codeSignIns()->all()]),
+            $path === '/api/team/sign-ins' && $m === 'POST' => $this->teamSignIn((string)($b['tool'] ?? ''), 'begin', (string)($b['password'] ?? '')),
+            $path === '/api/team/sign-ins/code' && $m === 'POST' => $this->team(fn() => $this->app->codeSignIns()->code((string)($b['tool'] ?? ''), (string)($b['code'] ?? ''))),
+            $path === '/api/team/sign-ins/forget' && $m === 'POST' => $this->teamSignIn((string)($b['tool'] ?? ''), 'forget', (string)($b['password'] ?? '')),
             $path === '/api/team/git-tokens' && $m === 'GET' => $this->team(fn() => ['configured' => true, 'tokens' => $this->app->codeTokens()->all()]),
             $path === '/api/team/git-tokens' && $m === 'POST' => $this->gitToken((string)($b['forge'] ?? ''), (string)($b['token'] ?? ''), (string)($b['password'] ?? '')),
             $path === '/api/team/git-tokens/remove' && $m === 'POST' => $this->gitToken((string)($b['forge'] ?? ''), null, (string)($b['password'] ?? '')),
@@ -2977,6 +2981,14 @@ final class Web
         $this->checkSecret($password);
         if ($token !== null) return $this->team(fn() => $this->app->codeTokens()->give($forge, $token));
         return $this->team(function () use ($forge) { $this->app->codeTokens()->remove($forge); return ['ok' => true]; });
+    }
+
+    /** Begins or removes a sign-in of the team's sessions: the password is asked again, as for a token. A code is of no use without that beginning. */
+    private function teamSignIn(string $tool, string $step, #[\SensitiveParameter] string $password): array
+    {
+        $this->checkSecret($password);
+        if ($step === 'begin') return $this->team(fn() => $this->app->codeSignIns()->begin($tool));
+        return $this->team(function () use ($tool) { $this->app->codeSignIns()->forget($tool); return ['ok' => true]; });
     }
 
     private function team(callable $fn): array

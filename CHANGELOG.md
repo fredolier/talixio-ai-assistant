@@ -10,6 +10,16 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   project's plan, instead of one small step followed by a wait. What asks for you is unchanged.
 - An objective, and a session opened by talking, start with the same words.
 
+## 1.303.0 (2026-12-27)
+- **Connect your Google account, and Gemini codes for you.** Agents → *AI sign-ins* → *Connect Google*: a Google page opens, you sign in, and you
+  paste the code it shows. Nothing to do in a terminal. Then say « have Gemini add the total on demo »: your agent team gives the task to Google's own
+  program, on your plan, with the same branch and the same checks as Claude Code. It works alone; its result comes in Agents (agent team 0.90.0).
+- **Claude's sign-in is renewed on the same page** when it ends, with the same account.
+- On a personal plan, Google may keep and read what Gemini is shown: only public repositories are given to it, unless the team's settings allow one
+  more. Never a client's.
+- Your agent team looks for these sign-ins in all that a session sends out, and lets nothing leave when one is in it. Better connect a Google account that
+  holds nothing else you care about.
+
 ## 1.302.0 (2026-12-27)
 - **Your morning point comes by itself.** At 8:00, one notification says how many things wait for you and what your agents did alone since the
   evening before. It opens Projects, where each question has its answers beside it. It takes the place of the agents' notices kept during the

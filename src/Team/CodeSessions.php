@@ -28,6 +28,8 @@ final class CodeSessions
     private const OPENING = 'team.sessions.opening';
     /** Without an address after that long, the person is told so. */
     private const ADDRESS_WAIT = 300;
+    /** The other coder: alone on a task, on the person's Google plan; nobody talks to it on the way. */
+    public const GEMINI = 'gemini';
     public const FOLLOW_EVERY = 10;
     private const TOOL = 'team_session_open';
 
@@ -153,6 +155,20 @@ final class CodeSessions
     }
 
     /**
+     * Gives a task to Gemini (1.303.0, agent-network 0.90.0): the team refuses a repository that is not public, unless its settings allow it.
+     * @return array{say:string, links:list<string>}
+     */
+    public function gemini(string $project, string $name, string $task): array
+    {
+        $project = $this->project($project);
+        if (trim($task) === '') throw new \InvalidArgumentException($this->t('Say what Gemini should do on {project}: it works alone on a task, nobody talks to it on the way.', ['project' => $project]));
+        if (mb_strlen($task) > self::MAX_TASK) throw new \InvalidArgumentException($this->t('The task is too long for a session: at most {n} characters.', ['n' => self::MAX_TASK]));
+        $s = $this->app->team()->call('POST', '/api/sessions', ['project' => $project, 'name' => self::slug($name) ?: self::GEMINI, 'task' => $task, 'agent' => self::GEMINI], self::OPEN_WAIT);
+        if (!preg_match(self::ID, (string)($s['id'] ?? ''))) throw new \RuntimeException('The agent team opened nothing it could name.');
+        return ['say' => $this->t('Gemini works on {project}, on the branch {branch}. Follow it in Agents: its result comes there.', ['project' => $project, 'branch' => AgentNetwork::clean($s['branch'] ?? '', 100)]), 'links' => []];
+    }
+
+    /**
      * Opens the session that reads the work of another (GoalReview, 1.291.0), from the branch that one works on.
      * @param callable(string): string $task its task, given that branch. @return string its id
      */
@@ -236,7 +252,7 @@ final class CodeSessions
             $late = $now - (int)($o['at'] ?? 0) > self::ADDRESS_WAIT;
             if (($s['address'] ?? '') === '' && !$gone && !$late) { $left[] = $o; continue; }
             [$title, $text] = ($s['address'] ?? '') !== '' && !$gone ? [$this->t('The session {name} on {project} is open', $o), $s['address']]
-                : [$this->t('The session {name} on {project} did not open', $o), $this->t('It may be that the team\'s Claude sign-in has expired: it is made again on the sessions machine with « sudo bash fleet-live-login.sh ».')];
+                : [$this->t('The session {name} on {project} did not open', $o), $this->t('It may be that the team\'s Claude sign-in has expired: renew it in Agents, « AI sign-ins ».')];
             try { $this->app->notifier()->notify($title, $text, level: 'internal', type: 'agent'); $told++; }
             catch (\Throwable $e) { Log::info('team sessions: notice failed: ' . $e->getMessage()); }
         }
