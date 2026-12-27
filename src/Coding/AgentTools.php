@@ -66,7 +66,7 @@ final class AgentTools
             . 'Only machines whose listener is running can (agents_list names them, with their folders). The session then reports on the board like the others. The user approves first. '
             . 'A project that is not one of those folders goes to my agent team instead (team_code_session).',
             ['machine' => ['type' => 'string'], 'folder' => ['type' => 'string', 'description' => 'one of the folders agents_list gives for that machine, exactly'],
-             'prompt' => ['type' => 'string', 'description' => 'what the session should do, as you would type it in Claude Code']], ['machine', 'folder', 'prompt'],
+             'prompt' => ['type' => 'string', 'description' => 'what the session should do, as you would type it in Claude Code: the whole goal and where to stop, not a first small step']], ['machine', 'folder', 'prompt'],
             function (array $a) {
                 if (($g = $this->tools->outsideRuntime('Start an agent session')) !== null) return $g;
                 try { $r = $this->app->agentHub()->start((string)$a['machine'], (string)$a['folder'], (string)$a['prompt'], 'assistant'); }

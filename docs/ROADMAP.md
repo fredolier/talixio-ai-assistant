@@ -44,6 +44,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left there: starting an objective on a repository from Projects, with its checks; the board's *Autonomy* pane repeats the levels of the
   rights' page: keep one.
 - Done (1.288.0): an open session of the agent team gets an objective, followed until it is reached.
+- Done (1.304.0): work is given whole, with where to stop and the questions kept for the end (`Goals::ALONE`); « Let it go on alone… » on a session.
 - Left there: a session closed and opened again has a new number, so its objective stops; checks run by the agent team itself, so that
   « reached » rests on a command and not on a reading.
 - Done (1.282.0): finished missions leave the list and come back; a session named by its work.

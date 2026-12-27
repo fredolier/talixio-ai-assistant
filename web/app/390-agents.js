@@ -167,6 +167,7 @@ function abWire() {
         ta.value = ''; toast(t('Given to the team: the session shows in Agents when it starts.')); b.disabled = false;
       }
       else if (act === 'usesug') { const ta = $('#ab-reply'); if (ta) { ta.value = b.dataset.text; ta.focus(); } return; }
+      else if (act === 'alone') { const ta = $('#ab-reply'); if (ta) abAlone(ta); return; }
       else if (act === 'judge') {
         const ok = b.dataset.ok === '1', note = ok ? '' : (prompt(t('What should it have answered?')) || '');
         PL.auto = await post('api/pilot/verdict', { decision_id: b.dataset.did, ok, note });

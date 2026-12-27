@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.304.0 (2026-12-27)
+- **« Let it go on alone… », under the reply box of a session.** One press writes the words that let an agent go far: how far, questions kept for the end
+  unless one stops all the work, what it recommends for the rest. Where it stops is selected: change it, then send.
+- **The assistant's proposals no longer hold an agent back.** When a task is not finished, it proposes all that is left, up to the next real boundary of the
+  project's plan, instead of one small step followed by a wait. What asks for you is unchanged.
+- An objective, and a session opened by talking, start with the same words.
+
 ## 1.303.0 (2026-12-27)
 - **Connect your Google account, and Gemini codes for you.** Agents → *AI sign-ins* → *Connect Google*: a Google page opens, you sign in, and you
   paste the code it shows. Nothing to do in a terminal. Then say « have Gemini add the total on demo »: your agent team gives the task to Google's own

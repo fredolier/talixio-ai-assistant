@@ -67,6 +67,15 @@ await p.waitForSelector(`[data-ab="${ID}"]`, { timeout: 8000 }); await idle(p);
     await p.fill('#ab-reply', 'Merci, continue'); await p.click('#ab-detail [data-abact=send]'); await idle(p); await p.waitForTimeout(100);
     check('sessions 1.274: a reply sent is shown at once', /Merci, continue/.test(await thread()) && await left() <= 1, `${await left()} px left`);
 
+    // 1.304.0: « let it go on alone » writes the words, where it stops selected; nothing leaves before Send
+    await p.fill('#ab-reply', 'Option A.'); await p.click('#ab-detail [data-abact=alone]');
+    const alone = await p.evaluate(() => { const r = document.querySelector('#ab-reply'); return { text: r.value, stop: r.value.slice(r.selectionStart, r.selectionEnd), focus: document.activeElement === r }; });
+    check('sessions 1.304: the words are put in the reply box after yours, where it stops selected', /^Option A\.\nAvance seul jusqu’à la fin de ton plan\. Garde tes questions/.test(alone.text) && alone.stop === 'la fin de ton plan' && alone.focus, JSON.stringify(alone));
+    check('sessions 1.304: ... and nothing is sent', !/Avance seul/.test(await thread()));
+    await snap('laisser-avancer');
+    await p.keyboard.type('la version 2'); await p.click('#ab-detail [data-abact=send]'); await idle(p); await p.waitForTimeout(100);
+    check('sessions 1.304: ... until you do, with your stop', /Option A\.\s+Avance seul jusqu’à la version 2\. Garde/.test(await thread()), await thread());
+
     php(`$a->store->q("UPDATE agent_sessions SET updated = updated - 720 WHERE id = '${ID}'");$h->touch();`); await refresh();
     check('sessions 1.274: silent for long, it says since when', /dernier signe il y a 12 min/.test(await p.innerText('#ab-detail .ab-busy')) && await p.evaluate(() => document.querySelector('.ab-busy').classList.contains('silent')));
     php(`$ev('Stop',['last_assistant_message'=>'All done.']);`); await refresh();
