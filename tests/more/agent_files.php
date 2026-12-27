@@ -54,6 +54,26 @@ check('agent files: what a session of the team makes is someone else\'s writing'
 check('agent files: its page runs its scripts in /Agents only; a guest\'s or a mission\'s never does', Preview::scripted($f4) && !Preview::scripted(['folder' => '/Notes'] + $f4) && !Preview::scripted(['origin' => 'guest'] + $f4) && !Preview::scripted(['origin' => 'team'] + $f4));
 [, $o5] = $hub->receiveFile('fleet', 't1', 'fleet', 'report.html', $tmp('<p>v3</p>'));
 check('agent files: two sessions of one project share its folder', $o5['file'] === (int)$f['id'] && FileRepository::outside($app->files()->get((int)$f['id'])));
+// 1.313.0: asked again for a file it had sent, the session sends the same bytes: they are seen again, once
+$sent = fn(string $s, string $kind = 'file') => count(array_filter($hub->thread($s)['events'], fn($e) => $e['kind'] === $kind));
+$say = function (string $s, string $prompt, string $answer, string $agent = 'fleet') use ($hub) {
+    if ($prompt !== '') $hub->event(['session_id' => $s, 'hook_event_name' => 'UserPromptSubmit', 'cwd' => '/fleet/shop', 'prompt' => $prompt, 'agent' => $agent], 'fleet');
+    if ($answer !== '') $hub->event(['session_id' => $s, 'hook_event_name' => 'Stop', 'cwd' => '/fleet/shop', 'last_assistant_message' => $answer, 'agent' => $agent], 'fleet');
+};
+$say('t3', 'Draw it', ''); $hub->receiveFile('fleet', 't3', 'fleet', 'ecran.html', $tmp('<p>e</p>')); $say('t3', '', 'Drawn.'); $say('t3', 'I did not see it, send it again', '');
+$n = $sent('fleet:t3'); $hub->receiveFile('fleet', 't3', 'fleet', 'ecran.html', $tmp('<p>e</p>')); $hub->receiveFile('fleet', 't3', 'fleet', 'ecran.html', $tmp('<p>e</p>'));
+check('agent files: the same file asked for again shows again, once, and is there to be looked at', $n === 1 && $sent('fleet:t3') === 2 && array_column($app->agentFiles()->toLookAt('fleet:t3'), 'name') === ['ecran.html'], (string)$sent('fleet:t3'));
+$say('t3', '', "Je t'ai envoyé la maquette ecran.html.");
+check('agent files: an answer whose file is here is left alone', $sent('fleet:t3', 'notice') === 0);
+// 27/12: a session sent two files to the Claude app, said so, and nothing had arrived here
+$say('t4', 'Envoie-moi les deux fichiers', "Je t'ai envoyé les deux fichiers : awaiting-form.html et request-states.html.");
+$ev = $hub->thread('fleet:t4')['events']; $said = end($ev);
+check('agent files: a file said sent that never arrived is told next to the answer', $sent('fleet:t4', 'notice') === 1 && $said['who'] === 'assistant' && str_contains($said['text'], 'none arrived here'), json_encode($said));
+$say('t4', 'And now?', "Did not reach the assistant: a.html (file too large).\n\nJe t'ai envoyé le fichier a.html.");
+$say('t5', 'Send it', 'I sent you the file.', 'claude-code');
+check('agent files: not twice when the session says it, nor for an agent on the person\'s own computer', $sent('fleet:t4', 'notice') === 1 && $sent('claude-code:t5', 'notice') === 0);
+foreach (["Je vous ai envoyé les captures.", "Je t’envoie le document.", "La page est en pièce jointe : le fichier maquette.html.", "I've sent you both files.", "The report was sent to you: q3.pdf.", 'I just attached the screenshots.'] as $yes) check("agent files: « $yes » says that a file was sent", AgentFiles::announced($yes));
+foreach (["Je t'ai montré la page hier.", "Je t'enverrai le fichier demain.", "Je ne t'ai pas envoyé le fichier.", 'I will send you the file.', 'I have not sent you the file.', 'The form sent the page to the server.', "Je t'ai envoyé un message. La page marche.", 'Pushed three files.'] as $no) check("agent files: « $no » does not", !AgentFiles::announced($no));
 $mine = array_values(array_filter($app->missions()->all(), fn($m) => $m['id'] === 'session-fleet:t1'))[0] ?? [];
 check('agent files: the mission shows them, the newest first', array_column($mine['documents'] ?? [], 'name') === ['report.html', 'maquette.html'], json_encode($mine));
 $app->missions()->file('session-fleet:t1', 'Vitrine');

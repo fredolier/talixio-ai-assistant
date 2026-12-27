@@ -238,7 +238,9 @@ The board updates by itself every few seconds while you look at it.
   charts in JavaScript (a burndown) shows them, in the viewer, in a new tab and through a share link. They run in a
   sandbox of their own: they load nothing from outside and reach no server. A page from the Agents folder moved
   elsewhere, or any other HTML page, is still shown without its scripts. 25 MB at most per file. The assistant sees the files in the thread too and can read them. Hook scripts
-  set up before 1.47.0: download the script again, or `send` is unknown and nothing tells the agent about it.
+  set up before 1.47.0: download the script again, or `send` is unknown and nothing tells the agent about it. When a session of your agent
+  team says that it sent a file and none arrived, the thread tells you (1.313.0): the file may be in the Claude app only. Bring your agent team
+  up to date (0.95.0 or newer), then ask for the file again.
 - **Other agents.** Any tool that can run a command when something happens can report the same way: pipe a JSON object
   `{"session_id": "…", "hook_event_name": "Stop", "last_assistant_message": "…", "cwd": "…"}` to
   `TALIXIO_AGENT=<its name> sh ~/.talixio/agent-hook.sh reply` (or `event`, or `permission` with `tool_name` and

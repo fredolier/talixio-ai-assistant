@@ -182,6 +182,7 @@ final class I18n
         'Allowed by the assistant: you allowed this {n} times or more in this project, and never denied it.' => 'Autorisé par l’assistant : vous l’avez autorisé au moins {n} fois dans ce projet, et jamais refusé.',
         'Allowed by the assistant: you allowed requests like this one ({keys}) {n} times or more in this project, in at least 2 forms, and never denied them.' => 'Autorisé par l’assistant : vous avez autorisé des demandes comme celle-ci ({keys}) au moins {n} fois dans ce projet, sous au moins 2 formes, et jamais refusé.',
         'Its process is still running on {machine} (Claude Code may be waiting for its background tasks): your reply goes as soon as it ends. Stop it to send it now.' => 'Son processus tourne encore sur {machine} (Claude Code attend peut-être ses tâches d’arrière-plan) : votre réponse part dès qu’il se termine. Arrêtez-le pour l’envoyer maintenant.',
+        'It says that it sent a file, but none arrived here. It may be in the Claude app only. Ask for it again, once your agent team is up to date.' => 'Il dit avoir envoyé un fichier, mais aucun n’est arrivé ici. Il est peut-être seulement dans l’application Claude. Redemandez-le, une fois votre équipe d’agents à jour.',
         'Allowed by the objective\'s rules.' => 'Autorisé par les règles de l’objectif.',
         'Refused by the objective\'s rules: {why}. The agent was told to do it another way.' => 'Refusé par les règles de l’objectif : {why}. L’agent doit s’y prendre autrement.',
         'Objective met: {title}.' => 'Objectif atteint : {title}.',

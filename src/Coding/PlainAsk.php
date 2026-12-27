@@ -108,7 +108,7 @@ final class PlainAsk
     public function lastWord(string $session): int
     {
         $own = array_merge(...array_map(fn($l) => [I18n::tl($l, self::AGAIN), I18n::tl($l, self::SHOW_AGAIN)], I18n::LANGS));
-        return (int)$this->app->store->q("SELECT MAX(id) FROM agent_events WHERE session = ? AND who = 'you' AND kind IN ('started', 'prompt', 'queued', 'delivered') AND text NOT IN (?, ?, ?, ?)", [$session, ...$own])->fetchColumn();
+        return (int)$this->app->store->q("SELECT MAX(id) FROM agent_events WHERE session = ? AND who = 'you' AND kind IN ('started', 'prompt', 'queued', 'delivered') AND text NOT IN (" . implode(',', array_fill(0, count($own), '?')) . ')', [$session, ...$own])->fetchColumn();
     }
 
     /** What « do what you recommend » would decide: all it asks, without the options it does not recommend. */
