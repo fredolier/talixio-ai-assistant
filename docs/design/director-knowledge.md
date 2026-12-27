@@ -88,16 +88,20 @@ Rules waited for three answers that repeat, and even a confirmed one left L4 on 
 same words, so the user was asked again and again (« levels 4 and 5 must learn », 2026-12-27). `Lessons` (`src/Coding/Lessons.php`):
 
 - **On trial.** Each of the user's answers at L4 to L6 gives at most one rule, for its project. It is a source of the next proposals (kind `trial`, id `E1`), after the ranks.
+  An answer that cites one, at any place, is never sent alone, at any level.
   The level is the one the assistant read, or the agent's card. The first pass reads the answers of the last 60 days.
-- **Confirmed** when the user sends, from the assistant, a proposal that cites it first, as it was. Words a machine reports as typed there do not
-  confirm: its token would be enough to confirm a rule. *Confirm* on the page does it too.
+- **Confirmed** when the user presses *Send this answer* on a proposal that cites it first: the card shows the rule and says so, and the button names it with the
+  turn. The same words typed, spoken or reported by a machine do not confirm it: the user may not have seen the rule. *Confirm* on the page does it too.
 - **Alone.** With `by_rule` on (off at first: *Autonomy*, or `by_rule` in the agents' rights), a confirmed rule cited first answers an L4 question and says so. Every
-  other limit holds (`limits()`, the confidence, the daily cap, the sensitive words over the whole message), plus the reasons a card gives (`RESERVED`).
+  other limit holds (`limits()`, the confidence, the daily cap, the sensitive words over the whole message), plus words on money, access, end users and what cannot be taken back (`RESERVED`; a list of words
+  is never complete). The rule itself must come from L4: the highest level of the answers behind it, none unknown. So a rule confirmed before 1.300.0 acts only if it does too.
+- **A level in words.** « Niveau : métier » is the L4 of the agents' five-level ladder, the one the owner lets a rule answer. It is a floor: a question on direction or prices
+  that the assistant reads as L5 stays L5.
 - **L5 and L6 never.** A rule drawn there only helps to propose. The owner's choice, 2026-12-27 (his « level 5 », the values, is L6 here).
 - **Withdrawn** by a later answer the other way (the model says so, the code checks the order and the project), or when what it sent was wrong.
 - **All projects** only by the user, one rule at a time: nothing goes from one client's project to another by itself.
 
-Limit: a long message that names a push or a deletion in passing is still left to the user.
+Limits: what a machine reports as typed there can put a rule on trial, and the model may lean on it without citing it: a level already on « tell » may then send. A long message that names a push or a deletion in passing is still left to the user.
 
 ## 5. Safety rules (non-negotiable)
 

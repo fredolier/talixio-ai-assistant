@@ -9,6 +9,11 @@ function abSource(x) {
     ${x.dropped ? `<div class="muted small">${esc(t('Set aside by your words ({date}):', { date: abWhen(x.dropped.ts) }))} <span class="no-i18n">« ${esc(x.dropped.by)} »</span></div>` : ''}</div>
     ${x.forget ? `<span class="ab-src-acts">${act('forget', t('Forget'))}${x.dropped ? act('keep', t('It still counts')) : ''}</span>` : ''}</li>`;
 }
+/** The rule on trial a proposal rests on first: sending that proposal confirms it. */
+function abTrial(list) {
+  const x = list?.[0], id = +(/^trial:(\d+)$/.exec(x?.ref || '')?.[1] || 0);
+  return id && !x.dropped ? { id, text: x.text } : null;
+}
 /** The card's « Comes from »: nothing for an answer kept from before its sources were. */
 function abSources(list) {
   if (!list) return '';

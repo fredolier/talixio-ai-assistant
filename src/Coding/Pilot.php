@@ -429,6 +429,8 @@ final class Pilot
         $byRule = $s['by_rule'] && $mode === 'ask' && $kind === 'answer' && $this->app->lessons()->covers($sources, $level, Knowledge::projectKey((string)$row['machine'], (string)$row['cwd']), $msg . ' ' . $answer);
         if ($byRule) $s['autonomy'][$level] = $mode = 'tell';
         [$sendable, $why] = $this->limits($s, $level, $confidence, $msg . ' ' . $answer);
+        // a rule on trial only helps to propose, whatever the level and its mode
+        if ($sendable && $src->cites($j['sources'] ?? null, 'trial')) [$sendable, $why] = [false, 'it rests on a rule on trial, which you have not confirmed'];
         // 1.51.0: a next step the agent did not ask about is a change of course: only ever proposed
         if ($sendable && $kind === 'next') [$sendable, $why] = [false, 'a next step the agent did not ask about is yours to choose'];
         // a command or a name the model wrote itself is not « a routine choice »: only what the agent offered may be sent alone (1.41.2)
@@ -580,17 +582,17 @@ final class Pilot
     }
 
     /**
-     * Someone answered a board session for this turn (from $here or in its terminal): score what the assistant expected. A rule
-     * on trial is confirmed only by the proposal sent as it was, from here: what a machine reports as typed there is not enough.
+     * Someone answered a board session for this turn (from here or in its terminal): score what the assistant expected. $rule: the
+     * rule on trial shown beside « Send this answer », which that button alone names. The same words typed, spoken or reported do not confirm it.
      */
-    public function learnBoard(string $session, int $seq, string $answer, string $by, bool $here = false): void
+    public function learnBoard(string $session, int $seq, string $answer, string $by, int $rule = 0): void
     {
         if ($by === 'assistant') return;
         $key = self::boardKey($session, $seq);
         $p = $this->state()['predictions'][$key] ?? null;
         if (!$p || isset($p['hit'])) return;
         $this->score($key, null, $answer, 'user');
-        if ($here && $p['action'] === 'proposed' && self::flat($p['answer']) === self::flat($answer)) $this->app->lessons()->accepted($p['sources'] ?? []);
+        if ($rule && $by === 'you' && $p['action'] === 'proposed' && self::flat($p['answer']) === self::flat($answer)) $this->app->lessons()->accepted($p['sources'] ?? [], $rule);
     }
 
     // ---- deciding and learning -------------------------------------------------------------------------------------

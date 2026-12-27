@@ -6,8 +6,8 @@ namespace Talixio;
  * What one answer of yours teaches (docs/design/director-knowledge.md §4.2). The rules of Knowledge wait for three answers that repeat;
  * a question of product, business or values rarely comes back in the same words, so it was asked again and again. Here,
  * each answer at L4 or above gives at most one rule, for its project only:
- *  - on trial: the next proposal may rest on it, and says so; nothing is sent because of it;
- *  - confirmed: you sent, from here, a proposal that rested on it first. At L4 it may then answer by itself, if you allowed that;
+ *  - on trial: the next proposal may rest on it, and says so; an answer that cites it is never sent alone (Pilot::decideBoard);
+ *  - confirmed: you sent, with its button, a proposal that rested on it first and showed it. At L4 it may then answer by itself, if you allowed that;
  *  - withdrawn: a later answer of yours goes the other way, or you said that what it sent was wrong.
  * The model only words a rule or withdraws one. What confirms a rule, and what a rule may do alone, is decided in code.
  */
@@ -15,7 +15,8 @@ final class Lessons
 {
     /** The levels whose answers teach; at the last two a rule only ever helps to propose. */
     public const LEVELS = ['L4', 'L5', 'L6'];
-    private const NEVER_ALONE = ['L5', 'L6'];
+    /** The one level a rule may answer alone, and must come from. */
+    private const ALONE = 'L4';
     private const BATCH = 15;
     /** The first pass reads the answers already in the log, this far back. */
     private const BACK = 60 * 86400;
@@ -23,8 +24,10 @@ final class Lessons
     private const RETRY = 900;
     private const MIN = 8, MAX = 200;
     private const WEEK = 7 * 86400;
-    /** What a rule never answers alone, besides Pilot::sensitive: the reasons an agent's card gives for asking a person. */
-    private const RESERVED = '/\b(argent|money|budget|irr[ée]versib\w*|(can ?not|can\'t) be undone|end users?|utilisateurs? finau?x?|access rights|droits)\b/iu';
+    /** What a rule never answers alone, besides Pilot::sensitive: money, who may do what, end users, what cannot be taken back. A list of words is never complete. */
+    private const RESERVED = '/\b(argent|money|budgets?|co[uû]t\w*|costs?|costly|costing|cher|ch[eè]res?|expensive|cheap\w*|euros?|dollars?|eur|usd|dépens\w*|spend\w*|spent|payer|payant\w*|frais|fees?'
+        . '|droits?|permissions?|access|accès|admin\w*|autoris\w*|authori[sz]\w*|end[ -]users?|utilisat(eur|rice)s? fina\w*'
+        . '|irr[ée]versib\w*|undo\w*|roll(ed)? ?back|revert\w*|(revenir|retour) en arrière|définiti\w*|permanent\w*|annul\w*|hors (du )?mandat)\b/iu';
 
     /** Test seam: replaces the model call (receives the prompt, returns the text). */
     public static ?\Closure $model = null;
@@ -108,11 +111,11 @@ final class Lessons
         return $x && !isset($x['dropped']) && preg_match('/^(?:trial|learned):(\d+)$/', (string)$x['ref'], $m) ? $this->app->knowledge()->rule((int)$m[1]) : null;
     }
 
-    /** You sent the proposal as it was: the rule on trial it rested on is confirmed. */
-    public function accepted(array $sources): void
+    /** You sent the proposal with its own button, where this rule was shown as the one it rests on: it is confirmed. */
+    public function accepted(array $sources, int $rule): void
     {
         $r = $this->first($sources);
-        if ($r && $r['status'] === 'trial') $this->app->knowledge()->decideRule($r['id'], 'confirm');
+        if ($r && $r['id'] === $rule && $r['status'] === 'trial') $this->app->knowledge()->decideRule($r['id'], 'confirm');
     }
 
     /** What was sent alone was wrong: the rule behind it is withdrawn. */
@@ -124,8 +127,16 @@ final class Lessons
     /** May a confirmed rule answer this question by itself (Pilot has yet to say that nothing in it is always yours)? */
     public function covers(array $sources, string $level, string $project, string $text): bool
     {
-        $r = $level === 'L4' && !preg_match(self::RESERVED, $text) ? $this->first($sources) : null;
-        return $r && $r['status'] === 'confirmed' && !in_array($r['level'], self::NEVER_ALONE, true) && in_array($r['project'], [$project, ''], true);
+        $r = $level === self::ALONE && !preg_match(self::RESERVED, str_replace('’', "'", $text)) ? $this->first($sources) : null;
+        return $r && $r['status'] === 'confirmed' && self::levelOf($r) === self::ALONE && in_array($r['project'], [$project, ''], true);
+    }
+
+    /** The highest level a rule was drawn from, its own and those of the answers behind it; '' when one of them is not known. */
+    private static function levelOf(array $r): string
+    {
+        $levels = array_column($r['decisions'], 'level');
+        if ($r['level'] !== '') $levels[] = $r['level'];
+        return !$levels || in_array('', $levels, true) ? '' : max($levels);
     }
 
     /** Is it working? The questions of these levels, this week and the one before: answered by you, and by the assistant. */

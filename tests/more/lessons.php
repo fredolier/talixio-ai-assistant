@@ -60,7 +60,18 @@ $finish('a4', $LATE); $read('a4'); $reply('a4', 'Cut the export, keep the date.'
 check('confirm: nor a proposal that did not rest on it first', $status($rule) === 'trial');
 $answer = ['sources' => ['E1']];
 $finish('a5', $LATE); $read('a5'); $reply('a5', 'cut the export, keep the date');
-check('confirm: the proposal sent as it was, from here, confirms it', $status($rule) === 'confirmed');
+check('confirm: nor the same words typed: the rule may not have been seen', $status($rule) === 'trial');
+$send = fn(string $sid, int $r, ?int $seq = null) => $hub->command("claude-code:$sid", 'reply', 'Cut the export, keep the date.', seq: $seq ?? (int)$st->q('SELECT seq FROM agent_sessions WHERE id = ?', ["claude-code:$sid"])->fetchColumn(), rule: $r);
+$finish('a6', $LATE); $read('a6');
+check('confirm: the button is for the turn it was shown on', (function () use ($send, $rule) { try { $send('a6', $rule, 1); return false; } catch (\InvalidArgumentException) { return true; } })() && $status($rule) === 'trial');
+check('confirm: nor for another rule than the one shown', $send('a6', 999)['confirmed'] === false && $status($rule) === 'trial');
+$pilot->setPolicy(['autonomy' => ['L2' => 'tell', 'L4' => 'auto']]); $was = $answer;
+$finish('a7', $LATE); $answer = ['sources' => ['E1'], 'level' => 'L2']; $r7 = $read('a7');
+$finish('a8', $LATE); $answer = ['sources' => ['T1', 'T1', 'T1', 'T1', 'T1', 'E1']]; $r8 = $read('a8');
+check('trial: never sent alone, whatever the level, its mode or the place it is cited at', $r7 === 'proposed' && $r8 === 'proposed' && str_contains($hub->thread('claude-code:a7')['suggestion']['why'], 'on trial'));
+$pilot->setPolicy(['autonomy' => ['L2' => 'ask', 'L4' => 'ask']]); $answer = $was;
+$finish('a9', $LATE); $read('a9'); $said = $send('a9', $rule)['confirmed'];
+check('confirm: the proposal sent with its button confirms it, and says so', $said === true && $status($rule) === 'confirmed');
 
 // ---- confirmed: L4 alone, within every limit
 $answer = ['sources' => ['L1']];
@@ -76,6 +87,9 @@ check('alone: a question the rule covers is answered', $res === 'sent' && $k->de
 check('alone: the level itself did not move', $pilot->state()['autonomy']['L4'] === 'ask');
 foreach (['production' => 'Deploy to production or wait?', 'money' => 'Spend the budget on this or wait?', 'irreversible' => 'This is irréversible: go on or wait?', 'deletion' => 'Delete the old cards or keep them?'] as $what => $q)
     check("alone: never on $what", $try($q)[0] === 'proposed');
+foreach (['Ce choix touche chaque utilisateur final : on y va ?', 'Les budgets changent : on y va ?', 'This costs 1200 euros more: go?', 'Cela coûte plus cher : on y va ?', "Le droit d'accès à tous les comptes : oui ou non ?",
+    'On ne pourra pas revenir en arrière : on y va ?', 'This can’t be undone: go?', 'Les permissions administrateur : oui ou non ?', 'Le choix est définitif : on y va ?', 'Motif : hors du mandat. On y va ?'] as $q)
+    check("alone: never « $q »", $try($q)[0] === 'proposed');
 check('alone: never above L4', $try($LATE, ['level' => 'L5'])[0] === 'proposed' && $try($LATE, ['level' => 'L6'])[0] === 'proposed' && $try("Niveau : valeurs\n$LATE")[0] === 'proposed' && $try("Niveau : L5\n$LATE")[0] === 'proposed');
 check('alone: never when it is not sure', $try($LATE, ['confidence' => 0.6])[0] === 'proposed');
 check('alone: never when the rule is not cited first, or is made up', $try($LATE, ['sources' => ['T1', 'L1']])[0] === 'proposed' && $try($LATE, ['sources' => ['L7']])[0] === 'proposed' && $try($LATE, ['sources' => []])[0] === 'proposed');
@@ -101,6 +115,14 @@ $teach = function (string $text, string $level = 'L4', string $answer = 'Do it t
 [$e3, $r3] = $teach('Say to the user what was not tested.', 'L6');
 $k->decideRule($r3, 'confirm');
 check('values: a rule drawn from L6 never answers alone, even confirmed', $r3 > 0 && !$l->covers([['ref' => "learned:$r3"]], 'L4', $cards, 'x'));
+// deduced from several answers, a rule is worth the highest level behind it
+$deduced = function (array $levels) use ($k, $l, $st, $cards) {
+    $ids = array_map(fn($v) => $k->recordDecision(['id' => 'z', 'machine' => 'laptop', 'cwd' => '/w/cards'], 'Tell it?', 'Say it', 'you', $v), $levels);
+    $st->q("INSERT INTO fk_rules(project, text, status, evidence, created) VALUES(?, 'Say it all', 'confirmed', ?, 1)", [$cards, json_encode($ids)]);
+    return $l->covers([['ref' => 'learned:' . $st->db->lastInsertId()]], 'L4', $cards, 'x');
+};
+check('values: nor one deduced from answers at L6, at an unknown level, or only technical', !$deduced(['L6', 'L6', 'L6']) && !$deduced(['L4', 'L4', 'L5']) && !$deduced(['L4', '', 'L4']) && !$deduced(['L2', 'L2', 'L2']) && !$deduced([]) && $deduced(['L4', 'L3', 'L4']));
+$say = ['lessons' => []]; while ($l->learn(time()));
 $say = ['against' => [['rule' => $r2, 'answer' => $e3], ['rule' => 777, 'answer' => $e3], ['rule' => $r3, 'answer' => 1]]];
 $k->recordDecision(['id' => 'y', 'machine' => 'laptop', 'cwd' => '/w/other'], 'Which way?', 'The long one', 'you', 'L4'); $eo = $last();
 $say['against'][] = ['rule' => $r2, 'answer' => $eo]; $l->learn(time());

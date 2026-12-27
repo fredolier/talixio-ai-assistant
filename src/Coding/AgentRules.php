@@ -156,7 +156,7 @@ final class AgentRules
         $asked = array_count_values(array_column(array_filter($s['predictions'], fn($p) => ($p['action'] ?? '') === 'proposed' && (int)($p['ts'] ?? 0) >= $since), 'level'));
         $out = [$this->rule('answers', 'questions', 'The assistant answers the agents for you', $s['enabled'] ? 'It answers what the lines below leave to it, when it is sure enough.' : 'It only proposes an answer. The lines below apply once this is on.',
             $s['enabled'] ? 'allow' : 'ask', ['ask' => 'No, it proposes', 'allow' => 'Yes'], $s['enabled'] ? self::YOU : self::USUAL)];
-        $out[] = $this->rule('by_rule', 'questions', 'Product questions a confirmed rule covers', 'The assistant answers these alone and tells you. Money, production, deletions and what cannot be undone still come to you.',
+        $out[] = $this->rule('by_rule', 'questions', 'Product questions a confirmed rule covers', 'The assistant answers these alone and tells you. What it recognises as touching money, access, production, a deletion or what cannot be undone still comes to you.',
             $s['by_rule'] ? 'allow' : 'ask', self::ASK, $s['by_rule'] ? self::YOU : self::USUAL);
         foreach (self::LEVELS as $l => [$name, $about]) $out[] = $this->rule("level.$l", 'questions', $name, $about, $s['autonomy'][$l], self::ANSWERS, $s['autonomy'][$l] === 'ask' ? self::USUAL : self::YOU, $asked[$l] ?? 0);
         return $out;

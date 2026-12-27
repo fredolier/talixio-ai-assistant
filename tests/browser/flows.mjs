@@ -1201,6 +1201,8 @@ const flows = {
     check('agent autonomy: and asks about what it sent by itself', /Go on\./.test(await page.textContent('#ab-detail .ab-judge')));
     await page.click('#ab-detail .ab-judge [data-abact=judge][data-ok="1"]');
     await idle(page);
+    const shown = await page.evaluate(() => [abTrial([{ ref: 'trial:7', text: 'x' }]), abTrial([{ ref: 'learned:7', text: 'x' }]), abTrial([{ ref: 'task' }, { ref: 'trial:7' }]), abTrial([])]);
+    check('agent autonomy: only a rule on trial cited first is confirmed by the button', shown[0]?.id === 7 && shown.slice(1).every(x => x === null), JSON.stringify(shown));
     await page.click('#ab-detail [data-abact=sendsug]');
     await page.waitForFunction(() => !document.querySelector('#ab-detail .ab-sug'), null, { timeout: 6000 });
     const rec = (await api(page, 'api/pilot')).recent;

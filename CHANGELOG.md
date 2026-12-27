@@ -5,9 +5,9 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 
 ## 1.300.0 (2026-12-27)
 - **Your answers to the agents teach the assistant, from the first one.** On questions of product, business or values, one answer gives a rule on trial, for its project. The
-  next proposal rests on it and says so; send it as it is, and the rule is confirmed. An answer the other way withdraws it.
+  next proposal rests on it and shows it; press *Send this answer*, and the rule is confirmed. An answer the other way withdraws it.
 - **It can then answer alone** the product questions (L4) that a confirmed rule covers, and tells you each time. Off until you allow it, in *Agents' rights* or
-  *Autonomy*. Money, production, deletions, what cannot be undone, business and values still come to you.
+  *Autonomy*. Business and values still come to you, with what it recognises as touching money, access, production, a deletion or what cannot be undone.
 - **What I know** shows the rules on trial, the answer each comes from, a button to use one in all your projects, and how many of these questions you had to answer this week.
 
 ## 1.298.0 (2026-12-27)

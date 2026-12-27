@@ -173,8 +173,8 @@ function abWire() {
         toast(ok ? t('Noted, thank you.') : t('Noted: I will take that into account.')); plRenderAuto();
       } else if (act === 'sendsug') {
         AB.follow = true;
-        const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text });
-        toast(r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
+        const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text, ...(b.dataset.rule ? { rule: +b.dataset.rule, seq: +b.dataset.seq } : {}) });
+        toast((r.confirmed ? t('Rule confirmed.') + ' ' : '') + (r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.')));
       }
       else if (act === 'send') {
         const ta = $('#ab-reply'), text = ta.value.trim(); if (!text) return;
@@ -228,7 +228,7 @@ function abKnowRender() {
     <p class="muted small">${esc(t('Deduced from your own answers when the same choice repeats (never from what an agent or the assistant wrote). A rule applies only once you confirm it; your standing rules (Autonomy) still come first.'))}</p>
     ${trend}
     ${rp.length ? `<h5>${esc(t('Proposed, waiting for you ({n})', { n: rp.length }))}</h5><ul class="ab-krules">${rp.map(rule).join('')}</ul>` : ''}
-    ${ro.length ? `<h5>${esc(t('On trial ({n})', { n: ro.length }))}</h5><p class="muted small">${esc(t('Each comes from one answer of yours, for its project only. The next proposal may rest on it; send that proposal as it is, and the rule is confirmed. An answer the other way withdraws it.'))}</p><ul class="ab-krules">${ro.map(rule).join('')}</ul>` : ''}
+    ${ro.length ? `<h5>${esc(t('On trial ({n})', { n: ro.length }))}</h5><p class="muted small">${esc(t('Each comes from one answer of yours, for its project only. The next proposal may rest on it; send it with its button, and the rule is confirmed. An answer the other way withdraws it.'))}</p><ul class="ab-krules">${ro.map(rule).join('')}</ul>` : ''}
     ${rc.length ? `<h5>${esc(t('Confirmed ({n})', { n: rc.length }))}</h5><ul class="ab-krules">${rc.map(rule).join('')}</ul>` : ''}
     ${!rp.length && !rc.length && !ro.length ? `<p class="muted small">${esc(t('No rule yet: an answer on product, business or values gives one on trial; for the rest, one is proposed once three of your answers make the same choice.'))}</p>` : ''}
     ${rr.length ? `<p class="muted small">${esc(t('{n} rejected rules are not proposed again.', { n: rr.length }))}</p>` : ''}`;

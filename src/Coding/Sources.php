@@ -110,6 +110,13 @@ final class Sources
         return $out;
     }
 
+    /** Does the model say that a source of this kind led to its answer, at any place? */
+    public function cites(mixed $ids, string $kind): bool
+    {
+        foreach (is_array($ids) ? $ids : [] as $id) if (is_string($id) && ($this->byId[trim($id, '[] ')]['kind'] ?? '') === $kind) return true;
+        return false;
+    }
+
     /** The sources of an answer, for its card: those the model cites and that exist, then those it set aside. */
     public function cited(mixed $ids, array $dropped = []): array
     {

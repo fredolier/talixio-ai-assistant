@@ -485,8 +485,8 @@ final class AgentHub
 
     // ---------- the person's side (web session) and the assistant's ----------
 
-    /** Send an answer: kind reply (text), allow or deny. It waits in the queue until the session's hook picks it up. */
-    public function command(string $id, string $kind, string $text = '', string $by = 'you', array $meta = [], ?int $seq = null): array
+    /** Send an answer: kind reply (text), allow or deny. It waits in the queue until the session's hook picks it up. $rule, with $seq: the rule on trial that sending this proposal confirms. */
+    public function command(string $id, string $kind, string $text = '', string $by = 'you', array $meta = [], ?int $seq = null, int $rule = 0): array
     {
         $s = $this->get($id) ?? throw new \InvalidArgumentException('no such agent session');
         // 1.238.0: an answer given from a list is for the question that was shown there, never for one asked since
@@ -502,7 +502,7 @@ final class AgentHub
         if ($s['state'] === 'ended') throw new \InvalidArgumentException('This session has ended.');
         if ($s['state'] === 'stopped') throw new \InvalidArgumentException('This session was stopped.');
         if ($kind !== 'reply') $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
-        if ($kind === 'reply' && $s['state'] === 'waiting') $this->learn($id, (int)$s['seq'], $text, $by, true);
+        if ($kind === 'reply' && $s['state'] === 'waiting') $this->learn($id, (int)$s['seq'], $text, $by, $seq === null ? 0 : $rule);
         if ($kind !== 'reply') $this->decided($s, (string)$s['question'], $kind === 'allow' ? 'allowed' : 'denied', $by, $meta);
         if ($kind !== 'reply' && $by === 'you') $this->permLearn($s, $kind === 'allow');
         elseif ($s['state'] === 'waiting' && !$this->answeredTurn($id))
@@ -515,7 +515,8 @@ final class AgentHub
         $this->update($id, ['seen' => time()]);
         $this->bumpRev();
         $s = $this->get($id);
-        return ['session' => $this->shape($s), 'listening' => $this->listening($s, $kind === 'reply' ? 'reply' : 'permission')];
+        return ['session' => $this->shape($s), 'listening' => $this->listening($s, $kind === 'reply' ? 'reply' : 'permission'),
+            'confirmed' => $rule > 0 && $seq !== null && ($this->app->knowledge()->rule($rule)['status'] ?? '') === 'confirmed'];
     }
 
     /**
@@ -868,9 +869,9 @@ final class AgentHub
     }
 
     /** Someone answers this turn: the assistant's expectation for it is scored (1.39.0). */
-    private function learn(string $id, int $seq, string $text, string $by, bool $here = false): void
+    private function learn(string $id, int $seq, string $text, string $by, int $rule = 0): void
     {
-        try { $this->app->pilot()->learnBoard($id, $seq, $text, $by, $here); } catch (\Throwable $e) { Log::warn("pilot: {$e->getMessage()}"); }
+        try { $this->app->pilot()->learnBoard($id, $seq, $text, $by, $rule); } catch (\Throwable $e) { Log::warn("pilot: {$e->getMessage()}"); }
     }
 
     /** Redraw the board (a suggestion appeared). */

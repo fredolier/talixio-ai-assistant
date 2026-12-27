@@ -289,7 +289,7 @@ final class Knowledge
             : $this->app->store->q('SELECT * FROM fk_rules WHERE status = ? ORDER BY id', [$status])->fetchAll();
         return array_map(function ($r) {
             $ev = array_map('intval', json_decode((string)$r['evidence'], true) ?: []);
-            $ds = $ev ? $this->app->store->q('SELECT id, ts, project, question, answer FROM fk_decisions WHERE id IN (' . implode(',', $ev) . ') ORDER BY ts DESC')->fetchAll() : [];
+            $ds = $ev ? $this->app->store->q('SELECT id, ts, project, level, question, answer FROM fk_decisions WHERE id IN (' . implode(',', $ev) . ') ORDER BY ts DESC')->fetchAll() : [];
             return ['id' => (int)$r['id'], 'project' => $r['project'], 'topic' => $r['topic'], 'text' => $r['text'], 'status' => $r['status'], 'level' => $r['level'], 'evidence' => $ev,
                 'created' => (int)$r['created'], 'decided' => (int)$r['decided'], 'decisions' => array_map(fn($d) => $d + ['id' => (int)$d['id'], 'ts' => (int)$d['ts']], $ds)];
         }, $rows);
