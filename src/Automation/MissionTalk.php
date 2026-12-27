@@ -27,8 +27,6 @@ final class MissionTalk
     /** Several agents, whatever they are called. */
     private const THEM = "(?:(?:tous |toutes )?(?:les|mes|nos) |all (?:the |my )?|the |my )?(?:différentes? |différents? |autres )?(?:agents?|sessions?|projets?|missions?|équipes?|projects?|teams?)(?: en cours| ouvertes?| de code)?";
     /** Words that can only mean the agents, even when none is at work. */
-    /** The words of « Let it go on alone… » (web/app/400-agents-sessions.js), written once in the dictionary. */
-    private const ALONE = 'Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine.';
     private const AGENTS = '/\b(?:agents?|sessions?|missions?|équipes?|teams?)\b/iu';
     private const KIND = "(?:(?:l'agent|la session|le projet|la mission|the agent|the session|the project|agent|session|projet|project)\\s+(?:de\\s+|du\\s+|d'|sur\\s+|on\\s+|of\\s+)?)?";
 
@@ -172,11 +170,12 @@ final class MissionTalk
     /** Sends what the person tells an agent they name; meta.locked: heard behind the lock screen, not sent. @return array{say:string, meta:array}|null */
     public function tell(string $text, bool $spoken, string $channel): ?array
     {
+        if (($stop = AllAlone::asked($text)) !== null) return $this->tellAll($stop);
         $alone = self::letsAlone($text);
         if (($told = $alone[0] ?? self::tells($text)) === null) return null;
         [$found, $words, $sure] = $this->named($told, array_values(array_filter($this->missions(), self::hears(...))));
         if (!$found || ($alone && $words !== '')) return null;
-        if ($alone) $words = $this->t(self::ALONE, ['stop' => $alone[1] !== '' ? $alone[1] : $this->t('the end of your plan')]);
+        if ($alone) $words = AllAlone::words($this->app, $alone[1]);
         // of one project, the one that waits; a title is what a machine reported, it never wins over the project of that name
         $to = ($sure ? array_values(array_filter($found, fn($m) => $m['state'] === 'wait')) : []) ?: $found;
         if (count($to) > 1) return ['say' => $this->t('Several could hear it: {list}. Say it again with the project and the title of the one you mean.', ['list' => implode(', ', array_map(self::full(...), array_slice($to, 0, self::HEARD)))]), 'meta' => self::QUOTED];
@@ -196,6 +195,15 @@ final class MissionTalk
         $this->app->missions()->say($m, $sent, turn: $turn);
         if ($row && $this->app->plainAsk()->started($row)) { [$say, $meta] = $this->aloud($m, $channel); return ['say' => $this->t('Noted.') . ' ' . $say, 'meta' => $meta + ['told' => $m['id']] + self::QUOTED]; } // the next of its questions
         return ['say' => $this->t($m['state'] === 'work' ? 'Sent to {project}, which reads it at the end of what it is doing: « {text} ».' : 'Sent to {project}: « {text} ».', ['project' => $name, 'text' => self::flat($echo)]), 'meta' => ['told' => $m['id']] + self::QUOTED];
+    }
+
+    /** « laisse avancer tous mes agents »: each open one; in a project's conversation, its own. */
+    private function tellAll(string $stop): array
+    {
+        if ($this->app->locked) return ['say' => '', 'meta' => ['locked' => true]];
+        $p = $this->app->privacy(); $mine = Privacy::rank($p->spaceLevel($this->space));
+        $r = $this->app->allAlone()->tell($stop, $this->app->spaces()->rooms()[$this->space] ?? '', fn($m) => Privacy::rank($p->spaceLevel((int)$m['space'])) <= $mine);
+        return ['say' => $r['say'], 'meta' => self::QUOTED];
     }
 
     /** A session still open, an objective that waits or is under way. */

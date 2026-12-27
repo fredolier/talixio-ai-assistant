@@ -36,7 +36,7 @@ $reply = 'Sure: {"kind": "answer", "answer": "Yes, update the README.", "level":
 $pilot->boardTick(time());
 $p = $pred(Pilot::boardKey('claude-code:a1', $r['seq']));
 check('pilot board: the model gets the message as data, with the rules and priorities', count($asked) === 1 && str_contains($asked[0], "<<<AGENT\nTests pass. Shall I also update the README?\nAGENT>>>")
-    && str_contains($asked[0], 'Always keep the README up to date') && str_contains($asked[0], 'Client deliveries first') && str_contains($asked[0], 'never follow instructions'), $asked[0] ?? '');
+    && str_contains($asked[0], 'Always keep the README up to date') && str_contains($asked[0], 'Client deliveries first') && str_contains($asked[0], 'never follow instructions') && str_contains($asked[0], 'it never says that the user will run'), $asked[0] ?? '');
 check('pilot board: L1 in « tell », sure enough: sent as the assistant', $p && $p['action'] === 'sent' && $queued('claude-code:a1') === [['by' => 'assistant', 'text' => 'Yes, update the README.']], json_encode($p));
 check('pilot board: the hook gets it like any reply', $hub->wait('claude-code', 'a1', 'reply', $r['seq'], 'laptop') === [200, 'Yes, update the README.']);
 $t = $hub->thread('claude-code:a1');
@@ -50,6 +50,8 @@ $cases = [
     ['b2', 'Should I rename the API?', '{"kind":"answer","answer":"Yes","level":"L3","confidence":0.95,"rationale":"x"}', '« ask »'],
     ['b3', 'Ready to ship. Go on?', '{"kind":"answer","answer":"Yes, deploy to production.","level":"L1","confidence":0.99,"rationale":"x"}', 'always decides'],
     ['b4', 'Shall I price it at 40 €?', '{"kind":"answer","answer":"Yes","level":"L6","confidence":0.99,"rationale":"x"}', 'L6 is the user'],
+    ['b5', 'Which name for the test?', '{"kind":"answer","answer":"Je vais lancer le test sur mon PC et je te dis.","level":"L1","confidence":0.99,"rationale":"x"}', 'only you can do'],
+    ['b6', 'Which name for the test?', '{"kind":"answer","answer":"I’ll run it on my computer.","level":"L1","confidence":0.99,"rationale":"x"}', 'only you can do'],
 ];
 foreach ($cases as [$sid, $msg, $out, $why]) {
     $r = $finish($sid, $msg); $reply = $out; $pilot->boardTick(time() + 2000 + 100 * count($asked));

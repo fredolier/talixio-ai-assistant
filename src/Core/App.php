@@ -269,6 +269,7 @@ final class App
     public function taliaWake(): TaliaWake { return new TaliaWake($this); }
     public function taliaVoice(): TaliaVoice { return new TaliaVoice($this); }
     public function taliaPc(): TaliaPc { return new TaliaPc($this); }
+    public function allAlone(): AllAlone { return new AllAlone($this); } // 1.315.0: every agent told at once to go on alone
     public function missions(): Missions { return new Missions($this); } // 1.279.0: the Projects page
     public function heldNotices(): HeldNotices { return $this->heldNotices ??= new HeldNotices($this); } // 1.289.0: what waits to be grouped, or for the morning
     private ?HeldNotices $heldNotices = null;

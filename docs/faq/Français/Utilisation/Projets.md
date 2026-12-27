@@ -46,6 +46,9 @@ Projets. (1.302.0)
 
 - **« Fais avancer la boutique toute seule jusqu'à l'étape 5 »** lui dit d'enchaîner et de garder ses questions pour la fin. Sans arrêt précisé, elle va
   au bout de son plan. (1.305.0)
+- **« Laisse avancer tous mes agents »** dit la même chose à tous les agents ouverts d'un coup ; dans la conversation d'un projet, aux siens seulement.
+  *Laisser avancer tous les agents*, sous l'état de vos missions, le fait aussi : écrivez où ils s'arrêtent, ou laissez vide pour la fin de leur plan. Un
+  agent qui demande une autorisation ou vous montre quelque chose à approuver ne reçoit rien, et il est nommé. (1.315.0)
 - **« Est-ce que la boutique a bien reçu mon message ? »** répond oui avec l'heure, pas encore, ou non parce qu'elle s'était arrêtée. Ce que vous
   écrivez dans l'appli Claude ne passe pas par l'assistant : il ne peut pas le dire. (1.305.0)
 
