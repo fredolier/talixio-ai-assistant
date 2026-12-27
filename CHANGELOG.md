@@ -3,6 +3,10 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.297.0 (2026-12-27)
+- **Talia's downloads are better guarded.** The app for the phone and the program for the PC are built by one machine that cannot publish, and
+  published by another that builds nothing: a trapped component could no longer replace what your assistant fetches.
+
 ## 1.296.0 (2026-12-27)
 - **The wake word « Talia » learns better.** Its training heard synthetic voices that did not say the word properly; they are out, and hours of
   real people reading in French and English now teach it what is not « Talia ». A model reaches your phone only once it hears at least four

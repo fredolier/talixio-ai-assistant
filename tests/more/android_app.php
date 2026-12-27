@@ -112,6 +112,14 @@ $keys = [];
 foreach (['jks', 'keystore'] as $e) foreach (['', 'app/', 'core/'] as $d) $keys = array_merge($keys, glob("$root/android/$d*.$e") ?: []);
 check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
 
+// 1.297.0: a package fetched by a build cannot replace what is published: the build can only read, and the job that can write runs none of it
+foreach (glob("$root/.github/workflows/*.yml") ?: [] as $f) {
+    $jobs = preg_split('/^  (?=[\w-]+:$)/m', explode("\njobs:\n", (string)file_get_contents($f))[1] ?? '');
+    $top = explode("\njobs:\n", (string)file_get_contents($f))[0];
+    $loose = array_filter($jobs, fn($j) => str_contains($j, 'contents: write') && preg_match('/checkout@|setup-\w+@|\bpip |\bgradle |\bnpm |\bcomposer |secrets\./', $j));
+    check('ci: ' . basename($f) . ' builds without the right to write, and publishes without building', !str_contains($top, 'contents: write') && str_contains($top, "\npermissions:") && !$loose);
+}
+
 // 1.131.0: a test build before the owner's key exists, beside the signed app; the workflow falls back to it, never a key in the repository
 $wf = $read('.github/workflows/android-release.yml');
 check('android: the test build has its own id and version, so it installs beside the signed app', str_contains($gradle, 'applicationIdSuffix = ".test"') && str_contains($gradle, 'versionNameSuffix = "-test"'));
