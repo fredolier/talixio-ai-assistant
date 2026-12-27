@@ -1,6 +1,6 @@
 // The agent board: what a proposed answer comes from, to forget or to keep.
 
-const AB_SOURCE = () => ({ priority: t('Your priorities'), rule: t('Standing rules'), night: t('Night mandate'), learned: t('A rule you confirmed'), belief: t('What it knows of you'),
+const AB_SOURCE = () => ({ priority: t('Your priorities'), rule: t('Standing rules'), night: t('Night mandate'), learned: t('A rule you confirmed'), trial: t('A rule on trial, from one answer of yours'), belief: t('What it knows of you'),
   decision: t('An earlier answer of yours'), words: t('What you said lately'), task: t('What you asked this session'), dossier: t('The dossier of this project') });
 /** 1.278.0: one source on a line: its kind, its words, what you said since that sets it aside, and what you can do with it. */
 function abSource(x) {
@@ -8,6 +8,11 @@ function abSource(x) {
   return `<li><div><span class="muted small">${esc(AB_SOURCE()[x.kind] || x.kind)}${x.ts ? ' · ' + esc(abWhen(x.ts)) : ''}</span> <span class="no-i18n">${esc(x.text)}</span>
     ${x.dropped ? `<div class="muted small">${esc(t('Set aside by your words ({date}):', { date: abWhen(x.dropped.ts) }))} <span class="no-i18n">« ${esc(x.dropped.by)} »</span></div>` : ''}</div>
     ${x.forget ? `<span class="ab-src-acts">${act('forget', t('Forget'))}${x.dropped ? act('keep', t('It still counts')) : ''}</span>` : ''}</li>`;
+}
+/** The rule on trial a proposal rests on first: sending that proposal confirms it. */
+function abTrial(list) {
+  const x = list?.[0], id = +(/^trial:(\d+)$/.exec(x?.ref || '')?.[1] || 0);
+  return id && !x.dropped ? { id, text: x.text } : null;
 }
 /** The card's « Comes from »: nothing for an answer kept from before its sources were. */
 function abSources(list) {

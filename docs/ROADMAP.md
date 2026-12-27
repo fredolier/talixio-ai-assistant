@@ -14,6 +14,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### Decisions that teach (`docs/design/director-knowledge.md` §4.2)
+- Done (1.300.0): one answer at L4 or above gives a rule on trial, one confirmation makes it count, and L4 may then be answered alone.
+- Left: the rules given to the sessions themselves (their hook, the agent team), so that they do not even ask; reading the question apart from the
+  report, so that a word in passing does not hold an answer back; a second agent's opinion on hard choices; Talia saying which rule a proposal rests on.
+
 ### Working with the sessions as well as in Claude's own app
 - Done (1.289.0): fewer notifications (`HeldNotices`): news grouped, a silent night.
 - Done (1.290.0): what the agents make, put away by project and kind (`AgentFiles`), shown in Projects.

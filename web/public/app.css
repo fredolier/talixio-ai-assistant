@@ -2029,7 +2029,7 @@ div.pl-dict textarea { padding-right: 46px; }
 .ab-kdec{list-style:none;margin:0;padding:0}
 .ab-krules{list-style:none;margin:0 0 8px;padding:0}
 .ab-krule{border:1px solid var(--border);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);margin:6px 0}
-.ab-krule-proposed{border-style:dashed}
+.ab-krule-proposed,.ab-krule-trial{border-style:dashed}
 .ab-krule-acts{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:6px}
 .ab-kdec li{border-top:1px solid var(--border);padding:var(--sp-2) 0}
 .ab-kq{font-size:.9em;color:var(--muted-foreground)}

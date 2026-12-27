@@ -334,6 +334,7 @@ final class App
     public function teamMissions(): TeamMissions { return new TeamMissions($this); }
     public function objectives(): Objectives { return new Objectives($this); } // 1.243.0: point, decisions and wake of an objective
     public function teamVisibility(): TeamVisibility { return new TeamVisibility($this); }
+    public function lessons(): Lessons { return new Lessons($this); }
     public function knowledge(): Knowledge { return $this->knowledge ??= new Knowledge($this); }
     public function google(): Google { return new Google($this); }
     public function microsoft(string $purpose = ''): Microsoft { return new Microsoft($this, $purpose); }
