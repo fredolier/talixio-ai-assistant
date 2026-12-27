@@ -28,7 +28,7 @@ REAL = {"real": 60_000, "read": 60_000, "talk": 10_000}  # after each round, how
 THRESHOLDS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.98, 0.99)  # the server takes none above 0.99 (TaliaWake::threshold)
 PATIENCES = (1, 2, 3, 4)
 HEAVIER = 12  # how much more a false wake costs at the end of a round, at most
-MOST_FALSE_WAKES = 0.6  # an hour of real audio, when the threshold is chosen
+MOST_FALSE_WAKES = 0.5  # an hour of real audio, when the threshold is chosen
 HOUR = 3600 / 0.08
 
 
