@@ -122,6 +122,13 @@ $deduced = function (array $levels) use ($k, $l, $st, $cards) {
     return $l->covers([['ref' => 'learned:' . $st->db->lastInsertId()]], 'L4', $cards, 'x');
 };
 check('values: nor one deduced from answers at L6, at an unknown level, or only technical', !$deduced(['L6', 'L6', 'L6']) && !$deduced(['L4', 'L4', 'L5']) && !$deduced(['L4', '', 'L4']) && !$deduced(['L2', 'L2', 'L2']) && !$deduced([]) && $deduced(['L4', 'L3', 'L4']));
+$deduced(['L6', 'L4', 'L4']); $mixed = max(array_column($k->rules(), 'id'));
+$k->forgetDecision(min($k->rule($mixed)['evidence']));
+check('values: forgetting the L6 answer behind a rule does not free it', !$l->covers([['ref' => "learned:$mixed"]], 'L4', $cards, 'x'));
+$one = $k->recordDecision(['id' => 'z', 'machine' => 'laptop', 'cwd' => '/w/cards'], 'Tell it?', 'Say it', 'you', 'L4');
+$st->q("INSERT INTO fk_rules(project, text, status, evidence, created, level) VALUES(?, 'Say it once', 'confirmed', ?, 1, 'L4')", [$cards, json_encode([$one])]); $single = (int)$st->db->lastInsertId();
+$k->forgetDecision($one);
+check('values: a rule drawn from one answer keeps its own level when that answer is forgotten', $l->covers([['ref' => "learned:$single"]], 'L4', $cards, 'x'));
 $say = ['lessons' => []]; while ($l->learn(time()));
 $say = ['against' => [['rule' => $r2, 'answer' => $e3], ['rule' => 777, 'answer' => $e3], ['rule' => $r3, 'answer' => 1]]];
 $k->recordDecision(['id' => 'y', 'machine' => 'laptop', 'cwd' => '/w/other'], 'Which way?', 'The long one', 'you', 'L4'); $eo = $last();

@@ -135,6 +135,8 @@ final class Lessons
     private static function levelOf(array $r): string
     {
         $levels = array_column($r['decisions'], 'level');
+        // an answer forgotten since is not known any more; a rule drawn from that one alone has kept its level
+        if (count($r['decisions']) < count($r['evidence']) && !(count($r['evidence']) === 1 && $r['level'] !== '')) return '';
         if ($r['level'] !== '') $levels[] = $r['level'];
         return !$levels || in_array('', $levels, true) ? '' : max($levels);
     }
