@@ -4,6 +4,10 @@
 Settings → *Run checks* (or `sudo talixio doctor`, under Docker
 `docker exec talixio-<you> talixio doctor`): each line in red tells you what is wrong.
 
+## You have an error in front of you
+Paste the message or the log in the conversation, or attach a screenshot with « what should I do? ». The assistant says what failed, one next step, and
+offers to have the project fixed when it is about code. It works for the log of a GitLab job too. (1.305.0)
+
 ## The assistant is slow
 Settings → *Speed*, beside *Run checks*: how long a memory search, a page or the first word of an answer takes on this
 server, with the figures of the version before and a verdict (fast, slow, too slow). The assistant measures itself about

@@ -44,6 +44,22 @@ Projets. (1.302.0)
 - Un agent qui demande une **autorisation** (lancer une commande) ne reçoit jamais son accord par une phrase : utilisez ses boutons. Depuis une
   conversation confidentielle, vos mots ne sont pas transmis directement : l'assistant vous demande d'abord.
 
+- **« Fais avancer la boutique toute seule jusqu'à l'étape 5 »** lui dit d'enchaîner et de garder ses questions pour la fin. Sans arrêt précisé, elle va
+  au bout de son plan. (1.305.0)
+- **« Est-ce que la boutique a bien reçu mon message ? »** répond oui avec l'heure, pas encore, ou non parce qu'elle s'était arrêtée. Ce que vous
+  écrivez dans l'appli Claude ne passe pas par l'assistant : il ne peut pas le dire. (1.305.0)
+
+## Ce que je ne sais pas encore faire
+Quand l'assistant n'a aucun moyen de faire ce que vous demandez, il le dit, fait ce qu'il peut, et note votre demande. (1.305.0)
+- La liste est repliée sous l'état de vos missions. « Qu'est-ce que tu ne sais pas encore faire ? » la lit.
+- *Préparer* ouvre une session de votre équipe d'agents, qui prépare l'amélioration en brouillon, à relire. Choisissez d'abord le dépôt dans
+  *Réglages → Comptes connectés → Mon équipe d'agents*, « Dépôt des améliorations ».
+- **« Apprends à le faire »**, juste après une demande, la note et lance la préparation. À la voix, elle est seulement notée tant que vous n'avez pas
+  permis d'ouvrir une session à la voix.
+- « Préparer les améliorations sans me demander » les lance sans vous : une à la fois, cinq par semaine au plus, sur votre forfait. Jamais une demande
+  notée pendant la lecture d'un mail, d'une page ou d'un fichier, ni venue d'un espace confidentiel.
+- Rien n'est installé sans vous : une amélioration arrive avec une mise à jour, comme les autres.
+
 ## Un projet à la fois
 Sous *Par projet*, choisissez un projet : la page ne montre plus que ses missions, et il a **sa propre conversation**. Ce que vous y confiez y
 est rangé, et *Nettoyer* ne touche que ses missions. Le chiffre à côté d'un projet compte ce qui vous attend. *Toutes les missions* ramène à

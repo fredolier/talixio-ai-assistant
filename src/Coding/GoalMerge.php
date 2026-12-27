@@ -42,6 +42,7 @@ final class GoalMerge
 
     private function allowed(array $g): bool
     {
+        if ($this->app->gaps()->prepares((string)$g['session'])) return false; // 1.305.0: a change of the assistant itself, the person looks at it first
         if (HouseRules::on('approvals') || !$this->app->cfg->teamReview || !$this->app->team()->configured()) return false; // without a review, no merge is asked from here
         try {
             foreach ($this->app->codeRepositories()->all()['repositories'] as $r) if ($r['name'] === AgentHub::projectOf((string)$g['cwd'])) return $r['merge'] === true && $r['merge_locked'] === '';

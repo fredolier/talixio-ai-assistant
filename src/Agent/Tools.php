@@ -19,7 +19,7 @@ final class Tools
 
     /** Always sent when tools are focused: memory, search, reading. */
     private const CORE = ['memory_read', 'memory_append', 'memory_replace', 'skill_read', 'search_memory', 'web_search', 'fetch_url',
-        'file_read', 'kb_search', 'kb_find', 'kb_related', 'kb_list', 'common_search', 'common_read', 'mind_observe', 'space_notes', 'list_tasks', 'script_run'];
+        'file_read', 'kb_search', 'kb_find', 'kb_related', 'kb_list', 'common_search', 'common_read', 'mind_observe', 'gap_note', 'space_notes', 'list_tasks', 'script_run'];
 
     /**
      * The other tools by group: [name prefixes, words in the conversation that call for them, what the group does].
@@ -718,6 +718,7 @@ final class Tools
         (new AgentTools($this, $this->app))->register(); // the agent board's tools (moved out in 1.121.0)
         (new CommonsTools($this, $this->app))->register(); // the firm's common library, when the server has one (1.259.0)
         (new MissionTools($this, $this->app))->register(fn(int $space) => $this->visibleSpace($space)); // everything entrusted, whoever carries it out (1.279.0)
+        $this->app->gaps()->register($this); // what was asked and cannot be done yet (1.305.0)
         (new TeamTools($this, $this->app))->register(); // my agent team, Talixio Agent Network (1.138.0)
         (new InfraTools($this, $this->app))->register(); // the machines' state, read (talixio-debian D-5)
         $this->app->infraTeam()->register($this); // 1.209.0 (J5-1): the actions the team's infrastructure pilot proposed
@@ -1402,7 +1403,7 @@ final class Tools
      */
     public const READS = ['missions', 'goal_point', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'visibility', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'agents_knowledge', 'agents_list', 'agents_rules', 'app_get', 'app_list', 'ask_director', 'board_changes', 'board_get', 'board_list', 'browser_api_calls', 'browser_back', 'browser_open', 'browser_read',
         'browser_screenshot', 'calendar_events', 'check_inbox', 'common_list', 'common_read', 'common_search', 'contact_find', 'decide', 'directive_inbox', 'directive_status', 'directive_tell', 'eurlex_get', 'eurlex_search',
-        'fetch_url', 'file_read', 'forecast', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
+        'fetch_url', 'file_read', 'forecast', 'gap_note', 'judilibre_get', 'judilibre_search', 'kb_find', 'kb_inbox', 'kb_list', 'kb_recent',
         'kb_related', 'kb_search', 'kb_versions', 'legifrance_get', 'legifrance_search', 'list_jobs', 'list_tasks', 'mail_draft', 'mail_list', 'mail_read', 'mail_triage',
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
         'skill_read', 'space_notes', 'spaces', 'spotify_now', 'team_missions', 'team_proposals', 'team_repository_list', 'team_session_list', 'tools_more', 'indicators', 'loose_ends', 'usage_report', 'watch_events', 'watchers_list', 'web_search'];

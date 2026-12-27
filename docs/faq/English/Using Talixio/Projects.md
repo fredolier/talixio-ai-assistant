@@ -42,6 +42,22 @@ At 8:00, one notification says how many things wait for you and what your agents
 - An agent that asks for a **permission** (to run a command) is never answered by a sentence: use its buttons. From a confidential conversation,
   your words are not passed on directly: the assistant asks you first.
 
+- **« Let the web shop go on alone until step 5 »** tells it to carry on and keep its questions for the end. Without a stop, it goes to the end of its
+  plan. (1.305.0)
+- **« Did the web shop get my message? »** answers yes with the time, not yet, or no because it had stopped. What you write in the Claude app does
+  not go through the assistant: it cannot tell. (1.305.0)
+
+## What I cannot do yet
+When the assistant has no way to do what you ask, it says so, does what it can, and notes your request. (1.305.0)
+- The list is folded under where your missions stand. « What can't you do yet? » reads it.
+- *Prepare it* opens a session of your agent team, which prepares the improvement as a draft to review. Choose the repository first in *Settings →
+  Connected accounts → My agent team*, "Repository of the improvements".
+- **« Learn to do it »**, right after a request, notes it and starts the preparation. By voice, it is only noted until you allow opening a session by
+  voice.
+- "Prepare the improvements by itself" starts them without you: one at a time, five a week at most, on your plan. Never a request noted while
+  reading a mail, a page or a file, nor one from a confidential space.
+- Nothing is installed without you: an improvement comes with an update, like the others.
+
 ## One project at a time
 Under *By project*, choose a project: the page shows its missions only, and it has **its own conversation**. What you entrust there is filed
 there, and *Clean up* touches only its missions. The number beside a project counts what waits for you. *All the missions* leads back to

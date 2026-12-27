@@ -22,6 +22,34 @@ final class TaliaApp
         return ['available' => (bool)$ok, 'version' => $ok ? $meta['version'] : null, 'size' => $ok ? (int)filesize($this->path()) : 0, 'sha256' => $ok ? ($meta['sha256'] ?? null) : null];
     }
 
+    // ---------- the version on the phone (1.305.0) ----------
+
+    private const PHONE = 'talia.phone';
+
+    /** The app says its version with each request (Session.kt): kept when it asks what the server offers. */
+    public function seen(string $ua): void
+    {
+        if (preg_match('#^Talia/(\d+\.\d+\.\d+)#', $ua, $m)) $this->app->store->set(self::PHONE, $m[1]);
+    }
+
+    public static function asksVersion(string $text): bool
+    {
+        $t = mb_strtolower(CodeSessionAsk::plain($text)); $app = "(?:l'app(?:li(?:cation)?)?\\s+(?:de\\s+)?|the\\s+)?talia(?:'s app|\\s+app)?(?:\\s+(?:sur mon téléphone|android|on my phone))?";
+        return (bool)preg_match('/^' . CodeSessionAsk::ASIDE . "(?:(?:ai-je|est-ce que j'ai|j'ai|do i have|have i got)\\s+(?:bien\\s+)?(?:la|the)\\s+(?:bonne|dernière|right|latest)\\s+version\\s+(?:de|d'|of)\\s*$app|(?:est-ce que\\s+)?$app\\s+est(?:-elle| elle)?\\s+(?:bien\\s+)?à jour|(?:quelle version de|which version of)\\s+$app(?:\\s+(?:ai-je|j'ai|do i have))?|is\\s+$app\\s+up to date)$/u", $t);
+    }
+
+    public function versionText(): string
+    {
+        $mine = (string)$this->app->store->get(self::PHONE, ''); $offered = (string)($this->info()['version'] ?? ''); $v = ['mine' => $mine, 'offered' => $offered];
+        return I18n::t($this->app, match (true) {
+            $offered === '' && $mine === '' => 'This assistant does not offer the Talia app yet: Settings → Talia.',
+            $offered === '' => 'Your phone has Talia {mine}. This assistant offers none to compare it with.',
+            $mine === '' => 'This assistant offers Talia {offered}. I have not seen your phone\'s yet: open Talia on it, then ask me again.',
+            self::newer($offered, $mine) => 'No: your phone has Talia {mine}, and {offered} is ready. Open Talia on the phone and accept the update.',
+            default => 'Yes: your phone has Talia {mine}, the latest this assistant offers.',
+        }, $v);
+    }
+
     /**
      * 1.133.0: where the repository's CI puts the app unsigned (a release « talia-build », updated at each version), the
      * server signs it with its own key (ApkSigner) and serves it: the owner has nothing to do. On by itself on a server
