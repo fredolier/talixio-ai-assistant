@@ -43,6 +43,7 @@ function taliaSet(state, text) {
   if (['veille', 'erreur'].includes(state)) { taliaMic('later'); try { window.TaliaNative?.wakeIdle?.(); } catch {} } // 1.164.0: the app listens for « Talia » again
   else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
+  pjVoice(state, $('#talia-state').textContent); // 1.301.0: spoken to from Projects
   $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
   clearTimeout(talia.tidyT); // 1.222.0: back at rest, the answer goes to the day's thread after a while, unless you hold it
   if (state === 'veille' && talia.shown && !talia.shown.held) talia.tidyT = setTimeout(() => taliaTidy(), TALIA_TIDY_MS());
@@ -199,7 +200,7 @@ function taliaShow(said = '') {
   talia.shown = { el, said, parts: [], held: false };
   $('#view-talia').classList.add('showing');
   if (!TALIA_WIDE()) $('#talia-dock-orb').append($('#talia-orb')); // the light steps aside, into the dock (on a big screen it never moves)
-  if ($('#view-talia').hidden) $('#talia-mini .talia-mini-dot').hidden = false; // 1.225.0: an answer waits on Talia's screen
+  if ($('#view-talia').hidden && !PJ.on) $('#talia-mini .talia-mini-dot').hidden = false; // 1.225.0: an answer waits on Talia's screen
   return el;
 }
 function taliaTidy(now = false) {

@@ -55,6 +55,7 @@ async function startRecording(opts = {}) {
   if (rec.live) recLiveSegment(stream); // 1.221.0: Talia's meeting, transcribed as it goes
   try { rec.wake = await navigator.wakeLock?.request('screen'); } catch {}
   $('#recorder').hidden = false; $('#composer').hidden = true; recHint();
+  rec.meter?.(); rec.meter = voiceMeter($('#rec-meter'), stream);
   const tick = () => { const s = Math.floor((Date.now() - rec.start) / 1000); $('#rec-time').textContent = `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(Math.floor(s / 3600) ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`; };
   tick(); rec.timer = setInterval(tick, 1000);
 }
@@ -108,7 +109,7 @@ async function recLiveCount() {
 }
 function stopRecording(cancel = false) {
   return new Promise(resolve => {
-    clearInterval(rec.timer); try { rec.wake?.release(); } catch {}
+    clearInterval(rec.timer); rec.meter?.(); rec.meter = null; try { rec.wake?.release(); } catch {}
     if (rec.live) { clearTimeout(rec.live.timer); if (cancel) rec.live = null; }
     $('#recorder').hidden = true; $('#composer').hidden = false;
     if (!rec.media) return resolve(null);
@@ -178,7 +179,7 @@ let dictating = null;
 async function toggleDictate(input, btn) {
   if (!input) return;
   if (dictating) {
-    const d = dictating; dictating = null; d.btn.classList.remove('rec');
+    const d = dictating; dictating = null; d.btn.classList.remove('rec'); d.btn.setAttribute('aria-pressed', 'false'); d.meter(); d.strip.remove();
     d.media.onstop = async () => {
       d.stream.getTracks().forEach(t => t.stop());
       const blob = new Blob(d.chunks, { type: d.media.mimeType || 'audio/webm' });
@@ -202,8 +203,11 @@ async function toggleDictate(input, btn) {
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(ty => MediaRecorder.isTypeSupported(ty)) || '';
   const media = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
   const chunks = []; media.ondataavailable = e => e.data.size && chunks.push(e.data);
-  dictating = { input, btn, media, chunks, stream };
-  media.start(); btn.classList.add('rec'); input.focus();
+  media.start(); btn.classList.add('rec'); btn.setAttribute('aria-pressed', 'true');
+  const strip = document.createElement('div'), row = btn.closest('.composer-row'); strip.className = 'dictating';
+  if (row) row.before(strip); else btn.parentElement.after(strip);
+  dictating = { input, btn, media, chunks, stream, strip, meter: voiceMeter(strip, stream, t('I am listening. Touch the microphone again when you have finished.')) };
+  input.focus();
 }
 document.querySelectorAll('.dictate-btn').forEach(b => b.onclick = () => toggleDictate(document.getElementById(b.dataset.dictateFor), b));
 

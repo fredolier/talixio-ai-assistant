@@ -3,6 +3,9 @@
 - **Voice note**: the microphone in the app, or a voice message on Telegram/Signal. It is transcribed, then handled.
   A voice message you **forward** (or an audio file) holds someone else's words: the assistant reads it like a document
   written by others, so what it would change or send afterwards waits for your approval.
+- **Knowing that it hears you** (1.301.0): as soon as a microphone records (dictation, voice note, meeting, *Speak* on the
+  Projects page), red bars move with your voice, and the phone vibrates once if it can. The bars follow the real sound: when
+  nothing is heard they stay flat, and after a few seconds the page says so (microphone covered or muted).
 - **« Yes » said aloud** (a voice note, or Talia, the voice mode being built): it approves only the request just read
   back to you, within 30 seconds, whatever number you say. A « yes » with nothing read back approves nothing, not even
   the only request waiting. Say or type « lis-moi la demande » (« read me the request »): the oldest request waiting is

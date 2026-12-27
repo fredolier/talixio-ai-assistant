@@ -152,7 +152,6 @@ function appendMessages(list, notify = false) {
   const thread = $('#thread');
   if (!list.length) { if (!thread.children.length) thread.append(emptyState()); return; }
   $('#empty')?.remove();
-  if (notify && list.some(m => m.channel === 'mission') && pjShown()) pjLoad(); // the list follows at once
   const initial = !state.lastId, top = thread.scrollTop;
   const aside = !initial && list.every(m => m.channel === 'mission') && thread.scrollHeight - top - thread.clientHeight > 80; // news does not pull away from what is being read
   for (const m of list) {
@@ -167,6 +166,7 @@ function appendMessages(list, notify = false) {
   if (initial) thread.style.scrollBehavior = 'auto'; // opening the app: straight to the latest message
   thread.scrollTop = aside ? top : thread.scrollHeight;
   thread.style.scrollBehavior = '';
+  if (notify && list.some(m => m.channel === 'mission') && pjShown()) pjLoad().then(() => { if (!aside) pjNews(); }); // the list follows at once
 }
 
 /** Older messages, added above the ones shown (keeps the scroll position). */

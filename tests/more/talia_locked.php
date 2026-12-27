@@ -43,6 +43,19 @@ $r = $say('lis-moi la question', true);
 check('talia locked: reading stays allowed', str_contains($r, 'Garder'), $r);
 $both('an answer to a session', 'retirer', fn() => (bool)$app->store->q("SELECT 1 FROM agent_commands WHERE session = 'claude-code:q'")->fetchColumn());
 
+// 1.301.0: an agent named in the sentence, even when what it asks was read before
+$app->store->q('INSERT INTO agent_sessions(id, agent, machine, cwd, state, question, last_message, started, updated, seen, seq) VALUES(?,?,?,?,?,?,?,?,?,0,1)',
+    ['claude-code:named', 'claude-code', 'pc', '/home/dev/billing', 'waiting', '', "Which way?\n\nA) Lines\nB) Total", $now - 120, $now - 60]);
+$app->store->q("INSERT INTO agent_events(session, ts, who, kind, text) VALUES('claude-code:named', ?, 'you', 'prompt', 'Fix the total')", [$now - 120]);
+$r = $say('réponds à billing', true);
+check('talia locked: what a named agent asks may be heard', str_contains($r, 'Which way?'), $r);
+$named = fn(): int => (int)$app->store->q("SELECT COUNT(*) FROM agent_commands WHERE session = 'claude-code:named'")->fetchColumn();
+$both('« answer billing: A »', 'réponds à billing : A', fn() => $named() === 1);
+$both('« tell billing to … »', 'dis à billing de garder les centimes', fn() => $named() === 2);
+$app->gestures(); $app->store->q("INSERT INTO gestures(title, kind, status, created) VALUES('Tag the release', 'label', 'waiting', ?)", [$now]);
+$gesture = fn(): bool => $app->store->q("SELECT status FROM gestures WHERE title = 'Tag the release'")->fetchColumn() !== 'waiting';
+$say('lis-moi le geste', true); $both('« geste fait »', 'geste fait', $gesture);
+
 if ($team) {
     $sent = fn(string $path): bool => (bool)array_filter(array_map(fn($l) => json_decode($l, true), explode("\n", (string)file_get_contents($log))), fn($q) => ($q['method'] ?? '') === 'POST' && str_contains((string)$q['path'], $path));
     file_put_contents("$log.sessions", json_encode(['sessions' => [], 'projects' => [['name' => 'demo', 'rules' => ['companion']]]]));

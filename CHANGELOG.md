@@ -3,6 +3,20 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.301.0 (2026-12-27)
+- **All your agents from one conversation, by voice too.** In Projects, « where are we? » answers at once: how many wait for you, what each one asks
+  with its options, what is stuck, what moves. No AI model is used for it. The same to Talia, who reads the first question to you.
+- **« Answer billing: A »** goes straight to that session, typed or said, without one more approval: the words are yours. If two agents fit the
+  name, nothing is sent and you are asked which one. An agent that asks for a permission still waits for its buttons.
+- **A *Speak* button in Projects**: say a sentence, hear the answer, and find both in the conversation. After reading a question, it listens again.
+- **News in Projects shows the question itself**, with what answers it, instead of only saying that there is one.
+- **Every microphone shows that it hears you**: as soon as it records (dictation, voice note, meeting, *Speak*), bars move with your voice, and the
+  phone vibrates once. Nothing moves when nothing is heard; after a few seconds of silence it says so.
+- **« A » answers the question you were read, never a later one**: if the agent asks something else since, nothing is sent and the new question is
+  read to you; a request to approve shows the question and the option's words. A title never takes an answer meant for the project of that name.
+- What the agents wrote counts as other people's words: right after the assistant has read it, what it stops or starts asks for your yes.
+- What you tell the assistant in your own words is passed on with the name of the agent on the request, not a number.
+
 ## 1.300.0 (2026-12-27)
 - **Your answers to the agents teach the assistant, from the first one.** On questions of product, business or values, one answer gives a rule on trial, for its project. The
   next proposal rests on it and shows it; press *Send this answer*, and the rule is confirmed. An answer the other way withdraws it.

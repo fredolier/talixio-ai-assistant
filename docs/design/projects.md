@@ -49,6 +49,18 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   folder. A file from the team's machines has the origin `session`: outside writing for what reads it, its page scripted in the sandbox.
   A file of a mission (`team`) never runs scripts.
 
+- **Steered by a sentence** (1.301.0, `MissionTalk`, called by `QuickAnswers`, no model): « where are we? » and « answer <name>: … », typed or
+  said, in the French or English a person uses. The bare « where are we? » is taken only here and aloud in the general conversation:
+  elsewhere it is about what was being said. What an agent asks is quoted there, short and between « », as Talia already did when she reads
+  a question; the news still never quotes it: the page shows the question itself under the news (`pjNews`).
+  A short answer (« A », « yes », a place) is kept to the turn last said in a conversation (`Missions::told`, `turn`); a request to approve is pinned to
+  its turn too. Titles come from a machine's report: with a project of the same name, both are named and nothing is sent. These messages carry `trust`.
+- **The person's words go without an approval** when they name the agent themselves, as when they type on its card. Not from an e-mail, a
+  scheduled task or a relayed message, not while other people's words are at hand, not from a conversation above Internal, not aloud when
+  `agent_answer` was made stricter: the model then asks first (`mission_answer`). A name that fits two agents sends nothing. A permission is
+  never given by a sentence. The name is looked for before the answer to a question read aloud, so that « answer X » never goes to Y.
+- ***Speak*** (`web/app/486-projects-voice.js`) is Talia's own ear and voice, with this conversation as the space: no second voice engine.
+
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),
   read only. `Missions.php`: the list, the words, the marks (`mission_marks`: project, read), what the person decides, sent to
