@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.309.1 (2026-12-27)
+- **Talia understands your language, even a single word.** « Allô » could come back in Russian: the language was guessed at each sentence.
+  When the interface is in French, what you say to Talia and dictate is now read as French, on the PC, the web page and the Android app.
+  Settings → Documents → *Language I speak* chooses another one, or leaves it recognised each time. Meetings are unchanged.
+- **talia-pc listens better.** After Enter, ask your question at once. « Talia » alone opens the microphone again, and a sentence
+  not understood is asked again, without Enter. Its own signal and the key pressed are no longer taken for a voice, which could end
+  the listening before you spoke; the first word is kept, a soft voice is heard, and the noise of the place is taken into account.
+- talia-pc writes its accents correctly in MobaXterm and Git Bash.
+
 ## 1.309.0 (2026-12-27)
 - **Talia on a PC connects by itself.** Open talia-pc.exe: your assistant opens in the browser and asks whether to connect this PC.
   Accept, and Talia listens. No address, no code, no command to copy. The program downloaded from your assistant knows its address.

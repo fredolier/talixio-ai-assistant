@@ -1655,7 +1655,7 @@ final class Web
         if (!str_starts_with((string)$f['mime'], 'audio/') && !str_starts_with((string)$f['mime'], 'video/')) $this->fail(400, 'not an audio recording');
         $space = (int)($body['space'] ?? 0); // dictated in this space: transcribed by its rules (1.41.3)
         if ($space && $this->app->spaces()->get($space)) $this->app->setSpace($space);
-        try { $text = $this->app->transcriber()->transcribe($f, false); }
+        try { $text = $this->app->transcriber()->spoken()->transcribe($f, false); }
         catch (TranscriptionBusy $e) { Log::info('transcription: ' . $e->getMessage()); $this->app->library()->purgeFile($id); $this->fail(503, $e->say($this->app)); } // fail() exits: the finally would not run
         finally { $this->app->library()->purgeFile($id); } // dictation leaves nothing behind
         return ['text' => trim($text)];
@@ -1689,7 +1689,7 @@ final class Web
                 $t0 = microtime(true);
                 try {
                     if ($mode === 'off') throw new \RuntimeException('Transcription is off. Turn it on in Settings → Voice.');
-                    $text = trim((new Transcriber($this->app, $cfg))->transcribe($f, false)); $error = '';
+                    $text = trim((new Transcriber($this->app, $cfg))->spoken()->transcribe($f, false)); $error = '';
                 } catch (\Throwable $e) { $text = ''; $error = $e->getMessage(); }
                 $results[] = ['service' => $mode, 'label' => $names[$mode] ?? $mode, 'text' => $text, 'error' => $error, 'ms' => (int)round((microtime(true) - $t0) * 1000)];
             }
@@ -1714,7 +1714,7 @@ final class Web
         $tmp = sys_get_temp_dir() . '/talixio-hear-' . bin2hex(random_bytes(6)) . ".$ext";
         if (!move_uploaded_file((string)$f['tmp_name'], $tmp) && !copy((string)$f['tmp_name'], $tmp)) $this->fail(500, 'Upload failed.');
         $t0 = microtime(true);
-        try { $text = $this->app->transcriber()->transcribe(['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"], false); }
+        try { $text = $this->app->transcriber()->spoken()->transcribe(['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"], false); }
         catch (TranscriptionBusy $e) { @unlink($tmp); Log::info('transcription: ' . $e->getMessage()); $this->fail(503, $e->say($this->app)); } // fail() exits: no finally
         finally { @unlink($tmp); }
         return ['text' => trim($text), 'ms' => (int)round((microtime(true) - $t0) * 1000)]; // 1.203.0: the transcription alone

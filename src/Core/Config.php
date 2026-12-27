@@ -93,6 +93,7 @@ final class Config
     public string $teamLibraryFolder = '';      // the one folder it may read ('' = the whole library)
     public string $voiceClasses = '';           // 1.118.0: « mail_send = C »: a « yes » said aloud made stricter for an action (VoiceRules)
     public string $transcribeLexicon = '';      // 1.112.0: « Talia = Thalia, Tahlia; Talixio »: your proper names for transcription
+    public string $spokenLang = 'auto';         // 1.309.1: the language the person speaks (Transcriber::spoken)
     public string $meetingTier = 'standard';
     public int $voiceNoteMaxSeconds = 180;       // longer audio is treated as a meeting recording
     public bool $visionIndex = true;             // library: describe images and read scanned PDFs with the fast model
@@ -354,6 +355,7 @@ final class Config
                 default => 'off',
             };
         }
+        $c->spokenLang = isset(Transcriber::SPOKEN[$l = strtolower($e('TALIXIO_SPOKEN_LANG', 'auto'))]) ? $l : 'auto';
         $c->transcribeLexicon = mb_substr($e('TALIXIO_TRANSCRIBE_LEXICON', ''), 0, 4000);
         $c->voiceClasses = mb_substr($e('TALIXIO_VOICE_CLASSES', ''), 0, 2000);
         $c->teamReview = !in_array(strtolower(trim($e('TALIXIO_TEAM_REVIEW', '1'))), ['0', 'off', 'false', 'no'], true);
