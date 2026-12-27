@@ -6728,5 +6728,6 @@ window.I18N.fr = {
   "Several could hear it: {list}. Say it again with the project and the title of the one you mean.": "Plusieurs peuvent l'entendre : {list}. Redites-le avec le projet et le titre de celui que vous voulez.",
   "Nothing was sent: here is what it asks now.": "Rien n'est envoyé : voici ce qu'il demande maintenant.",
   "{project} asks for a permission first: decide it with its buttons, in Projects.": "{project} demande d'abord une autorisation : décidez-la avec ses boutons, dans Projets.",
-  "Sent to {project}, which reads it at the end of what it is doing: « {text} ».": "Envoyé à {project}, qui le lira à la fin de ce qu'il fait : « {text} »."
+  "Sent to {project}, which reads it at the end of what it is doing: « {text} ».": "Envoyé à {project}, qui le lira à la fin de ce qu'il fait : « {text} ».",
+  "Unlock the phone for that, then ask again: nothing was done.": "Déverrouillez le téléphone pour cela, puis redemandez : rien n'a été fait."
 };

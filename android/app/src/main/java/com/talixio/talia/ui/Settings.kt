@@ -50,8 +50,8 @@ fun Switch(title: String, why: String, on: Boolean, onTouch: () -> Unit) =
     }
 
 @Composable
-private fun Row_(title: String, why: String, action: String, color: Color = Ink.text, onTouch: () -> Unit) =
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTouch).heightIn(min = 64.dp).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Row_(title: String, why: String, action: String, color: Color = Ink.text, onTouch: (() -> Unit)? = null) =
+    Row(Modifier.fillMaxWidth().then(if (onTouch != null) Modifier.clickable(role = Role.Button, onClick = onTouch) else Modifier).heightIn(min = 64.dp).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 14.dp)) { Say(title, style = Type.strong, color = color); if (why.isNotEmpty()) Say(why, style = Type.small, color = Ink.quiet) }
         if (action.isNotEmpty()) Say(action, style = Type.small, color = Ink.brand)
     }
@@ -80,6 +80,7 @@ fun Settings(m: TaliaModel, a: Allowed, q: Quick) = Column(Modifier.fillMaxSize(
     Switch(stringResource(R.string.notices), stringResource(R.string.notices_why), a.notices, a.askNotices)
     if (a.notices) Switch(stringResource(R.string.tell), stringResource(R.string.tell_why), tell) { tell = !tell; s.tell = tell }
     Row_(stringResource(R.string.side_button), stringResource(if (q.assistant) R.string.side_button_on else R.string.side_button_why), stringResource(if (q.assistant) R.string.change else R.string.choose), onTouch = q::chooseAssistant)
+    Row_(stringResource(R.string.headset), stringResource(R.string.headset_why), "")
     if (q.canAddTile) Row_(stringResource(R.string.tile), stringResource(R.string.tile_why), stringResource(R.string.add), onTouch = q::addTile)
     if (q.canAddWidget) Row_(stringResource(R.string.widget), stringResource(R.string.widget_why), stringResource(R.string.add), onTouch = q::addWidget)
     Part(stringResource(R.string.my_assistant))

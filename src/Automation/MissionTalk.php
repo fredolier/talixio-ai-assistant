@@ -130,7 +130,7 @@ final class MissionTalk
 
     // ---------- an answer ----------
 
-    /** Sends what the person tells an agent they name. @return array{say:string, meta:array}|null */
+    /** Sends what the person tells an agent they name; meta.locked: heard behind the lock screen, not sent. @return array{say:string, meta:array}|null */
     public function tell(string $text, bool $spoken, string $channel): ?array
     {
         if (($told = self::tells($text)) === null) return null;
@@ -144,6 +144,7 @@ final class MissionTalk
         if ($words === '') { [$say, $meta] = $this->aloud($m, $channel); return ['say' => $say, 'meta' => $meta + self::QUOTED]; } // its name alone: what it asks
         if (($row['state'] ?? '') === 'permission')
             return ['say' => $this->t('{project} asks for a permission first: decide it with its buttons, in Projects.', ['project' => $name]), 'meta' => self::QUOTED];
+        if ($this->app->locked) return ['say' => '', 'meta' => ['locked' => true]]; // behind the lock screen: heard, never sent
         // « A », « the second one », « yes » mean the question last read here: if it asks something else now, that is read first
         if (self::pointsBack($words) && !$this->app->missions()->wasTold($m)) {
             [$say, $meta] = $this->aloud($m, $channel);

@@ -90,6 +90,12 @@ final class TaliaQuestions
         return $card;
     }
 
+    /** Would an answer said aloud on this channel decide something: a request, or a session's question, was just read (1.299.0). */
+    public function asked(string $channel): bool
+    {
+        return $this->app->approvals()->spokenTarget($channel) !== null || $this->target($channel) !== null;
+    }
+
     /** The session whose question was read on this channel, still waiting on the same turn, within the window; else null. */
     public function target(string $channel): ?array
     {

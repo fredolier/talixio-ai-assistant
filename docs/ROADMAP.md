@@ -632,7 +632,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-3 without a gesture (1.133.0): CI publishes the unsigned build (`android-build.yml`, release `talia-build`),
   the assistant fetches it, checks its sha256 and signs it with its own key (`ApkSigner`, JAR v1 signature, made once
   in the data folder); `targetSdk` 29 so Android accepts that signature. The owner's keystore path stays as an option.
-- Left from J6a: J6-2's headset button with the screen off; a test on a real phone; an APK v2 signature in PHP (would
+- Done (1.299.0): the headset's button with the screen off (`Headset.kt`, `android/README.md`). Left: a try with real headsets (Galaxy Buds keep
+  their long press for what their own app says); a wired headset's long press while the screen is on (Android then asks for a web search);
+  answering on a locked phone without a trusted headset, for questions that only read.
+- Left from J6a: a test on a real phone; an APK v2 signature in PHP (would
   allow `targetSdk` ≥ 30 and Play-style installs); the key's backup goes with the data folder's.
 - Next: Z-2 (Remote Control sessions on the board, needs a real session), Z-3 (backup, the client projects and debian
   on the board).

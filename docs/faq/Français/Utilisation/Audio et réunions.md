@@ -118,7 +118,7 @@
 - **Cartes** (1.126.2) : quand Talia répond avec des chiffres, l'écran les montre en carte sous la réponse parlée : un
   chiffre avec son évolution, une courbe ou un tableau (la discussion montre les mêmes cartes).
 - **L'appli Android** (1.123.0, en construction) : l'écran de Talia dans une appli, avec la voix du téléphone, un
-  raccourci *Parler* sur l'écran d'accueil (appui long sur l'icône) et le bouton du casque tant qu'elle est ouverte. Elle
+  raccourci *Parler* sur l'écran d'accueil (appui long sur l'icône) et le bouton du casque (depuis 1.299.0, écran éteint aussi). Elle
   demande l'adresse de votre assistant au premier lancement et n'affiche rien d'autre. Une notification permanente
   « Talia · Touchez pour parler » (1.124.0) l'ouvre à l'écoute, même sur l'écran verrouillé. Installez-la depuis l'écran
   de Talia sur votre téléphone (*Installer Talia pour Android*), une fois que le serveur la détient (1.126.1 : le

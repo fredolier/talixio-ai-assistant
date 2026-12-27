@@ -17,6 +17,12 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - What the agents wrote counts as other people's words: right after the assistant has read it, what it stops or starts asks for your yes.
 - What you tell the assistant in your own words is passed on with the name of the agent on the request, not a number.
 
+## 1.299.0 (2026-12-27)
+- **Talia by the headset's button, screen off.** A long press on the headset calls her while the phone is in a pocket: she listens by the
+  headset's own microphone and answers in it. On a locked phone, nothing is asked before you unlock it, unless Android already holds the phone for
+  unlocked, with a headset you trust for instance; the screen then shows only the light, and what decides or changes something
+  still waits for the phone itself.
+
 ## 1.298.0 (2026-12-27)
 - **The wake word « Talia » is heard better in noise.** Its training hears twice as many « Talia », more of them in noisy places. Tried once
   aside, it catches 81 % of the synthetic voices it never heard, with about one false wake every two hours of sound. The bar does not move: the
