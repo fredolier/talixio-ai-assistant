@@ -27,7 +27,7 @@ LATER = {"talia": 0.22, "close": 0.12, "speech": 0.04, "noise": 0.02, "real": 0.
 REAL = {"real": 60_000, "read": 60_000, "talk": 10_000}  # after each round, how many of what the model is most wrong about come back
 THRESHOLDS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.98, 0.99)  # the server takes none above 0.99 (TaliaWake::threshold)
 PATIENCES = (1, 2, 3, 4)
-MOST_FALSE_WAKES = 0.5  # an hour of real audio, when the threshold is chosen
+MOST_FALSE_WAKES = 0.6  # an hour of real audio, when the threshold is chosen
 HOUR = 3600 / 0.08
 
 
@@ -114,7 +114,7 @@ def main():
     t = time.time()
     n = lambda k: max(1, int(k * a.scale))
     make = lambda held, wanted: made(a.clips or os.path.join(a.out, "clips"), a.voices, a.features, os.path.dirname(os.path.abspath(a.speech)), held, a.seed, wanted, os.cpu_count() or 2)
-    train = make(False, {"talia": n(40000), "close": n(24000), "speech": n(12000), "noise": n(1000)})
+    train = make(False, {"talia": n(80000), "close": n(24000), "speech": n(12000), "noise": n(1000)})
     held = {k: load(f) for k, f in make(True, {"talia": n(1500), "close": n(1500)}).items()}
     pools = {k: load(f)[0] for k, f in train.items()}
     pools["real"], pools["read"] = np.load(a.negatives, mmap_mode="r"), Stream(np.load(a.speech))
@@ -133,7 +133,7 @@ def main():
             p = dict(np.load(kept))
         else:
             print(f"round {r + 1}", flush=True)
-            p = one_round(p, pools, LATER if r else SHARES, n(7000 if r else 10000), 1e-3 if r == 0 else 5e-4, 1 if r == 0 else 4 * r, rng, a.seed + r)
+            p = one_round(p, pools, LATER if r else SHARES, n(7000 if r else 10000), 1e-3 if r == 0 else 8e-4, 1 if r == 0 else 4 * r, rng, a.seed + r)
             np.savez(kept, **p)
         best, _ = measure(p, held, validation, french)
         print(json.dumps(best), flush=True)

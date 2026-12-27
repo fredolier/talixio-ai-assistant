@@ -109,4 +109,7 @@ and 78 h of people reading aloud in French and English. What the training taught
   third of the examples said something else than « Talia », and no model could learn from them (`clips.SHORTEST_WORD`, `LONGEST_WORD`);
 - **the place must never tell the word**: when every « Talia » came with an echo and noise, one said in a quiet room was missed
   (`sound.QUIET`); the words around it are mostly real people's, as in what it is told from;
-- **what a home hears is speech**: without real French readers, French speech woke it three times as often.
+- **what a home hears is speech**: without real French readers, French speech woke it three times as often;
+- **look at which « Talia » are missed**: at 70 % caught, it was 88 % near the phone in a quiet place and 59 % in noise. A wider network alone
+  changed nothing; twice the examples, more of them in noise, and learning the word up to 0.8 s after its end, did (`clips.HEARD_AFTER`,
+  `clips.TRAINING_QUIET`). The measures keep their own places (`sound.QUIET`): change them, and the figures no longer compare.

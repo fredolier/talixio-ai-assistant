@@ -117,7 +117,7 @@ foreach (glob("$root/.github/workflows/*.yml") ?: [] as $f) {
     $jobs = preg_split('/^  (?=[\w-]+:$)/m', explode("\njobs:\n", (string)file_get_contents($f))[1] ?? '');
     $top = explode("\njobs:\n", (string)file_get_contents($f))[0];
     $loose = array_filter($jobs, fn($j) => str_contains($j, 'contents: write') && preg_match('/checkout@|setup-\w+@|\bpip |\bgradle |\bnpm |\bcomposer |secrets\./', $j));
-    check('ci: ' . basename($f) . ' builds without the right to write, and publishes without building', !str_contains($top, 'contents: write') && str_contains($top, "\npermissions:") && !$loose);
+    check('ci: ' . basename($f) . ' builds without the right to write, and publishes without building', !str_contains($top, 'contents: write') && !preg_match('/^\s*permissions:\s*write-all/m', (string)file_get_contents($f)) && str_contains($top, "\npermissions:") && !$loose);
 }
 
 // 1.131.0: a test build before the owner's key exists, beside the signed app; the workflow falls back to it, never a key in the repository
@@ -125,4 +125,6 @@ $wf = $read('.github/workflows/android-release.yml');
 check('android: the test build has its own id and version, so it installs beside the signed app', str_contains($gradle, 'applicationIdSuffix = ".test"') && str_contains($gradle, 'versionNameSuffix = "-test"'));
 check('android: without the secrets, the release workflow makes a test pre-release, never a signed one', str_contains($wf, 'assembleDebug') && str_contains($wf, '--prerelease') && str_contains($wf, 'talia-$v-test')
     && !preg_match('/-----BEGIN|keystore.*=\s*[A-Za-z0-9+\/]{40,}/', $wf));
+check('android: the owner\'s key is never where fetched code runs', preg_match_all('/secrets\.TALIA_/', $wf) === 4
+    && !preg_grep('/gradle --|checkout@/', array_filter(preg_split('/^  (?=\w+:$)/m', $wf) ?: [], fn($j) => str_contains($j, 'secrets.TALIA_'))));
 check('android: the CI runs the app\'s own tests', str_contains($read('.github/workflows/tests.yml'), ':core:test :app:testDebugUnitTest'));

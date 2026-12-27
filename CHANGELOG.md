@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.298.0 (2026-12-27)
+- **The wake word « Talia » is heard better in noise.** Its training hears twice as many « Talia », more of them in noisy places. Tried once
+  aside, it catches 81 % of the synthetic voices it never heard, with about one false wake every two hours of sound. The bar does not move: the
+  model reaches your phone only if the official training holds it too.
+
 ## 1.297.0 (2026-12-27)
 - **Talia's downloads are better guarded.** The app for the phone and the program for the PC are built by one machine that cannot publish, and
   published by another that builds nothing: a trapped component could no longer replace what your assistant fetches.

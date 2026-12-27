@@ -310,11 +310,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.293.0): the server's voices are the new Siwis, Gilles, UPMC and Alba (`FleetServices::VOICES`), all usable on a server that is
   sold. Left: which one is the first choice (still Siwis, not heard by Fred yet); the engine follows the image's Python (3.13), so an
   image on another Python needs its wheels; not run on an ARM server; `onnxruntime` stays at 1.28.0, later ones report to Microsoft.
-- Wake word (1.296.0): a new trainer (`tools/wakeword/`, what it taught us in `android/README.md`). On 18/12 a small network caught 24 % at
-  1.8 false wakes an hour, and its run published nothing. Two of Piper's French voices were rambling instead of saying « Talia »: without them,
-  with real readers and a hard second look at what woke it wrongly, a run stopped after two rounds catches about 70 % at 1.5. The workflow's own
-  run decides whether a model is published. Left if it misses the bar: a check of the word by the phone's own recogniser (Android 13), then a few
-  dozen « Talia » of the owner's voice.
+- Wake word (1.296.0, 1.298.0): a new trainer (`tools/wakeword/`, what it taught us in `android/README.md`). 24 % caught on 18/12 at 1.8 false
+  wakes an hour; 81 % on 27/12 at 0.56 (French readers 0.4), trained aside in stages; the workflow's own run decides whether a model is
+  published. Left: words close to it (« Dalia », « Italia ») wake it about one time in six; no real voice has measured it. Next, if it is needed:
+  a check of the word by the phone's own recogniser (Android 13), then a few dozen « Talia » of the owner's voice.
 - Done (1.231.0): the admin page's Services tab turns on Ollama, whisper.cpp, Piper, Collabora and TimesFM (`FleetServices`).
   Left: a single server made with `install.sh` has no such page (its options stay the way); Signal still needs its
   registration by command; a person's device does not switch to the server's voice by itself.
