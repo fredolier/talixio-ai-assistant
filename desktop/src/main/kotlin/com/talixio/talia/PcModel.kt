@@ -12,13 +12,14 @@ import com.talixio.talia.core.Refused
 import com.talixio.talia.core.Todo
 import com.talixio.talia.ui.Words
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.skia.Image
 
 /** Talia on the PC: her turn (Talk), with Windows' microphone and voice, the wake word, and the connection by the browser. */
-class PcModel(override val session: PcAccount, folder: File, voice: Speaker, private val browse: (String) -> Unit, private val ears: Boolean = true) : Talk(session, voice) {
+class PcModel(override val session: PcAccount, folder: File, voice: Speaker, private val browse: (String) -> Unit, private val ears: Boolean = true, private val closed: () -> Boolean = Lock::on) : Talk(session, voice) {
     private val ear = Ear()
     private val word = Wake(File(folder, "wake"), { session.takeIf { it.paired }?.api }) { viewModelScope.launch { called() } }
 
@@ -37,9 +38,13 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     private var connection: Connection? = null
     private var told: Set<String>? = null
 
+    /** The session is locked: no wake word, no turn, no bubble, until it is unlocked ([watchLock]). */
+    private var asleep = closed()
+
     init {
         listenForWord()
         viewModelScope.launch { around() }
+        viewModelScope.launch { while (true) { watchLock(); delay(LOCK_LOOK_MS) } }
     }
 
     fun close() { connection?.close(); word.close(); voice.close() }
@@ -64,28 +69,46 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
 
     val wakeState get() = word.state
     fun listenFor(on: Boolean) { wake = on; session.wake = on; listenForWord() }
-    private fun listenForWord() { word.on = ears && session.paired && session.wake }
+    private fun listenForWord() { word.on = ears && session.paired && session.wake && !asleep }
 
-    private fun called() {
-        if (!session.paired) { atRest(); return }
+    internal fun called() {
+        if (!session.paired || closed()) { atRest(); return }
         bubble = !inFront()
         listen()
     }
 
     fun closeBubble(quiet: Boolean = true) { bubble = false; if (quiet) { halt(); clear() } }
 
+    // ---- the locked PC: anyone could be in front of it ----
+
+    private fun watchLock() {
+        val now = closed()
+        if (now == asleep) return
+        asleep = now
+        listenForWord()
+        if (!now) { refresh(); return }
+        trying?.cancel()
+        halt()
+        bubble = false
+    }
+    override fun cover() = closed()
+    override fun hidden() = closed()
+    override fun shut() = closed()
+    /** Nothing waits for the unlocking on a PC: the turn ends there. */
+    override suspend fun unlocked(closed: () -> Boolean) { if (closed()) { watchLock(); throw CancellationException("locked") } }
+
     // ---- the connection ----
 
     /** The assistant's page opens and asks; its answer comes back by itself. */
     fun connect() {
         connection?.close()
-        val mine = Connection(pairAddress, text(R.string.connect_page)) { code -> viewModelScope.launch { arrived(code) } }
+        val address = pairAddress
+        val mine = Connection(address, text(R.string.connect_page)) { code -> viewModelScope.launch { giveUp(); pair(address, code) } }
         connection = mine
         waitsBrowser = true
         browse(mine.link)
         viewModelScope.launch { delay(ANSWER_MS); if (connection === mine) giveUp() }
     }
-    private fun arrived(code: String) { giveUp(); pair(pairAddress, code) }
     fun giveUp() { connection?.close(); connection = null; waitsBrowser = false }
 
     override fun joined() { told = null; listenForWord(); refresh() }
@@ -135,6 +158,7 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     private companion object {
         const val ANSWER_MS = 600_000L
         const val LOOK_MS = 20_000L
+        const val LOCK_LOOK_MS = 500L
         const val LOOKS_A_READ = 9 // three minutes
     }
 }

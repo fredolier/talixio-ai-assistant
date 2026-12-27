@@ -27,6 +27,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -67,12 +68,12 @@ class ScreensTest {
     }
     @AfterTest fun end() { Locale.setDefault(before); assistant.close(); folder.deleteRecursively() }
 
-    private fun model(paired: Boolean = true): PcModel {
+    private fun model(paired: Boolean = true, closed: () -> Boolean = { false }): PcModel {
         val account = PcAccount(folder)
         account.sounds = false
         if (paired) account.pair(assistant.address, "sid=1")
         lateinit var m: PcModel
-        SwingUtilities.invokeAndWait { m = PcModel(account, folder, voice, { opened = it }, ears = false) }
+        SwingUtilities.invokeAndWait { m = PcModel(account, folder, voice, { opened = it }, ears = false, closed = closed) }
         return m
     }
 
@@ -109,6 +110,36 @@ class ScreensTest {
             assertTrue(m.session.paired)
             onNodeWithText("Commencer à parler").performClick()
             sees("Clique, ou dis « Talia »")
+        }
+    }
+
+    @Test fun `in front of a locked PC, her name opens nothing and a turn stops`() {
+        var locked = false
+        val m = model { locked }
+        screen(m) {
+            sees("2 choses t'attendent")
+            SwingUtilities.invokeAndWait { m.called() }
+            until("the bubble") { m.bubble }
+            locked = true
+            until("the bubble closed") { !m.bubble }
+            SwingUtilities.invokeAndWait { m.called() }
+            assertFalse(m.bubble); assertNotEquals(Light.LISTENING, m.light)
+            onNode(hasSetTextAction()).performTextInput("Oui")
+            onNodeWithContentDescription("Envoyer").performClick()
+            until("the turn's end") { m.light == Light.REST }
+            assertTrue(assistant.asked.none { it.path == "/api/chat" })
+        }
+    }
+
+    @Test fun `locked while the assistant answers, nothing of the answer is said or shown`() {
+        fun asked() = synchronized(assistant.asked) { assistant.asked.any { it.path == "/api/chat" } }
+        val m = model { asked() }
+        screen(m) {
+            sees("2 choses t'attendent")
+            SwingUtilities.invokeAndWait { m.say("Qui me doit de l'argent ?") }
+            until("the question") { asked() }
+            until("the turn's end") { m.light == Light.REST }
+            assertTrue(voice.words.isEmpty()); onNodeWithText("Atelier Morel").assertDoesNotExist()
         }
     }
 

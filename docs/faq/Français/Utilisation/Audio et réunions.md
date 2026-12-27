@@ -143,7 +143,7 @@
   ouvrez-le : votre assistant demande s'il faut connecter ce PC (voir *Talia sur téléphone et PC*). Quand l'un des deux n'est pas encore là, l'écran dit
   pourquoi (pas encore récupéré, récupération coupée sur ce serveur, ou l'erreur de la dernière tentative) ;
   `talixio talia-apk fetch` et `talixio talia-pc fetch` les récupèrent tout de suite sur le serveur.
-- **Talia sur votre PC** (1.313.0, Windows) : une application avec sa fenêtre et les écrans de l'appli Android. Elle écoute « Talia » sur
+- **Talia sur votre PC** (1.314.0, Windows) : une application avec sa fenêtre et les écrans de l'appli Android. Elle écoute « Talia » sur
   le micro du PC, puis envoie ce que vous dites ensuite à l'assistant et lit la réponse courte à voix haute. Rien ne quitte le PC avant le
   mot. Voir *Talia sur téléphone et PC*.
 - **Vérifier Talia** (1.203.0) : quand Talia est lente ou muette, touchez *Vérifier Talia* sous l'orbe (la vérification

@@ -55,7 +55,7 @@ class InstalledTest {
 
         val report = File(folder, "check.txt")
         assertEquals(0, run(exe.path, "--check", report.path))
-        for (line in listOf("Voice: OK", "Assistant: not connected", "onnxruntime 1.")) assertTrue(line in report.readText(), "$line is not in\n${report.readText()}")
+        for (line in listOf("Session: open", "Voice: OK", "Assistant: not connected", "onnxruntime 1.")) assertTrue(line in report.readText(), "$line is not in\n${report.readText()}")
 
         FakeAssistant().use { a ->
             a.on("/manifest.json", """{"talixio":"assistant"}""")
@@ -94,6 +94,9 @@ class InstalledTest {
             until("the answer in the voice of Windows") { wav.length() > 10_000 }
             assertTrue(PcAccount(Folder.home).paired, "still connected after an update")
         }
+        // Windows locked for real: Talia sees it
+        run(system32("rundll32.exe"), "user32.dll,LockWorkStation")
+        until("the lock", 60) { run(exe.path, "--check", report.path); "Session: locked" in report.readText() }
         assertEquals(0, run(File(app, "unins000.exe").path, "/VERYSILENT", "/SUPPRESSMSGBOXES"))
         until("removed") { !exe.exists() && !File(Folder.home, "talia.json").exists() }
         assertFalse(File(System.getProperty("user.home"), "Desktop\\Talia.lnk").exists())

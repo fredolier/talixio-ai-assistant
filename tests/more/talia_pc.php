@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.313.0: Talia for Windows (desktop/): what the application and the assistant must agree on, read on both sides. How it behaves is
+// 1.314.0: Talia for Windows (desktop/): what the application and the assistant must agree on, read on both sides. How it behaves is
 // tested in Kotlin, and on a real Windows with its installer (desktop/src/test, workflow talia-pc.yml).
 require_once __DIR__ . '/../helpers.php';
 
@@ -28,7 +28,7 @@ preg_match_all('/ProcessBuilder\((?!Redirect)([^,)]*)/', $all, $started);
 check('talia pc: a program of Windows is started by its full path, never one dropped beside Talia', $started[1] && !array_filter($started[1], fn($p) => !str_starts_with($p, 'system32(')), implode(' | ', $started[1]));
 check('talia pc: no web page inside', !preg_match('/WebView|JCEF|JavaFX/', $all));
 
-$agent = 'Talia/1.313.0 (Windows 11; PC)';
+$agent = 'Talia/1.314.0 (Windows 11; PC)';
 check('talia pc: it is named in the list of devices', str_contains($pc('PcAccount'), '"Talia/${version()} (Windows ') && Devices::describe($agent) === ['Talia', 'Windows'], json_encode(Devices::describe($agent)));
 
 [$builds, $writes] = explode("\n  publish:\n", $workflow) + ['', ''];

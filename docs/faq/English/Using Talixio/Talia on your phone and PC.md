@@ -72,7 +72,7 @@ as on the phone. (1.305.0)
 *Install the app* (Settings → Essentials) is something else: it puts the assistant itself on your home screen.
 
 ## On a Windows PC
-(1.313.0) Talia has a window of her own, with the same screens as on Android.
+(1.314.0) Talia has a window of her own, with the same screens as on Android.
 
 1. Click *Download Talia for Windows*, then open the file. If Windows says it protected your PC: *More info*, then *Run anyway*. She installs
    herself for your account, without an administrator's password, and opens.
@@ -82,6 +82,7 @@ You had the program before, the one in a terminal? The PC stays connected, there
 
 ### Using her
 - **Speak**: say « Talia », or click the light. Click again to end your sentence, or to stop her. Nothing leaves the PC before the word.
+  When the PC is locked she no longer listens or answers, and an answer under way stops; she starts again when you unlock it.
 - **Write**: the field is always there. What is written gets a written answer.
 - *For you* and *Objectives* are at the bottom. Make the window larger: they stand on each side of the conversation. *Escape* goes back.
 - **Window closed**, Talia stays near the clock. Say « Talia »: the answer shows in the corner of the screen. A right click on her icon lets you

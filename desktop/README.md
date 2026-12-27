@@ -1,6 +1,6 @@
 # Talia for Windows
 
-A real application (1.313.0), in Kotlin and Compose for Desktop. Her screens and her turn are the phone's: `android/screens` and `android/core` are
+A real application (1.314.0), in Kotlin and Compose for Desktop. Her screens and her turn are the phone's: `android/screens` and `android/core` are
 compiled here as they are. This folder holds what is the PC's own.
 
 | Part | What it holds |

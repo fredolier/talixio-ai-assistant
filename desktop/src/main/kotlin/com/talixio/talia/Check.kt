@@ -14,6 +14,7 @@ object Check {
         val account = PcAccount(Folder.home)
         val lines = listOf(
             "Talia ${account.version}, ${account.agent}",
+            "Session: " + if (Lock.on()) "locked" else "open",
             "Assistant: " + if (!account.paired) "not connected" else said { account.api.todo(); "connected to ${account.address}" },
             "Wake word: " + said { if (account.paired && WakeModels.load(account.api, File(Folder.home, "wake")) != null) "model there" else "no model" } + ", " + said { "onnxruntime " + ai.onnxruntime.OrtEnvironment.getEnvironment().version },
             "Microphone: " + said { Microphone(WakeDetector.CHUNK).use { if (it.read()) "OK" else "silent" } },

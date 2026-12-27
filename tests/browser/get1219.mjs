@@ -128,15 +128,15 @@ export default async ({ browser, base, check }) => {
     const asked = await p.textContent('#pc-dialog');
     check('get 1.309: after the sign-in the page asks, in French', /Connecter Talia sur ce PC/.test(asked) && /Accepter/.test(asked), asked);
     if (process.env.GET_SHOTS) await p.screenshot({ path: `${process.env.GET_SHOTS}/pc.png` });
-    await p.click('#pc-dialog button:not([value=yes])'); await idle(p);
+    await p.keyboard.press('Enter'); await idle(p); // a link from another site can open it: Enter refuses
     check('get 1.309: refused, nothing is given, and the address no longer asks', !codes().length && await p.evaluate(() => location.hash) === '#talia');
     await p.goto('about:blank'); await p.goto(link); await p.waitForSelector('#pc-dialog[open]', { timeout: 10000 }); await p.keyboard.press('Escape'); await idle(p);
-    check('get 1.313: closed with Escape, nothing is given either', !codes().length);
+    check('get 1.314: closed with Escape, nothing is given either', !codes().length);
     await p.goto('about:blank'); await p.goto(link); await p.waitForSelector('#pc-dialog[open]', { timeout: 10000 }); await p.click('#pc-dialog button[value=yes]');
     await p.waitForURL('http://127.0.0.1:*/connect?*', { timeout: 10000 });
     const back = codes()[0]?.searchParams;
     check('get 1.309: accepted, the PC gets its own state and a one-use code', back?.get('state') === state && (back?.get('code') ?? '').length >= 20, String(got));
-    const pair = () => fetch(`${base}/api/pair`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1', 'User-Agent': 'Talia/1.313.0 (Windows 11; PC)' }, body: JSON.stringify({ token: back.get('code') }) }).then(r => r.status);
+    const pair = () => fetch(`${base}/api/pair`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Talixio': '1', 'User-Agent': 'Talia/1.314.0 (Windows 11; PC)' }, body: JSON.stringify({ token: back.get('code') }) }).then(r => r.status);
     const [once, twice] = [await pair(), await pair()];
     check('get 1.309: the code connects it, once', once === 200 && twice !== 200, `${once} ${twice}`);
   } finally { await ctx.close(); pc.close(); }

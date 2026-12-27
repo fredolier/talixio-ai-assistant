@@ -4,6 +4,7 @@ import com.talixio.talia.core.AssistantAddress
 import com.talixio.talia.core.AssistantApi
 import java.io.File
 import java.net.InetAddress
+import java.net.URI
 import java.net.UnknownHostException
 import kotlin.reflect.KProperty
 import org.json.JSONException
@@ -53,14 +54,21 @@ class PcAccount(private val folder: File) : Account {
         val server = AssistantAddress.tidy(read(File(folder, "config.json"))?.optString("server") ?: "")
         if (server.isEmpty() || !cookies.isFile) return before
         val now = System.currentTimeMillis() / 1000
+        val to = URI(server)
         val cookie = cookies.readLines().map { it.removePrefix(HTTP_ONLY).split('\t') }
-            .filter { it.size == COLUMNS && !it[0].startsWith("#") && (it[EXPIRES].toLongOrNull() ?: 0L).let { at -> at == 0L || at > now } }
+            .filter { it.size == COLUMNS && goesTo(to, it[HOST], it[PATH]) && (it[EXPIRES].toLongOrNull() ?: 0L).let { at -> at == 0L || at > now } }
             .joinToString("; ") { "${it[NAME]}=${it[NAME + 1]}" }
         if (cookie.isEmpty()) return before
         before.put(ADDRESS, server).put(COOKIE, cookie)
         Folder.write(file, before.toString(2))
         cookies.delete()
         return before
+    }
+
+    /** A session goes to the assistant that gave it, not to another this PC was connected to before (RFC 6265, 5.1.3 and 5.1.4). */
+    private fun goesTo(server: URI, host: String, path: String): Boolean {
+        val under = server.path.trimEnd('/') + "/"
+        return host.removePrefix(".").equals(server.host, ignoreCase = true) && (path == under.trimEnd('/') || under.startsWith(path.trimEnd('/') + "/"))
     }
 
     companion object {
@@ -70,6 +78,8 @@ class PcAccount(private val folder: File) : Account {
         // a line of Mozilla's cookies.txt
         private const val HTTP_ONLY = "#HttpOnly_"
         private const val COLUMNS = 7
+        private const val HOST = 0
+        private const val PATH = 2
         private const val EXPIRES = 4
         private const val NAME = 5
 

@@ -1,7 +1,7 @@
 ; Talia's installer for Windows (Inno Setup): for the person's own account, without an administrator, without a question; over
 ; an earlier version, in place. The assistant writes its address at the end of this program when it serves it (TaliaPc::MARK):
 ; it is left for Talia (PcAccount), who then has nothing to ask.
-;   iscc /DNumber=1.313.0 /DFrom=<the app's folder> /O<where to> installer.iss
+;   iscc /DNumber=1.314.0 /DFrom=<the app's folder> /O<where to> installer.iss
 
 [Setup]
 AppId={{3E5E2B0B-6C0B-4B57-9F2D-6A1F5B9C7E11}

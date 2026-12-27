@@ -1,4 +1,4 @@
-// Talia for Windows (1.313.0): her screens and her turn are the phone's (android/screens, android/core); see README.md.
+// Talia for Windows (1.314.0): her screens and her turn are the phone's (android/screens, android/core); see README.md.
 pluginManagement {
     repositories { maven("https://maven-central.storage-download.googleapis.com/maven2/"); mavenCentral(); gradlePluginPortal(); google() }
 }

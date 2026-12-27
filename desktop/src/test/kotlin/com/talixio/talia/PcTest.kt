@@ -4,6 +4,7 @@ import com.talixio.talia.core.AssistantAddress
 import com.talixio.talia.core.FakeAssistant
 import java.io.File
 import java.net.HttpURLConnection
+import java.net.Socket
 import java.net.URI
 import java.nio.file.Files
 import java.util.concurrent.LinkedBlockingQueue
@@ -14,6 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
 
 /** What is the PC's own, without its screens. */
 class PcTest {
@@ -43,6 +45,20 @@ class PcTest {
         assertTrue(PcAccount(f).paired)
     }
 
+    @Test fun `a session goes to the assistant that gave it only`() {
+        val f = folder()
+        fun line(host: String, path: String, value: String) = "$host\tFALSE\t$path\tTRUE\t4102444800\tsid\t$value\n"
+        File(f, "config.json").writeText("""{"server":"https://new.example/fred"}""")
+        File(f, "cookies.txt").writeText(line("new.example", "/fred", "NEW") + line("old.example", "/", "OLD") + line("evil-new.example", "/", "NEAR") + line("new.example", "/fr", "BESIDE") + line("example", "/", "ABOVE"))
+        assertTrue(PcAccount(f).paired)
+        assertEquals("sid=NEW", JSONObject(File(f, "talia.json").readText()).getString("cookie"))
+    }
+
+    @Test fun `what Windows does not say of its lock counts as locked`() {
+        assertFalse(Lock.closed(0 to 1))
+        for (said in listOf(null, 0 to 0, 0 to -1, 4 to 1)) assertTrue(Lock.closed(said), "$said") // no answer, locked, unknown, left for another session
+    }
+
     @Test fun `a file that cannot be read is an unconnected PC, not a crash`() {
         val f = folder()
         File(f, "talia.json").writeText("{ half")
@@ -57,6 +73,7 @@ class PcTest {
             val m = Regex("^$home/#talia/pc/([1-9]\\d{3,4})/([A-Za-z0-9_-]{20,64})$").matchEntire(c.link)!! // the page's own pattern, taliaPcAsk
             val (port, state) = m.destructured
             val at = "http://127.0.0.1:$port"
+            repeat(2) { Socket("127.0.0.1", port.toInt()).getOutputStream().write("GET /conn".toByteArray()) } // left half way: the others still pass
             assertEquals(404, code("$at/connect?state=wrong&code=stolen"))
             assertEquals(404, code("$at/connect?code=stolen"))
             assertEquals(404, code("$at/other?state=$state&code=stolen"))
@@ -65,6 +82,8 @@ class PcTest {
             assertNull(got.poll())
             assertEquals(200, code("$at/connect?state=$state&code=a-one-use_code"))
             assertEquals("a-one-use_code", got.poll(5, TimeUnit.SECONDS))
+            assertEquals(404, code("$at/connect?state=$state&code=another"))
+            assertNull(got.poll())
             Connection(home, "done", got::put).use { other -> assertNotEquals(c.link, other.link) }
         }
     }

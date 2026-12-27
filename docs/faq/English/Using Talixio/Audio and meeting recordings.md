@@ -131,7 +131,7 @@
   (see *Talia on your phone and PC*). When either is not
   there yet, the screen says why (not fetched yet, the fetching off on this server, or the error of the last try);
   `talixio talia-apk fetch` and `talixio talia-pc fetch` fetch them now on the server.
-- **Talia on your PC** (1.313.0, Windows): an application with her own window and the screens of the Android app. She listens for « Talia »
+- **Talia on your PC** (1.314.0, Windows): an application with her own window and the screens of the Android app. She listens for « Talia »
   on the PC's microphone, then sends what you say next to the assistant and reads the short answer aloud. Nothing leaves the PC before the
   word. See *Talia on your phone and PC*.
 - **Check Talia** (1.203.0): when Talia is slow or silent, tap *Check Talia* under the orb (it also shows by itself

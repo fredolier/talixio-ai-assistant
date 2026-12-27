@@ -80,7 +80,7 @@ aussi, sur l'ordinateur comme sur le téléphone. (1.305.0)
 *Installer l'application* (Réglages → Essentiel) est autre chose : cela met l'assistant lui-même sur votre écran d'accueil.
 
 ## Sur un PC Windows
-(1.313.0) Talia a sa propre fenêtre, avec les mêmes écrans que sur Android.
+(1.314.0) Talia a sa propre fenêtre, avec les mêmes écrans que sur Android.
 
 1. Cliquez sur *Télécharger Talia pour Windows*, puis ouvrez le fichier. Si Windows dit avoir protégé votre PC : *Informations
    complémentaires*, puis *Exécuter quand même*. Elle s'installe pour votre compte, sans mot de passe d'administrateur, et s'ouvre.
@@ -91,6 +91,7 @@ Vous aviez l'ancien programme, celui du terminal ? Le PC reste relié, il n'y a 
 
 ### S'en servir
 - **Parler** : dites « Talia », ou cliquez sur la lumière. Cliquez encore pour finir votre phrase ou pour l'arrêter. Rien ne quitte le PC avant le mot.
+  PC verrouillé : elle n'écoute plus et ne répond plus, une réponse en cours s'arrête ; elle reprend quand vous le déverrouillez.
 - **Écrire** : le champ est toujours là. Ce qui est écrit reçoit une réponse écrite.
 - *À toi* et *Objectifs* sont en bas. Agrandissez la fenêtre : ils se rangent de chaque côté de la conversation. *Échap* revient en arrière.
 - **Fenêtre fermée**, Talia reste près de l'heure. Dites « Talia » : la réponse s'affiche dans le coin de l'écran. Un clic droit sur son icône permet de
