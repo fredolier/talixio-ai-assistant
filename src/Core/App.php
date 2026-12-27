@@ -17,6 +17,8 @@ final class App
     public int $editingFile = 0;
     /** The user drives (Talia's mode trajet, 1.116.0): answers said aloud show nothing. */
     public bool $driving = false;
+    /** Said to a phone behind its lock screen (1.299.0): answered, but nothing is decided or changed. It only ever restricts. */
+    public bool $locked = false;
     /** The channel of the conversation being answered: approvals it raises are answered by a bare "yes" there only. */
     public string $channel = '';
     public int $routine = 0; // the routine being run (Agent::runTask): what it may do without asking after reading the web (Routines::allows)
