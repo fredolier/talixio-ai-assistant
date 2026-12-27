@@ -354,6 +354,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.265.0, after the first installation on a real phone): the app knows the address of the assistant that served it, checks
   one that is typed and lets it be changed anywhere; QR codes with the standard's border. The single QR code that also signs
   the phone in came with 1.266.0.
+- Done (1.309.0): talia-pc connects through the browser (`#talia/pc/<port>/<state>`, the code goes back to 127.0.0.1), knows the
+  address of the assistant that served it, and speaks French. Left: a window of its own instead of a console, and its update by itself.
+- Next, talia-pc (review of 1.309.0): one lock around `TaliaPc::download` and `refresh` (together they can cut a new program at
+  the old size); `Answer` catches `FAILURES`, not only RuntimeError (an unreadable answer leaves the page empty); the sha256
+  of `info()` is the built program's, not the served one's (the address is added at its end).
 - Done (1.266.0, `android/`, Fred expected a real app and not a page): step 1 « Speak » of Talia's own Android app, in Kotlin and Compose:
   pairing by QR code, short code or link, home, voice, answers as cards, decisions, settings, wake word. `:core` holds what the
   watch will share. Left: step 5, the watch (once the

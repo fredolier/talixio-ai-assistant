@@ -121,7 +121,7 @@ $('#pair-start').onclick = async () => {
   } catch { $('#pair-qr').textContent = url; }
   $('#pair-short-code').textContent = p.short.replace(/(...)/, '$1 '); // typed in Talia's Android app when the camera cannot
   // 1.205.0: the same code for a PC's talia-pc (Talia's ears on Windows), as a command to paste
-  $('#pair-cmd').textContent = `talia-pc pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
+  $('#pair-cmd').textContent = `./talia-pc.exe pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
   $('#pair-cmd-copy').onclick = () => navigator.clipboard?.writeText($('#pair-cmd').textContent).then(() => toast(t('Copied')), () => {});
   pairShown(true); $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
   const state_ = $('#pair-state');
@@ -139,7 +139,7 @@ $('#pair-start').onclick = async () => {
   };
   waiting(secondsLeft()); tick(); pairing.timer = setInterval(tick, 2000);
 };
-$('#pair-cancel').onclick = () => { pairStop(); $('#pair-box').hidden = true; $('#pair-qr').innerHTML = ''; $('#pair-start').textContent = t('Connect a phone'); };
+$('#pair-cancel').onclick = () => { pairStop(); $('#pair-box').hidden = true; $('#pair-qr').innerHTML = ''; $('#pair-start').textContent = t('Connect a phone or a PC'); };
 window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#settings')) $('#pair-cancel').click(); });
 
 // ---- passkeys (1.108.0): the fingerprint or face instead of the password; created here, used on the sign-in page ----
