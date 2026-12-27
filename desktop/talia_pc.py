@@ -35,6 +35,7 @@ import secrets
 import subprocess
 import sys
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -86,6 +87,19 @@ FRENCH = {
     "Silence: I no longer listen. Press Enter to listen again.": "Silence : je n'écoute plus. Appuyez sur Entrée pour que j'écoute à nouveau.",
     "Listening again.": "J'écoute à nouveau.",
     "Stopped.": "Arrêté.",
+    "No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.": "Aucune réponse n'est revenue. Regardez dans la discussion : elle montre la réponse dès qu'elle arrive, ou pourquoi elle a échoué.",
+    "→ Request #{id}: confirm it with a touch on your phone (its notification) or in the app.": "→ Demande n° {id} : confirmez-la d'un toucher sur votre téléphone (sa notification) ou dans l'appli.",
+    "(answered in {s} s)": "(répondu en {s} s)",
+    "(answered in {s} s, first word at {first} s)": "(répondu en {s} s, premier mot à {first} s)",
+    "(The voice of the server failed: {why})": "(La voix du serveur a échoué : {why})",
+    "(The answer could not be read aloud: {why})": "(La réponse n'a pas pu être lue à voix haute : {why})",
+    "Something unexpected stopped talia-pc: {why}": "Un problème imprévu a arrêté talia-pc : {why}",
+    "The details are in {file}": "Les détails sont dans {file}",
+    "Microphone": "Micro",
+    "Wake word": "Mot d'éveil",
+    "Voice": "Voix",
+    "Assistant": "Assistant",
+    "not connected": "pas connecté",
 }
 
 
@@ -137,6 +151,9 @@ class Refused(RuntimeError):
     def __init__(self, text: str, code: int):
         super().__init__(text)
         self.code = code
+
+
+FAILURES = (RuntimeError, OSError, ValueError, http.client.HTTPException)  # the server, the network or its answer
 
 
 class SignedOut(Exception):
@@ -344,8 +361,34 @@ def play(wav: bytes) -> None:
     sd.wait()
 
 
+# The text comes in UTF-8 on stdin, never in the command; a voice of the PC's language when Windows has one. TALIA_WAV: to a
+# file, for a machine without speakers (the build's own try).
+WINDOWS_VOICE = """
+$ErrorActionPreference = 'Stop'
+$t = (New-Object IO.StreamReader([Console]::OpenStandardInput(), (New-Object Text.UTF8Encoding $false))).ReadToEnd()
+Add-Type -AssemblyName System.Speech
+$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+if ($env:TALIA_WAV) { $s.SetOutputToWaveFile($env:TALIA_WAV) }
+try { $s.SelectVoiceByHints('NotSet', 'NotSet', 0, [Globalization.CultureInfo]$env:TALIA_CULTURE) } catch { }
+$s.Speak($t)
+$s.Dispose()
+[Console]::Out.Write($t.Length)
+"""
+VOICE_WAIT = 300  # seconds, for the longest answer
+
+
+def windows_voice(text: str) -> str:
+    """Windows reads the text aloud. Every handle is given: those of some terminals cannot be passed on (WinError 50)."""
+    env = {**os.environ, "TALIA_CULTURE": "fr-FR" if language() == "fr" else "en-US"}
+    done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", WINDOWS_VOICE], input=text.encode("utf-8"),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=VOICE_WAIT, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+    if done.returncode:
+        raise RuntimeError(done.stderr.decode("utf-8", "replace").strip().split("\n")[0].strip() or f"powershell {done.returncode}")
+    return done.stdout.decode("ascii", "replace")
+
+
 def speak(api: Assistant, voice: str, text: str) -> None:
-    """The server's Piper voice when one is chosen; else Windows' own voice; else the text only."""
+    """The server's Piper voice when one is chosen; else Windows' own voice; else the text only. Never stops the program."""
     if not text:
         return
     if voice:
@@ -353,10 +396,12 @@ def speak(api: Assistant, voice: str, text: str) -> None:
             play(api.speak(voice, text))
             return
         except Exception as e:  # the PC's voice takes over, as the phone's does in the web app
-            say_line(f"(server voice failed: {e})")
+            say_line(tr("(The voice of the server failed: {why})", why=str(e)))
     if sys.platform == "win32":
-        ps = "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Speak([Console]::In.ReadToEnd())"
-        subprocess.run(["powershell", "-NoProfile", "-Command", ps], input=text.encode("utf-8"), check=False)  # the text on stdin, never in the command
+        try:
+            windows_voice(text)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+            say_line(tr("(The answer could not be read aloud: {why})", why=str(e)))
 
 
 def tone(freq: float = 880, ms: int = 120) -> None:
@@ -382,15 +427,19 @@ def turn(api: Assistant, text: str, args) -> None:
     content = answer_of(done)
     timing = done.get("timing") or {}
     if not content.strip():
-        msg = "No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed."
+        msg = tr("No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.")
         say_line(msg)
         speak(api, args.voice, msg)
         return
     say_line(content)
     confirm = next((m.get("meta", {}).get("confirm") for m in reversed(done.get("messages") or []) if m.get("role") == "assistant"), None)
     if confirm:  # R110: at the office anyone can speak; what leaves the server is confirmed with a touch, on the phone or in the app
-        say_line(f"→ Request #{confirm}: confirm it with a touch on your phone (its notification) or in the app.")
-    say_line(f"(answered in {time.time() - t0:.1f} s" + (f", first word at {timing['first_ms'] / 1000:.1f} s" if timing.get("first_ms") is not None else "") + ")")
+        say_line(tr("→ Request #{id}: confirm it with a touch on your phone (its notification) or in the app.", id=str(confirm)))
+    took = f"{time.time() - t0:.1f}"
+    if timing.get("first_ms") is None:
+        say_line(tr("(answered in {s} s)", s=took))
+    else:
+        say_line(tr("(answered in {s} s, first word at {first} s)", s=took, first=f"{timing['first_ms'] / 1000:.1f}"))
     speak(api, args.voice, spoken(content))
 
 
@@ -411,17 +460,20 @@ def record(stream, level: int):
 
 
 def listen(api: Assistant, folder: str, args) -> None:
-    import numpy as np
+    import sounddevice as sd
+    try:
+        listening(api, folder, args)
+    except sd.PortAudioError as e:  # none at the start, or unplugged since
+        raise RuntimeError(tr("The microphone cannot be used ({why}). Check that one is plugged in, and Windows → Settings → Privacy → Microphone.", why=str(e))) from None
+
+
+def listening(api: Assistant, folder: str, args) -> None:
     import sounddevice as sd
     m, info = models(api, folder)
     det = WakeDetector(*m) if m else None
     threshold = args.threshold or float(info.get("threshold") or 0.5)
     patience = int(info.get("patience") or 1)
-    try:
-        microphone = sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK)
-    except sd.PortAudioError as e:
-        raise RuntimeError(tr("The microphone cannot be used ({why}). Check that one is plugged in, and Windows → Settings → Privacy → Microphone.", why=str(e))) from None
-    with microphone as stream:
+    with sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK) as stream:
         while True:
             if det is None:
                 input(tr("No wake word model on the server yet: press Enter, then speak. "))
@@ -449,8 +501,8 @@ def listen(api: Assistant, folder: str, args) -> None:
                         say_line(tr("Listening again."))
                     else:
                         turn(api, text, args)
-                except RuntimeError as e:
-                    say_line(tr("Error: {why}", why=str(e)))
+                except FAILURES as e:  # this turn is lost, not the next
+                    say_line(tr("Error: {why}", why=str(e) or type(e).__name__))
             stream.read(stream.read_available or 0)  # what was heard while Talia spoke is not a new word
             if det is not None:
                 det.reset()
@@ -536,6 +588,36 @@ def pair_by_hand(folder: str, address: str, code: str) -> Assistant | None:
     return api
 
 
+def check(api: Assistant | None) -> int:
+    """« --check »: what listening and answering need on this PC, one line each."""
+    def assistant() -> str:
+        if not api:
+            raise RuntimeError(tr("not connected"))
+        return f"{api.server} ({api.json('GET', 'api/status').get('version')})"
+
+    def microphone() -> str:
+        import sounddevice as sd
+        return sd.query_devices(kind="input")["name"]
+
+    def wake() -> str:
+        import onnxruntime
+        return f"onnxruntime {onnxruntime.__version__}"
+
+    def voice() -> str:
+        if sys.platform == "win32":
+            windows_voice("Talia")
+        return "OK"
+
+    bad = 0
+    for label, look in (("Assistant", assistant), ("Microphone", microphone), ("Wake word", wake), ("Voice", voice)):
+        try:
+            say_line(f"✓ {tr(label)}: {look()}")
+        except Exception as e:  # each line on its own: the next ones still count
+            bad = 1
+            say_line(f"✗ {tr(label)}: {e or type(e).__name__}")
+    return bad
+
+
 def own_window() -> bool:
     """Started by a double click: the window closes with the program (the one-file program is two processes)."""
     if sys.platform != "win32" or not getattr(sys, "frozen", False):
@@ -556,6 +638,7 @@ def main(argv=None) -> int:
     p.add_argument("--space", type=int, default=cfg.get("space", 0), help="the space to talk in (its number)")
     p.add_argument("--threshold", type=float, default=0.0, help="the wake word's threshold (the server's when not given)")
     p.add_argument("--level", type=int, default=cfg.get("level", 1500), help="the voice level that counts as speaking (0–32767)")
+    p.add_argument("--check", action="store_true", help="what works on this PC: the assistant, the microphone, the wake word, the voice")
     p.add_argument("--version", action="version", version=VERSION)
     a = p.parse_args(argv)
 
@@ -578,6 +661,8 @@ def main(argv=None) -> int:
         if not keep(connect(folder, tidy_address(a.rest[0]) if a.rest else written_address())):
             return 1
     api = Assistant(cfg["server"], folder) if cfg.get("server") else None
+    if a.check:
+        return check(api)
     if a.say:
         if not api:
             say_line(tr("This PC is not connected: start talia-pc alone, or « talia-pc pair »."))
@@ -606,6 +691,13 @@ def main(argv=None) -> int:
                 api.save()
 
 
+def keep_trace() -> str:
+    path = os.path.join(home(), "talia-pc.log")
+    with open(path, "w", encoding="utf-8") as f:
+        traceback.print_exc(file=f)
+    return path
+
+
 def run() -> int:
     """main(), with what a person reads when it stops, in a window that stays open until they have read it."""
     if not sys.stdout.isatty() and sys.platform == "win32" and os.environ.get("TERM"):
@@ -617,8 +709,12 @@ def run() -> int:
         return 0
     except EOFError:  # nobody to type
         code = 1
-    except RuntimeError as e:
-        say_line(tr("Error: {why}", why=str(e)))
+    except FAILURES as e:
+        say_line(tr("Error: {why}", why=str(e) or type(e).__name__))
+        code = 1
+    except Exception as e:  # no raw traceback in front of the person
+        say_line(tr("Something unexpected stopped talia-pc: {why}", why=f"{type(e).__name__}: {e}"))
+        say_line(tr("The details are in {file}", file=keep_trace()))
         code = 1
     if code and own_window():
         input(tr("Press Enter to close."))

@@ -56,3 +56,10 @@ check('talia pc: in French, and signed out from the devices it says how to conne
 @unlink("$d/pc/Talia/config.json");
 [$code, $out] = $pc([], ['LANG' => 'fr_FR.UTF-8']);
 check('talia pc: the first time it asks for the address in words, not with a usage line', $code === 1 && str_contains($out, 'Adresse de votre assistant') && !str_contains($out, 'usage') && !str_contains($out, 'Traceback'), $out);
+
+// « --check »: what works on this PC, one line each, whatever fails before
+[$code, $out] = $pc(['--check'], ['LANG' => 'fr_FR.UTF-8']);
+check('talia pc: --check says line by line what is missing, without a traceback', $code === 1 && str_contains($out, '✗ Assistant: pas connecté') && str_contains($out, 'Voix: OK') && !str_contains($out, 'Traceback'), $out);
+file_put_contents("$d/pc/Talia/config.json", '{broken');
+[$code, $out] = $pc([], ['LANG' => 'fr_FR.UTF-8']);
+check('talia pc: whatever stops it is said in words', $code === 1 && str_contains($out, 'Erreur') && !str_contains($out, 'Traceback'), $out);

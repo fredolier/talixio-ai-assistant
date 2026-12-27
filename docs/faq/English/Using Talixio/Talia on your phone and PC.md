@@ -80,6 +80,8 @@ as on the phone. (1.305.0)
 If the browser does not open, the address to copy is written in the window. You can also touch *Connect by hand* on Talia's
 screen, and run the command it shows in a terminal, in the program's folder (it works once, for 2 minutes).
 
+Something does not work? `./talia-pc.exe --check` says what is missing: the assistant, the microphone, the wake word or the voice.
+
 Another assistant: download the program from that one, and run `./talia-pc.exe pair` once.
 
 ## On an iPhone

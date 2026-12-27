@@ -89,6 +89,8 @@ aussi, sur l'ordinateur comme sur le téléphone. (1.305.0)
 Si le navigateur ne s'ouvre pas, l'adresse à copier est écrite dans la fenêtre. Vous pouvez aussi toucher *Connecter à la main* sur
 l'écran de Talia, et lancer la commande affichée dans un terminal, dans le dossier du programme (elle sert une fois, pendant 2 minutes).
 
+Quelque chose ne marche pas ? `./talia-pc.exe --check` dit ce qui manque : l'assistant, le micro, le mot d'éveil ou la voix.
+
 Un autre assistant : téléchargez le programme depuis celui-ci, et lancez une fois `./talia-pc.exe pair`.
 
 ## Sur iPhone
