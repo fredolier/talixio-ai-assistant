@@ -12,6 +12,24 @@ final class I18n
     public const LANGS = ['en', 'fr'];
 
     private const FR = [
+        // 1.308.0: an agent's question in everyday words (PlainAsk)
+        'Settle this yourself: keep what you did, or do what you recommend, write it down in one line, and go on with your work. This allows nothing that cannot be undone, and nothing you were told to leave to me: that, ask it.' => 'Règle cela toi-même : garde ce que tu as fait, ou fais ce que tu recommandes, note-le en une ligne, et continue ton travail. Cela n’autorise rien d’irréversible, ni rien de ce qu’on t’a dit de me laisser : cela, demande-le.',
+        'I did not understand. Say it again for someone who has not seen the code. Write in full every question you still wait on, and for each: in everyday words, what it changes for me, then two or three choices, one per line, « A) … », « B) … », the one you recommend first. No name of a file, a setting, a branch, a function or a pull request. What is technical and can be undone, settle it yourself and write it down.' => 'Je n’ai pas compris. Redis-le pour quelqu’un qui n’a pas vu le code. Écris en entier chaque question dont tu attends encore la réponse, et pour chacune : avec des mots de tous les jours, ce que cela change pour moi, puis deux ou trois choix, un par ligne, « A) … », « B) … », celui que tu recommandes en premier. Aucun nom de fichier, de réglage, de branche, de fonction ni de pull request. Ce qui est technique et peut être défait, règle-le toi-même et note-le.',
+        'It has finished what it was doing, and tells it in technical words.' => 'Il a fini ce qu’il faisait, et le raconte avec des mots techniques.',
+        'Ask it to say it simply' => 'Lui demander de le dire simplement',
+        'It asks you something in technical words, which may touch what you always decide.' => 'Il vous demande quelque chose avec des mots techniques, et cela touche peut-être à ce que vous décidez toujours.',
+        'It asks for your opinion on a technical point.' => 'Il demande votre avis sur un point technique.',
+        'Let it do what it recommends' => 'Le laisser faire ce qu’il recommande',
+        'your option {letter}' => 'ton option {letter}',
+        '(question {n} of {of})' => '(question {n} sur {of})',
+        '(It settles the technical points itself.)' => '(Il règle lui-même les points techniques.)',
+        'Recommended:' => 'Conseillé :',
+        'Question {n} of {of}. {ask}' => 'Question {n} sur {of}. {ask}',
+        'Noted.' => 'C’est noté.',
+        'Noted. The next question is there.' => 'C’est noté. La question suivante est là.',
+        'A technical point' => 'Un point technique',
+        'Technical questions come to you again' => 'Les questions techniques vous reviennent',
+        'You said an agent should not have settled one by itself. Agents\' rights turns it on again.' => 'Vous avez dit qu’un agent n’aurait pas dû en régler une seul. Droits des agents le rallume.',
         'Your morning point: nothing waits for you' => 'Votre point du matin : rien ne vous attend',
         'Your morning point: 1 thing waits for you' => 'Votre point du matin : 1 chose vous attend',
         'Your morning point: {n} things wait for you' => 'Votre point du matin : {n} choses vous attendent',

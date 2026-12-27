@@ -62,7 +62,7 @@ final class MorningPoint
         $newest = function (array $list): array { usort($list, fn($a, $b) => $b['ts'] <=> $a['ts']); return $list; };
         return ['since' => $since,
             'done' => $newest(array_map(fn($m) => ['ts' => (int)$m['ended'], 'id' => $m['id'], 'title' => $m['title'], 'project' => $m['project']], $done)),
-            'answered' => $newest(array_map(fn($p) => ['ts' => (int)$p['ts'], 'session' => (string)$p['agent'], 'name' => (string)$p['name'], 'question' => $cut((string)($p['summary'] ?: $p['question'])), 'answer' => $cut((string)$p['answer'])], $sent)),
+            'answered' => $newest(array_map(fn($p) => ['ts' => (int)$p['ts'], 'session' => (string)$p['agent'], 'name' => (string)$p['name'], 'question' => PlainAsk::technical($q = (string)($p['summary'] ?: $p['question'])) ? $this->t('A technical point') : $cut($q), 'answer' => $cut((string)$p['answer'])], $sent)),
             'merged' => $newest(array_map(fn($m) => ['ts' => (int)$m['ts'], 'session' => $m['session'], 'branch' => $m['branch'], 'url' => $m['url']], $merged))];
     }
 

@@ -75,7 +75,7 @@ async function taliaTodoList(box) {
     if (it.kind === 'approval') { a.innerHTML = `<p class="talia-past-said small">${esc(t('A request to approve'))}</p>`; taliaDecision(a, it.approval); }
     else if (it.kind === 'question') {
       a.innerHTML = `<p class="talia-past-said small no-i18n">${esc(it.question.project)}</p><p class="no-i18n">${esc(it.question.say)}</p>`;
-      taliaOptions(a, it.question);
+      taliaOptions(a, it.question, again);
       if (it.question.kind === 'permission') a.insertAdjacentHTML('beforeend', `<a class="btn btn-quiet small" href="#agents">${esc(t('Open on the board'))}</a>`);
     } else if (it.kind === 'gesture') { a.classList.add('talia-only-you'); a.append(taliaGestureCard(it.gesture, again)); }
     box.append(a);
@@ -151,9 +151,9 @@ function taliaConfirm(card, id) {
 }
 /**
  * A session's question read as a card (1.119.0, J3-5): one button per option, the recommended one first in colour (R268).
- * A touch sends the letter to the session as your answer, as on the board.
+ * A touch sends the letter to the session as your answer, as on the board. next: what shows the question after this one.
  */
-function taliaOptions(card, q) {
+function taliaOptions(card, q, next = null) {
   const opts = Object.entries(q.options || {});
   if (q.kind !== 'question' || !opts.length) return;
   // 1.223.0 (lot 3): one line per option, full width, its letter in a pill (said by its words, the letter stays on screen);
@@ -161,12 +161,12 @@ function taliaOptions(card, q) {
   const row = document.createElement('div'); row.className = 'talia-confirm talia-opts-list';
   for (const [k, v] of opts) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'talia-opt' + (k === q.recommended ? ' talia-opt-rec' : '');
-    b.innerHTML = `<span class="talia-opt-k no-i18n" aria-hidden="true">${esc(k)}</span><span class="no-i18n">${esc(v)}</span>${k === q.recommended ? `<span class="talia-opt-tag">${esc(t('Recommended'))}</span>` : ''}`;
-    b.setAttribute('aria-label', `${k}: ${v}`);
+    b.innerHTML = `<span class="talia-opt-k no-i18n" aria-hidden="true">${esc(k.slice(-1))}</span><span class="no-i18n">${esc(v)}</span>${k === q.recommended ? `<span class="talia-opt-tag">${esc(t('Recommended'))}</span>` : ''}`;
+    b.setAttribute('aria-label', `${k.slice(-1)}: ${v}`);
     b.onclick = async () => {
       row.querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.toggle('chosen', x === b); });
       const note = document.createElement('p'); note.className = 'small talia-opt-note'; row.after(note);
-      try { await post(`api/agents/s/${encodeURIComponent(q.id)}/reply`, { text: k }); note.textContent = t('Sent to the session: {text}', { text: k }); }
+      try { const r = await post(`api/agents/s/${encodeURIComponent(q.id)}/reply`, { text: k }); note.textContent = r.next ? t('Noted. The next question is there.') : t('Sent to the session: {text}', { text: v }); if (r.next) next?.(); }
       catch (e) { note.textContent = e.message; }
     };
     row.append(b);

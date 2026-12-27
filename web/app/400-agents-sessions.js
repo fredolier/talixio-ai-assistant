@@ -64,7 +64,7 @@ function abJobCard(j) {
 }
 function abCard(s, col) {
   const st = abState(s), perm = s.state === 'permission';
-  const text = col === 'need' ? abTail(abPlain(!perm && s.question || s.last_message), 170) : '';
+  const text = col === 'need' ? (s.plain ? abPlainAsk(s).ask : abTail(abPlain(!perm && s.question || s.last_message), 170)) : '';
   const branch = abOver(s) ? abFleetBranch(s)?.branch : ''; // what tells two finished sessions of one project apart
   const said = s.state === 'working' ? abSince(s) : esc(st);
   return `<div class="ab-card ab-${esc(s.state)}${AB.sel === s.id ? ' on' : ''}" role="button" tabindex="0" data-ab="${esc(s.id)}">
@@ -143,7 +143,9 @@ async function abOpen(id, quiet) {
     ${d.suggestion.why ? `<div class="muted small">${esc(t('Not sent by itself:'))} <span class="no-i18n">${esc(d.suggestion.why)}</span></div>` : ''}
     ${trial ? `<div class="small ab-sug-rule">${esc(t('Sending it as it is confirms this rule:'))} <b class="no-i18n">${esc(trial.text)}</b></div>` : ''}
     <span><button type="button" class="btn small" data-abact="sendsug" data-text="${esc(d.suggestion.answer)}"${trial ? ` data-rule="${trial.id}" data-seq="${+d.session.seq}"` : ''}>${esc(t('Send this answer'))}</button> <button type="button" class="btn btn-quiet small" data-abact="usesug" data-text="${esc(d.suggestion.answer)}">${esc(t('Edit it first'))}</button></span>${abSources(d.suggestion.sources)}</div>` : '';
-  const opts = s.state === 'waiting' ? abOptions(s.last_message) : [];
+  const plain = s.plain ? abPlainAsk(s) : null, opts = s.state === 'waiting' && !plain ? abOptions(s.last_message) : [];
+  const plainBox = plain ? `<div class="ab-plain"><b class="no-i18n">${esc(plain.ask)}</b>${plain.opts.length ? `<div class="ix-opts" role="group" aria-label="${esc(t('Answer with one of its options:'))}">${plain.opts.map(([k, v]) =>
+    `<button type="button" class="btn${k === plain.best ? ' best' : ''}" data-abact="plain" data-text="${esc(k)}" data-seq="${+s.seq}"><b class="no-i18n">${esc(k.slice(-1))}</b><span class="no-i18n">${esc(v)}</span>${k === plain.best ? `<em>${esc(t('recommended'))}</em>` : ''}</button>`).join('')}</div>` : ''}</div>` : '';
   const optBox = opts.length ? `<div class="ab-opts"><span class="muted small">${esc(t('Answer with one of its options:'))}</span> ${opts.map(([k, v]) =>
     `<button type="button" class="btn small ab-opt" data-abact="sendsug" data-text="${esc(k + ') ' + v)}" title="${esc(v)}"><b class="no-i18n">${esc(k)}</b> <span class="no-i18n">${esc(v.length > 48 ? v.slice(0, 47) + '…' : v)}</span></button>`).join(' ')}</div>` : '';
   const judge = (d.judge || []).map(j => `<div class="ab-judge"><span class="small">${esc(t('The assistant answered by itself:'))}</span> <span class="no-i18n">${esc(j.answer)}</span> <span class="muted small no-i18n">${esc(j.level)} · ${esc(pct(j))}</span>
@@ -151,7 +153,7 @@ async function abOpen(id, quiet) {
   const more = box.querySelector('.ab-more')?.open; // a refresh keeps the ⋯ menu as it was
   box.querySelector('.ab-d-top').innerHTML = head;
   if (more) box.querySelector('.ab-more').open = true;
-  box.querySelector('.ab-dock-top').innerHTML = perm + sug + optBox + judge; // the reply box is kept: a refresh never drops what is being typed
+  box.querySelector('.ab-dock-top').innerHTML = perm + plainBox + sug + optBox + judge; // the reply box is kept: a refresh never drops what is being typed
   if (s.agent === 'fleet' && !over) box.querySelector('.ab-relay-note').textContent = s.state === 'working' ? t('It reads your reply at the end of its turn.')
     : t('It reads your reply within seconds. Without an answer it ends after a while (30 minutes, unless the project says otherwise); its branch stays.');
   abPane('ab-detail'); // on screen before the thread is drawn: a hidden one has no height to scroll

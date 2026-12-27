@@ -1,0 +1,173 @@
+<?php
+declare(strict_types=1);
+namespace Talixio;
+
+/**
+ * What an agent's session asks, as the person reads it everywhere (Talia, To handle, Projects, notifications; 1.308.0): in
+ * everyday words, one question at a time, with choices and the recommended one first. The words come from the assistant's
+ * reading of the turn (Pilot::decideBoard); the code refuses those only a developer would understand. Nothing plain to
+ * show: it says so, and offers to have it asked again simply. An answer is sent once every question has one.
+ */
+final class PlainAsk
+{
+    /** Sent to an agent whose question is technical and can be undone: it allows nothing more. */
+    public const SETTLE = 'Settle this yourself: keep what you did, or do what you recommend, write it down in one line, and go on with your work. This allows nothing that cannot be undone, and nothing you were told to leave to me: that, ask it.';
+    public const AGAIN = 'I did not understand. Say it again for someone who has not seen the code. Write in full every question you still wait on, and for each: in everyday words, what it changes for me, then two or three choices, one per line, « A) … », « B) … », the one you recommend first. No name of a file, a setting, a branch, a function or a pull request. What is technical and can be undone, settle it yourself and write it down.';
+    private const MAX_ASKS = 10, MAX_ASK = 300, MAX_SAY = 220, TAIL = 800;
+    private const LETTERS = ['A', 'B', 'C', 'D'];
+    private const MOVED = 'This session has moved on since: read what it asks now.';
+
+    /** Written for a developer: code, names of files and settings, internal numbers, the words of git. */
+    private const TECHNICAL = '/`|\b\w+_\w+\b|\b[a-z][\w-]*\.[a-z]\w*_\w+|\b[\w-]+\.(?:php|jsx?|tsx?|rs|py|json|ya?ml|toml|md|sh|sql|css|html?|kt|lock|conf|env)\b|(?<![\w-])--?[a-z][\w-]+=?|\b(?!i[A-Z])[a-z]+[A-Z]\w*'
+        . '|#\d+|\b[A-Z]\d{2,}[a-z]?\b(?<!\bS\d\d)|(?<![\w\/])[~.]?\/\w+\/|\b(?:fleet|claude|feature|feat|fix|src|origin|refs)\/\w|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b'
+        . '|\b(?:pull requests?|merge requests?|PRs?|MR|CI|API|JSON|SQL|KDF|regex|commit\w*|merge[ds]?|rebas\w+|branch(?:es)?|branches?|hooks?|endpoints?|backend|frontend|middleware|callbacks?|refactor\w*|linter|parser|runtime|mutex|argon2\w*)\b/u';
+    /** What a choice must not hide behind plain words. */
+    private const GRAVE = '/\b(?:delet|supprim|effac|erase|wipe|purge|drop\b|force.?push|reset --hard|deploy|déploi|production\b|prod\b|publi|release|go live|mettre en ligne|mise en ligne|payment|paiement|pay\b|buy|achet|factur|invoice|e-?mails?\b|secret|password|mot de passe|token|jeton|credential|migrat|contrat|contract|merg|fusionn|main\b|master\b)/iu';
+
+    public function __construct(private App $app) {}
+
+    public static function technical(string $text): bool { return (bool)preg_match(self::TECHNICAL, $text); }
+
+    /** The part of a turn that asks: the question said apart with its options, else the end of the message. */
+    public static function asked(array $s): string
+    {
+        $msg = (string)$s['last_message']; $q = trim((string)($s['question'] ?? ''));
+        return $q === '' ? mb_substr($msg, -self::TAIL) : $q . "\n" . implode("\n", TaliaQuestions::options($msg));
+    }
+
+    /** What « do what you recommend » would decide: the question without the options it does not recommend. */
+    public static function recommends(array $s): string
+    {
+        $msg = (string)$s['last_message']; $all = TaliaQuestions::options($msg); $best = TaliaQuestions::recommended($msg, $all);
+        return $best === null ? self::asked($s) : str_replace(array_values(array_diff_key($all, [$best => ''])), '', self::asked($s));
+    }
+
+    /**
+     * The model's `asks`, kept whole or not at all: a question dropped would be answered without being seen.
+     * @return list<array{ask: string, options: list<array{say: string, of: string}>}>
+     */
+    public static function read(mixed $list, array $s): array
+    {
+        if (!is_array($list) || !$list || count($list) > self::MAX_ASKS) return [];
+        $own = TaliaQuestions::options((string)$s['last_message']); $out = []; $words = '';
+        foreach (array_values($list) as $x) {
+            $ask = is_array($x) ? trim((string)($x['ask'] ?? '')) : '';
+            $options = [];
+            foreach (is_array($x['options'] ?? null) ? array_values($x['options']) : [] as $o) {
+                $say = is_array($o) ? trim((string)($o['say'] ?? '')) : ''; $of = is_array($o) ? strtoupper(trim((string)($o['of'] ?? ''))) : '';
+                if ($say === '' || mb_strlen($say) > self::MAX_SAY || self::hides($own[$of] ?? '', $say)) return [];
+                $options[] = ['say' => $say, 'of' => count($list) === 1 && isset($own[$of]) ? $of : '']; // the letters of several questions repeat
+            }
+            if ($ask === '' || mb_strlen($ask) > self::MAX_ASK || count($options) === 1 || count($options) > count(self::LETTERS)) return [];
+            $out[] = ['ask' => $ask, 'options' => $options]; $words .= "\n$ask\n" . implode("\n", array_column($options, 'say'));
+        }
+        return self::technical($words) || self::hides(self::asked($s), $words) ? [] : $out;
+    }
+
+    /** The agent speaks of something the person always decides, and the plain words do not. */
+    private static function hides(string $agent, string $plain): bool { return preg_match(self::GRAVE, $agent) && !Pilot::sensitive($plain); }
+
+    /**
+     * What this waiting session asks now. own: these are the agent's words, plain enough to be shown as they are.
+     * @return array{ask: string, options: array<string,string>, recommended: ?string, step: int, of: int, own: bool}
+     */
+    public function card(array $s): array
+    {
+        $p = $this->app->pilot()->boardSuggestion((string)$s['id'], (int)$s['seq']);
+        if ($asks = $p['asks'] ?? []) {
+            $i = min(count($p['said'] ?? []), count($asks) - 1); $n = count($asks); $options = [];
+            foreach ($asks[$i]['options'] as $k => $o) $options[self::key($i, $k, $n)] = $o['say'];
+            $rest = $i === 0 && !empty($p['rest']) ? ' ' . I18n::t($this->app, '(It settles the technical points itself.)') : ''; // what goes with the answer is said before it
+            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => $options ? (string)array_key_first($options) : null, 'step' => $i + 1, 'of' => $n, 'own' => false];
+        }
+        $msg = (string)$s['last_message']; $options = TaliaQuestions::options($msg);
+        $summary = trim((string)($p['summary'] ?? '')); if (self::technical($summary)) $summary = '';
+        $asks = $this->asks($s);
+        $ask = $asks || $summary === '' ? TaliaQuestions::question(($s['question'] ?? '') !== '' ? "QUESTION: {$s['question']}" : $msg) : ''; // the summary says what was done, never in place of what is asked
+        $ask = trim($summary . ($summary !== '' && $ask !== '' && !str_contains($summary, $ask) ? (preg_match('/[.!?…]$/u', $summary) ? ' ' : '. ') : '') . (str_contains($summary, $ask) ? '' : $ask));
+        $many = preg_match_all('/^[\s>*_-]*\**\(?A\)?\**\s*[).:]/mu', $msg) > 1; // several lists of choices: their letters repeat
+        if (!$many && !self::technical($ask . "\n" . implode("\n", $options)))
+            return ['ask' => $ask, 'options' => $options, 'recommended' => TaliaQuestions::recommended($msg, $options), 'step' => 1, 'of' => 1, 'own' => !self::technical(mb_substr($msg, -300))];
+        return $this->unclear($s, $asks) + ['step' => 1, 'of' => 1, 'own' => false];
+    }
+
+    /**
+     * Does this session wait for a decision? A finished turn that only reports is to read, never a question: said by the session
+     * itself, else by the assistant's reading, else by the look of its message.
+     */
+    public function asks(array $s): bool
+    {
+        if ($s['state'] === 'permission' || (string)($s['question'] ?? '') !== '') return true;
+        if ($s['state'] !== 'waiting') return false;
+        $p = $this->app->pilot()->boardSuggestion((string)$s['id'], (int)$s['seq']);
+        if ($p) return $p['kind'] === 'answer' || !empty($p['asks']);
+        return $this->app->pilot()->boardDecided((string)$s['id'], (int)$s['seq']) !== 'none' && self::looksAsked($s);
+    }
+
+    private static function looksAsked(array $s): bool
+    {
+        $msg = (string)$s['last_message'];
+        return str_contains(mb_substr($msg, -self::TAIL), '?') || TaliaQuestions::options($msg) !== [];
+    }
+
+    /** Nothing plain to show. « As it recommends » only where that decides nothing the person keeps. */
+    private function unclear(array $s, bool $asks): array
+    {
+        $t = fn(string $x) => I18n::t($this->app, $x);
+        if (!$asks) return ['ask' => $t('It has finished what it was doing, and tells it in technical words.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => null];
+        if (Pilot::sensitive(self::recommends($s))) return ['ask' => $t('It asks you something in technical words, which may touch what you always decide.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
+        return ['ask' => $t('It asks for your opinion on a technical point.'), 'options' => ['A' => $t('Let it do what it recommends'), 'B' => $t('Ask it to say it simply')], 'recommended' => 'A'];
+    }
+
+    /** « A » for a single question, « 2A » for the second of several: a card left on a screen never answers the next one. */
+    private static function key(int $step, int $option, int $of): string { return ($of > 1 ? (string)($step + 1) : '') . self::LETTERS[$option]; }
+
+    /**
+     * The person's answer to what card() shows: a key, « A, but … », or their own words. With several questions it is kept
+     * until the last one, then all go together. @return array what AgentHub::command returns, and next: whether a question is left
+     */
+    public function answer(string $session, string $text, ?int $seq = null): array
+    {
+        $hub = $this->app->agentHub(); $s = $hub->get($session); $text = trim($text);
+        if ($s === null || $s['state'] !== 'waiting' || $text === '' || ($seq !== null && $seq !== (int)$s['seq'])) return $hub->command($session, 'reply', $text, seq: $seq) + ['next' => false];
+        $key = preg_match('/^(\d{0,2})([A-D])(?:\s*,\s*((?:mais|but)\b.+))?$/su', $text, $m) ? $m : null;
+        $p = $this->app->pilot()->boardSuggestion($session, (int)$s['seq']); $asks = $p['asks'] ?? [];
+        if (!$asks) {
+            $c = $key ? $this->card($s) : null;
+            $again = $c && !$c['own'] && !isset($key[3]) && isset($c['options'][$key[2]]) && $c['options'] !== TaliaQuestions::options((string)$s['last_message']);
+            // these words answer no question: they teach nothing
+            return $hub->command($session, 'reply', $again ? I18n::t($this->app, $key[2] === 'A' ? self::SETTLE : self::AGAIN) : $text, meta: $again ? ['plain' => true] : [], seq: (int)$s['seq']) + ['next' => false];
+        }
+        $n = count($asks); $i = count($p['said'] ?? []);
+        if ($key && $key[1] !== '' && (int)$key[1] !== $i + 1) throw new \InvalidArgumentException(self::MOVED);
+        if ($n > 1 && $i === 0 && preg_match('/^\s*1\s*[).:-].*\s2\s*[).:-]/s', $text)) return $hub->command($session, 'reply', $text, seq: (int)$s['seq']) + ['next' => false]; // all answered at once
+        $k = $key ? array_search($key[2], self::LETTERS, true) : false; $o = $k === false ? null : ($asks[$i]['options'][$k] ?? null);
+        $said = $o === null ? ['text' => $text, 'best' => null]
+            : ['text' => $o['say'] . ($o['of'] !== '' ? ' (' . I18n::t($this->app, 'your option {letter}', ['letter' => $o['of']]) . ')' : '') . (isset($key[3]) ? ', ' . $key[3] : ''), 'best' => $k === 0 && !isset($key[3])];
+        $all = $this->app->pilot()->said($session, (int)$s['seq'], $i, $said) ?? throw new \InvalidArgumentException(self::MOVED);
+        if (count($all) < $n) { $hub->touch(); return $hub->thread($session, 1) + ['listening' => true, 'next' => true]; }
+        $reply = $n === 1 ? $all[0]['text'] : implode("\n", array_map(fn($a, $x, $j) => ($j + 1) . ". {$a['ask']}\n→ {$x['text']}", $asks, $all, array_keys($all)));
+        return $hub->command($session, 'reply', $reply . (!empty($p['rest']) ? "\n\n" . I18n::t($this->app, self::SETTLE) : ''), seq: (int)$s['seq']) + ['next' => false];
+    }
+
+    /** card() for the pages, which show the agent's own words by themselves (abAsk): null when those are plain. */
+    public function shown(array $s): ?array { $c = $this->card($s); return $c['own'] ? null : $c; }
+
+    /** Which question it waits on: it changes with each answer, as with each turn. */
+    public function turn(array $s): string { $c = $s['state'] === 'waiting' ? $this->card($s) : ['of' => 1]; return $s['seq'] . ($c['of'] > 1 ? ".{$c['step']}" : ''); }
+
+    /** Some of its questions have their answer, and one is left. */
+    public function started(array $s): bool
+    {
+        $p = $this->app->pilot()->boardSuggestion((string)$s['id'], (int)$s['seq']); $n = count($p['said'] ?? []);
+        return $n > 0 && $n < count($p['asks'] ?? []);
+    }
+
+    /** One line for a notification: the question, and what is recommended. */
+    public function line(array $s): string
+    {
+        $c = $this->card($s);
+        return $c['ask'] . ($c['of'] > 1 ? ' ' . I18n::t($this->app, '(question {n} of {of})', ['n' => $c['step'], 'of' => $c['of']]) : '')
+            . ($c['recommended'] !== null ? "\n" . I18n::t($this->app, 'Recommended:') . ' ' . $c['options'][$c['recommended']] : '');
+    }
+}

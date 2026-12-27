@@ -2878,7 +2878,9 @@ final class Web
             })(),
             $id('(reply|allow|deny|always)') !== null && $m === 'POST' => (function () use ($hub, $path, $b) {
                 preg_match('#^/api/agents/s/([\w.:-]+)/(reply|allow|deny|always)$#', $path, $mm);
-                try { return $hub->command($mm[1], $mm[2], (string)($b['text'] ?? ''), seq: isset($b['seq']) ? (int)$b['seq'] : null, rule: (int)($b['rule'] ?? 0)); }
+                // 1.308.0: words given to the question shown; whole: written under the session's own thread, or a proposal sent as it is
+                try { if ($mm[2] === 'reply' && empty($b['whole']) && empty($b['rule'])) return $this->app->plainAsk()->answer($mm[1], (string)($b['text'] ?? ''), isset($b['seq']) ? (int)$b['seq'] : null);
+                    return $hub->command($mm[1], $mm[2], (string)($b['text'] ?? ''), seq: isset($b['seq']) ? (int)$b['seq'] : null, rule: (int)($b['rule'] ?? 0)); }
                 catch (\InvalidArgumentException $e) { $this->fail(400, $e->getMessage()); }
             })(),
             default => $this->fail(404, 'not found'),

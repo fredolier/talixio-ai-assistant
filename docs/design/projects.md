@@ -35,6 +35,14 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   those sent one step at a time waited between each. So the proposed answer, the resumed objective and the opened session say the same words. They change
   how an agent asks, never what it may do. *Let it go on alone…* (`abAlone`) only writes them in the reply box: the person sends.
 
+- **A question is written for the person** (1.308.0, `PlainAsk`). Seen on real sessions: a setting's name to confirm, « nothing to do » recommended among internal numbers, « your six
+  answers » without the questions, a report shown as a question. One reading (`Pilot::decideBoard`, `asks`), one card, every display. The model writes, the code refuses: technical words
+  (`TECHNICAL`), plain words that hide what the agent says of a deletion or a payment (`GRAVE`), a list it cannot show whole. The agent receives the words the person read, never others the model wrote.
+  A key names its question (`2A`), so a card left on a screen never answers the next one.
+- **What is technical and can be undone goes back** (`Pilot::settles`, on at the start). Only to a session of the agent team (its own branch, its own container), L1 to L3, nothing `sensitive`
+  in the question nor in what it recommends, five a day per session, within the daily cap. The text is fixed (`PlainAsk::SETTLE`): whatever an agent wrote, all it can obtain is « do
+  what you recommend, nothing that cannot be undone ».
+
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
   least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the

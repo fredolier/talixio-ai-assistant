@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.308.0 (2026-12-27)
+- **What an agent asks is written for you**, everywhere it shows (Talia, *To handle*, *Today*, *Projects*, the session, notifications): one short question in
+  everyday words, what each choice brings, the recommended one first. No file, setting, branch or internal number. When nothing plain can be shown, it says so,
+  and one touch asks the agent to say it simply.
+- **Several questions come one after the other.** « It waits for your six answers » now shows the six, one at a time, by touch or aloud; your answers go together after the last.
+- **A technical point that can be undone no longer reaches you.** A session of your agent team is told to do what it recommends and to write it down. Money, access,
+  production, a deletion, a mockup to approve or what cannot be undone still comes to you. Each one is on the session's page, where « No, that was wrong » stops it. To turn it off:
+  *Agents' rights*, « Technical points that can be undone ».
+- **A finished report is no longer « A question »**: Talia leaves it out of « For you », and *To handle* shows it as something to read.
+
 ## 1.307.0 (2026-12-27)
 - **« Why did web1's backup fail? »**, typed or said to Talia (« pourquoi la sauvegarde de web1 a échoué ? »). The answer starts with the cause, in plain words: a
   backup disk that is not mounted, no room left, a server that was not reached. Then the machines concerned, and what to do.

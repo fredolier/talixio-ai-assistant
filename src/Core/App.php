@@ -264,6 +264,7 @@ final class App
     public function approvals(): Approvals { return new Approvals($this); }
     public function voiceRules(): VoiceRules { return new VoiceRules($this); }
     public function taliaQuestions(): TaliaQuestions { return new TaliaQuestions($this); }
+    public function plainAsk(): PlainAsk { return new PlainAsk($this); }
     public function taliaApp(): TaliaApp { return new TaliaApp($this); }
     public function taliaWake(): TaliaWake { return new TaliaWake($this); }
     public function taliaVoice(): TaliaVoice { return new TaliaVoice($this); }

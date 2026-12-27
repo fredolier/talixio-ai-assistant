@@ -23,7 +23,7 @@ check('ui inbox: app.css has the inbox section, once, after the shell (D3)', $at
 $sec = $at === false ? '' : substr($raw, $at + strlen($head));
 if (preg_match('~\n/\* ={3}~', $sec, $m, PREG_OFFSET_CAPTURE)) $sec = substr($sec, 0, $m[0][1]); // up to the next section, if one follows
 $css = preg_replace('~/\*.*?\*/~s', '', $sec);
-$css = str_replace(':is(#view-inbox,#view-home,#view-projects) ', '#view-inbox ', $css); // 1.236.0: « Today » shows the same rows; 1.279.0: Projects too
+$css = str_replace([':is(#view-inbox,#view-home,#view-projects) ', ':is(#view-inbox,#view-home,#view-projects,.ab-plain) '], '#view-inbox ', $css); // 1.236.0: « Today » shows the same rows; 1.279.0: Projects too; 1.308.0: a session's own pane
 check('ui inbox: every brace of the section is closed', $css !== '' && substr_count($css, '{') === substr_count($css, '}'));
 
 $sels = []; $medias = [];
@@ -111,6 +111,7 @@ foreach ($routes as $r) {
     $p = preg_replace('/\$\{[^}]*\.uid\}/', '1', $p); $p = preg_replace('/\$\{[^}]*\.id\}/', '1', $p); $p = preg_replace('/\$\{encodeURIComponent[^}]*\}/', 'x', $p); $p = preg_replace('/\$\{a\}/', 'allow', $p); $p = preg_replace('/\$\{id\}/', '1', $p); $p = preg_replace('/\$\{[^}]*\.dataset\.(?:revoke|read|team)\}/', '1', $p); $p = preg_replace('/\$\{li\.dataset\.trial\}/', 'x', $p);
     $lit = "'" . $p . "'";
     $ok = str_contains($web, "\$path === $lit") || str_contains($web, "\$path === '" . rtrim($p, '/') . "'")
+        || ($p === '/api/agents/s/x/seen' && str_contains($web, "\$id('seen')")) // 1.308.0: a report is marked as read
         || (in_array($p, ['/api/approvals/1/allow', '/api/approvals/1/approve'], true) && str_contains($web, '#^/api/approvals/(\d+)/(approve|reject|always)$#'))
         || ($p === '/api/agents/s/x/allow' && str_contains($web, '#^/api/agents/s/([\w.:-]+)/(reply|allow|deny|always)$#'))
         || ($p === '/api/mail/1/done' && str_contains($web, '#^/api/mail/(\d+)/(done|open)$#'))

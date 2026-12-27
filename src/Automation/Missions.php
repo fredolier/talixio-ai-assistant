@@ -203,6 +203,9 @@ final class Missions
         if ($turn !== null && $turn !== $this->turn($m)) throw new \InvalidArgumentException('This session has moved on since: read what it asks now.');
         if ($m['kind'] === 'goal' && $m['state'] === 'work' && $m['open'] !== '') $this->app->agentHub()->command($m['open'], 'reply', $text, $by);
         elseif ($m['kind'] === 'goal') $this->app->agentHub()->goals()->act((int)$m['key'], 'send', $text);
+        elseif ($m['kind'] === 'session' && $by === 'you') {
+            if ($this->app->plainAsk()->answer($m['key'], $text, $turn === null ? null : (int)$turn)['next']) return $this->t('Noted. The next question is there.');
+        }
         elseif ($m['kind'] === 'session') $this->app->agentHub()->command($m['key'], 'reply', $text, $by, seq: $turn === null ? null : (int)$turn);
         else throw new \InvalidArgumentException('This mission cannot do that now.');
         return $this->t('Sent to the agent.');
@@ -212,7 +215,8 @@ final class Missions
     public function turn(array $m): string
     {
         $session = $m['kind'] === 'session' ? $m['key'] : ($m['state'] === 'wait' ? '' : $m['open']);
-        return $session !== '' ? (string)($this->app->agentHub()->get($session)['seq'] ?? '') : hash('sha256', (string)json_encode($m['ask']));
+        if ($session !== '') return ($row = $this->app->agentHub()->get($session)) !== null ? $this->app->plainAsk()->turn($row) : '';
+        return hash('sha256', (string)json_encode($m['ask']));
     }
 
     /** What a mission asks, and its options. @return array{string, array<string,string>} */
@@ -222,7 +226,7 @@ final class Missions
             $c = $this->app->taliaQuestions()->card($row);
             return [$c['ask'], $c['options']];
         }
-        return [(string)($m['ask']['why'] ?? $m['note']), []];
+        return [(string)(($m['ask']['question'] ?? '') ?: ($m['ask']['why'] ?? $m['note'])), []];
     }
 
     /** The person was just told, in a conversation, what these missions ask: « A » answers that, and nothing asked later. */
