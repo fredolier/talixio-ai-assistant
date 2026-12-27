@@ -34,8 +34,8 @@ jobs:
       - name: The tests, then the application
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          for n in 1 2 3; do gradle --no-daemon testClasses && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
-          gradle --no-daemon test createDistributable
+          for n in 1 2 3; do gradle --no-daemon :testClasses && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
+          gradle --no-daemon :test :createDistributable # :core has its own tests, for the phone (tests.yml)
       - name: The installer
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/inno.exe" "$INNO"
@@ -46,7 +46,7 @@ jobs:
       - name: Installed and used for real
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          gradle --no-daemon test --tests '*InstalledTest' "-Dtalia.installer=$(cygpath -m "$PWD/build/installer/talia-pc.exe")" "-Dtalia.shots=$(cygpath -m "$PWD/build/shots")"
+          gradle --no-daemon :test --tests '*InstalledTest' "-Dtalia.installer=$(cygpath -m "$PWD/build/installer/talia-pc.exe")" "-Dtalia.shots=$(cygpath -m "$PWD/build/shots")"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
