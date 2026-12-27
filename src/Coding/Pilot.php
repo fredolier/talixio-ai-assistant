@@ -36,7 +36,7 @@ final class Pilot
     private const BEFORE = 4000;
 
     /** Words by which the person would commit themselves. */
-    private const PROMISE = "/\\b(?:je (?:vais|m'en (?:charge|occupe)|le (?:ferai|fais))|je te (?:dis|dirai|donne|donnerai|envoie|enverrai) (?:le résultat|la sortie)|i (?:will|am going to)|i'(?:ll|m going to))\\b/iu";
+    private const PROMISE = "/\\b(?:j'(?:installe|exécute)|je (?:vais|lance|exécute|m'(?:en )?(?:charge|occupe)|le (?:ferai|fais))|je te (?:dis|dirai|donne|donnerai|envoie|enverrai) (?:le résultat|la sortie)|i (?:will|am going to)|i'(?:ll|m going to))\\b/iu";
 
     public function __construct(private App $app) {}
 

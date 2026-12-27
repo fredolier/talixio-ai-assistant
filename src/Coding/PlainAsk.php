@@ -103,13 +103,14 @@ final class PlainAsk
 
     /**
      * The event of the person's last words to this session, 0 when there is none. The sentences a button sends for them, « say it
-     * simply », « show it again », answer nothing: what waited for the person still does. « queued » is when they wrote; « delivered »,
+     * simply », « show it again », « go on alone », answer nothing: what waited for the person still does. « queued » is when they wrote; « delivered »,
      * when the session read it, may come after a file they had not seen (1.313.0).
      */
     public function lastWord(string $session): int
     {
         $own = array_merge(...array_map(fn($l) => [I18n::tl($l, self::AGAIN), I18n::tl($l, self::SHOW_AGAIN)], I18n::LANGS));
-        return (int)$this->app->store->q("SELECT MAX(id) FROM agent_events WHERE session = ? AND who = 'you' AND kind IN ('started', 'prompt', 'queued') AND text NOT IN (" . implode(',', array_fill(0, count($own), '?')) . ')', [$session, ...$own])->fetchColumn();
+        return (int)$this->app->store->q("SELECT MAX(id) FROM agent_events WHERE session = ? AND who = 'you' AND kind IN ('started', 'prompt', 'queued') AND text NOT IN (" . implode(',', array_fill(0, count($own), '?')) . ')'
+            . str_repeat(' AND instr(text, ?) = 0', count($tails = AllAlone::tails())), [$session, ...$own, ...$tails])->fetchColumn();
     }
 
     /** What « do what you recommend » would decide: all it asks, without the options it does not recommend. */

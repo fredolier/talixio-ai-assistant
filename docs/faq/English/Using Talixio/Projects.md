@@ -46,7 +46,7 @@ At 8:00, one notification says how many things wait for you and what your agents
   plan. (1.305.0)
 - **« Let all my agents go on alone »** tells every open agent the same thing at once; in a project's conversation, only its agents. *Let them all go on
   alone*, under where everything stands, does it too: write where they stop, or leave it empty for the end of their plan. An agent that asks for a
-  permission or shows you something to approve gets nothing, and is named. (1.315.0)
+  permission, shows you something to approve, or asks about a deletion, a merge, an e-mail or a payment gets nothing, and is named. (1.315.0)
 - **« Did the web shop get my message? »** answers yes with the time, not yet, or no because it had stopped. What you write in the Claude app does
   not go through the assistant: it cannot tell. (1.305.0)
 

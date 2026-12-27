@@ -6,7 +6,7 @@ const AL = { open: false, stop: '' };
 const AL_FROM = 2;
 /** The names of those that can hear it, or null when there are not enough. */
 function aloneOf() {
-  const list = pjMine().filter(m => m.kind === 'session' && m.can.correct && m.asks !== 'permission');
+  const list = pjMine().filter(m => m.alone);
   return list.length < AL_FROM ? null : [...new Set(list.map(m => m.project || m.title))];
 }
 function aloneDraw(box) {

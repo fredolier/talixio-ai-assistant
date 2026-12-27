@@ -17,7 +17,7 @@ $page = (int)$app->spaces()->projects()['id'];
 foreach (['laisse avancer tous les agents' => '', 'Laisse tous mes agents avancer seuls.' => '', "fais avancer toutes mes sessions en autonomie jusqu'à l'étape 5" => "l'étape 5", 'Talia, mets tous les agents en autonomie' => '',
     'laisse avancer mes projets tout seuls' => '', 'laisse tout le monde travailler tout seul' => '', 'let all my agents go on alone until Friday' => 'Friday', 'tu peux laisser avancer les agents ?' => ''] as $said => $stop)
     check("all alone: « $said »", AllAlone::asked($said) === $stop, var_export(AllAlone::asked($said), true));
-foreach (['laisse avancer Anki toute seule', 'fais avancer mes projets', 'laisse travailler tout le monde', 'laisse les agents de sécurité entrer', "n'avance pas mes agents", 'que font mes agents ?', 'ne laisse pas avancer les agents'] as $said)
+foreach (['laisse avancer Anki toute seule', 'fais avancer mes projets', 'laisse travailler tout le monde', 'laisse les agents de sécurité entrer', "n'avance pas mes agents", 'que font mes agents ?', 'laisser avancer tous les agents ?', 'let the agents work?', 'ne laisse pas avancer les agents'] as $said)
     check("all alone: « $said » is something else", AllAlone::asked($said) === null);
 
 $add = function (string $id, string $cwd, string $state, string $word, string $question = '', int $seen = 0) use ($st, $now): void {
@@ -37,6 +37,9 @@ $add('perm', 'tools', 'permission', 'x', 'Bash: git push');
 $add('look', 'site', 'waiting', 'The mockup of the home page is ready. Do you approve this mockup?');
 $add('over', 'old', 'ended', 'Bye.');
 $form = "First?\n\nSecond?"; $add('form', 'forms', 'waiting', $form);
+
+foreach (['wipe' => 'Shall I delete the old customers table now?', 'mail' => 'Shall I send the e-mail to the 40 customers now?', 'live' => 'Shall I merge it and deploy to production?', 'bill3' => 'Shall I pay the invoice now?'] as $id => $q)
+    $add($id, "grave-$id", 'waiting', "$q\n\nA) Yes (recommended)\nB) Not now");
 
 // ---- who may ----
 $say = 'laisse avancer tous les agents';
@@ -62,6 +65,27 @@ check('all alone: each is named on its side', str_contains($ok, 'billing') && st
 check('all alone: the words are the person\'s, and teach nothing', $st->q("SELECT DISTINCT by FROM agent_commands")->fetchAll(PDO::FETCH_COLUMN) === ['you'] && (int)$st->q('SELECT COUNT(*) FROM fk_decisions')->fetchColumn() === $learnt);
 $send($say);
 check('all alone: said twice before it is read, it is given once', count($sent('shop')) === 1);
+
+check('all alone: a deletion, an e-mail, a merge, a payment asked for are not agreed to by these words (review of PR 218)', array_merge(...array_map($sent, ['wipe', 'mail', 'live', 'bill3'])) === [] && str_contains($held, 'grave-wipe') && str_contains($held, 'grave-live'), $r);
+$may = array_column($app->missions()->page()['missions'], 'alone', 'project');
+check('all alone: the page announces those it goes to, and no other', $may['billing'] && $may['web-shop'] && !$may['grave-wipe'] && !$may['tools'] && !$may['site'] && !$may['forms'], json_encode($may));
+
+// ---- a mockup not seen yet is not approved by them (review of PR 218) ----
+$pilot = $app->pilot(); $pilot->setPolicy(['enabled' => true, 'autonomy' => ['L1' => 'auto', 'L2' => 'auto'], 'threshold' => 0.6]);
+$hub = $app->agentHub(); $ev = fn(string $sid, array $e) => $hub->event($e + ['session_id' => $sid, 'cwd' => "/home/dev/$sid"], 'laptop');
+Pilot::$model = fn() => json_encode(['kind' => 'answer', 'answer' => 'Oui.', 'level' => 'L1', 'confidence' => 0.99]);
+foreach (['fr' => "Avance seul jusqu’à la fin de ton plan. Garde tes questions pour la fin, sauf si l’une d’elles bloque tout le travail. Pour le reste, fais ce que tu recommandes et note-le. Ce qui ne peut pas être défait reste à moi.", 'en' => AllAlone::words($app, 'step 5')] as $l => $words) {
+    $ev("mock$l", ['hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Draw the home page']);
+    file_put_contents($src = "$d/home-$l.png", base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+    $st->q("INSERT INTO agent_events(session, ts, who, kind, text) VALUES(?, ?, 'agent', 'file', ?)", ["claude-code:mock$l", $now, json_encode(['file' => $app->files()->save($src, "home-$l.png", 'image/png', '/Inbox')])]);
+    $hub->command("claude-code:mock$l", 'reply', $words);
+    $end = $ev("mock$l", ['hook_event_name' => 'Stop', 'last_assistant_message' => 'The three versions are ready. Does it suit you?'])[1];
+    $row = $hub->get("claude-code:mock$l");
+    check("all alone: said ($l) after a mockup came, they are not the person's word on it", $app->plainAsk()->toSee($row) && $app->plainAsk()->toSeeFirst($row));
+    $r = $pilot->analyseNow("claude-code:mock$l");
+    check("all alone: nor sent « yes » alone ($l)", $r === 'proposed' && count($sent("mock$l")) === 1, $r . json_encode($sent("mock$l")));
+}
+Pilot::$model = null;
 
 // ---- a stop, one project ----
 $r = $app->allAlone()->tell("  step 5\n of the plan ", 'WEB-SHOP');

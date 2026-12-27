@@ -6,7 +6,9 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 ## 1.315.0 (2026-12-28)
 - **All your agents go on alone, in one gesture.** Say « let all my agents go on alone », or touch *Let them all go on alone* in Projects, with where
   they stop if you like. Each open agent carries on, takes what it recommends and keeps its questions for the end. What cannot be undone stays yours.
-- An agent that asks for a permission, or shows you a mockup, gets nothing: the answer names it, and your answer is still needed there.
+- An agent that asks for a permission, shows you a mockup, or asks about a deletion, a merge, an e-mail or a payment gets nothing: the answer names
+  it, and your answer is still needed there.
+- « Let it go on alone… », on one agent's card, no longer counts as your word on a mockup it had sent meanwhile.
 - **An answer proposed for you no longer promises what you would do.** « I will run these commands on my PC » left an agent waiting for days. The
   agent now does everything else first, then gives you the exact steps. Such a promise is never sent alone. Not tried with a real model yet.
 

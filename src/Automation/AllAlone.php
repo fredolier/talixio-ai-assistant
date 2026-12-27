@@ -6,11 +6,12 @@ namespace Talixio;
  * Every agent told at once to go on alone (1.315.0, docs/design/projects.md): from the Projects page or by a sentence,
  * « laisse avancer tous mes agents ». The person says it; each open session gets the words a single one gets from « Let it go on alone… ».
  *
- * They answer no question that only the person can: a permission, a mockup or a text to look at, a form they began. Those
+ * They answer no question that only the person can: a permission, a mockup or a text to look at, what they always decide, a form they began. Those
  * agents are left as they are, and named.
  */
 final class AllAlone
 {
+    private const WORDS = 'Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine.';
     private const STOP_MAX = 200;
     private const NOUNS = '(?:agents?|sessions?|missions?|équipes?|projets?|teams?|projects?)';
 
@@ -19,9 +20,12 @@ final class AllAlone
     /** The words of « Let it go on alone… » (web/app/400-agents-sessions.js), written once in the dictionary. */
     public static function words(App $app, string $stop): string
     {
-        return I18n::t($app, 'Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine.',
+        return I18n::t($app, self::WORDS,
             ['stop' => $stop !== '' ? $stop : I18n::t($app, 'the end of your plan')]);
     }
+
+    /** What follows the stop in these words, in each language: how they are known again (PlainAsk::lastWord). @return string[] */
+    public static function tails(): array { return array_map(fn($l) => explode('{stop}', I18n::tl($l, self::WORDS), 2)[1], I18n::LANGS); }
 
     /** « laisse avancer tous mes agents (seuls) (jusqu'à l'étape 5) »: where they stop, '' when it is not said; null when it is something else. */
     public static function asked(string $text): ?string
@@ -32,6 +36,8 @@ final class AllAlone
             "let (?:all (?:the |my )?|the |my )" . self::NOUNS . ' (?:go on|work|carry on|continue)(?: (?:alone|by themselves|on their own))?'];
         // « fais avancer mes projets », « laisse travailler tout le monde » alone may be about people: it goes to the model
         if (!preg_match('/agents?\b|sessions?\b|missions?\b|seule?s?\b|autonom|alone|themselves|their own/iu', $text)) return null;
+        // « laisser avancer tous les agents ? » asks about it; « tu peux laisser… ? » asks for it
+        if (preg_match('/\?\s*$/', $text) && !preg_match("/\b(?:peux|pourrais|veux|aimerais|can you|could you)\b/iu", $text)) return null;
         foreach ($forms as $form)
             if (preg_match('/^' . CodeSessionAsk::ASIDE . CodeSessionAsk::POLITE . "$form(?:\\s+(?:jusqu'(?:à|a|au|aux)|until)\\s*(.+))?$/iu", CodeSessionAsk::plain($text), $m)) return trim($m[1] ?? '');
         return null;
@@ -44,19 +50,36 @@ final class AllAlone
         $words = self::words($this->app, $stop) . ' ' . $this->t('If nothing is left to do, say so and start nothing new.');
         $sent = $held = [];
         foreach ($this->app->missions()->all() as $m) {
-            if ($m['kind'] !== 'session' || $m['aside'] || !$m['can']['correct'] || ($sees && !$sees($m)) || ($project !== '' && mb_strtolower($m['project']) !== mb_strtolower($project))) continue;
+            if (!self::hears($m) || ($sees && !$sees($m)) || ($project !== '' && mb_strtolower($m['project']) !== mb_strtolower($project))) continue;
             $name = MissionSources::line($m['project'] ?: $m['title'], self::STOP_MAX);
             if ($this->send($m['key'], $words)) $sent[] = $name; else $held[] = $name;
         }
         return ['say' => $this->sum($sent, $held), 'sent' => $sent, 'held' => $held];
     }
 
-    /** False when what this session waits for is only the person's to give, or when it asked something else meanwhile. */
+    /**
+     * Whether these words can go to this mission: an open session, unless what it waits for is only the person's to give. « Do what
+     * you recommend » would answer a question on a deletion, a merge or an e-mail, so that one is theirs too.
+     */
+    public function may(array $m): bool
+    {
+        return self::hears($m) && ($row = $this->app->agentHub()->get($m['key'])) !== null && $this->free($row);
+    }
+
+    private static function hears(array $m): bool { return $m['kind'] === 'session' && !$m['aside'] && $m['can']['correct']; }
+
+    private function free(array $row): bool
+    {
+        if ($row['state'] !== 'waiting') return $row['state'] === 'working';
+        $ask = $this->app->plainAsk();
+        return !$ask->toSee($row) && !$ask->started($row) && !($ask->asks($row) && Pilot::sensitive(PlainAsk::recommends($row, $ask->before((string)$row['id']))));
+    }
+
+    /** False when it is not free, or when it asked something else meanwhile. */
     private function send(string $id, string $words): bool
     {
         $hub = $this->app->agentHub(); $row = $hub->get($id);
-        if ($row === null || !in_array($row['state'], ['waiting', 'working'], true)) return false;
-        if ($row['state'] === 'waiting' && ($this->app->plainAsk()->toSee($row) || $this->app->plainAsk()->started($row))) return false;
+        if ($row === null || !$this->free($row)) return false;
         $last = $hub->lastWord($id);
         if ($last && $last['delivered'] === null && $last['text'] === $words) return true; // said twice, it reads it once
         try { $hub->command($id, 'reply', $words, meta: ['plain' => true], seq: (int)$row['seq']); } // plain: it answers no question, so it teaches nothing

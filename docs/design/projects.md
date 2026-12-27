@@ -94,7 +94,8 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   never given by a sentence. The name is looked for before the answer to a question read aloud, so that « answer X » never goes to Y.
 - **All at once** (1.315.0, `AllAlone`): « let all my agents go on alone », or the button under where everything stands, gives each open session the words of
   *Let it go on alone…*, as the person's, with the guards above. They answer no question (`plain`: nothing is learnt). A permission, something to
-  look at (`toSee`) and a form already begun get nothing and are named. An objective already works this way and is not told.
+  look at (`toSee`), a question on what the person always decides (`Pilot::sensitive`) and a form already begun get nothing and are named; the page
+  lists only those it goes to (`may`). These words never count as seeing a mockup sent before them (`PlainAsk::lastWord`). An objective already works this way and is not told.
 - ***Speak*** (`web/app/486-projects-voice.js`) is Talia's own ear and voice, with this conversation as the space: no second voice engine.
 
 ## How it is made
