@@ -120,7 +120,7 @@ while (true) {
                 else $send(200, ['name' => $hit, 'warning' => $all['warning'] ?? ''] + $d);
             }
         }
-        elseif (str_starts_with($path, '/api/sessions/sign-ins') && isset($all['signs'])) { // 1.299.0 (agent-network 0.90.0)
+        elseif (str_starts_with($path, '/api/sessions/sign-ins') && isset($all['signs'])) { // 1.303.0 (agent-network 0.90.0)
             $d = (array)json_decode($body, true); $tool = $d['tool'] ?? '';
             if ($method === 'GET') $send(200, ['sign_ins' => $all['signs']]);
             elseif (str_ends_with($path, '/forget')) $send(200, ['tool' => $tool, 'state' => 'none']);

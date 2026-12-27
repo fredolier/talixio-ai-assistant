@@ -1,6 +1,6 @@
 // The agent board, « AI sign-ins »: the Google and Claude accounts the sessions of my agent team run on.
 /**
- * 1.299.0 (agent-network 0.90.0): the team gives the maker's own page to open, the person signs in there and gives back the
+ * 1.303.0 (agent-network 0.90.0): the team gives the maker's own page to open, the person signs in there and gives back the
  * code it shows. The page forgets the code once sent; the sign-in stays on the sessions machine.
  */
 const SI = { list: null, error: '', busy: false, tool: '', step: '' };

@@ -1,4 +1,4 @@
-// 1.299.0: Agents → « AI sign-ins »: a Google account connected with the password, the maker's page and its code; Claude renewed.
+// 1.303.0: Agents → « AI sign-ins »: a Google account connected with the password, the maker's page and its code; Claude renewed.
 import { idle } from './flows.mjs';
 
 export default async ({ page, check }) => {

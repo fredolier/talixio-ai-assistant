@@ -12,6 +12,19 @@ final class I18n
     public const LANGS = ['en', 'fr'];
 
     private const FR = [
+        'Your morning point: nothing waits for you' => 'Votre point du matin : rien ne vous attend',
+        'Your morning point: 1 thing waits for you' => 'Votre point du matin : 1 chose vous attend',
+        'Your morning point: {n} things wait for you' => 'Votre point du matin : {n} choses vous attendent',
+        '1 notice of the night is in the bell.' => '1 notification de la nuit est dans la cloche.',
+        '{n} notices of the night are in the bell.' => '{n} notifications de la nuit sont dans la cloche.',
+        'Open it to answer on the spot.' => 'Ouvrez-le pour répondre sur place.',
+        '1 mission finished' => '1 mission finie',
+        '{n} missions finished' => '{n} missions finies',
+        '1 question settled for you' => '1 question réglée pour vous',
+        '{n} questions settled for you' => '{n} questions réglées pour vous',
+        '1 merge made' => '1 fusion faite',
+        '{n} merges made' => '{n} fusions faites',
+        'Since yesterday evening: {list}.' => 'Depuis hier soir : {list}.',
         'no such rule' => 'règle introuvable',
         'unknown action' => 'action inconnue',
         'a rule needs a few words (300 characters at most)' => 'une règle demande quelques mots (300 caractères au plus)',

@@ -44,6 +44,7 @@ final class Knowledge
                 dossier TEXT NOT NULL DEFAULT '', dossier_at INTEGER NOT NULL DEFAULT 0, dossier_from INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0, exclude INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS fk_rules(id INTEGER PRIMARY KEY, project TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL DEFAULT 'other', text TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'proposed', evidence TEXT NOT NULL DEFAULT '[]', created INTEGER NOT NULL, decided INTEGER NOT NULL DEFAULT 0);");
+        $app->store->addColumn('fk_rules', 'level', "TEXT NOT NULL DEFAULT ''"); // the level of the answer a rule was drawn from (Lessons); empty: deduced from several
         $this->since();
     }
 
@@ -130,6 +131,7 @@ final class Knowledge
     public function tick(int $now): void
     {
         if ($this->app->budget()->status()['state'] !== 'ok') return;
+        if ($this->app->lessons()->learn($now)) return; // your answers first: the next question may come soon
         $n = 0;
         foreach ($this->dueSessions($now) as $s) { if ($n >= 3) break; if ($this->digest($s, $now) !== null) $n++; }
         if ($n) return; // the dossiers wait for a tick that made no digests: the calls are spread, and a dossier sees a settled set
@@ -259,8 +261,12 @@ final class Knowledge
             if (count($ev) < self::RULES_MIN) continue;
             if ($project === '' && count($projects) === 1) $project = $projects[0]; // all from one project: it is that project's rule
             $topic = in_array($c['topic'] ?? '', self::TOPICS, true) ? (string)$c['topic'] : 'other';
-            foreach ($this->rules() as $r) if ($r['project'] === $project && self::alike($r['text'], $t)) continue 2;
             sort($ev);
+            foreach ($this->rules() as $r) if ($r['status'] !== 'withdrawn' && $r['project'] === $project && self::alike($r['text'], $t)) {
+                // on trial, and now three of your answers behind it: yours to confirm
+                if ($r['status'] === 'trial') { $this->app->store->q("UPDATE fk_rules SET status = 'proposed', evidence = ? WHERE id = ?", [json_encode($ev), $r['id']]); $n++; }
+                continue 2;
+            }
             $this->app->store->q('INSERT INTO fk_rules(project, topic, text, status, evidence, created) VALUES(?,?,?,?,?,?)', [$project, $topic, $t, 'proposed', json_encode($ev), $now]);
             $n++;
         }
@@ -283,8 +289,8 @@ final class Knowledge
             : $this->app->store->q('SELECT * FROM fk_rules WHERE status = ? ORDER BY id', [$status])->fetchAll();
         return array_map(function ($r) {
             $ev = array_map('intval', json_decode((string)$r['evidence'], true) ?: []);
-            $ds = $ev ? $this->app->store->q('SELECT id, ts, project, question, answer FROM fk_decisions WHERE id IN (' . implode(',', $ev) . ') ORDER BY ts DESC')->fetchAll() : [];
-            return ['id' => (int)$r['id'], 'project' => $r['project'], 'topic' => $r['topic'], 'text' => $r['text'], 'status' => $r['status'], 'evidence' => $ev,
+            $ds = $ev ? $this->app->store->q('SELECT id, ts, project, level, question, answer FROM fk_decisions WHERE id IN (' . implode(',', $ev) . ') ORDER BY ts DESC')->fetchAll() : [];
+            return ['id' => (int)$r['id'], 'project' => $r['project'], 'topic' => $r['topic'], 'text' => $r['text'], 'status' => $r['status'], 'level' => $r['level'], 'evidence' => $ev,
                 'created' => (int)$r['created'], 'decided' => (int)$r['decided'], 'decisions' => array_map(fn($d) => $d + ['id' => (int)$d['id'], 'ts' => (int)$d['ts']], $ds)];
         }, $rows);
     }
@@ -295,16 +301,18 @@ final class Knowledge
         return null;
     }
 
-    /** Your decision on a rule: confirm it, reject it (it is never proposed again), or edit its words (which confirms it). */
+    /** Your decision on a rule: confirm it, reject it (it is never proposed again), edit its words (which confirms it), or make a confirmed one hold in every project. */
     public function decideRule(int $id, string $action, string $text = ''): array
     {
-        if (!$this->rule($id)) throw new \InvalidArgumentException('no such rule');
+        $rule = $this->rule($id) ?? throw new \InvalidArgumentException('no such rule');
         $text = trim(preg_replace('/\s+/u', ' ', $text));
         match ($action) {
             'confirm' => $this->app->store->q("UPDATE fk_rules SET status = 'confirmed', decided = ? WHERE id = ?", [time(), $id]),
             'reject' => $this->app->store->q("UPDATE fk_rules SET status = 'rejected', decided = ? WHERE id = ?", [time(), $id]),
             'edit' => $text === '' || mb_strlen($text) > 300 ? throw new \InvalidArgumentException('a rule needs a few words (300 characters at most)')
                 : $this->app->store->q("UPDATE fk_rules SET status = 'confirmed', text = ?, decided = ? WHERE id = ?", [$text, time(), $id]),
+            'everywhere' => $rule['status'] !== 'confirmed' ? throw new \InvalidArgumentException('Confirm this rule first.')
+                : $this->app->store->q("UPDATE fk_rules SET project = '' WHERE id = ?", [$id]),
             default => throw new \InvalidArgumentException('unknown action'),
         };
         return ['ok' => true];
@@ -341,7 +349,7 @@ final class Knowledge
                 'digests' => array_map(fn($d) => $d + ['id' => (int)$d['id'], 'ts_from' => (int)$d['ts_from'], 'ts_to' => (int)$d['ts_to']], $dg),
                 'decisions' => (int)$this->app->store->q('SELECT COUNT(*) FROM fk_decisions WHERE project = ?', [$p['key']])->fetchColumn()];
         }
-        return ['projects' => $out, 'decisions' => $this->decisions('', '', '', 100), 'topics' => self::TOPICS, 'rules' => $this->rules()];
+        return ['projects' => $out, 'decisions' => $this->decisions('', '', '', 100), 'topics' => self::TOPICS, 'rules' => $this->rules(), 'trend' => $this->app->lessons()->trend(time())];
     }
 
     /** Stop (or start again) learning from a project; stopping also forgets what was learned. */
@@ -408,7 +416,12 @@ final class Knowledge
 
     private function ask(string $prompt, string $tier = 'fast'): ?string
     {
-        if (self::$model) return (string)(self::$model)($prompt);
+        return self::$model ? (string)(self::$model)($prompt) : $this->run($prompt, $tier);
+    }
+
+    /** One call, without tools; null when there is no model or it fails. */
+    public function run(string $prompt, string $tier): ?string
+    {
         if ($this->app->cfg->provider === 'echo') return null;
         try { [$text] = $this->app->agent()->run('knowledge', $tier, 'none', [['role' => 'user', 'content' => $prompt]], '', 'knowledge'); }
         catch (\Throwable $e) { Log::warn("knowledge: {$e->getMessage()}"); return null; }

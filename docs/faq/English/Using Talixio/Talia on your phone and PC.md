@@ -48,6 +48,11 @@ A notification stays there as long as the phone records. Without a network, the 
 In Talia's settings, *Always at hand*:
 - **Tell me when something waits**: a notification, usually within a quarter of an hour. It says how many things wait, never what.
 - **The phone's side button**: *Choose*, then Talia as *digital assistant app*. A long press then calls her. The names vary with the phone.
+- **The headset's button** (1.299.0): a long press calls her, even with the screen off. She listens by the headset's microphone and answers in it.
+  The first time, Android may ask which app to open: choose Talia, then *Always*. Some headsets give the long press to something else: it is
+  set in the headset's own app. On a locked phone, your question waits until you unlock it. To be answered without that, make the headset a
+  trusted device in Android's security settings (*Extend unlock* or *Smart Lock*): while it is connected, whoever holds the phone can also open it.
+  What decides or changes something always waits for the phone to be unlocked. A Bluetooth speaker or a car counts as a headset.
 - **In the quick settings**: a *Speak to Talia* button, at the top of the screen.
 - **On the home screen**: the light to speak, and how many things wait for you.
 

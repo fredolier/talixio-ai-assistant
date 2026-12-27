@@ -47,7 +47,8 @@ final class Pilot
         $s += ['enabled' => false, 'analyse' => true, 'threshold' => 0.75, 'priorities' => [], 'rules' => [], 'daily_cap' => 20, 'predictions' => [], 'outcomes' => [], 'pending' => 0, 'last_wake' => 0,
             'board_wake' => 0, 'board_last' => 0, 'board_seen' => [], 'goal_sent' => [],
             'dated' => [], 'dropped' => [], // 1.278.0: when each line was written or kept (ref => time), and what your later words set aside (Sources)
-            'self_promote' => true, 'promote_at' => 0.85, 'promote_po' => false];
+            'self_promote' => true, 'promote_at' => 0.85, 'promote_po' => false,
+            'by_rule' => false]; // at L4, answer alone when a confirmed rule covers the question (Lessons)
         return $s;
     }
 
@@ -71,7 +72,7 @@ final class Pilot
         $recent = array_slice(array_reverse(array_values($s['predictions'])), 0, 30);
         foreach ($recent as &$r) if (!isset($r['name']) || $r['name'] === '') $r['name'] = (string)($r['agent'] ?? ''); unset($r);
         return ['enabled' => (bool)$s['enabled'], 'analyse' => (bool)$s['analyse'], 'threshold' => (float)$s['threshold'], 'priorities' => array_values($s['priorities']), 'rules' => array_values($s['rules']), 'daily_cap' => (int)$s['daily_cap'],
-            'self_promote' => (bool)$s['self_promote'], 'promote_at' => (float)$s['promote_at'], 'promote_po' => (bool)$s['promote_po'], 'sent_today' => $this->sentToday($s), 'levels' => $acc, 'recent' => $recent,
+            'self_promote' => (bool)$s['self_promote'], 'promote_at' => (float)$s['promote_at'], 'promote_po' => (bool)$s['promote_po'], 'by_rule' => (bool)$s['by_rule'], 'sent_today' => $this->sentToday($s), 'levels' => $acc, 'recent' => $recent,
             'calibration' => $this->calibration($s), 'dropped' => Sources::droppedList($s['dropped'])];
     }
 
@@ -103,6 +104,7 @@ final class Pilot
             if (isset($in['threshold'])) $s['threshold'] = max(0.5, min(0.99, (float)$in['threshold']));
             if (isset($in['self_promote'])) $s['self_promote'] = (bool)$in['self_promote'];
             if (isset($in['promote_po'])) $s['promote_po'] = (bool)$in['promote_po'];
+            if (isset($in['by_rule'])) $s['by_rule'] = (bool)$in['by_rule'];
             if (isset($in['promote_at'])) $s['promote_at'] = round(max(0.7, min(0.99, (float)$in['promote_at'])), 2);
             foreach ((array)($in['autonomy'] ?? []) as $l => $m) {
                 if (!in_array($l, self::LEVELS, true) || !in_array($m, self::MODES, true)) { $err = "unknown level or mode: $l"; continue; }
@@ -145,7 +147,7 @@ final class Pilot
         [$kind, $id] = array_pad(explode(':', $ref, 2), 2, '');
         if (!in_array($kind, Sources::FORGETTABLE, true) || !in_array($action, ['forget', 'keep'], true) || ($id === '' && $kind !== 'night')) throw new \InvalidArgumentException('no such source');
         if ($action === 'forget') match ($kind) {
-            'learned' => $this->app->knowledge()->decideRule((int)$id, 'reject'),
+            'learned', 'trial' => $this->app->knowledge()->decideRule((int)$id, 'reject'),
             'decision' => $this->app->knowledge()->forgetDecision((int)$id),
             'belief' => $this->app->mind()->forget((int)$id),
             'night' => $this->setNight(''),
@@ -362,7 +364,8 @@ final class Pilot
             . "Rank 1, the user's own standing rules (a rule that covers the question beats everything below; a question that breaks a rule is answered no):\n" . $src->lines('rule', 'night') . "\n\n"
             . "Rank 2, rules the user confirmed, deduced from their own past answers (this project's first):\n" . $src->lines('learned') . "\n\n"
             . "Rank 3, what is known of how the user decides:\n" . $src->lines('belief') . "\n\n"
-            . "Rank 4, similar past decisions of the user (this project's first):\n" . $src->lines('decision') . "\n\n"
+            . "Rank 4, similar past decisions of the user (this project's first):\n" . $src->lines('decision') . "\n"
+            . "and the rules on trial, each drawn from one answer of the user: propose by them when they cover the question, and cite them first; they are not certain yet:\n" . $src->lines('trial') . "\n\n"
             . "Rank 5, your own judgement: only when nothing above covers the question.\n\n"
             . "Levels, the decision ladder the coding agents use (the user is their PO, product owner): L1 technical (clarity, bugs, tests, naming, go on), "
             . "L2 design (architecture, structure, a technical choice inside the task), L3 solution (specs, what the feature does for its users, within the agreed scope), "
@@ -422,7 +425,12 @@ final class Pilot
         $s = $this->state();
         $mode = $s['autonomy'][$level];
         $msg = (string)$row['last_message'];
+        // a confirmed rule covers it: L4 answers as if it were on « tell », and every other limit holds
+        $byRule = $s['by_rule'] && $mode === 'ask' && $kind === 'answer' && $this->app->lessons()->covers($sources, $level, Knowledge::projectKey((string)$row['machine'], (string)$row['cwd']), $msg . ' ' . $answer);
+        if ($byRule) $s['autonomy'][$level] = $mode = 'tell';
         [$sendable, $why] = $this->limits($s, $level, $confidence, $msg . ' ' . $answer);
+        // a rule on trial only helps to propose, whatever the level and its mode
+        if ($sendable && $src->cites($j['sources'] ?? null, 'trial')) [$sendable, $why] = [false, 'it rests on a rule on trial, which you have not confirmed'];
         // 1.51.0: a next step the agent did not ask about is a change of course: only ever proposed
         if ($sendable && $kind === 'next') [$sendable, $why] = [false, 'a next step the agent did not ask about is yours to choose'];
         // a command or a name the model wrote itself is not « a routine choice »: only what the agent offered may be sent alone (1.41.2)
@@ -443,7 +451,7 @@ final class Pilot
         });
         if ($sendable) {
             if ($mode === 'tell') $this->app->notifier()->notify(I18n::t($this->app, 'I answered an agent for you'), "$name: " . mb_substr(trim($msg), -300) . "\n→ " . mb_substr($answer, 0, 300)
-                . ' (' . (int)round($confidence * 100) . '%)', type: 'news');
+                . ' (' . (int)round($confidence * 100) . '%)' . ($byRule ? "\n" . I18n::t($this->app, 'By your rule:') . ' ' . $sources[0]['text'] : ''), type: 'news');
             return 'sent';
         }
         $hub->touch();
@@ -573,14 +581,18 @@ final class Pilot
         return $out;
     }
 
-    /** Someone answered a board session for this turn (from here or in its terminal): score what the assistant expected. */
-    public function learnBoard(string $session, int $seq, string $answer, string $by): void
+    /**
+     * Someone answered a board session for this turn (from here or in its terminal): score what the assistant expected. $rule: the
+     * rule on trial shown beside « Send this answer », which that button alone names. The same words typed, spoken or reported do not confirm it.
+     */
+    public function learnBoard(string $session, int $seq, string $answer, string $by, int $rule = 0): void
     {
         if ($by === 'assistant') return;
         $key = self::boardKey($session, $seq);
         $p = $this->state()['predictions'][$key] ?? null;
         if (!$p || isset($p['hit'])) return;
         $this->score($key, null, $answer, 'user');
+        if ($rule && $by === 'you' && $p['action'] === 'proposed' && self::flat($p['answer']) === self::flat($answer)) $this->app->lessons()->accepted($p['sources'] ?? [], $rule);
     }
 
     // ---- deciding and learning -------------------------------------------------------------------------------------
@@ -597,7 +609,10 @@ final class Pilot
      */
     public static function cardLevel(string $msg): ?string
     {
-        if (!preg_match('/(?:niveau|level|échelle|ladder)\s*[:：=-]?\s*\**\s*L([1-6])\b/iu', $msg, $m) && !preg_match('/^[\s>*#_-]*\[?L([1-6])\b/mu', $msg, $m)) return null;
+        if (!preg_match('/(?:niveau|level|échelle|ladder)\s*[:：=-]?\s*\**\s*L([1-6])\b/iu', $msg, $m) && !preg_match('/^[\s>*#_-]*\[?L([1-6])\b/mu', $msg, $m)) {
+            // no number: a card may name the level in words. « Niveau : métier » is the L4 of the agents' ladder, « valeurs » its last
+            return preg_match('/(?:niveau|level)\s*[:：=-]\s*\**\s*(métier|valeurs?|values?)\b/iu', $msg, $m) ? (mb_strtolower($m[1]) === 'métier' ? 'L4' : 'L6') : null;
+        }
         return $m[1] === '5' ? 'L6' : 'L' . $m[1];
     }
 
@@ -689,6 +704,7 @@ final class Pilot
         });
         if (!$learn) return;
         [$p, $hit, $demoted, $mode, $promoted] = $learn;
+        if (!$hit && $p['action'] === 'sent') $this->app->lessons()->wrong($p['sources'] ?? []);
         try {
             if ($this->app->mind()->enabled()) {
                 $q = mb_substr(preg_replace('/\s+/u', ' ', $p['question']), 0, 160);
@@ -703,11 +719,13 @@ final class Pilot
         if ($demoted) $this->app->notifier()->notify('Fleet: autonomy lowered', "{$p['level']} goes back to « $mode » after a miss — I will propose and wait for you until my answers prove right again.", type: 'news');
     }
 
+    /** The words alone: no case, no punctuation. */
+    private static function flat(string $x): string { return trim((string)preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($x))); }
+
     /** Do two answers mean the same? Option text equal, one inside the other, or very close. */
     public static function same(string $a, string $b): bool
     {
-        $n = fn(string $x) => trim((string)preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($x)));
-        [$a, $b] = [$n($a), $n($b)];
+        [$a, $b] = [self::flat($a), self::flat($b)];
         if ($a === '' || $b === '') return false;
         if ($a === $b) return true;
         if (min(mb_strlen($a), mb_strlen($b)) >= 3 && (str_contains($a, $b) || str_contains($b, $a))) return true;

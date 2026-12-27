@@ -1093,7 +1093,7 @@ final class Tools
 
     /** What tools run in a separate process (Claude Code's MCP server) must know: the space of this turn, and whether we are in the worker. */
     public function env(): array { return ['TALIXIO_SPACE' => (string)$this->app->space, 'TALIXIO_IN_WORKER' => App::$inWorker ? '1' : '0', 'TALIXIO_JOB' => (string)($this->app->jobId ?? ''),
-        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
+        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->app->locked ? ['TALIXIO_LOCKED' => '1'] : []) + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
 
     /** A copy for one answer: repeated calls are counted from zero. */
     public function forAnswer(): self
@@ -1382,7 +1382,7 @@ final class Tools
             catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
         }
         if ($name === 'common_save') $args['from'] = $this->app->privacy()->effective(); // what was read, kept until the approval (CommonsTools::mayPut)
-        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) && !$this->goesDown($name, $args) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
+        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) && !$this->goesDown($name, $args) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) ?? $this->whileLocked($name, $args) : null;
         if (isset($this->tools[$name]) && ($this->needsApproval($name) || $guard !== null)) {
             $routine = $guard !== null && Routines::grantable($name) ? $this->app->routine : 0; // "always allow" can then grant it to the routine
             try { $out = $this->app->approvals()->request($name, $args, $guard ?? ($this->approval[$name])($args), $routine); }
@@ -1407,7 +1407,7 @@ final class Tools
         'memory_read', 'peer_inbox', 'peer_list', 'peer_queries', 'peer_status', 'phone_action', 'role_find', 'script_read', 'search_memory', 'share_list',
         'skill_read', 'space_notes', 'spaces', 'spotify_now', 'team_missions', 'team_proposals', 'team_repository_list', 'team_session_list', 'tools_more', 'indicators', 'loose_ends', 'usage_report', 'watch_events', 'watchers_list', 'web_search'];
     /** Tools that change something or send something out: after content written by others, they ask first. */
-    public const EFFECTS = ['mission_stop', 'mission_project', 'mission_tidy', 'goal_decision', 'infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'agents_rules_change', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
+    public const EFFECTS = ['mission_stop', 'mission_answer', 'mission_project', 'mission_tidy', 'goal_decision', 'infra_execute', 'dolibarr_invoice_draft', 'team_ab_trial', 'prospect_save', 'money_spend', 'money_spend_over', 'money_end', 'agent_answer', 'agent_start', 'agent_stop', 'agents_priorities', 'agents_rules_change', 'app_dashboard', 'app_save', 'archive_job', 'asset_install', 'asset_publish', 'asset_publish_file', 'board_add', 'board_delete', 'board_invite',
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
         'cancel_job', 'cancel_task', 'common_save', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'goal_follow', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',
@@ -1419,7 +1419,7 @@ final class Tools
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
     {
-        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'agents_rules', 'team_missions', 'team_proposals', 'team_repository_list', 'team_session_list', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'common_list', 'common_read', 'common_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends', 'visibility'], true);
+        return str_starts_with($name, 'mcp_') || str_starts_with($name, 'browser_') || in_array($name, ['agents_knowledge', 'agents_list', 'agents_rules', 'team_missions', 'team_proposals', 'team_repository_list', 'team_session_list', 'infra_proposals', 'infra_cve', 'infra_plan', 'infra_state', 'dolibarr', 'dolibarr_reminders', 'prospects', 'deadlines', 'money_list', 'mail_list', 'mail_read', 'mail_triage', 'fetch_url', 'web_search', 'file_read', 'kb_search', 'common_list', 'common_read', 'common_search', 'calendar_events', 'peer_inbox', 'peer_status', 'directive_inbox', 'check_inbox', 'watch_events', 'loose_ends', 'visibility', 'missions'], true);
     }
 
     /** Untrusted sources that hold the user's own data (not only the public web): a GET form must not carry it out. */
@@ -1460,15 +1460,26 @@ final class Tools
             $url = trim((string)($args['url'] ?? ''));
             return isset(Privacy::$links[$url]) || isset(Privacy::$links[rtrim($url, '/')]) || $this->app->cfg->trustedSite($url) ? null : ($name === 'fetch_url' ? 'Fetch' : 'Open') . " the web address $url$why";
         }
+        return $this->changes($name, $args) ? self::brief($name, $args) . $why : null;
+    }
+
+    /** Said to a phone behind its lock screen (App::$locked): what changes something waits for the person's « yes », given once unlocked. */
+    private function whileLocked(string $name, array $args): ?string
+    {
+        return $this->app->locked && $this->changes($name, $args) ? self::brief($name, $args) . "\n\n(Asked because the phone was locked.)" : null;
+    }
+
+    /** Does this call do something by itself, once nothing else asks for it? */
+    private function changes(string $name, array $args): bool
+    {
         // shared memory and skills refuse Confidential work themselves (sharedWrite): an approval must not get round that
-        if (in_array($name, ['memory_append', 'memory_replace', 'skill_save'], true) && $this->app->privacy()->effective() !== 'internal') return null;
-        if ($name === 'space_notes' && ($args['action'] ?? 'read') !== 'read') return self::brief($name, $args) . $why;
-        if ($name === 'kb_versions' && ($args['action'] ?? 'list') === 'restore') return self::brief($name, $args) . $why;
-        if ($name === 'spaces' && ($args['action'] ?? 'list') === 'restore') return self::brief($name, $args) . $why;
+        if (in_array($name, ['memory_append', 'memory_replace', 'skill_save'], true) && $this->app->privacy()->effective() !== 'internal') return false;
+        if ($name === 'space_notes' && ($args['action'] ?? 'read') !== 'read') return true;
+        if ($name === 'kb_versions' && ($args['action'] ?? 'list') === 'restore') return true;
+        if ($name === 'spaces' && ($args['action'] ?? 'list') === 'restore') return true;
         // reads, and a connector tool you ticked as only reading; one of a connector you trust for everything may change things, so it asks here (1.41.4)
-        if (in_array($name, self::READS, true) || (str_starts_with($name, 'mcp_') && (in_array($name, $this->readOnly, true) || isset($this->approval[$name])))) return null;
-        if (in_array($name, ['browser_click', 'browser_type', 'browser_select'], true)) return null; // asked now, on the live page, by browserGuard
-        return self::brief($name, $args) . $why; // anything else, also a tool not classified yet
+        if (in_array($name, self::READS, true) || (str_starts_with($name, 'mcp_') && (in_array($name, $this->readOnly, true) || isset($this->approval[$name])))) return false;
+        return !in_array($name, ['browser_click', 'browser_type', 'browser_select'], true); // these are asked now, on the live page, by browserGuard; anything else changes something, also a tool not classified yet
     }
 
     /** What puts a document where people invited read it asks first, as a share does; a routine you allowed goes on by itself. */

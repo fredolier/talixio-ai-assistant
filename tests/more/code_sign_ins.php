@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.299.0: the Google and Claude accounts my agent team codes with: the maker's own page only, a code nowhere to be found
+// 1.303.0: the Google and Claude accounts my agent team codes with: the maker's own page only, a code nowhere to be found
 // afterwards, the password first; and a task given to Gemini.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, CodeSessionAsk, Tools};

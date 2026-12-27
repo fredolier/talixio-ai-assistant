@@ -17,6 +17,8 @@ final class App
     public int $editingFile = 0;
     /** The user drives (Talia's mode trajet, 1.116.0): answers said aloud show nothing. */
     public bool $driving = false;
+    /** Said to a phone behind its lock screen (1.299.0): answered, but nothing is decided or changed. It only ever restricts. */
+    public bool $locked = false;
     /** The channel of the conversation being answered: approvals it raises are answered by a bare "yes" there only. */
     public string $channel = '';
     public int $routine = 0; // the routine being run (Agent::runTask): what it may do without asking after reading the web (Routines::allows)
@@ -269,6 +271,7 @@ final class App
     public function missions(): Missions { return new Missions($this); } // 1.279.0: the Projects page
     public function heldNotices(): HeldNotices { return $this->heldNotices ??= new HeldNotices($this); } // 1.289.0: what waits to be grouped, or for the morning
     private ?HeldNotices $heldNotices = null;
+    public function morningPoint(): MorningPoint { return new MorningPoint($this); } // 1.302.0: once a morning, what waits and what was done alone
     public function missionNews(): MissionNews { return new MissionNews($this); } // 1.285.0: its conversation speaks first
     public function taliaGoals(): TaliaGoals { return new TaliaGoals($this); }
     public function taliaMeeting(): TaliaMeeting { return new TaliaMeeting($this); }
@@ -327,12 +330,13 @@ final class App
     public function teamDev(): TeamDev { return new TeamDev($this); }
     public function codeRepositories(): CodeRepositories { return new CodeRepositories($this); } // 1.273.0: the repositories they may be opened on
     public function codeTokens(): CodeTokens { return new CodeTokens($this); } // 1.277.0: the git tokens of the team, given and never read back
-    public function codeSignIns(): CodeSignIns { return new CodeSignIns($this); } // 1.299.0: the Google and Claude accounts its sessions run on
+    public function codeSignIns(): CodeSignIns { return new CodeSignIns($this); } // 1.303.0: the Google and Claude accounts its sessions run on
     public function codeSessions(): CodeSessions { return new CodeSessions($this); } // 1.271.0: the Claude Code sessions the team keeps open
     public function teamFiles(): TeamFiles { return new TeamFiles($this); }
     public function teamMissions(): TeamMissions { return new TeamMissions($this); }
     public function objectives(): Objectives { return new Objectives($this); } // 1.243.0: point, decisions and wake of an objective
     public function teamVisibility(): TeamVisibility { return new TeamVisibility($this); }
+    public function lessons(): Lessons { return new Lessons($this); }
     public function knowledge(): Knowledge { return $this->knowledge ??= new Knowledge($this); }
     public function google(): Google { return new Google($this); }
     public function microsoft(string $purpose = ''): Microsoft { return new Microsoft($this, $purpose); }

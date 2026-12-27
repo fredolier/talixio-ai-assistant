@@ -76,6 +76,9 @@ class AssistantApiTest {
         assertEquals(AssistantApi.Pending(Waits.STOP, listOf(Held(2, "Noter", 1008))), api.pending(now))
         a.on("/api/approvals", """{"approvals":[],"held":[]}""")
         assertEquals(Waits.NOTHING, api.pending(now).waits)
+        assertEquals(true, api.pending(now).asked, "not said: a yes might decide")
+        a.on("/api/approvals", """{"approvals":[],"held":[],"asked":false}""")
+        assertEquals(false, api.pending(now).asked)
     }
 
     @Test fun `answers given with a touch`() {

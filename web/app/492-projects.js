@@ -5,7 +5,7 @@
 // Its conversation is a space of its own, never listed among the others: the chat's thread and message box are moved here
 // while the page is shown, and put back after, so there is one conversation engine, not two. The address says what is open:
 // #projects, #projects/p/<project>, #projects/m/<mission>, and /table after the first two; so the phone's back button closes a mission.
-const PJ = { list: [], aside: [], at: 0, projects: [], t: 0, sig: {}, on: false, back: 0, moved: [], sel: '', room: '', table: false, say: new Map(), about: '' };
+const PJ = { list: [], aside: [], at: 0, projects: [], t: 0, sig: {}, on: false, back: 0, moved: [], sel: '', room: '', table: false, say: new Map(), about: '', talking: false, meter: null };
 const PJ_STATE = { wait: ['circle-question-mark', 'Question'], read: ['file-text', 'To read'], bad: ['circle-x', 'Stuck'], work: ['loader-circle', 'Under way'], done: ['check', 'Finished'], stop: ['square', 'Stopped'] };
 const PJ_EVERY = 8000, PJ_DAY = 86400, PJ_ROOMS = 5;
 const pjShown = () => $('#view-projects')?.hidden === false;
@@ -40,13 +40,13 @@ async function pjRoom(room) {
     if (!sp) { sp = (await post('api/projects/room', { project: room })).space; if (!state.rooms.some(x => x.id === sp.id)) state.rooms.push(sp); }
   }
   if (!PJ.on || PJ.room !== room || state.space === sp.id) return false;
-  pjAbout(''); await switchSpace(sp.id, { keepHash: true, passing: true });
+  pjVoiceEnd(); pjAbout(''); await switchSpace(sp.id, { keepHash: true, passing: true });
   return state.space === sp.id;
 }
 function pjLeave() {
   clearTimeout(PJ.t);
   if (!PJ.on) return;
-  PJ.on = false; pjAbout('');
+  pjVoiceEnd(); PJ.on = false; pjAbout('');
   for (const [n, next, home] of PJ.moved.reverse()) home.insertBefore(n, next);
   PJ.moved = [];
   switchSpace(PJ.back, { keepHash: true, passing: true }).catch(e => toast(e.message));
@@ -57,7 +57,7 @@ async function loadProjects() {
   if (part[1] !== 'm') { PJ.table = part[part[1] === 'p' ? 3 : 1] === 'table' && !pjPhone.matches; PJ.room = part[1] === 'p' ? decodeURIComponent(part[2] || '') : ''; PJT.project = PJ.room; }
   if (!state.projects) await loadSpaces();
   const first = !PJ.on; if (first && !PJ.list.length) pjSkeleton();
-  pjTabs(); pjSheet(false);
+  pjTabs(); pjSheet(false); $('#pj-talk').hidden = tradeOff().includes('talia');
   pjEnter(); PJ.sel = open; $('#pj-name').textContent = PJ.room || t('Projects'); $('#pj-name').classList.toggle('no-i18n', !!PJ.room);
   let opened = false;
   try { [opened] = await Promise.all([pjRoom(PJ.room), pjLoad()]); } catch (e) { toast(t(e.message)); location.hash = '#projects'; return; }
@@ -131,6 +131,11 @@ function pjSheet(open) {
 }
 
 // ---- where everything stands, said at the end of the conversation when the page opens ----
+/** News came while the page is read: where everything stands goes under it, up to date, with the question itself and what answers it. */
+function pjNews() {
+  const b = document.getElementById('pj-brief'), th = $('#thread');
+  if (PJ.on && !PJ.table && !b?.contains(document.activeElement) && th.lastElementChild?.dataset.channel === 'mission') pjBrief();
+}
 /** Put at the end of the thread: what is written after goes under it, and it stays up to date where it is. */
 function pjBrief() {
   let b = document.getElementById('pj-brief');
@@ -145,7 +150,8 @@ function pjBriefDraw() {
   if (!PJ.at) return; // the list has not arrived: nothing is said about it
   const mine = pjMine(), by = s => mine.filter(m => m.state === s), wait = by('wait'), h = new Date().getHours();
   const lines = [...by('read').slice(0, 4), ...by('bad').slice(0, 4), ...by('work').slice(0, 4), ...by('done').filter(pjRecent).slice(0, 3)];
-  pjPart('pj-brief', [wait.map(m => [m.id, m.at, m.title]), lines.map(m => [m.id, m.state, m.title, m.note]), new Date().toDateString(), h < 18, mine.length > 0, PJ.room], box => {
+  morningLoad(pjBriefDraw);
+  pjPart('pj-brief', [morningOf(), morningElsewhere(), wait.map(m => [m.id, m.at, m.title]), lines.map(m => [m.id, m.state, m.title, m.note]), new Date().toDateString(), h < 18, mine.length > 0, PJ.room], box => {
     const day = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
     if (!mine.length) {
       box.innerHTML = `<p class="pj-day">${esc(day)}</p><h3>${esc(t('What would you like to entrust?'))}</h3>
@@ -159,6 +165,7 @@ function pjBriefDraw() {
     const asks = box.querySelector('.pj-asks');
     for (const m of wait) asks.append(pjAsk(m));
     if (!wait.length) asks.remove();
+    morningDraw(box);
   });
 }
 /** One question, answered where it is read: an agent's session as in To handle (its options, its permissions), or an objective's. */
@@ -222,7 +229,7 @@ function projectsNext() {
     </div>
     <aside id="pj-pane" class="pj-pane" aria-label="${esc(t('Mission'))}" tabindex="-1" hidden></aside>`;
   $('#view-agents').before(sec);
-  VIEWS.projects = loadProjects;
+  VIEWS.projects = loadProjects; pjVoiceSetup();
   $('#composer').insertAdjacentHTML('afterbegin', '<div id="pj-about" class="pj-about" hidden></div>');
   $('#pj-pick').onclick = () => pjSheet(!$('#pj-side').classList.contains('open'));
   $('#pj-scrim').onclick = () => { pjSheet(false); $('#pj-pick').focus(); };
