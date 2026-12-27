@@ -67,7 +67,7 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     private fun listenForWord() { word.on = ears && session.paired && session.wake }
 
     private fun called() {
-        if (!session.paired) return
+        if (!session.paired) { atRest(); return }
         bubble = !inFront()
         listen()
     }

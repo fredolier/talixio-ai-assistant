@@ -407,7 +407,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         play(Tone.YOUR_TURN)
         light = Light.WAITING
         hint = text(if (next.waits == Waits.STOP) R.string.say_stop else R.string.your_turn)
-        if (spoken && session.again) { delay(TONE_MS); followUp() }
+        if (spoken && session.again) { delay(TONE_MS); followUp() } else atRest() // the card waits for a touch, the wake word listens again
     }
 
     /** Listens for the answer; nothing said: the card stays, waiting for a touch. */
