@@ -2,7 +2,7 @@
 # sounds) against real audio and real readers (LibriVox: French, English), and measures it on held-out voices and on real audio.
 # Only when it holds the bar (80 % caught, at most one false wake per hour) does it go, with openWakeWord's two feature models, on the
 # pre-release « talia-wake »: the assistant's server takes them from there (src/Talia/TaliaWake.php), the Android app from the server.
-# Two jobs (1.297.0): the training runs what it fetched and can only read; the one that can write runs nothing but this file.
+# Two jobs (1.296.0): the training runs what it fetched and can only read; the one that can write runs nothing but this file.
 name: talia wake word
 
 on:

@@ -310,7 +310,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.293.0): the server's voices are the new Siwis, Gilles, UPMC and Alba (`FleetServices::VOICES`), all usable on a server that is
   sold. Left: which one is the first choice (still Siwis, not heard by Fred yet); the engine follows the image's Python (3.13), so an
   image on another Python needs its wheels; not run on an ARM server; `onnxruntime` stays at 1.28.0, later ones report to Microsoft.
-- Wake word (1.297.0): a new trainer (`tools/wakeword/`, what it taught us in `android/README.md`). On 18/12 a small network caught 24 % at
+- Wake word (1.296.0): a new trainer (`tools/wakeword/`, what it taught us in `android/README.md`). On 18/12 a small network caught 24 % at
   1.8 false wakes an hour, and its run published nothing. Two of Piper's French voices were rambling instead of saying « Talia »: without them,
   with real readers and a hard second look at what woke it wrongly, a run stopped after two rounds catches about 70 % at 1.5. The workflow's own
   run decides whether a model is published. Left if it misses the bar: a check of the word by the phone's own recogniser (Android 13), then a few

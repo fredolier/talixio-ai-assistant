@@ -65,7 +65,7 @@ $held = fn(string $tag) => str_contains($tag, 'android:exported="false"') || str
 check('android: its services are the wake word, the meeting, the look at what waits and the tile, none open to other apps',
     count($found[0]) === 4 && !array_diff(['WakeService', 'MeetingService', 'Watch', 'SpeakTile'], array_keys($services)) && count(array_filter($services, $held)) === 4);
 check('android: the wake word only uses the microphone', str_contains($services['WakeService'] ?? '', 'android:foregroundServiceType="microphone"'));
-// 1.297.0: a model is published only when it holds the bar, French speech counted; learnt from voices that may be used in what is sold
+// 1.296.0: a model is published only when it holds the bar, French speech counted; learnt from voices that may be used in what is sold
 $train = $read('.github/workflows/talia-wakeword.yml');
 check('talia wake: below 80 % caught or over one false wake an hour, French readers included, nothing is published',
     str_contains($train, 'if not (caught >= 0.8 and r["false_wakes_per_hour"] <= 1.0 and r["false_wakes_per_hour_french"] <= 1.0):') && strpos($train, 'sys.exit("Below the bar') < strpos($train, 'gh release upload'));
