@@ -502,7 +502,7 @@ final class AgentHub
         if ($s['state'] === 'ended') throw new \InvalidArgumentException('This session has ended.');
         if ($s['state'] === 'stopped') throw new \InvalidArgumentException('This session was stopped.');
         if ($kind !== 'reply') $this->app->store->q("UPDATE agent_commands SET delivered = -1 WHERE session = ? AND delivered IS NULL AND kind IN ('allow','deny')", [$id]);
-        if ($kind === 'reply' && $s['state'] === 'waiting') $this->learn($id, (int)$s['seq'], $text, $by);
+        if ($kind === 'reply' && $s['state'] === 'waiting') $this->learn($id, (int)$s['seq'], $text, $by, true);
         if ($kind !== 'reply') $this->decided($s, (string)$s['question'], $kind === 'allow' ? 'allowed' : 'denied', $by, $meta);
         if ($kind !== 'reply' && $by === 'you') $this->permLearn($s, $kind === 'allow');
         elseif ($s['state'] === 'waiting' && !$this->answeredTurn($id))
@@ -862,14 +862,15 @@ final class AgentHub
     {
         try {
             if (!isset($meta['level']) && ($p = $this->app->pilot()->boardPrediction($s['id'], (int)$s['seq']))) $meta += ['level' => (string)$p['level'], 'topic' => (string)($p['topic'] ?? '')];
+            $meta += ['level' => (string)Pilot::cardLevel($question)]; // not read by the assistant: what the agent's card says
             $this->app->knowledge()->recordDecision($s, $question, $answer, $by, (string)($meta['level'] ?? ''), (string)($meta['topic'] ?? ''));
         } catch (\Throwable $e) { Log::warn("knowledge: {$e->getMessage()}"); }
     }
 
     /** Someone answers this turn: the assistant's expectation for it is scored (1.39.0). */
-    private function learn(string $id, int $seq, string $text, string $by): void
+    private function learn(string $id, int $seq, string $text, string $by, bool $here = false): void
     {
-        try { $this->app->pilot()->learnBoard($id, $seq, $text, $by); } catch (\Throwable $e) { Log::warn("pilot: {$e->getMessage()}"); }
+        try { $this->app->pilot()->learnBoard($id, $seq, $text, $by, $here); } catch (\Throwable $e) { Log::warn("pilot: {$e->getMessage()}"); }
     }
 
     /** Redraw the board (a suggestion appeared). */

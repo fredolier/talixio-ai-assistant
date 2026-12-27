@@ -1124,6 +1124,19 @@ const flows = {
     await page.click('#ab-know .ab-krule-confirmed [data-act=edit]');
     await page.waitForFunction(() => /Friday/.test(document.querySelector('#ab-know .ab-krule-confirmed')?.textContent || ''), null, { timeout: 6000 });
     check('agent knowledge: Edit keeps your words', (await api(page, 'api/agents/knowledge')).rules.some(r => r.text === 'Never deploy on a Friday.' && r.status === 'confirmed'));
+    // 1.300.0: a rule on trial, confirmed there, then made to hold everywhere
+    execFileSync('php', ['-r', "require '" + join(root, 'src/autoload.php') + "'; $a=\\Talixio\\App::fromEnv(); $d=$a->knowledge()->decisions('', '', 'you', 1)[0];"
+      + "$a->store->q(\"INSERT INTO fk_rules(project, topic, text, status, evidence, created, level) VALUES(?, 'scope', 'Cut the scope, not the date.', 'trial', ?, ?, 'L4')\", [$d['project'], json_encode([$d['id']]), time()]);"],
+      { env: { ...process.env, TALIXIO_DATA_DIR: data, TALIXIO_STORE: join(data, 'store'), TALIXIO_PROVIDER: 'echo', TALIXIO_WEB_PASSWORD: 'pw' } });
+    await page.evaluate(() => abKnow());
+    await page.click('#ab-know .ab-krule-trial [data-act=confirm]');
+    page.once('dialog', d => d.accept());
+    await page.click('#ab-know .ab-krule-confirmed [data-act=everywhere]');
+    await page.waitForFunction(() => !document.querySelector('#ab-know .ab-krule-confirmed [data-act=everywhere]'), null, { timeout: 6000 });
+    const wide = (await api(page, 'api/agents/knowledge')).rules.find(r => /Cut the scope/.test(r.text));
+    check('agent knowledge: a rule on trial is confirmed, then holds in all projects', wide?.status === 'confirmed' && wide.project === '', JSON.stringify(wide));
+    await page.click('#ab-know .ab-krule-confirmed:has-text("Cut the scope") [data-act=reject]');
+    await page.waitForFunction(() => !/Cut the scope/.test(document.querySelector('#ab-know .ab-krule-confirmed')?.textContent || '') && document.querySelectorAll('#ab-know .ab-krule-confirmed').length === 1, null, { timeout: 6000 });
     await page.click('#ab-know .ab-krule-confirmed [data-act=reject]');
     await page.waitForFunction(() => !document.querySelector('#ab-know .ab-krule-confirmed'), null, { timeout: 6000 });
     check('agent knowledge: Stop applying rejects it, and the page says rejected rules are not proposed again', /not proposed again|ne sont plus proposées/.test(await page.textContent('#ab-know')));

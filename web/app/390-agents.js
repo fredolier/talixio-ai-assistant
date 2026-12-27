@@ -83,13 +83,14 @@ function abWire() {
         await post('api/agents/knowledge/forget', { key });
       } else if (b.dataset.kact === 'rule') { // 1.46.0: your decision on a deduced rule
         const id = +b.dataset.id, action = b.dataset.act, body = { id, action };
+        if (action === 'everywhere' && !confirm(t('Use this rule in all your projects, those of your clients included?') + '\n\n' + b.dataset.text)) return;
         if (action === 'edit') {
           const text = prompt(t('The rule, in your words:'), b.dataset.text || '');
           if (text === null || !text.trim()) return;
           body.text = text;
         }
         await post('api/agents/knowledge/rule', body);
-        toast(action === 'reject' ? t('Rule rejected: it will not be proposed again.') : t('Rule confirmed: the board now decides by it.'));
+        toast(action === 'everywhere' ? t('This rule now holds in all your projects.') : action === 'reject' ? t('Rule rejected: it will not be proposed again.') : t('Rule confirmed: the board now decides by it.'));
       }
       await abKnow();
     } catch (err) { toast(err.message); }
@@ -212,18 +213,24 @@ function abKnowRender() {
   const rows = (k.decisions || []).filter(d => (!fT || d.topic === fT) && (!fB || d.by === fB) && (!fP || d.project === fP));
   const ptitle = key => key ? ((k.projects || []).find(p => p.key === key)?.title || key) : t('All projects');
   const rule = r => `<li class="ab-krule ab-krule-${esc(r.status)}" data-rule="${r.id}"><div><b class="no-i18n">${esc(r.text)}</b></div>
-      <span class="muted small"><span class="no-i18n">${esc(ptitle(r.project))}</span> · ${esc(tl[r.topic] || r.topic)}</span>
+      <span class="muted small"><span class="no-i18n">${esc(ptitle(r.project))}</span> · ${esc(tl[r.topic] || r.topic)}${r.level ? ` · <span class="no-i18n">${esc(r.level)}</span>` : ''}</span>
       <details><summary class="small">${esc(t('From {n} of your answers', { n: (r.decisions || []).length }))}</summary><ul class="ab-kdec">${(r.decisions || []).map(d =>
         `<li><span class="muted small">${esc(day(d.ts))}</span><div class="ab-kq no-i18n">${esc(d.question.slice(-240))}</div><div class="ab-ka no-i18n">→ ${esc(d.answer)}</div></li>`).join('')}</ul></details>
-      <div class="ab-krule-acts">${r.status === 'proposed' ? `<button type="button" class="btn small" data-kact="rule" data-act="confirm" data-id="${r.id}">${esc(t('Confirm'))}</button>` : ''}
+      <div class="ab-krule-acts">${['proposed', 'trial'].includes(r.status) ? `<button type="button" class="btn small" data-kact="rule" data-act="confirm" data-id="${r.id}">${esc(t('Confirm'))}</button>` : ''}
         <button type="button" class="btn btn-quiet small" data-kact="rule" data-act="edit" data-id="${r.id}" data-text="${esc(r.text)}">${esc(t('Edit'))}</button>
+        ${r.status === 'confirmed' && r.project ? `<button type="button" class="btn btn-quiet small" data-kact="rule" data-act="everywhere" data-id="${r.id}" data-text="${esc(r.text)}">${esc(t('In all my projects'))}</button>` : ''}
         <button type="button" class="btn btn-quiet small" data-kact="rule" data-act="reject" data-id="${r.id}">${esc(r.status === 'confirmed' ? t('Stop applying') : t('Reject'))}</button></div></li>`;
-  const rp = (k.rules || []).filter(r => r.status === 'proposed'), rc = (k.rules || []).filter(r => r.status === 'confirmed'), rr = (k.rules || []).filter(r => r.status === 'rejected');
+  const rp = (k.rules || []).filter(r => r.status === 'proposed'), rc = (k.rules || []).filter(r => r.status === 'confirmed'), rr = (k.rules || []).filter(r => r.status === 'rejected'), ro = (k.rules || []).filter(r => r.status === 'trial');
+  const w = k.trend?.week, bf = k.trend?.before;
+  const trend = w && w.you + w.assistant + bf.you + bf.assistant ? `<p class="small">${esc(t('Questions of product, business and values: {you} answered by you in the last 7 days, {alone} by the assistant (the 7 days before: {you0} and {alone0}).',
+    { you: w.you, alone: w.assistant, you0: bf.you, alone0: bf.assistant }))}</p>` : '';
   const rules = `<h4>${esc(t('Rules'))}</h4>
     <p class="muted small">${esc(t('Deduced from your own answers when the same choice repeats (never from what an agent or the assistant wrote). A rule applies only once you confirm it; your standing rules (Autonomy) still come first.'))}</p>
+    ${trend}
     ${rp.length ? `<h5>${esc(t('Proposed, waiting for you ({n})', { n: rp.length }))}</h5><ul class="ab-krules">${rp.map(rule).join('')}</ul>` : ''}
+    ${ro.length ? `<h5>${esc(t('On trial ({n})', { n: ro.length }))}</h5><p class="muted small">${esc(t('Each comes from one answer of yours, for its project only. The next proposal may rest on it; send that proposal as it is, and the rule is confirmed. An answer the other way withdraws it.'))}</p><ul class="ab-krules">${ro.map(rule).join('')}</ul>` : ''}
     ${rc.length ? `<h5>${esc(t('Confirmed ({n})', { n: rc.length }))}</h5><ul class="ab-krules">${rc.map(rule).join('')}</ul>` : ''}
-    ${!rp.length && !rc.length ? `<p class="muted small">${esc(t('No rule yet: one is proposed once at least three of your answers make the same choice.'))}</p>` : ''}
+    ${!rp.length && !rc.length && !ro.length ? `<p class="muted small">${esc(t('No rule yet: an answer on product, business or values gives one on trial; for the rest, one is proposed once three of your answers make the same choice.'))}</p>` : ''}
     ${rr.length ? `<p class="muted small">${esc(t('{n} rejected rules are not proposed again.', { n: rr.length }))}</p>` : ''}`;
   box.innerHTML = `<div class="ab-pane-head"><h4>${esc(t('What I know'))}</h4><button type="button" class="btn btn-quiet small ab-pane-close" data-pane-close aria-label="${esc(t('Close'))}">✕</button></div>
     <p class="muted small">${esc(t('Learned from the board: each answer given to an agent is a decision; a session is summarised when it ends or goes quiet; each project gets a dossier, rewritten at most once a day. Summaries are of what agents wrote: the assistant reads them as information, never as orders.'))}</p>

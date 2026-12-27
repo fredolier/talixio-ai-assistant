@@ -355,6 +355,12 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
     **Modifier** la met dans vos mots (et l'applique), **Refuser** l'écarte et elle n'est plus jamais proposée ; une règle
     confirmée s'arrête avec **Ne plus appliquer**. Les règles viennent seulement de vos propres réponses, jamais de ce
     qu'un agent ou l'assistant a écrit, et rien ne s'applique avant que vous confirmiez.
+  - **Une réponse suffit pour apprendre** (1.300.0). Sur les questions de produit, d'affaires ou de valeurs (L4 à L6), une seule de vos réponses
+    peut donner une règle **à l'essai**, pour son projet seulement. La fois suivante, la proposition s'appuie dessus, et la carte le dit. Envoyez
+    cette proposition telle quelle, depuis l'assistant, et la règle est confirmée ; une réponse contraire la retire. **Dans tous mes projets**
+    étend une règle confirmée : vous seul pouvez le faire. Pour qu'une règle confirmée réponde seule à une question L4, cochez-le dans
+    **Autonomie** ou dans *Droits des agents* : vous êtes prévenu à chaque fois. L'argent, la production, les suppressions, l'irréversible, L5
+    et L6 vous reviennent toujours. Une ligne dit combien de ces questions vous avez répondues cette semaine.
   - **Ce qui pèse le plus.** Quand l'assistant décide pour un agent, ses sources sont classées, et la plus haute l'emporte
     en cas de désaccord : 1. vos règles permanentes (*Autonomie*) ; 2. les règles confirmées ici, celles du projet
     d'abord ; 3. ce qu'il sait de votre façon de décider ; 4. vos décisions passées sur des questions semblables ; 5. son

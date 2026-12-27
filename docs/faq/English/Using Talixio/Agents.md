@@ -326,6 +326,11 @@ The board updates by itself every few seconds while you look at it.
     (and applies it), **Reject** drops it and it is never proposed again; a confirmed rule can be stopped with **Stop
     applying**. Rules come only from your own answers, never from what an agent or the assistant wrote, and nothing
     applies until you confirm it.
+  - **One answer teaches** (1.300.0). On questions of product, business or values (L4 to L6), a single answer of yours can give a rule **on
+    trial**, for its project only. The next time, the proposal rests on it, and the card says so. Send that proposal as it is, from the
+    assistant, and the rule is confirmed; an answer the other way withdraws it. **In all my projects** extends a confirmed rule: only you
+    can do that. To let a confirmed rule answer an L4 question alone, tick it in **Autonomy** or in *Agents' rights*: you are told each time.
+    Money, production, deletions, what cannot be undone, L5 and L6 still come to you. A line says how many of these questions you answered this week.
   - **What weighs most.** When the assistant decides for an agent, its sources are ranked, and the higher one wins when
     they disagree: 1. your standing rules (*Autonomy*); 2. the rules you confirmed here, this project's first; 3. what it
     knows of how you decide; 4. your past decisions on similar questions; 5. its own judgement. What you said lately comes before all of them, over what is older. Your limits (L6 always
