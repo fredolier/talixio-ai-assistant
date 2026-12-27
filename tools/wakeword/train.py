@@ -11,7 +11,7 @@ other. The first third of that real audio trains: no other here holds people tal
     python3 tools/wakeword/train.py --features DIR --voices DIR --negatives acav.npy --validation validation.npy \\
         --speech speech.npy --french french_validation.npy --out DIR
 
-A run that is stopped goes on from the clips and the rounds already in --out. No real « Talia » is
+With --rounds 0, the weights of --start are only measured. A run that is stopped goes on from the clips and the rounds already in --out. No real « Talia » is
 read: how it hears one person in one room is known only on their phone.
 """
 import argparse, json, os, time
@@ -28,6 +28,7 @@ REAL = {"real": 60_000, "read": 60_000, "talk": 10_000}  # after each round, how
 THRESHOLDS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.98, 0.99)  # the server takes none above 0.99 (TaliaWake::threshold)
 PATIENCES = (1, 2, 3, 4)
 HEAVIER = 12  # how much more a false wake costs at the end of a round, at most
+MEASURED = 4500  # how many « Talia », and close words, are said by the voices kept for the measures
 MOST_FALSE_WAKES = 0.5  # an hour of real audio, when the threshold is chosen
 HOUR = 3600 / 0.08
 
@@ -117,31 +118,34 @@ def main():
     ap.add_argument("--clips", default="", help="where the synthetic clips are kept (default: OUT/clips)")
     ap.add_argument("--scale", type=float, default=1.0, help="fewer clips and steps, to try the chain")
     ap.add_argument("--start", default="", help="weights to go on from (start.npz), instead of from nothing: keep the seed and the list of voices they were made with, or voices they learnt would measure them")
-    ap.add_argument("--rounds", type=int, default=5)
-    ap.add_argument("--close", type=float, default=0, help="another share of close words in the later rounds: fewer, and it hears « Talia » more often, close words too")
+    ap.add_argument("--rounds", type=int, default=5, help="0, with --start: these weights are only measured")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
+    if not a.rounds and not a.start:
+        ap.error("--rounds 0 measures the weights of --start")
     os.makedirs(a.out, exist_ok=True)
     t = time.time()
     n = lambda k: max(1, int(k * a.scale))
     make = lambda held, wanted: made(a.clips or os.path.join(a.out, "clips"), a.voices, a.features, os.path.dirname(os.path.abspath(a.speech)), held, a.seed, wanted, os.cpu_count() or 2)
-    train = make(False, {"talia": n(80000), "close": n(24000), "speech": n(12000), "noise": n(1000)})
-    held = {k: load(f) for k, f in make(True, {"talia": n(1500), "close": n(1500)}).items()}
+    train = make(False, {"talia": n(80000), "close": n(24000), "speech": n(12000), "noise": n(1000)}) if a.rounds else {}
+    held = {k: load(f) for k, f in make(True, {"talia": n(MEASURED), "close": n(MEASURED)}).items()}
     pools = {k: load(f)[0] for k, f in train.items()}
-    pools["real"], pools["read"] = np.load(a.negatives, mmap_mode="r"), Stream(np.load(a.speech))
     validation, french = (np.load(f).astype(np.float32) for f in (a.validation, a.french))
     third = len(validation) // 3
-    pools["talk"], validation = Stream(validation[:third]), validation[third:]
+    talk, validation = validation[:third], validation[third:]
+    if a.rounds:
+        pools |= {"real": np.load(a.negatives, mmap_mode="r"), "read": Stream(np.load(a.speech)), "talk": Stream(talk)}
     print({k: len(v) for k, v in pools.items()}, f"windows in {time.time() - t:.0f} s", flush=True)
 
     rng = np.random.default_rng(a.seed)
-    p = network.start(a.seed)
-    sample = np.asarray(pools["real"][:20000], np.float32).reshape(-1, 96)
-    p["mean"], p["scale"] = sample.mean(0), 1 / (sample.std(0) + 1e-6)
     if a.start:
         p = {k: v.astype(np.float32) for k, v in np.load(a.start).items()}
-        look_again(p, pools)
-    later = LATER | ({"close": a.close} if a.close else {})
+        if a.rounds:
+            look_again(p, pools)
+    else:
+        p = network.start(a.seed)
+        sample = np.asarray(pools["real"][:20000], np.float32).reshape(-1, 96)
+        p["mean"], p["scale"] = sample.mean(0), 1 / (sample.std(0) + 1e-6)
     for r in range(a.rounds):
         kept = os.path.join(a.out, f"round-{r + 1}.npz")
         if os.path.exists(kept):
@@ -149,7 +153,7 @@ def main():
         else:
             print(f"round {r + 1}", flush=True)
             new = r == 0 and not a.start
-            p = one_round(p, pools, SHARES if new else later, n(10000 if new else 7000), 1e-3 if new else 8e-4, 1 if new else HEAVIER if a.start else min(4 * r, HEAVIER), rng, a.seed + r)
+            p = one_round(p, pools, SHARES if new else LATER, n(10000 if new else 7000), 1e-3 if new else 8e-4, 1 if new else HEAVIER if a.start else min(4 * r, HEAVIER), rng, a.seed + r)
             np.savez(kept, **p)
         best, grid = measure(p, held, validation, french)
         print(json.dumps(best), flush=True)

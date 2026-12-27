@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.310.0 (2026-12-27)
+- **« Talia » as a wake word: a model that holds the bar.** It hears about 81 % of synthetic « Talia » it never learnt from, with about one false
+  wake in two hours of real sound. Words that sound close (« Dalia », « Italia ») still wake it about one time in seven. The phone
+  takes it by itself once it is measured again and published; not tried with a real voice yet.
+
 ## 1.309.0 (2026-12-27)
 - **Talia on a PC connects by itself.** Open talia-pc.exe: your assistant opens in the browser and asks whether to connect this PC.
   Accept, and Talia listens. No address, no code, no command to copy. The program downloaded from your assistant knows its address.
