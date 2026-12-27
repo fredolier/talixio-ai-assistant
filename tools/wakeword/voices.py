@@ -84,7 +84,7 @@ class Voices:
         if c["num_speakers"] > 1:
             ask["sid"] = np.array([who.id], np.int64)
         a = self._session(who.model).run(None, ask)[0].reshape(-1).astype(np.float32)
-        rate = c["audio"]["sample_rate"] * rng.uniform(0.9, 1.12)  # read a little faster or slower: another voice's height
+        rate = c["audio"]["sample_rate"] * rng.uniform(0.85, 1.18)  # read a little faster or slower: another voice's height
         n = int(len(a) * RATE / rate)
         if n < RATE // 20:
             return None

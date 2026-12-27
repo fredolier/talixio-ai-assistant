@@ -10,13 +10,15 @@ from voices import RATE, SENTENCES_EN, SENTENCES_FR, Voices, close_to_talia, tal
 
 HELD_OUT = 0.15
 PER_FILE = 250
+SHORTEST_WORD, LONGEST_WORD = 0.3, 1.1  # seconds: shorter, nobody calls someone that fast; longer, the voice rambles (some of Piper's do on a single word)
+FRENCH_SHARE = 0.25
 SENTENCES, NEW_SENTENCE = 120, 0.1
 READERS = 0.6  # how often the words around are a real reader's
 HEARD_AFTER = (0.0, 0.48)  # seconds after the word's end when the phone must have it
 
 
 def split(speakers, seed):
-    """Who trains, who measures; the French voices of a single speaker always train (there are three)."""
+    """Who trains, who measures; the French voices of a single speaker always train (there is one)."""
     many = [s for s in speakers if sum(o.model == s.model for o in speakers) > 1]
     order = np.random.default_rng(seed).permutation(len(many))
     held = {many[i] for i in order[: int(len(many) * HELD_OUT)]}
@@ -28,7 +30,7 @@ class Maker:
         self.voices, self.features, self.seed = Voices(voices), Features(features), seed
         train, held = split(self.voices.speakers, seed)
         self.held_out = held_out
-        # French voices speak as often as the English ones, though they are fewer
+        # the few French voices speak often; the English ones are given the French sounds
         self.french = [s for s in (held if held_out else train) if s.model.startswith("fr")]
         self.other = [s for s in (held if held_out else train) if not s.model.startswith("fr")]
         rng = np.random.default_rng([seed, int(held_out), len(KINDS)])
@@ -38,7 +40,7 @@ class Maker:
         self.babble = self.speech(rng, 60)
 
     def someone(self, rng):
-        who = self.french if rng.random() < 0.4 and self.french else self.other
+        who = self.french if rng.random() < FRENCH_SHARE and self.french else self.other
         return who[int(rng.integers(0, len(who)))]
 
     def sentence(self, rng):
@@ -84,7 +86,7 @@ class Maker:
             while i < PER_FILE:
                 who = self.someone(rng)
                 word = self.voices.say(who, talia(rng) if kind == "talia" else close_to_talia(rng), rng)
-                if word is None or len(word) > 1.5 * RATE:
+                if word is None or not SHORTEST_WORD < len(word) / RATE < LONGEST_WORD:
                     continue
                 for _ in range(1 if self.held_out else 2):  # the same word in two places
                     a, end = self.around(word, rng)

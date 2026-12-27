@@ -1,4 +1,5 @@
-# Talia's wake word (J6-1, 1.164.0): trains the model « Talia » from about a thousand synthetic voices (Piper's) against
+# Talia's wake word (J6-1, 1.164.0): trains the model « Talia » from about a thousand synthetic voices (Piper's, given
+# the French sounds) against
 # real audio and real readers (LibriVox: French, English),
 # measures it on held-out voices and on 11 h of real audio, and only when it holds the bar (80 % caught, at
 # most one false wake per hour of real audio) puts it with openWakeWord's two feature models on the pre-release « talia-wake ». The assistant's
@@ -49,7 +50,7 @@ jobs:
       - name: Piper voices (French and English, many speakers each)
         run: |
           mkdir -p "$RUNNER_TEMP/voices" && cd "$RUNNER_TEMP"
-          for v in en_GB-vctk-medium en_US-libritts_r-medium fr_FR-gilles-low fr_FR-mls-medium fr_FR-siwis-medium fr_FR-upmc-medium; do
+          for v in en_GB-vctk-medium en_US-libritts_r-medium fr_FR-siwis-medium fr_FR-upmc-medium; do
             for n in 1 2 3; do curl -fsSL -o v.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-$v.tar.bz2" && break; sleep $((n * 20)); done
             tar -xjf v.tar.bz2 --strip-components=1 -C voices "vits-piper-$v/$v.onnx" "vits-piper-$v/$v.onnx.json"
           done

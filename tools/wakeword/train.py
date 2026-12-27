@@ -107,7 +107,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--clips", default="", help="where the synthetic clips are kept (default: OUT/clips)")
     ap.add_argument("--scale", type=float, default=1.0, help="fewer clips and steps, to try the chain")
-    ap.add_argument("--rounds", type=int, default=4)
+    ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -133,7 +133,7 @@ def main():
             p = dict(np.load(kept))
         else:
             print(f"round {r + 1}", flush=True)
-            p = one_round(p, pools, LATER if r else SHARES, n(10000), 1e-3 if r == 0 else 5e-4, 1 if r == 0 else 4 * r, rng, a.seed + r)
+            p = one_round(p, pools, LATER if r else SHARES, n(7000 if r else 10000), 1e-3 if r == 0 else 5e-4, 1 if r == 0 else 4 * r, rng, a.seed + r)
             np.savez(kept, **p)
         best, _ = measure(p, held, validation, french)
         print(json.dumps(best), flush=True)
