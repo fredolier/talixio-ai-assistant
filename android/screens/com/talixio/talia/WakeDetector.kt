@@ -7,11 +7,11 @@ import ai.onnxruntime.TensorInfo
 import java.nio.FloatBuffer
 
 /**
- * The wake word, on the phone (J6-1, 1.164.0): openWakeWord's pipeline, step for step as its Python streaming code
+ * The wake word, on the phone (J6-1, 1.164.0) and the PC: openWakeWord's pipeline, step for step as its Python streaming code
  * (openwakeword/utils.py, AudioFeatures._streaming_features; checked against it to the last digit on a recording):
  * each 80 ms of 16 kHz audio (1280 samples, as int16 values in floats, with the 480 before) → melspectrogram.onnx →
  * frames of 32 values, x / 10 + 2 → the last 76 frames → embedding_model.onnx → 96 values → the last 16 of those →
- * the word's model → a score from 0 to 1. Nothing leaves the phone.
+ * the word's model → a score from 0 to 1. Nothing leaves the device.
  */
 class WakeDetector(mel: ByteArray, embedding: ByteArray, word: ByteArray) : AutoCloseable {
     private val env = OrtEnvironment.getEnvironment()
@@ -27,9 +27,17 @@ class WakeDetector(mel: ByteArray, embedding: ByteArray, word: ByteArray) : Auto
 
     private val raw = FloatArray(CHUNK + CONTEXT)
     private var rawLen = 0
-    private val mels = ArrayDeque<FloatArray>().apply { repeat(WINDOW) { add(FloatArray(32) { 1f }) } }
+    private val mels = ArrayDeque<FloatArray>()
     private val feats = ArrayDeque<FloatArray>()
     private var fed = 0
+    init { reset() }
+
+    /** What was heard before is forgotten. */
+    fun reset() {
+        rawLen = 0; fed = 0
+        feats.clear(); mels.clear()
+        repeat(WINDOW) { mels.add(FloatArray(32) { 1f }) }
+    }
 
     /** One chunk of exactly 1280 samples; the word's score for the last 1.3 s. */
     fun feed(chunk: ShortArray): Float {

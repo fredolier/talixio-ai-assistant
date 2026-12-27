@@ -4,6 +4,7 @@ import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
@@ -18,7 +19,7 @@ import com.talixio.talia.R
 @Composable fun colorResource(id: Int) = androidx.compose.ui.res.colorResource(id)
 
 @OptIn(ExperimentalTextApi::class)
-fun geist(w: FontWeight): Font = Font(R.font.geist, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+fun geist(w: FontWeight) = FontFamily(Font(R.font.geist, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight))))
 
 /** « 5 minutes ago »; empty when not known. [at]: in seconds. */
 fun age(at: Long): String = if (at <= 0) "" else DateUtils.getRelativeTimeSpanString(at * 1000, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()

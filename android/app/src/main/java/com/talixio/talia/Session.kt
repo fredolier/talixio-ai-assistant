@@ -20,7 +20,7 @@ class Session(private val c: Context) : Account {
 
     /** To another assistant, what was known of the one before goes. */
     override fun pair(address: String, cookie: String) = prefs.edit().apply { if (address != this@Session.address) KNOWN.forEach(::remove) }.putString(ADDRESS, address).putString(COOKIE, cookie).apply()
-        override fun forget() = prefs.edit().remove(COOKIE).apply { KNOWN.forEach(::remove) }.apply()
+    override fun forget() = prefs.edit().remove(COOKIE).apply { KNOWN.forEach(::remove) }.apply()
 
     override val agent get() = agent(c)
     override val version get() = version(c)

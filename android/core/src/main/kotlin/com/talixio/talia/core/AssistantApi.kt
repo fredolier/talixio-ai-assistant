@@ -120,7 +120,8 @@ class AssistantApi(val address: String, private val cookie: String, private val 
     fun goals(): List<Goal> = objects(json(get("api/talia/goals")).optJSONArray("goals")).map(Goal::of)
     /** Stops an objective; what to say of it. */
     fun stopGoal(id: String): String = json(post("api/talia/goals/$id/stop", JSONObject())).optString("say")
-    fun offer(): Offer = json(get("api/talia/app")).let { Offer(it.optBoolean("available"), it.text("version")) }
+    /** What the assistant has to download: [APP] or [PC]. */
+    fun offer(what: String = APP): Offer = json(get(what)).let { Offer(it.optBoolean("available"), it.text("version")) }
     fun wakeModels(): JSONObject = json(get("api/talia/wake"))
     fun wakeModel(name: String): ByteArray = body(get("api/talia/wake/$name"))
     /** This device leaves the assistant's list. */
@@ -156,6 +157,8 @@ class AssistantApi(val address: String, private val cookie: String, private val 
     }
 
     companion object {
+        const val APP = "api/talia/app"
+        const val PC = "api/talia/pc"
         const val CHANNEL = "web"          // the device is one of the web's: the « yes » is given where the request was read
         const val READ_WINDOW = 30L        // Approvals::SPOKEN_WINDOW
         private const val OWN_HEADER = "X-Talixio"

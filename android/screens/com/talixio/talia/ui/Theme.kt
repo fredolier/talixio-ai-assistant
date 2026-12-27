@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,10 +61,8 @@ object Ink {
     val done @Composable get() = colorResource(R.color.status_done)
 }
 
-private val Geist = FontFamily(geist(FontWeight.Normal), geist(FontWeight.Medium), geist(FontWeight.SemiBold))
-
 private fun type(size: Int, line: Int, w: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = Geist, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = if (size >= 20) (-0.02).em else 0.em)
+    TextStyle(fontFamily = geist(w), fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = if (size >= 20) (-0.02).em else 0.em)
 
 object Type {
     val badge = type(11, 14, FontWeight.SemiBold)

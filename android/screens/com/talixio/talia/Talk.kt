@@ -147,6 +147,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     protected open fun leave() {}
     protected open fun forgotten() {}
     protected open fun seen(waits: List<Todo>) {}
+    /** The objectives are in front of the person on every screen. */
+    protected open val besideGoals get() = false
     /** What else is read from the assistant with what waits, and for a screen that is no list. */
     protected open suspend fun readMore() {}
     protected open suspend fun readOther() {}
@@ -169,7 +171,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
 
     fun go(to: Screen) { pairError = ""; if (to != Screen.HOME) halt(); screen = to }
 
-    fun back() {
+    open fun back() {
         pairError = ""
         when (screen) {
             Screen.SCAN, Screen.CONFIRM -> screen = home()
@@ -520,7 +522,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         viewModelScope.launch {
             try {
                 readTodo()
-                if (screen == Screen.GOALS) readGoals()
+                if (screen == Screen.GOALS || besideGoals) readGoals()
                 readMore()
                 val offer = away { offer() }
                 update = if (offer.available && Versions.newer(offer.version, session.version)) offer.version else ""

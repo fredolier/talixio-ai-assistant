@@ -10,24 +10,14 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,10 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,24 +46,8 @@ import java.util.concurrent.Executors
 
 // The first launch: connect to the assistant (by its code, or by hand), then what Talia may use.
 
-/** [bottom]: the buttons, under the thumb; the page scrolls when the text is large or the keyboard is open. */
 @Composable
-private fun Page(onBack: (() -> Unit)? = null, bottom: @Composable ColumnScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
-    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 24.dp), Arrangement.SpaceBetween) {
-            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
-                if (onBack != null) Row(Modifier.offset(x = (-12).dp)) { IconPress(Draw.BACK, stringResource(R.string.back), onBack) } else Spacer(Modifier.size(24.dp))
-                content()
-            }
-            Column(Modifier.fillMaxWidth().padding(top = 24.dp), Arrangement.spacedBy(8.dp), content = bottom)
-        }
-    }
-
-@Composable
-private fun Wrong(text: String) { if (text.isNotEmpty()) Say(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Type.small, Ink.wrong) }
-
-@Composable
-fun Welcome(m: TaliaModel) = Page(bottom = {
+fun Welcome(m: TaliaModel) = Step(bottom = {
     Press(stringResource(R.string.scan), Modifier.fillMaxWidth()) { m.go(Screen.SCAN) }
     Press(stringResource(R.string.type_address), Modifier.fillMaxWidth(), Look.QUIET) { m.go(Screen.ADDRESS) }
 }) {
@@ -90,7 +60,7 @@ fun Welcome(m: TaliaModel) = Page(bottom = {
 }
 
 @Composable
-fun Scan(m: TaliaModel) = Page(m::back, bottom = {
+fun Scan(m: TaliaModel) = Step(m::back, bottom = {
     Press(stringResource(R.string.no_scan), Modifier.fillMaxWidth(), Look.QUIET) { m.go(Screen.ADDRESS) }
 }) {
     val c = LocalContext.current
@@ -130,7 +100,7 @@ private fun ColumnScope.Viewfinder(onRead: (String) -> Unit) {
 @Composable
 fun Address(m: TaliaModel) {
     var code by rememberSaveable { mutableStateOf("") }
-    Page(m::back, bottom = {
+    Step(m::back, bottom = {
         Press(stringResource(if (m.pairBusy) R.string.checking else if (m.pairFound) R.string.connect_phone else R.string.check_address), Modifier.fillMaxWidth(), enabled = !m.pairBusy) {
             if (m.pairFound) m.typeCode(code) else m.checkAddress()
         }
@@ -148,7 +118,7 @@ fun Address(m: TaliaModel) {
 }
 
 @Composable
-fun Confirm(m: TaliaModel) = Page(m::back, bottom = {
+fun Confirm(m: TaliaModel) = Step(m::back, bottom = {
     Press(stringResource(if (m.pairBusy) R.string.connecting else R.string.connect_phone), Modifier.fillMaxWidth(), enabled = !m.pairBusy) { m.accept() }
     Press(stringResource(R.string.no), Modifier.fillMaxWidth(), Look.QUIET, onClick = m::back)
 }) {
@@ -159,7 +129,7 @@ fun Confirm(m: TaliaModel) = Page(m::back, bottom = {
 }
 
 @Composable
-fun Linked(m: TaliaModel) = Page(bottom = {
+fun Linked(m: TaliaModel) = Step(bottom = {
     Press(stringResource(R.string.go_on), Modifier.fillMaxWidth()) { m.go(Screen.ACCESS) }
 }) {
     Spacer(Modifier.size(120.dp))
@@ -169,7 +139,7 @@ fun Linked(m: TaliaModel) = Page(bottom = {
 }
 
 @Composable
-fun Access(m: TaliaModel, a: Allowed) = Page(bottom = {
+fun Access(m: TaliaModel, a: Allowed) = Step(bottom = {
     Press(stringResource(R.string.start), Modifier.fillMaxWidth(), enabled = a.microphone) { m.go(Screen.HOME) }
     Press(stringResource(R.string.write_only), Modifier.fillMaxWidth(), Look.QUIET) { m.go(Screen.HOME) }
 }) {

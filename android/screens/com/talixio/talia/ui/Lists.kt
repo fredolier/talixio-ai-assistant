@@ -52,7 +52,7 @@ import com.talixio.talia.core.Todo
 fun Todos(m: Talk, under: Under = Docked) {
     val t = m.oneTodo
     if (m.screen == Screen.TODO_ONE && t != null) Page(m, t.key, under, m::back) { OneTodo(m, t) }
-    else Page(m, "todo", under) { TodoList(m) }
+    else Page(m, "todo", under, under.back) { TodoList(m) }
 }
 
 @Composable
@@ -79,7 +79,7 @@ private fun kind(t: Todo) = stringResource(when (t.kind) {
 })
 
 @Composable
-private fun OneTodo(m: Talk, t: Todo) {
+fun OneTodo(m: Talk, t: Todo) {
     val web = LocalUriHandler.current
     val several = t.card.question?.form?.size?.takeIf { it > 1 }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -119,7 +119,7 @@ private fun OwnWords(m: Talk, t: Todo) {
 fun Goals(m: Talk, under: Under = Docked) {
     val g = m.oneGoal
     if (m.screen == Screen.GOAL_ONE && g != null) Page(m, g.id, under, m::back) { OneGoal(m, g) }
-    else Page(m, "goals", under) { GoalList(m) }
+    else Page(m, "goals", under, under.back) { GoalList(m) }
 }
 
 @Composable
@@ -149,7 +149,7 @@ private fun State(g: Goal) {
 }
 
 @Composable
-private fun OneGoal(m: Talk, g: Goal) {
+fun OneGoal(m: Talk, g: Goal) {
     var sure by remember { mutableStateOf(false) }
     Heading(g.title)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { State(g) }
@@ -181,8 +181,8 @@ private fun Page(m: Talk, id: String, under: Under, onBack: (() -> Unit)? = null
     under.draw(this, m)
 }
 
-/** What stays under a list, and its height. */
-class Under(val height: Dp, val draw: @Composable BoxScope.(Talk) -> Unit)
+/** What stays under a list, and its height. [back]: the way out of the list, for a device without a « back » of its own. */
+class Under(val height: Dp, val back: (() -> Unit)? = null, val draw: @Composable BoxScope.(Talk) -> Unit)
 val Docked = Under(DOCK) { m ->
     Dock(m, Modifier.align(Alignment.BottomCenter))
     LightPress(m, DOCKED, Modifier.align(Alignment.BottomCenter).offset(y = (DOCKED - DOCK) / 2))
@@ -192,4 +192,4 @@ val Docked = Under(DOCK) { m ->
 private fun Head(title: String, more: String) = Column(Modifier.padding(top = 28.dp, bottom = 4.dp), Arrangement.spacedBy(4.dp)) { Heading(title, style = Type.display); Say(more, color = Ink.quiet) }
 
 @Composable
-private fun Note(m: Talk) { if (m.listNote.isNotEmpty()) Say(m.listNote, Modifier.fillMaxWidth().clip(Shape.card).background(Ink.calm).border(1.dp, Ink.line, Shape.card).padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }, Type.small) }
+fun Note(m: Talk) { if (m.listNote.isNotEmpty()) Say(m.listNote, Modifier.fillMaxWidth().clip(Shape.card).background(Ink.calm).border(1.dp, Ink.line, Shape.card).padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }, Type.small) }

@@ -1,0 +1,46 @@
+<resources>
+    <string name="touch">Clique pour parler</string>
+    <string name="touch_or_say">Clique, ou dis « Talia »</string>
+    <string name="touch_to_dictate">Clique pour dicter</string>
+    <string name="touch_only">Celle-ci sort de ton assistant : c\'est un clic qui la confirme.</string>
+    <string name="goal_stop_sure">Clique encore pour arrêter</string>
+    <string name="disconnect">Déconnecter ce PC</string>
+    <string name="disconnect_sure">Clique encore pour déconnecter</string>
+    <string name="disconnect_more">Tu le relies à nouveau quand tu veux, en un clic.</string>
+    <string name="signed_out">Ce PC n\'est plus relié à ton assistant. Connecte-le à nouveau, en un clic.</string>
+    <string name="wake_why">Le mot est reconnu dans ce PC</string>
+    <string name="sounds">Sons</string>
+    <string name="write_hint">Ou écris-moi ici</string>
+    <string name="code_over">Cette demande a expiré. Clique encore sur « Connecter ce PC ».</string>
+    <string name="connect_pc">Connecter ce PC</string>
+    <string name="connect_how">Ton assistant s\'ouvre dans le navigateur : tu y cliques sur « Accepter », et c\'est fini. Aucun code à recopier.</string>
+    <string name="connect_wait">J\'attends ta réponse dans le navigateur…</string>
+    <string name="connect_again">Rouvrir la page</string>
+    <string name="connect_page">C\'est fait. Reviens à la fenêtre de Talia : tu peux fermer cette page.</string>
+    <string name="linked_pc">Ce PC parle maintenant à %1$s. Tu peux le déconnecter à tout moment.</string>
+    <string name="wake_told">J\'attends le mot « Talia » dans le micro de ce PC. Rien ne sort du PC avant ce mot, et ça se coupe dans les réglages.</string>
+    <string name="tell_pc_why">Sans dire de quoi il s\'agit</string>
+    <string name="sound_check">Micro et haut-parleur</string>
+    <string name="sound_check_why">Ceux de Windows en ce moment</string>
+    <string name="sound_try">Essayer</string>
+    <string name="sound_speak">Dis quelque chose : j\'écoute.</string>
+    <string name="sound_ok">Je t\'ai entendu. Et toi, tu m\'entends : tout va bien.</string>
+    <string name="sound_nothing">Je n\'ai rien entendu. Regarde le micro choisi dans Windows : Paramètres, Système, Son.</string>
+    <string name="no_microphone">Je n\'arrive pas à utiliser le micro. Regarde s\'il est branché, et autorisé : Windows, Paramètres, Confidentialité, Microphone.</string>
+    <string name="no_voice">Windows n\'a pas réussi à parler : j\'écris mes réponses.</string>
+    <string name="with_windows">Ouvrir Talia avec Windows</string>
+    <string name="with_windows_why">Elle attend près de l\'heure, sans fenêtre</string>
+    <string name="tray_open">Ouvrir la fenêtre</string>
+    <string name="tray_listen">Écouter « Talia »</string>
+    <string name="tray_quit">Quitter</string>
+    <string name="tray_stays">Je reste ici, près de l\'heure. Pour me parler : dis « Talia », ou clique ici.</string>
+    <string name="thanks">Merci</string>
+    <string name="see_more">Voir le détail</string>
+    <string name="meeting_phone">Les réunions s\'enregistrent depuis le téléphone, pour l\'instant.</string>
+    <string name="working">%1$d objectifs avancent</string>
+    <string name="working_one">Un objectif avance</string>
+    <plurals name="ago_minutes"><item quantity="one">il y a %d minute</item><item quantity="other">il y a %d minutes</item></plurals>
+    <plurals name="ago_hours"><item quantity="one">il y a %d heure</item><item quantity="other">il y a %d heures</item></plurals>
+    <plurals name="ago_days"><item quantity="one">hier</item><item quantity="other">il y a %d jours</item></plurals>
+    <string name="ago_now">à l\'instant</string>
+</resources>
