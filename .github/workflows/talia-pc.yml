@@ -15,10 +15,6 @@ on:
 permissions:
   contents: read
 
-env:
-  INNO: https://github.com/jrsoftware/issrc/releases/download/is-6_4_3/innosetup-6.4.3.exe
-  INNO_SHA256: f3c42116542c4cc57263c5ba6c4feabfc49fe771f2f98a79d2f7628b8762723b
-
 jobs:
   build:
     runs-on: windows-2025
@@ -31,15 +27,62 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: inno
+      - name: The tests, then the application
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/inno.exe" "$INNO"
-          ls "/c/Program Files (x86)" | grep -i inno || true
-          MSYS2_ARG_CONV_EXCL='*' "$RUNNER_TEMP/inno.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER "/LOG=$(cygpath -w "$RUNNER_TEMP/inno.log")" "/DIR=$(cygpath -w "$RUNNER_TEMP/inno")" || { echo "code $?"; tail -60 "$RUNNER_TEMP/inno.log"; }
-          I="$RUNNER_TEMP/inno/ISCC.exe"; [ -f "$I" ] || I="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
-          mkdir -p f; cp /c/Windows/System32/where.exe f/Talia.exe
-          MSYS2_ARG_CONV_EXCL='*' "$I" "/DNumber=$(cat ../VERSION)" "/DFrom=f" "/Obuild\\installer" installer.iss
-          printf '\nTALIXIO-ADDRESS https://assistant.example/a' >> build/installer/talia-pc.exe
-          MSYS2_ARG_CONV_EXCL='*' build/installer/talia-pc.exe /VERYSILENT /SUPPRESSMSGBOXES "/LOG=$(cygpath -w "$RUNNER_TEMP/t.log")" || echo "code $?"
-          tail -60 "$RUNNER_TEMP/t.log"; echo "address: [$(cat "$APPDATA/Talia/address.txt")]"; ls "$LOCALAPPDATA/Programs/Talia"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          for n in 1 2 3; do gradle --no-daemon :testClasses && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
+          gradle --no-daemon :test :createDistributable # :core has its own tests, for the phone (tests.yml)
+      - name: The installer
+        run: |
+          # Inno Setup 6 comes with GitHub's Windows image
+          MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DNumber=$(cat ../VERSION)" "/DFrom=build\\compose\\binaries\\main\\app\\Talia" "/Obuild\\installer" installer.iss
+          ls -l build/installer
+      - name: Installed and used for real
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          gradle --no-daemon :test --tests '*InstalledTest' "-Dtalia.installer=$(cygpath -m "$PWD/build/installer/talia-pc.exe")" "-Dtalia.shots=$(cygpath -m "$PWD/build/shots")"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: talia-pc-screens
+          path: desktop/build/shots
+      - name: Its description
+        run: |
+          cd build/installer
+          v="$(cat ../../../VERSION)"
+          printf '{"version":"%s","sha256":"%s","exe":"talia-pc.exe","commit":"%s"}\n' "$v" "$(sha256sum talia-pc.exe | cut -d' ' -f1)" "$GITHUB_SHA" > talia-pc.json
+          cat talia-pc.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: talia-pc
+          if-no-files-found: error
+          path: |
+            desktop/build/installer/talia-pc.exe
+            desktop/build/installer/talia-pc.json
 
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: talia-pc
+          path: out
+      - name: The two files expected, as they were built
+        run: |
+          cd out
+          [ "$(find . -mindepth 1 -printf '%y %P\n' | sort | tr '\n' ' ')" = 'f talia-pc.exe f talia-pc.json ' ]
+          jq -r '"\(.sha256)  talia-pc.exe"' talia-pc.json | sha256sum -c -
+          jq -e --arg c "$GITHUB_SHA" '.commit == $c' talia-pc.json
+      - name: Put it on the pre-release talia-pc
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view talia-pc --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create talia-pc --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "Talia for the PC (Windows)" \
+            --notes "Talia for Windows: download it from your own assistant (Talia → Talia on your phone and your PC), which writes its address in it."
+          gh release upload talia-pc out/talia-pc.exe out/talia-pc.json --repo "$GITHUB_REPOSITORY" --clobber
