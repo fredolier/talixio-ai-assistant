@@ -2,7 +2,7 @@ package com.talixio.talia
 
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -25,10 +25,10 @@ object Check {
     private fun said(what: () -> String) = try { what() } catch (e: IOException) { "failed (${e.message})" } catch (e: Exception) { "failed ($e)" }
 
     private fun voice(): String {
-        val failed = AtomicBoolean()
-        val v = WindowsVoice { failed.set(true) }
-        val spoke = v.say(com.talixio.talia.ui.Words.text(R.string.hello)) && runBlocking { withTimeoutOrNull(VOICE_MS) { v.said() } } != null && !failed.get()
+        val failed = AtomicReference<String>()
+        val v = WindowsVoice(failed::set)
+        val spoke = v.say(com.talixio.talia.ui.Words.text(R.string.hello)) && runBlocking { withTimeoutOrNull(VOICE_MS) { v.said() } } != null && failed.get() == null
         v.close()
-        return if (spoke) "OK" else "failed"
+        return if (spoke) "OK" else "failed (${failed.get() ?: "nothing said"})"
     }
 }

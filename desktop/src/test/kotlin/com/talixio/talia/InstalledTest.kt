@@ -38,7 +38,7 @@ class InstalledTest {
         ImageIO.write(robot.createScreenCapture(Rectangle(Toolkit.getDefaultToolkit().screenSize)), "png", File(shots, "windows-$name.png"))
     }
     private fun press(vararg keys: Int) = keys.forEach { robot.keyPress(it); robot.keyRelease(it) }
-    private fun run(vararg what: String): Int = ProcessBuilder(*what).inheritIO().start().run { assertTrue(waitFor(3, TimeUnit.MINUTES), "too long: ${what.toList()}"); exitValue() }
+    private fun run(vararg what: String): Int = ProcessBuilder(*what).also { it.environment()["TALIA_WAV"] = File(folder, "check.wav").path }.inheritIO().start().run { assertTrue(waitFor(3, TimeUnit.MINUTES), "too long: ${what.toList()}"); exitValue() }
     private fun install(exe: File) = assertEquals(0, run(exe.path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=${File(folder, "install.log")}"))
 
     @Test fun `installed, connected, heard, installed over and removed`() {
@@ -55,8 +55,7 @@ class InstalledTest {
 
         val report = File(folder, "check.txt")
         assertEquals(0, run(exe.path, "--check", report.path))
-        println(report.readText())
-        assertTrue("Voice: OK" in report.readText()); assertTrue(Regex("onnxruntime \\d").containsMatchIn(report.readText())); assertTrue("Assistant: not connected" in report.readText())
+        for (line in listOf("Voice: OK", "Assistant: not connected", "onnxruntime 1.")) assertTrue(line in report.readText(), "$line is not in\n${report.readText()}")
 
         FakeAssistant().use { a ->
             a.on("/manifest.json", """{"talixio":"assistant"}""")

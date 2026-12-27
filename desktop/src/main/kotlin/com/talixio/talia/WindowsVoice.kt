@@ -11,7 +11,7 @@ import kotlinx.coroutines.delay
  * Windows' own voice (System.Speech), in one helper process that stays: starting it takes a second, each sentence would wait
  * for it. The text goes to it in UTF-8, a line a sentence, never in a command; [stop] ends it at once and readies the next.
  */
-class WindowsVoice(private val failed: () -> Unit) : Speaker {
+class WindowsVoice(private val failed: (String) -> Unit) : Speaker {
     private class Helper(val process: Process) { val said: BufferedReader = process.inputStream.bufferedReader() }
 
     private val waits = LinkedBlockingQueue<Pair<Int, String>>()
@@ -58,7 +58,7 @@ class WindowsVoice(private val failed: () -> Unit) : Speaker {
                     if (h.said.readLine() == null && its == round && !closed) throw IOException(h.process.errorStream.bufferedReader().readText().lineSequence().firstOrNull() ?: "")
                 }
             } catch (e: IOException) {
-                if (its == round && !closed) { Log.say("voice: ${e.message}"); usable = false; failed() }
+                if (its == round && !closed) { Log.say("voice: ${e.message}"); usable = false; failed(e.message.orEmpty()) }
             } finally { left.decrementAndGet() }
             if (usable && !closed) ready()
         }
