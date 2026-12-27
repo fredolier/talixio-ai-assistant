@@ -10,7 +10,7 @@ and its validation set (about 11 h of audio as one stream of embeddings, (N, 96)
 import argparse, ast, os, sys, urllib.request
 import numpy as np
 
-BASE = "https://huggingface.co/datasets/davidscripka/openwakeword_features/resolve/main/"
+BASE = "https://huggingface.co/datasets/davidscripka/openwakeword_features/resolve/985bf1b47e7f19c07741af82bfe32d5a9dc56096/"
 
 
 def get(url, start=None, end=None):
