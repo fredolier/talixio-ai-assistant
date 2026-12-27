@@ -59,6 +59,7 @@ Dans les réglages de Talia, *Toujours sous la main* :
   autre chose : cela se règle dans l'appli du casque. Sur un téléphone verrouillé, votre question attend que vous le déverrouilliez. Pour avoir
   la réponse sans cela, faites du casque un appareil de confiance dans les réglages de sécurité d'Android (*Déverrouillage prolongé* ou
   *Smart Lock*) : tant qu'il est connecté, quiconque tient le téléphone peut aussi l'ouvrir.
+  Une décision (un « oui » à une demande) attend toujours que le téléphone soit déverrouillé.
 - **Dans les réglages rapides** : un bouton *Parler à Talia*, en haut de l'écran.
 - **Sur l'écran d'accueil** : la lumière pour parler, et le nombre de choses qui vous attendent.
 

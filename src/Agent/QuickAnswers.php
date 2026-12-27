@@ -81,7 +81,7 @@ final class QuickAnswers
     {
         if (!$this->spoken || !self::isLater($this->plain)) return null;
         $approvals = $this->app->approvals(); $questions = $this->app->taliaQuestions();
-        if ($approvals->spokenTarget($this->channel) === null && $questions->target($this->channel) === null) return null;
+        if (!$questions->asked($this->channel)) return null;
         $this->heard();
         $approvals->forgetRead($this->channel); $questions->forget($this->channel);
         return $this->say(I18n::t($this->app, 'Kept for later.'), ['later' => true]);

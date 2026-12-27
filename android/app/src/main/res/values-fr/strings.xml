@@ -148,7 +148,7 @@
     <string name="choose">Choisir</string>
     <string name="add">Ajouter</string>
     <string name="headset">Le bouton du casque</string>
-    <string name="headset_why">Un appui long appelle Talia, même écran éteint : elle écoute et répond dans le casque. Sur un téléphone verrouillé, la réponse attend que tu le déverrouilles, sauf si ce casque est un appareil de confiance pour Android.</string>
+    <string name="headset_why">Un appui long appelle Talia, même écran éteint : elle écoute et répond dans le casque. Sur un téléphone verrouillé, la réponse attend que tu le déverrouilles, sauf si Android tient déjà le téléphone pour déverrouillé : casque ou lieu de confiance, pas de code, écran éteint à l\'instant. Une décision attend toujours.</string>
     <string name="tile">Dans les réglages rapides</string>
     <string name="tile_why">Un bouton « Parler à Talia », en haut de l\'écran</string>
     <string name="widget">Sur l\'écran d\'accueil</string>

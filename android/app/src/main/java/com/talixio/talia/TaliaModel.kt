@@ -104,7 +104,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     private var onceHeard: () -> Unit = ::listen
     private var turn: Job? = null
     /** This turn was called by the headset's button: heard and answered there, the phone in a pocket. */
-    @Volatile var byHeadset = false; private set
+    var byHeadset by mutableStateOf(false); private set
+    private var turns = 0
     private var last = ""
     /** The kept sentence being sent, until the assistant is asked: given up before that, it is kept again. */
     private var leaving: ByteArray? = null
@@ -114,10 +115,14 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         override fun onLost(n: Network) { viewModelScope.launch { online = network.activeNetwork != null } }
     }
 
-    init { network.registerDefaultNetworkCallback(connection) }
+    init {
+        network.registerDefaultNetworkCallback(connection)
+        headset.watch { if (byHeadset) { byHeadset = false; voice.stop() } } // what was for the headset is not finished by the loudspeaker
+    }
 
     override fun onCleared() {
         network.unregisterNetworkCallback(connection)
+        headset.unwatch()
         voice.close()
     }
 
@@ -142,7 +147,14 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
      * Must what is private wait? On a locked phone, yes; but behind the lock screen Android can hold the phone for unlocked (a trusted
      * headset, or a screen just gone dark): whoever holds it only has to slide. Then the headset is answered; the screen stays covered.
      */
-    private fun hidden() = keyguard.isKeyguardLocked && !(byHeadset && !keyguard.isDeviceLocked)
+    private fun hidden() = keyguard.isKeyguardLocked && !(inHeadset() && !keyguard.isDeviceLocked)
+
+    /** Any app can say that the headset's button was pressed: it counts while a headset is there. */
+    private fun inHeadset() = byHeadset && headset.worn()
+    private fun aloud() = (session.aloud || inHeadset()) && !MeetingService.recording
+
+    /** Would a « yes » decide something? Not known: it might. */
+    private suspend fun asked() = try { away { session.api.pending(now()).asked } } catch (e: Refused) { throw e } catch (e: IOException) { true }
 
     /** What was said to a locked phone, still heard or already waiting for the unlocking, is dropped: whoever asked it has gone, or could not unlock. The next to unlock asked nothing. */
     fun giveUp() {
@@ -279,12 +291,13 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     private fun begin(headset: Boolean = false, work: suspend () -> Unit) {
         turn?.cancel(); leaving = null; byHeadset = headset
+        val mine = ++turns
         voice.stop()
         WakeService.pause(getApplication())
         turn = viewModelScope.launch {
             try { work() } catch (e: CancellationException) { throw e } catch (e: Refused) {
                 if (e.signedOut) signedOut() else fail(e.message ?: "")
-            } catch (e: IOException) { fail(text(R.string.cut)) }
+            } catch (e: IOException) { fail(text(R.string.cut)) } finally { if (mine == turns) byHeadset = false }
         }
     }
 
@@ -363,18 +376,20 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     /** A sentence of the app's own. */
     private suspend fun tell(words: String) {
+        cover() // over the lock screen, it is said and not shown
         shown = Shown(heard, words)
         light = Light.SPEAKING
-        if ((session.aloud || byHeadset) && !MeetingService.recording && voice.say(words)) voice.said()
+        if (aloud() && voice.say(words)) voice.said()
         rest()
     }
 
     private suspend fun answer(words: String, spoken: Boolean) {
         unlocked(::hidden) // a sentence can decide or do something: from a locked phone, anyone could say it
+        // whoever wears the headset may be far from the phone: she answers them, but a decision waits for the phone itself
+        if (keyguard.isKeyguardLocked && asked()) unlocked()
         leaving = null
         light = Light.THINKING; shown = null; held = null; hint = ""
         val feeder = SentenceFeeder()
-        val aloud = (session.aloud || byHeadset) && spoken && !MeetingService.recording
         var private = false // locked at some point of the answer: all of it waits
         val job = kotlin.coroutines.coroutineContext.job
         fun speak(part: String) { if (part.isNotEmpty() && voice.say(part)) light = Light.SPEAKING }
@@ -386,7 +401,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
                     val part = feeder.feed(piece)
                     // before the phone is unlocked, what is private is neither said nor shown
                     if (hidden()) private = true
-                    if (aloud && !private) speak(part) else feeder.forget(part)
+                    if (spoken && !private && aloud()) speak(part) else feeder.forget(part)
                 }
             }
         } catch (e: Exception) {
@@ -398,7 +413,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         unlocked(::hidden)
         last = Speech.spoken(reply.text)
         shown = Shown(words, last, Answer.shown(reply.text), reply)
-        if (aloud) speak(feeder.finish(reply.text))
+        if (spoken && aloud()) speak(feeder.finish(reply.text))
         light = Light.SPEAKING
         val next = if (reply.question != null) AssistantApi.Pending(Waits.ANSWER, emptyList())
             else try { away { session.api.pending(now()) } } catch (e: Refused) { throw e } catch (e: IOException) { AssistantApi.Pending(Waits.NOTHING, emptyList()) }
@@ -421,10 +436,12 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     /** Waits for the unlocking; [closed]: what counts as locked, the lock screen itself for what is shown. */
     private suspend fun unlocked(closed: () -> Boolean = ::cover) {
+        cover() // the lock screen may have come during the turn
         if (!closed()) return
         locked = true; light = Light.WAITING; hint = text(R.string.unlock)
         val asked = SystemClock.elapsedRealtime()
         play(Tone.YOUR_TURN)
+        if (inHeadset() && aloud()) voice.say(hint)
         do {
             delay(UNLOCK_LOOK_MS)
             // before looking at the lock: the phone may have slept for an hour in between

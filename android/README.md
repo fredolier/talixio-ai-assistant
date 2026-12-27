@@ -53,7 +53,10 @@ unlocking is dropped when the code is refused, when the app leaves the screen, o
 phone locked): the app opens over the lock screen, the screen lit for the turn, since Android gives the microphone only to what is visible.
 `Headset` takes the Bluetooth microphone for one sentence. Behind the lock screen, `KeyguardManager.isDeviceLocked` can be false (a trusted
 headset, a screen just gone dark, no code): whoever holds the phone only has to slide. Then, for a turn the headset called and only for it, the
-answer is said (`TaliaModel.hidden`); the screen stays covered and no card can be touched.
+answer is said (`TaliaModel.hidden`); the screen stays covered and no card can be touched. Whoever wears the headset may be far from the phone: when
+a « yes » would decide something (`asked` of `GET /api/approvals`), the sentence waits for the unlocking, and she says so. Any app can send the
+two intents, so they count only while a headset is there; when it goes, she stops talking and the earlier rule is back. The screen stays lit for
+the turn, not for the card it leaves.
 
 ## Building
 

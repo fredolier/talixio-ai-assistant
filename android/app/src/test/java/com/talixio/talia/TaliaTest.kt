@@ -47,9 +47,9 @@ class TaliaTest {
         ui.mainClock.autoAdvance = false // the light never rests: the tests move the time themselves
         assistant.on("/api/talia/todo", """{"items":[{},{}]}""")
         assistant.on("/api/talia/app", """{"available":true,"version":"0.0.1"}""")
-        assistant.on("/api/approvals", """{"approvals":[],"held":[]}""")
+        assistant.on("/api/approvals", """{"approvals":[],"held":[],"asked":false}""")
     }
-    @After fun close() { if (::scenario.isInitialized) scenario.close(); assistant.close(); MeetingService.now = null; org.robolectric.shadows.ShadowAudioRecord.clearSource()
+    @After fun close() { if (::scenario.isInitialized) scenario.close(); assistant.close(); MeetingService.now = null; org.robolectric.shadows.ShadowAudioRecord.clearSource(); org.robolectric.shadows.ShadowTextToSpeech.reset()
         shadowOf(app.mainLooper).idle() // Compose hears of the change now: lost with this test's looper, the next tests would hear of none
     }
 
@@ -389,7 +389,10 @@ class TaliaTest {
     /** A Bluetooth headset is there; the microphone hears a second of voice, then silence. */
     private fun headsetOn(paired: Boolean = true) {
         shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
-        if (paired) shadowOf(audio).setAvailableCommunicationDevices(listOf(org.robolectric.shadows.AudioDeviceInfoBuilder.newBuilder().setType(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()))
+        if (paired) {
+            val there = listOf(org.robolectric.shadows.AudioDeviceInfoBuilder.newBuilder().setType(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build())
+            shadowOf(audio).setAvailableCommunicationDevices(there); shadowOf(audio).setOutputDevices(there)
+        }
         val sounds = java.util.concurrent.ConcurrentHashMap<android.media.AudioRecord, org.robolectric.shadows.ShadowAudioRecord.AudioRecordSource>() // one for each opening: asked for at every read
         org.robolectric.shadows.ShadowAudioRecord.setSourceProvider { mic -> sounds.getOrPut(mic) {
             heardBy += audio.communicationDevice?.type
@@ -407,6 +410,7 @@ class TaliaTest {
 
     /** The long press on a headset, the way Android passes it on when the screen is dark. */
     private fun pressed(action: String = android.speech.RecognizerIntent.ACTION_VOICE_SEARCH_HANDS_FREE) = scenario.onActivity {
+        speech.onInitListener.onInit(android.speech.tts.TextToSpeech.SUCCESS) // the phone can speak: Robolectric never says so by itself
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, Intent(action))
     }
 
@@ -417,6 +421,7 @@ class TaliaTest {
         pressed(); until("answer") { talia.shown != null && talia.light == Light.REST }
         assertEquals(listOf<Int?>(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO), heardBy.toList())
         assertEquals("given back", null, audio.communicationDevice)
+        assertTrue("said in the headset, her voice being off", spoken().any { "Morel" in it })
         assertEquals(1, asked("/api/chat").size)
     }
 
@@ -456,6 +461,48 @@ class TaliaTest {
         scenario.onActivity { talia.say("Oui") }; time(2000)
         assertTrue(talia.locked)
         assertEquals(1, asked("/api/chat").size)
+    }
+
+    private val speech get() = shadowOf(org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance())
+    private fun spoken() = speech.spokenTextList.toList()
+    private fun taken() { shadowOf(audio).setOutputDevices(emptyList()); app.sendBroadcast(Intent(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY)) }
+
+    @Test fun `behind the lock screen, a yes said in the headset waits for the phone when it would decide something`() {
+        headsetOn(); open(paired = true); talia.session.again = false
+        assistant.on("/api/talia/hear", """{"text":"Oui"}""")
+        assistant.on("/api/approvals", """{"approvals":[],"held":[],"asked":true}""")
+        lock.setKeyguardLocked(true); lock.setIsDeviceLocked(false)
+        pressed(); until("waits") { talia.locked }; time(2000)
+        assertEquals(0, asked("/api/chat").size)
+        assertTrue("said in the headset", spoken().contains(app.getString(R.string.unlock)))
+        lock.setKeyguardLocked(false); until("asked") { asked("/api/chat").size == 1 }
+    }
+
+    @Test fun `another app calls for the headset when there is none, the earlier rule and voice hold`() {
+        headsetOn(paired = false); open(paired = true); talia.session.again = false; talia.session.aloud = false
+        lock.setKeyguardLocked(true); lock.setIsDeviceLocked(false)
+        pressed(); until("waits") { talia.locked }; time(2000)
+        assertEquals(0, asked("/api/chat").size)
+        lock.setKeyguardLocked(false); until("answer") { talia.shown != null && talia.light == Light.REST }
+        assertEquals(emptyList<String>(), spoken())
+    }
+
+    @Test fun `the headset taken away during the answer, nothing private is said by the loudspeaker`() {
+        headsetOn(); open(paired = true); talia.session.again = false; talia.session.aloud = true
+        lock.setKeyguardLocked(true); lock.setIsDeviceLocked(false)
+        assistant.on("/api/chat") { taken(); 200 to """{"messages":[{"role":"assistant","content":"L'Atelier Morel doit 1 200 euros."}]}""" }
+        pressed(); until("waits") { talia.locked }; time(2000)
+        assertEquals(1, asked("/api/chat").size)
+        assertEquals(null, talia.shown)
+        assertTrue(spoken().none { "Morel" in it })
+    }
+
+    @Test fun `an answer that waits for a touch does not keep the screen on in a pocket`() {
+        headsetOn(); open(paired = true); talia.session.again = false
+        assistant.on("/api/approvals", """{"approvals":[{"read_channel":"web","read_at":${System.currentTimeMillis() / 1000}}],"held":[],"asked":true}""")
+        pressed(); until("your turn") { talia.light == Light.WAITING && !talia.byHeadset }
+        var on = true; scenario.onActivity { on = it.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0 }
+        assertFalse(on)
     }
 
     @Test fun `without a network, only what an unlocked phone was told is kept, and it leaves once unlocked`() {

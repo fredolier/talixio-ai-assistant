@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(talia.askMicrophone) { if (talia.askMicrophone) { talia.askMicrophone = false; askedByTalia = true; askMicrophone() } }
         LaunchedEffect(talia.locked) { if (talia.locked) getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this@MainActivity, notUnlocked) }
         // in a pocket, nobody touches the screen: were it to go dark, Android would take the microphone back in the middle of the turn
-        LaunchedEffect(talia.light) { if (talia.byHeadset && talia.light != Light.REST && talia.light != Light.FAILED) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        LaunchedEffect(talia.byHeadset) { if (talia.byHeadset) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         BackHandler(talia.screen != Screen.HOME && talia.screen != Screen.WELCOME || talia.shown != null) { talia.back() }
         Box(Modifier.fillMaxSize().background(Ink.background)) {
             if (talia.covered) Covered(talia) else when (talia.screen) {

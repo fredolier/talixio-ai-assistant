@@ -52,6 +52,7 @@ In Talia's settings, *Always at hand*:
   The first time, Android may ask which app to open: choose Talia, then *Always*. Some headsets give the long press to something else: it is
   set in the headset's own app. On a locked phone, your question waits until you unlock it. To be answered without that, make the headset a
   trusted device in Android's security settings (*Extend unlock* or *Smart Lock*): while it is connected, whoever holds the phone can also open it.
+  A decision (a « yes » to a request) always waits for the phone to be unlocked.
 - **In the quick settings**: a *Speak to Talia* button, at the top of the screen.
 - **On the home screen**: the light to speak, and how many things wait for you.
 

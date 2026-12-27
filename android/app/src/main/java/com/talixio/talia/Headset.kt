@@ -1,5 +1,6 @@
 package com.talixio.talia
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -16,6 +17,17 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class Headset(private val c: Context) {
     private val audio = c.getSystemService(AudioManager::class.java)
+    private var gone: BroadcastReceiver? = null
+
+    /** Is there one, with a wire or without: what is said is heard by the person alone. */
+    fun worn() = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in WORN }
+
+    /** [lost]: the sound is about to come out of the loudspeaker. */
+    fun watch(lost: () -> Unit) {
+        gone = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = lost() }
+            .also { c.registerReceiver(it, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)) }
+    }
+    fun unwatch() { gone?.let(c::unregisterReceiver); gone = null }
 
     /** True once it listens; false without one, or when it does not answer: the phone's microphone listens instead. */
     suspend fun open(): Boolean {
@@ -48,6 +60,8 @@ class Headset(private val c: Context) {
 
     private companion object {
         val KINDS = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET)
+        val WORN = KINDS + setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_HEARING_AID)
         const val LONGEST_MS = 2500L
         const val LOOK_MS = 50L
     }

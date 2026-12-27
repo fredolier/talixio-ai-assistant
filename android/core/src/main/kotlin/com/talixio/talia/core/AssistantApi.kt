@@ -21,7 +21,8 @@ class AssistantApi(val address: String, private val cookie: String, private val 
 
     /** What this app needs to know of the server's Android build. */
     data class Offer(val available: Boolean, val version: String)
-    data class Pending(val waits: Waits, val held: List<Held>)
+    /** [asked]: a « yes » said now would decide something. */
+    data class Pending(val waits: Waits, val held: List<Held>, val asked: Boolean = true)
 
     // ---- a spoken turn ----
 
@@ -62,7 +63,7 @@ class AssistantApi(val address: String, private val cookie: String, private val 
         val r = json(get("api/approvals"))
         val held = objects(r.optJSONArray("held")).map { Held(it.getInt("id"), it.optString("summary").lineSequence().first(), it.optLong("hold_until")) }.filter { it.until > now }
         val asked = objects(r.optJSONArray("approvals")).any { it.text("read_channel") == CHANNEL && it.optLong("read_at") > now - READ_WINDOW }
-        return Pending(if (asked) Waits.ANSWER else if (held.isNotEmpty()) Waits.STOP else Waits.NOTHING, held)
+        return Pending(if (asked) Waits.ANSWER else if (held.isNotEmpty()) Waits.STOP else Waits.NOTHING, held, r.optBoolean("asked", true))
     }
 
     /** Cancels what was just approved aloud; what to tell the person, empty when there was nothing to cancel. */

@@ -148,7 +148,7 @@
     <string name="choose">Choose</string>
     <string name="add">Add</string>
     <string name="headset">The headset\'s button</string>
-    <string name="headset_why">A long press calls Talia, even with the screen off: she listens and answers in the headset. On a locked phone, the answer waits for you to unlock it, unless Android trusts this headset.</string>
+    <string name="headset_why">A long press calls Talia, even with the screen off: she listens and answers in the headset. On a locked phone, the answer waits for you to unlock it, unless Android already holds the phone for unlocked: a trusted headset or place, no code, a screen just gone dark. A decision always waits.</string>
     <string name="tile">In the quick settings</string>
     <string name="tile_why">A « Speak to Talia » button, at the top of the screen</string>
     <string name="widget">On the home screen</string>

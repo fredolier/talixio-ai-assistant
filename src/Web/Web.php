@@ -401,7 +401,7 @@ final class Web
             $path === '/api/approvals' => ['approvals' => array_map(fn($a) => $a + ['args_decoded' => json_decode($a['args'], true),
                 'class' => $this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: []), // C: never in « approve them together »
                 'routine_title' => (int)$a['routine'] && Routines::grantable($a['tool']) ? ($this->app->store->task((int)$a['routine'])['title'] ?? null) : null], $this->app->approvals()->pending()),
-                'held' => $this->app->approvals()->held('web')],
+                'held' => $this->app->approvals()->held('web'), 'asked' => $this->app->taliaQuestions()->asked('web')],
             // 1.110.0: Talia reads a request aloud, then a spoken « yes » can approve it, for a short while
             (bool)preg_match('#^/api/approvals/(\d+)/read$#', $path, $mm) && $m === 'POST' => $this->app->approvals()->readBack((int)$mm[1], 'web')
                 ?? $this->fail(404, 'No pending request with this number.'),
