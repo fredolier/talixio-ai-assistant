@@ -9,6 +9,7 @@ import http.server
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -81,6 +82,12 @@ def main(exe: str) -> None:
     expect("a turn into a pipe, characters it cannot hold included, up to the voice", code == 0 and "Orl" in out and "Traceback" not in out and spoken_to_file(), out)
     p = subprocess.Popen([exe, "--say", ANSWER], env=env, creationflags=subprocess.CREATE_NEW_CONSOLE)
     expect("the same in a console of its own, up to the voice", p.wait(LIMIT) == 0 and spoken_to_file())
+    downloads = os.path.join(folder, "downloads")  # a site can drop a « powershell.exe » beside the program: never that one
+    os.mkdir(downloads)
+    shutil.copy(exe, downloads)
+    shutil.copy(os.path.join(os.environ["SystemRoot"], "System32", "whoami.exe"), os.path.join(downloads, "powershell.exe"))
+    p = subprocess.run([os.path.join(downloads, os.path.basename(exe)), "--say", ANSWER], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=LIMIT, check=False)
+    expect("a powershell.exe dropped beside the program is not the one started", spoken_to_file(), p.stdout.decode("cp1252", "replace"))
     code, out = run("--check")
     expect("--check: the assistant, the wake word's engine and the voice", all(re.search(x, out) for x in (re.escape(address), r"onnxruntime \d", r"Voice: OK")), out)
     code, out = run()
