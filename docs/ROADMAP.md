@@ -53,7 +53,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   read by itself once one is answered; the Android app speaks in the general conversation, not in that of Projects.
 - Done (1.315.0): every open agent told at once to go on alone, by a sentence or a button (`AllAlone`); a proposed answer promises nothing in the person's name.
 - Left there: another sentence for several agents than « go on alone »; what only the person can do, asked by a session, kept as a gesture with its reminder;
-  an agent at rest with work left in its plan is not started again by itself.
+  an agent at rest with work left in its plan is not started again by itself; these words, sent while it works, are still handed over when it ends on a
+  question about a deletion or a merge: they tell it to ask again, nothing in the code holds them back.
 - Done (1.284.0, `docs/design/agent-rules.md`): 3. *Agents' rights*, the page and the same by talking.
 - Done (1.286.0): the agent team merges its own work, repository by repository (with agent-network 0.85.0).
 - Left on the rights: a stricter rule for one project; the brief and rules of the agent team's sessions on the same page.

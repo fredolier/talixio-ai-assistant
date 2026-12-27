@@ -576,7 +576,7 @@ window.I18N.fr = {
 "Nothing was sent: no open agent can go on alone now.": "Rien n’a été envoyé : aucun agent ouvert ne peut avancer seul pour l’instant.",
 "Not sent, because your answer is needed first: {list}.": "Pas envoyé, car votre réponse est d’abord nécessaire : {list}.",
 "the end of your plan": "la fin de ton plan",
-"Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine.": "Avance seul jusqu’à {stop}. Garde tes questions pour la fin, sauf si l’une d’elles bloque tout le travail. Pour le reste, fais ce que tu recommandes et note-le. Ce qui ne peut pas être défait reste à moi.",
+"Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine. This answers no question about deleting, sending, paying, merging or going live: ask me those again.": "Avance seul jusqu’à {stop}. Garde tes questions pour la fin, sauf si l’une d’elles bloque tout le travail. Pour le reste, fais ce que tu recommandes et note-le. Ce qui ne peut pas être défait reste à moi. Ceci ne répond à aucune question sur une suppression, un envoi, un paiement, une fusion ou une mise en ligne : repose-la-moi.",
 "Connect a machine: its Claude Code sessions then show here, and you answer them from here.": "Connectez une machine : ses sessions Claude Code s'affichent alors ici, et vous leur répondez d'ici.",
 "1 session needs you": "1 session vous attend",
 "{n} sessions need you": "{n} sessions vous attendent",

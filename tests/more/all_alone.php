@@ -58,7 +58,7 @@ check('all alone: a form begun, before', $app->plainAsk()->started($app->agentHu
 $learnt = (int)$st->q('SELECT COUNT(*) FROM fk_decisions')->fetchColumn();
 $r = $send($say);
 check('all alone: those at work, asking or at rest get the words, with what stays the person\'s', count($sent('bill')) === 1 && $sent('bill') === $sent('shop') && $sent('bill') === $sent('rest')
-    && str_contains($sent('bill')[0], 'Go on alone until the end of your plan.') && str_contains($sent('bill')[0], 'What cannot be undone stays mine. If nothing is left to do'), json_encode($sent('bill')) . $r);
+    && str_contains($sent('bill')[0], 'Go on alone until the end of your plan.') && str_contains($sent('bill')[0], 'What cannot be undone stays mine. This answers no question about deleting, sending, paying, merging or going live: ask me those again. If nothing is left to do'), json_encode($sent('bill')) . $r);
 check('all alone: a permission, a mockup, a form begun and an ended session get nothing', $sent('perm') === [] && $sent('look') === [] && $sent('form') === [] && $sent('over') === []);
 [$ok, $held] = explode('Not sent', $r) + ['', ''];
 check('all alone: each is named on its side', str_contains($ok, 'billing') && str_contains($ok, 'web-shop') && str_contains($ok, 'backup') && str_contains($held, 'tools') && str_contains($held, 'site') && str_contains($held, 'forms') && !str_contains($r, 'old'), $r);
@@ -74,7 +74,7 @@ check('all alone: the page announces those it goes to, and no other', $may['bill
 $pilot = $app->pilot(); $pilot->setPolicy(['enabled' => true, 'autonomy' => ['L1' => 'auto', 'L2' => 'auto'], 'threshold' => 0.6]);
 $hub = $app->agentHub(); $ev = fn(string $sid, array $e) => $hub->event($e + ['session_id' => $sid, 'cwd' => "/home/dev/$sid"], 'laptop');
 Pilot::$model = fn() => json_encode(['kind' => 'answer', 'answer' => 'Oui.', 'level' => 'L1', 'confidence' => 0.99]);
-foreach (['fr' => "Avance seul jusqu’à la fin de ton plan. Garde tes questions pour la fin, sauf si l’une d’elles bloque tout le travail. Pour le reste, fais ce que tu recommandes et note-le. Ce qui ne peut pas être défait reste à moi.", 'en' => AllAlone::words($app, 'step 5')] as $l => $words) {
+foreach (['fr' => "Avance seul jusqu’à la fin de ton plan. Garde tes questions pour la fin, sauf si l’une d’elles bloque tout le travail. Pour le reste, fais ce que tu recommandes et note-le. Ce qui ne peut pas être défait reste à moi. Ceci ne répond à aucune question sur une suppression, un envoi, un paiement, une fusion ou une mise en ligne : repose-la-moi.", 'en' => AllAlone::words($app, 'step 5')] as $l => $words) {
     $ev("mock$l", ['hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Draw the home page']);
     file_put_contents($src = "$d/home-$l.png", base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
     $st->q("INSERT INTO agent_events(session, ts, who, kind, text) VALUES(?, ?, 'agent', 'file', ?)", ["claude-code:mock$l", $now, json_encode(['file' => $app->files()->save($src, "home-$l.png", 'image/png', '/Inbox')])]);

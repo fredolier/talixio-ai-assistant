@@ -11,7 +11,7 @@ namespace Talixio;
  */
 final class AllAlone
 {
-    private const WORDS = 'Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine.';
+    private const WORDS = 'Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine. This answers no question about deleting, sending, paying, merging or going live: ask me those again.';
     private const STOP_MAX = 200;
     private const NOUNS = '(?:agents?|sessions?|missions?|équipes?|projets?|teams?|projects?)';
 
