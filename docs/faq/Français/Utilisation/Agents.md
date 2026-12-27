@@ -261,7 +261,9 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   rien de l'extérieur et ne joignent aucun serveur. Une page du dossier Agents déplacée ailleurs, ou toute autre page
   HTML, s'affiche toujours sans ses scripts. 25 Mo au plus par fichier. L'assistant voit aussi les
   fichiers dans le fil et peut les lire. Scripts de hook installés avant la 1.47.0 : téléchargez le script à nouveau,
-  sinon `send` est inconnu et rien ne le signale à l'agent.
+  sinon `send` est inconnu et rien ne le signale à l'agent. Quand une session de votre équipe d'agents dit avoir envoyé un fichier et
+  qu'aucun n'est arrivé, le fil vous le dit (1.313.0) : le fichier est peut-être seulement dans l'application Claude. Mettez votre équipe
+  d'agents à jour (0.95.0 ou plus), puis redemandez le fichier.
 - **Autres agents.** Tout outil capable de lancer une commande quand quelque chose se passe peut se signaler de la même
   façon : envoyez un objet JSON `{"session_id": "…", "hook_event_name": "Stop", "last_assistant_message": "…", "cwd": "…"}`
   à `TALIXIO_AGENT=<son nom> sh ~/.talixio/agent-hook.sh reply` (ou `event`, ou `permission` avec `tool_name` et
