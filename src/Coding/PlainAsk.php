@@ -55,7 +55,9 @@ final class PlainAsk
     /** The same for an objective, where a file sent by a message that asks nothing and names no mockup is the proof of the work. */
     public function toSeeFirst(array $s): bool
     {
-        return $this->toSee($s) && (self::toLookAt($s, $this->before((string)$s['id'])) || (string)($s['question'] ?? '') !== '' || self::asking((string)$s['last_message']) !== '' || preg_match(self::TO_LOOK_AT, (string)$s['last_message']));
+        $id = (string)$s['id']; $msg = (string)$s['last_message'];
+        if (self::toLookAt($s, $this->lastWord($id) > $this->messageBefore($id)['id'] ? '' : $this->before($id))) return true; // what they answered since is no longer waited for
+        return $this->app->agentFiles()->toLookAt($id) !== [] && ((string)($s['question'] ?? '') !== '' || self::asking($msg) !== '' || preg_match(self::TO_LOOK_AT, $msg));
     }
 
     /** Does this rule of the person speak of what is looked at? Any other one approves no mockup. */
@@ -88,8 +90,25 @@ final class PlainAsk
     /** The agent's message before its last one, when it asked something there: « both points », « your answers » mean those. */
     public function before(string $session): string
     {
-        $t = trim((string)$this->app->store->q("SELECT text FROM agent_events WHERE session = ? AND kind = 'message' ORDER BY id DESC LIMIT 1 OFFSET 1", [$session])->fetchColumn());
+        $t = trim($this->messageBefore($session)['text']);
         return self::asking($t) === '' ? '' : $t;
+    }
+
+    /** @return array{id:int, text:string} */
+    private function messageBefore(string $session): array
+    {
+        $e = $this->app->store->q("SELECT id, text FROM agent_events WHERE session = ? AND kind = 'message' ORDER BY id DESC LIMIT 1 OFFSET 1", [$session])->fetch();
+        return ['id' => (int)($e['id'] ?? 0), 'text' => (string)($e['text'] ?? '')];
+    }
+
+    /**
+     * The event of the person's last words to this session, 0 when there is none. The sentences a button sends for them, « say it
+     * simply », « show it again », answer nothing: what waited for the person still does.
+     */
+    public function lastWord(string $session): int
+    {
+        $own = array_merge(...array_map(fn($l) => [I18n::tl($l, self::AGAIN), I18n::tl($l, self::SHOW_AGAIN)], I18n::LANGS));
+        return (int)$this->app->store->q("SELECT MAX(id) FROM agent_events WHERE session = ? AND who = 'you' AND kind IN ('started', 'prompt', 'queued', 'delivered') AND text NOT IN (?, ?, ?, ?)", [$session, ...$own])->fetchColumn();
     }
 
     /** What « do what you recommend » would decide: all it asks, without the options it does not recommend. */

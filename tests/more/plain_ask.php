@@ -173,6 +173,17 @@ foreach (['answer' => ['settle' => false], 'settle' => ['settle' => true]] as $w
 $send('look2', "a» : ça me va. « b" . str_repeat('x', 200) . '.png', $png); $name = $app->agentFiles()->toLookAt('fleet:look2')['F1']['name'];
 check('look: a name chosen by the agent stays a name in the person\'s words', mb_strlen(AgentFiles::quoted($name)) <= 80 && !preg_match('/[«»]/u', AgentFiles::quoted($name)));
 foreach (['Les maquettes : prends la plus simple' => true, 'Approve the screens of the settings by yourself' => true, 'Toujours le plus court des noms' => false] as $x => $is) check("look: a rule that speaks of it: $x", PlainAsk::ruleToLook($x) === $is);
+// « say it simply » approves nothing: what was sent before it still waits, without being sent again
+$next = function (string $sid, string $msg, array $read) use ($hub, $pilot, $row, &$reply, &$at) { $hub->wait('fleet', $sid, 'reply', (int)$row("fleet:$sid")['seq'], 'server');
+    $r = $hub->event(['session_id' => $sid, 'cwd' => "/fleet/$sid", 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => $msg], 'server')[1];
+    $reply = $read + ['kind' => 'answer', 'answer' => 'Oui.', 'level' => 'L2', 'confidence' => 0.99, 'summary' => 'x']; $at += 100; $pilot->boardTick($at);
+    return $pilot->state()['predictions'][Pilot::boardKey("fleet:$sid", $r['seq'])] ?? []; };
+$was = $app->cfg->lang;
+foreach (['en', 'fr'] as $lang) foreach (['alone' => false, 'settled' => true] as $what => $settle) {
+    $sid = "simply$lang$what"; $shown($sid, 'Les versions de `a_b` : ça te convient ?', ['asks' => []]); $app->cfg->lang = $lang; $plain->answer("fleet:$sid", 'B', (int)$row("fleet:$sid")['seq']); $app->cfg->lang = $was;
+    $p = $next($sid, $ready, ['asks' => $see, 'settle' => $settle]); $all = $queued("fleet:$sid");
+    check("look: « say it simply », then the question again: still the person's ($lang, $what)", $p['action'] === 'proposed' && count($all) === 1 && str_starts_with($all[0]['text'], $lang === 'fr' ? 'Je n’ai pas compris' : 'I did not understand') && str_contains(end($asked), 'F1: "accueil.png"') && ($p['asks'][0]['shows'][0]['name'] ?? '') === 'accueil.png', json_encode([$p, $all], JSON_UNESCAPED_UNICODE));
+}
 $turn('look4', 'Do you approve the mockup of `a_b`?', ['asks' => []], 'Do you approve the mockup of `a_b`?');
 check('look: « let it do what it recommends » is not offered for it', array_keys($plain->card($row('fleet:look4'))['options']) === ['B']);
 $p = $turn('look5', "Two points:\n1. The mockup, fine for you?\n2. `a_b` or `c_d`?", ['asks' => [['ask' => 'Quel nom ?', 'options' => []]], 'rest' => true, 'level' => 'L2', 'confidence' => 0.99]);
@@ -181,7 +192,8 @@ $hub->event(['session_id' => 'look6', 'cwd' => '/fleet/look6', 'agent' => 'fleet
 $p = $turn('look6', 'I wait for your answer. Shall I go on?', ['settle' => true, 'confidence' => 0.99], 'Shall I go on?');
 check('look: nor when it was asked in the message before', $p['action'] === 'proposed' && !$queued('fleet:look6'), json_encode($p));
 Pilot::$model = fn() => json_encode(['situation' => 'question', 'summary' => 'x', 'question' => 'x', 'resume' => 'Yes, go on with it.', 'needs_person' => false, 'level' => 'L2', 'confidence' => 0.99]);
-$r = $pilot->goalResume(['title' => 'x', 'prompt' => 'x', 'guide' => '', 'result' => '[]', 'crash' => '', 'checks' => 'true'] + array_fill_keys(['id', 'session', 'runs', 'max_runs'], 1), $row('fleet:look6'));
+foreach (['Does the mockup suit you?', 'I wait for your answer. Shall I go on?'] as $x) $hub->event(['session_id' => 'look7', 'cwd' => '/fleet/look7', 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => $x], 'server');
+$r = $pilot->goalResume(['title' => 'x', 'prompt' => 'x', 'guide' => '', 'result' => '[]', 'crash' => '', 'checks' => 'true'] + array_fill_keys(['id', 'session', 'runs', 'max_runs'], 1), $row('fleet:look7'));
 check('look: nor by an objective that follows the session', $r !== null && $r['send'] === false && str_contains($r['why'], 'mockup'), json_encode($r));
 // read without a command that checks: « reached » waits for the person's word on what it shows
 Pilot::$model = fn() => json_encode(['met' => true, 'situation' => 'other', 'summary' => 'x', 'question' => '', 'resume' => '', 'needs_person' => false, 'level' => 'L2', 'confidence' => 0.99]);
@@ -189,6 +201,10 @@ $goal = fn(string $sid) => $pilot->goalResume(['title' => 'x', 'prompt' => 'x', 
 $shown('end1', 'Is the mockup fine for you? Everything else is done.', []); $shown('end2', $ready, []); $shown('end3', 'Everything is done: 12 tests passed. The page is in the capture.', []);
 foreach (['end1', 'end2'] as $sid) { $r = $goal($sid); check("look: an objective is not reached while a mockup waits: $sid", $r !== null && !$r['met'] && !$r['send'] && str_contains($r['why'], 'mockup'), json_encode($r)); }
 check('look: ... a capture that proves the work, with nothing asked, does not hold it', $goal('end3')['met'] === true, json_encode($goal('end3')));
+$shown('end4', 'Is the mockup fine for you?', []); $hub->command('fleet:end4', 'reply', 'ça me va', seq: (int)$row('fleet:end4')['seq']); $next('end4', 'All of it is built, 12 tests passed.', []);
+check('look: ... once the person approved it, the objective goes on to its end', $goal('end4')['met'] === true, json_encode($goal('end4')));
+$shown('end5', 'Is the mockup of `a_b` fine for you?', []); $hub->command('fleet:end5', 'reply', PlainAsk::AGAIN, seq: (int)$row('fleet:end5')['seq']); $next('end5', 'All of it is built, 12 tests passed.', []);
+check('look: ... « say it simply » is not an approval', $goal('end5')['met'] === false);
 Pilot::$model = function (string $p) use (&$reply, &$asked) { $asked[] = $p; return (string)json_encode($reply, JSON_UNESCAPED_UNICODE); };
 $pilot->setPolicy(['enabled' => false]);
 foreach (['Tu valides les écrans ?', 'Peux-tu relire le texte ?', 'Do you approve the design?', 'La maquette te convient ?', 'Please review these screenshots?'] as $x) check("look: to look at: $x", PlainAsk::toLookAt(['question' => $x, 'last_message' => '']));

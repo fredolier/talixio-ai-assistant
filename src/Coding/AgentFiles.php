@@ -60,7 +60,7 @@ final class AgentFiles
      */
     public function toLookAt(string $session): array
     {
-        $rows = $this->app->store->q("SELECT text FROM agent_events WHERE session = ? AND kind = 'file' AND id > COALESCE((SELECT MAX(id) FROM agent_events WHERE session = ? AND who = 'you' AND kind IN ('started', 'prompt', 'queued', 'delivered')), 0) ORDER BY id DESC", [$session, $session])->fetchAll();
+        $rows = $this->app->store->q("SELECT text FROM agent_events WHERE session = ? AND kind = 'file' AND id > ? ORDER BY id DESC", [$session, $this->app->plainAsk()->lastWord($session)])->fetchAll();
         $out = [];
         foreach ($rows as $r) {
             $id = (int)(json_decode((string)$r['text'], true)['file'] ?? 0);
