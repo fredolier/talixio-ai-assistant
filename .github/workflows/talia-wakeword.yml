@@ -81,7 +81,8 @@ jobs:
           . "$RUNNER_TEMP/venv/bin/activate"
           python3 tools/wakeword/train.py --features "$RUNNER_TEMP/features" --voices "$RUNNER_TEMP/voices" --out "$RUNNER_TEMP/out" --clips "$RUNNER_TEMP/clips" \
             --negatives "$RUNNER_TEMP/negatives/acav_negatives.npy" --validation "$RUNNER_TEMP/negatives/validation_set_features.npy" --scale "$SCALE" \
-            --speech "$RUNNER_TEMP/speech/speech.npy" --french "$RUNNER_TEMP/speech/french_validation.npy"
+            --speech "$RUNNER_TEMP/speech/speech.npy" --french "$RUNNER_TEMP/speech/french_validation.npy" \
+            --start tools/wakeword/start.npz --rounds 3
           cp "$RUNNER_TEMP/features/"*.onnx "$RUNNER_TEMP/out/"
       - name: The report
         if: always()
