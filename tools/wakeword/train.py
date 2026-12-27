@@ -27,6 +27,7 @@ LATER = {"talia": 0.22, "close": 0.12, "speech": 0.04, "noise": 0.02, "real": 0.
 REAL = {"real": 60_000, "read": 60_000, "talk": 10_000}  # after each round, how many of what the model is most wrong about come back
 THRESHOLDS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.98, 0.99)  # the server takes none above 0.99 (TaliaWake::threshold)
 PATIENCES = (1, 2, 3, 4)
+HEAVIER = 12  # how much more a false wake costs at the end of a round, at most
 MOST_FALSE_WAKES = 0.5  # an hour of real audio, when the threshold is chosen
 HOUR = 3600 / 0.08
 
@@ -74,6 +75,14 @@ def one_round(p, pools, shares, steps, peak, heavier, rng, seed):
     return {k: np.asarray(v) for k, v in state[1].items()}
 
 
+def look_again(p, pools):
+    """The real sound that woke it wrongly, or nearly, comes back in the next round."""
+    for k, hardest in REAL.items():
+        s = network.score(p, pools[k])
+        pools["hard " + k] = np.asarray(pools[k][np.sort(np.argsort(-s)[:hardest])])
+        print(f"  {k}: {int(np.sum(s > 0.5))} of {len(s)} windows over 0.5; the worst come back", flush=True)
+
+
 def measure(p, held, validation, french):
     """For each threshold and patience: how many « Talia » are caught, how many close words and hours of real sound wake it."""
     halves = lambda e: [network.score(p, windows_of(h)) for h in (e[: len(e) // 2], e[len(e) // 2:])]
@@ -107,6 +116,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--clips", default="", help="where the synthetic clips are kept (default: OUT/clips)")
     ap.add_argument("--scale", type=float, default=1.0, help="fewer clips and steps, to try the chain")
+    ap.add_argument("--start", default="", help="weights to go on from (start.npz), instead of from nothing: keep the seed and the list of voices they were made with, or voices they learnt would measure them")
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
@@ -114,7 +124,7 @@ def main():
     t = time.time()
     n = lambda k: max(1, int(k * a.scale))
     make = lambda held, wanted: made(a.clips or os.path.join(a.out, "clips"), a.voices, a.features, os.path.dirname(os.path.abspath(a.speech)), held, a.seed, wanted, os.cpu_count() or 2)
-    train = make(False, {"talia": n(40000), "close": n(24000), "speech": n(12000), "noise": n(1000)})
+    train = make(False, {"talia": n(80000), "close": n(24000), "speech": n(12000), "noise": n(1000)})
     held = {k: load(f) for k, f in make(True, {"talia": n(1500), "close": n(1500)}).items()}
     pools = {k: load(f)[0] for k, f in train.items()}
     pools["real"], pools["read"] = np.load(a.negatives, mmap_mode="r"), Stream(np.load(a.speech))
@@ -127,21 +137,22 @@ def main():
     p = network.start(a.seed)
     sample = np.asarray(pools["real"][:20000], np.float32).reshape(-1, 96)
     p["mean"], p["scale"] = sample.mean(0), 1 / (sample.std(0) + 1e-6)
+    if a.start:
+        p = {k: v.astype(np.float32) for k, v in np.load(a.start).items()}
+        look_again(p, pools)
     for r in range(a.rounds):
         kept = os.path.join(a.out, f"round-{r + 1}.npz")
         if os.path.exists(kept):
             p = dict(np.load(kept))
         else:
             print(f"round {r + 1}", flush=True)
-            p = one_round(p, pools, LATER if r else SHARES, n(7000 if r else 10000), 1e-3 if r == 0 else 5e-4, 1 if r == 0 else 4 * r, rng, a.seed + r)
+            new = r == 0 and not a.start
+            p = one_round(p, pools, SHARES if new else LATER, n(10000 if new else 7000), 1e-3 if new else 8e-4, 1 if new else HEAVIER if a.start else min(4 * r, HEAVIER), rng, a.seed + r)
             np.savez(kept, **p)
         best, _ = measure(p, held, validation, french)
         print(json.dumps(best), flush=True)
         if r + 1 < a.rounds:
-            for k, hardest in REAL.items():
-                s = network.score(p, pools[k])
-                pools["hard " + k] = np.asarray(pools[k][np.sort(np.argsort(-s)[:hardest])])
-                print(f"  {k}: {int(np.sum(s > 0.5))} of {len(s)} windows over 0.5; the worst come back", flush=True)
+            look_again(p, pools)
 
     network.export(p, os.path.join(a.out, "talia.onnx"))
     best, grid = measure(p, held, validation, french)

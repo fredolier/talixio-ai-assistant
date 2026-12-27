@@ -61,6 +61,7 @@ jobs:
           cd out
           [ "$(find . -mindepth 1 -printf '%y %P\n' | sort | tr '\n' ' ')" = 'f talia-pc.exe f talia-pc.json ' ]
           jq -r '"\(.sha256)  talia-pc.exe"' talia-pc.json | sha256sum -c -
+          jq -e --arg c "$GITHUB_SHA" '.commit == $c' talia-pc.json
       - name: Put it on the pre-release talia-pc
         env:
           GH_TOKEN: ${{ github.token }}

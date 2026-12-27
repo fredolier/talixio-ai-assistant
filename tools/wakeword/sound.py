@@ -42,7 +42,7 @@ def microphone(a, rng):
     return np.fft.irfft(f * gain, len(a)).astype(np.float32)
 
 
-def scene(word, before, after, babble, rng):
+def scene(word, before, after, babble, rng, quiet=QUIET):
     """The word in 3.4 s of a place, sometimes with speech right before or after it; and when it ends, in seconds."""
     a = np.zeros(CLIP, np.float32)
     end = int(rng.uniform(2.1, 2.7) * RATE)
@@ -58,12 +58,13 @@ def scene(word, before, after, babble, rng):
         go = end + int(rng.uniform(0.0, 0.5) * RATE)
         b = after[: CLIP - go]
         a[go: go + len(b)] += b / (np.abs(after).max() + 1e-9) * rng.uniform(0.5, 1.1)
-    return live(a, babble, rng, (start, end)), end / RATE
+    return live(a, babble, rng, quiet, (start, end)), end / RATE
 
 
-def live(a, babble, rng, said=None):
-    """The same sound where someone lives: the room, the microphone, noise, other people, the level. Or close and quiet."""
-    quiet = rng.random() < QUIET
+def live(a, babble, rng, quiet=QUIET, said=None):
+    """The same sound where someone lives: the room, the microphone, noise, other people, the level. Or, as often as « quiet »,
+    close and quiet."""
+    quiet = rng.random() < quiet
     if not quiet and rng.random() < 0.6:
         a = room(a, rng)
     if not quiet or rng.random() < 0.5:

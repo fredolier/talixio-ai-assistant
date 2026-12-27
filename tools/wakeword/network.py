@@ -5,7 +5,7 @@ phone and the PC run it as they are.
 """
 import numpy as np
 
-WIDTH, DEEP, KERNEL = 128, 64, 3
+WIDTH, DEEP, KERNEL = 256, 64, 3
 LAYERS = (("c1", 96, 1), ("c2", WIDTH, 1), ("c3", WIDTH, 2))  # name, channels in, dilation
 LEFT = 16 - sum((KERNEL - 1) * d for _, _, d in LAYERS)  # frames left after the convolutions: no padding
 

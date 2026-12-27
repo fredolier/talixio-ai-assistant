@@ -5,16 +5,17 @@ The speakers of the measures are never heard in the training.
 import os, time
 from multiprocessing import get_context
 import numpy as np
-from sound import LOUDEST, Features, ends, live, noise, scene
+from sound import LOUDEST, QUIET, Features, ends, live, noise, scene
 from voices import RATE, SENTENCES_EN, SENTENCES_FR, Voices, close_to_talia, talia
 
 HELD_OUT = 0.15
 PER_FILE = 250
 SHORTEST_WORD, LONGEST_WORD = 0.3, 1.1  # seconds: shorter, nobody calls someone that fast; longer, the voice rambles (some of Piper's do on a single word)
 FRENCH_SHARE = 0.25
+TRAINING_QUIET = 0.25  # less often near and quiet than in the measures: noise is what is hard
 SENTENCES, NEW_SENTENCE = 120, 0.1
 READERS = 0.6  # how often the words around are a real reader's
-HEARD_AFTER = (0.0, 0.48)  # seconds after the word's end when the phone must have it
+HEARD_AFTER = (0.0, 0.8)  # seconds after the word's end when the phone must have it
 
 
 def split(speakers, seed):
@@ -29,7 +30,7 @@ class Maker:
     def __init__(self, voices, features, readers, held_out, seed):
         self.voices, self.features, self.seed = Voices(voices), Features(features), seed
         train, held = split(self.voices.speakers, seed)
-        self.held_out = held_out
+        self.held_out, self.quiet = held_out, QUIET if held_out else TRAINING_QUIET
         # the few French voices speak often; the English ones are given the French sounds
         self.french = [s for s in (held if held_out else train) if s.model.startswith("fr")]
         self.other = [s for s in (held if held_out else train) if not s.model.startswith("fr")]
@@ -66,7 +67,7 @@ class Maker:
 
     def around(self, word, rng):
         """The word where someone lives; often with other words before it, or right after it."""
-        return scene(word, self.any_sentence(rng) if rng.random() < 0.3 else None, self.any_sentence(rng) if rng.random() < 0.4 else None, self.babble, rng)
+        return scene(word, self.any_sentence(rng) if rng.random() < 0.3 else None, self.any_sentence(rng) if rng.random() < 0.4 else None, self.babble, rng, self.quiet)
 
     def make(self, kind, number):
         """One file: windows (N, 16, 96) and, for the measures, the clip each comes from."""
@@ -75,7 +76,7 @@ class Maker:
         if kind == "speech":
             for i in range(PER_FILE // 25):
                 a = self.speech(rng, 30)
-                w = self.features.windows(live(a, self.babble, rng) if rng.random() < 0.8 else a * rng.uniform(1000, 25000))
+                w = self.features.windows(live(a, self.babble, rng, self.quiet) if rng.random() < 0.8 else a * rng.uniform(1000, 25000))
                 x.append(w); clip += [i] * len(w)
         elif kind == "noise":
             for i in range(PER_FILE):

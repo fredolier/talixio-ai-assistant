@@ -56,6 +56,7 @@ jobs:
           cd out
           [ "$(find . -mindepth 1 -printf '%y %P\n' | sort | tr '\n' ' ')" = 'f talia-unsigned.apk f talia-unsigned.json ' ]
           jq -r '"\(.sha256)  talia-unsigned.apk"' talia-unsigned.json | sha256sum -c -
+          jq -e --arg c "$GITHUB_SHA" '.commit == $c' talia-unsigned.json
       - name: Put it on the pre-release talia-build
         env:
           GH_TOKEN: ${{ github.token }}

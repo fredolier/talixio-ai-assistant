@@ -4,7 +4,8 @@
 # Secrets: TALIA_KEYSTORE_B64 (the keystore, base64), TALIA_KEYSTORE_PASSWORD, TALIA_KEY_ALIAS, TALIA_KEY_PASSWORD.
 # 1.131.0: without them, a test build instead (« talia-<VERSION>-test », a pre-release): the debug APK, signed with the
 # runner's throwaway key, installed beside the real app (id com.talixio.talia.test). To update it, uninstall it first.
-# 1.297.0: two jobs. The build runs what it fetched and can only read; the one that can write runs nothing but this file.
+# 1.298.0: three jobs. The build runs what it fetched, without a key nor the right to write; the key signs, with the runner's own Android tools;
+# the one that can write runs nothing but this file.
 name: android release
 
 on:
@@ -14,42 +15,71 @@ permissions:
   contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: Build and sign the release APK
+      - name: Build the test APK and the unsigned release APK
         working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          gradle --no-daemon assembleDebug assembleRelease
+          v="$(cat ../VERSION)"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/talia-$v-test.apk"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/talia-$v.apk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: talia-built
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/talia-*.apk
+
+  sign:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: talia-built
+          path: built
+      - name: Sign the release APK, or keep the test one when there is no key
         env:
           TALIA_KEYSTORE_B64: ${{ secrets.TALIA_KEYSTORE_B64 }}
           TALIA_KEYSTORE_PASSWORD: ${{ secrets.TALIA_KEYSTORE_PASSWORD }}
           TALIA_KEY_ALIAS: ${{ secrets.TALIA_KEY_ALIAS }}
           TALIA_KEY_PASSWORD: ${{ secrets.TALIA_KEY_PASSWORD }}
         run: |
-          export JAVA_HOME="$JAVA_HOME_17_X64"
+          mkdir out
           if [ -z "$TALIA_KEYSTORE_B64" ]; then
             echo "No TALIA_KEYSTORE_B64 secret: a test build (see android/README.md for the signed one)"
-            gradle --no-daemon assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/talia-$(cat ../VERSION)-test.apk"
+            mv built/talia-*-test.apk out/
             exit 0
           fi
-          export TALIA_KEYSTORE="$RUNNER_TEMP/talia.jks"
-          printf '%s' "$TALIA_KEYSTORE_B64" | base64 -d > "$TALIA_KEYSTORE"
-          gradle --no-daemon assembleRelease
-          rm -f "$TALIA_KEYSTORE"
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/talia-$(cat ../VERSION).apk"
+          rm built/talia-*-test.apk
+          ks="$RUNNER_TEMP/talia.jks"
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$TALIA_KEYSTORE_B64" | base64 -d > "$ks"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)"
+          for apk in built/talia-*.apk; do
+            "$tools/zipalign" -p 4 "$apk" aligned.apk
+            "$tools/apksigner" sign --ks "$ks" --ks-key-alias "$TALIA_KEY_ALIAS" --ks-pass env:TALIA_KEYSTORE_PASSWORD \
+              --key-pass env:TALIA_KEY_PASSWORD --out "out/$(basename "$apk")" aligned.apk
+            "$tools/apksigner" verify "out/$(basename "$apk")"
+          done
+          rm -f out/*.idsig
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: talia-apk
           if-no-files-found: error
-          path: |
-            ${{ runner.temp }}/talia-*.apk
+          path: out/
 
   publish:
-    needs: release
+    needs: sign
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
