@@ -6719,5 +6719,6 @@ window.I18N.fr = {
   "Developments of my agent team ({n} under way)": "Développements de mon équipe d'agents ({n} en cours)",
   "Follow what you entrusted in Projects": "Suivez ce que vous avez confié dans Projets",
   "Everything in Projects": "Tout dans Projets",
-  "Your machines, their sessions, your repositories and the roles": "Vos machines, leurs sessions, vos dépôts et les rôles"
+  "Your machines, their sessions, your repositories and the roles": "Vos machines, leurs sessions, vos dépôts et les rôles",
+  "Unlock the phone for that, then ask again: nothing was done.": "Déverrouillez le téléphone pour cela, puis redemandez : rien n'a été fait."
 };

@@ -26,7 +26,10 @@ $lastMeta = function () use ($app): array { $m = $app->store->messagesAfter(0, 5
 $now = time();
 $app->store->q('INSERT INTO agent_sessions(id, agent, machine, cwd, state, question, last_message, started, updated, seen, seq) VALUES(?,?,?,?,?,?,?,?,?,0,1)',
     ['claude-code:q', 'claude-code', 'talixio', '/home/dev/agriswap', 'waiting', '', "Le champ région ?\n\nA) Garder le champ région\nB) Retirer le champ région\n\nRecommandation : A", $now - 120, $now - 60]);
+$asked = fn(): bool => $app->taliaQuestions()->asked('web'); // 1.299.0: what the phone waits for its unlocking on
+check('talia decisions: nothing read, an answer said aloud decides nothing', !$asked());
 $reply = $app->agent()->chat('web', Agent::SPOKEN . ' lis-moi la question');
+check('talia decisions: a question read aloud, an answer decides', $asked());
 check('talia decisions: the options are said by their words, the recommended one too, no letter', str_contains($reply, 'Garder le champ région; Retirer le champ région')
     && str_contains($reply, 'lean towards: Garder le champ région') && !preg_match('/\b[AB],/', $reply), $reply);
 $app->agent()->chat('web', Agent::SPOKEN . ' retirer le champ région');
@@ -37,7 +40,9 @@ check('talia decisions: « retirer le champ région » said aloud answers B, by 
 $app->store->q("UPDATE agent_sessions SET seen = updated");
 $app->approvals()->request('send_email', ['to' => 'paul@example.com', 'subject' => 'Devis'], "Send an email to paul@example.com: Devis\nBonjour Paul, voici le devis.");
 $id = (int)$app->store->q('SELECT MAX(id) FROM approvals')->fetchColumn();
+check('talia decisions: a request nobody read back is not decided by a « oui »', !$asked());
 $reply = $app->agent()->chat('web', Agent::SPOKEN . ' lis-moi la demande');
+check('talia decisions: read back, it is; on its own channel only', $asked() && !$app->taliaQuestions()->asked('telegram'));
 $card = $lastMeta()['approval'] ?? [];
 check('talia decisions: a request read back on the web comes with its decision card: what, what leaves, how it is answered',
     ($card['id'] ?? 0) === $id && $card['what'] === 'Send an email to paul@example.com: Devis' && str_contains($card['detail'], 'voici le devis') && in_array($card['how'], ['a', 'b', 'c'], true) && $card['hold'] === 10, json_encode($card));

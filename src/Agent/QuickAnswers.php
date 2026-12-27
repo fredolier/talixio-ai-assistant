@@ -74,6 +74,13 @@ final class QuickAnswers
         return $reply;
     }
 
+    /** What a phone behind its lock screen may not do: said, and nothing is done. */
+    private function mustUnlock(): string
+    {
+        $this->heard();
+        return $this->say(I18n::t($this->app, 'Unlock the phone for that, then ask again: nothing was done.'), ['locked' => true]);
+    }
+
     // ---------- said aloud ----------
 
     /** 1.223.0 (lot 3): « plus tard » to what was just read back: it stays waiting, the spoken « yes » window closes. */
@@ -81,7 +88,7 @@ final class QuickAnswers
     {
         if (!$this->spoken || !self::isLater($this->plain)) return null;
         $approvals = $this->app->approvals(); $questions = $this->app->taliaQuestions();
-        if ($approvals->spokenTarget($this->channel) === null && $questions->target($this->channel) === null) return null;
+        if (!$questions->asked($this->channel)) return null;
         $this->heard();
         $approvals->forgetRead($this->channel); $questions->forget($this->channel);
         return $this->say(I18n::t($this->app, 'Kept for later.'), ['later' => true]);
@@ -96,6 +103,7 @@ final class QuickAnswers
         if (!$this->spoken || ($q = $this->app->taliaQuestions()->target($this->channel)) === null) return null;
         $a = TaliaQuestions::parseAnswer($this->plain) ?? TaliaQuestions::byWord($this->plain, TaliaQuestions::options((string)$q['last_message']));
         if ($a === null) return null;
+        if ($this->app->locked) return $this->mustUnlock();
         $this->heard();
         try { $reply = $this->app->taliaQuestions()->answer($q, $a, $this->channel); }
         catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
@@ -111,6 +119,7 @@ final class QuickAnswers
     private function spokenYes(): ?string
     {
         if (!$this->spoken || $this->channel === 'email' || ($ans = Approvals::parseReply($this->plain)) === null) return null;
+        if ($this->app->locked) return $this->mustUnlock();
         $this->heard();
         [$yes, $said] = $ans;
         $read = $this->app->approvals()->spokenTarget($this->channel);
@@ -134,8 +143,9 @@ final class QuickAnswers
      */
     private function yesBut(): ?string
     {
-        if ($this->spoken && ($but = self::parseYesBut($this->plain)) !== null
-            && ($read = $this->app->approvals()->spokenTarget($this->channel)) !== null && ($a = $this->app->approvals()->revise($read)) !== null)
+        if (!$this->spoken || ($but = self::parseYesBut($this->plain)) === null || ($read = $this->app->approvals()->spokenTarget($this->channel)) === null) return null;
+        if ($this->app->locked) return $this->mustUnlock();
+        if (($a = $this->app->approvals()->revise($read)) !== null)
             $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
                 . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
         return null;
@@ -160,6 +170,7 @@ final class QuickAnswers
         if (!$this->attended()) return null;
         $night = self::parseNight($this->plain);
         if ($night === null && !self::isMorning($this->plain)) return null;
+        if ($night !== null && $this->app->locked) return $this->mustUnlock();
         $this->heard();
         if ($night === null) return $this->say($this->morningText(), ['night' => false]);
         $set = $this->app->pilot()->setNight($night);
@@ -217,6 +228,7 @@ final class QuickAnswers
         if (!$this->attended()) return null;
         $said = Visibility::parseSaid($this->plain);
         if ($said === null && !Visibility::isAsk($this->plain)) return null;
+        if ($said !== null && $this->app->locked) return $this->mustUnlock();
         $this->heard();
         $v = $this->app->visibility();
         return $this->say($said !== null ? $v->said($said[0], $said[1]) : $v->text(), ['visibility' => true]);
@@ -282,6 +294,7 @@ final class QuickAnswers
         if (!$open && $stop === null && !CodeSessionAsk::list($this->plain)) return null;
         $sessions = $this->app->codeSessions();
         if (!$sessions->available()) return null;
+        if ($open && $this->app->locked) return $this->mustUnlock();
         try {
             if ($open) {
                 $known = array_column(array_filter($sessions->projects(), fn($p) => $p['open']), 'name');
@@ -309,6 +322,7 @@ final class QuickAnswers
     {
         if (!$this->attended() || !$this->internal() || Privacy::$untrusted || ($ask = TeamUpdateAsk::parse($this->plain)) === null) return null;
         if (!$this->app->codeSessions()->available()) return null;
+        if ($ask['do'] !== 'look' && $this->app->locked) return $this->mustUnlock();
         $this->heard();
         return $this->say((new TeamUpdateAsk($this->app))->answer($ask['do'], $ask['version'], $ask['anyway']), ['team_update' => true]);
     }
@@ -356,6 +370,7 @@ final class QuickAnswers
         $here = $this->answerable();
         $id = $ans[1] ?? (count($here) === 1 ? (int)$here[0]['id'] : null);
         if (!$pending || $id === null) return null;
+        if ($this->app->locked) return $this->mustUnlock();
         $this->heard();
         return $this->app->approvals()->decide($id, $ans[0], $this->channel);
     }

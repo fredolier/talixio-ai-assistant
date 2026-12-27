@@ -1093,7 +1093,7 @@ final class Tools
 
     /** What tools run in a separate process (Claude Code's MCP server) must know: the space of this turn, and whether we are in the worker. */
     public function env(): array { return ['TALIXIO_SPACE' => (string)$this->app->space, 'TALIXIO_IN_WORKER' => App::$inWorker ? '1' : '0', 'TALIXIO_JOB' => (string)($this->app->jobId ?? ''),
-        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
+        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->app->locked ? ['TALIXIO_LOCKED' => '1'] : []) + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
 
     /** A copy for one answer: repeated calls are counted from zero. */
     public function forAnswer(): self
@@ -1382,7 +1382,7 @@ final class Tools
             catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
         }
         if ($name === 'common_save') $args['from'] = $this->app->privacy()->effective(); // what was read, kept until the approval (CommonsTools::mayPut)
-        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) && !$this->goesDown($name, $args) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) : null;
+        $guard = isset($this->tools[$name]) && !$this->needsApproval($name) && !$this->goesDown($name, $args) ? $this->afterUntrusted($name, $args) ?? $this->intoGuests($name, $args) ?? $this->whileLocked($name, $args) : null;
         if (isset($this->tools[$name]) && ($this->needsApproval($name) || $guard !== null)) {
             $routine = $guard !== null && Routines::grantable($name) ? $this->app->routine : 0; // "always allow" can then grant it to the routine
             try { $out = $this->app->approvals()->request($name, $args, $guard ?? ($this->approval[$name])($args), $routine); }
@@ -1460,15 +1460,26 @@ final class Tools
             $url = trim((string)($args['url'] ?? ''));
             return isset(Privacy::$links[$url]) || isset(Privacy::$links[rtrim($url, '/')]) || $this->app->cfg->trustedSite($url) ? null : ($name === 'fetch_url' ? 'Fetch' : 'Open') . " the web address $url$why";
         }
+        return $this->changes($name, $args) ? self::brief($name, $args) . $why : null;
+    }
+
+    /** Said to a phone behind its lock screen (App::$locked): what changes something waits for the person's « yes », given once unlocked. */
+    private function whileLocked(string $name, array $args): ?string
+    {
+        return $this->app->locked && $this->changes($name, $args) ? self::brief($name, $args) . "\n\n(Asked because the phone was locked.)" : null;
+    }
+
+    /** Does this call do something by itself, once nothing else asks for it? */
+    private function changes(string $name, array $args): bool
+    {
         // shared memory and skills refuse Confidential work themselves (sharedWrite): an approval must not get round that
-        if (in_array($name, ['memory_append', 'memory_replace', 'skill_save'], true) && $this->app->privacy()->effective() !== 'internal') return null;
-        if ($name === 'space_notes' && ($args['action'] ?? 'read') !== 'read') return self::brief($name, $args) . $why;
-        if ($name === 'kb_versions' && ($args['action'] ?? 'list') === 'restore') return self::brief($name, $args) . $why;
-        if ($name === 'spaces' && ($args['action'] ?? 'list') === 'restore') return self::brief($name, $args) . $why;
+        if (in_array($name, ['memory_append', 'memory_replace', 'skill_save'], true) && $this->app->privacy()->effective() !== 'internal') return false;
+        if ($name === 'space_notes' && ($args['action'] ?? 'read') !== 'read') return true;
+        if ($name === 'kb_versions' && ($args['action'] ?? 'list') === 'restore') return true;
+        if ($name === 'spaces' && ($args['action'] ?? 'list') === 'restore') return true;
         // reads, and a connector tool you ticked as only reading; one of a connector you trust for everything may change things, so it asks here (1.41.4)
-        if (in_array($name, self::READS, true) || (str_starts_with($name, 'mcp_') && (in_array($name, $this->readOnly, true) || isset($this->approval[$name])))) return null;
-        if (in_array($name, ['browser_click', 'browser_type', 'browser_select'], true)) return null; // asked now, on the live page, by browserGuard
-        return self::brief($name, $args) . $why; // anything else, also a tool not classified yet
+        if (in_array($name, self::READS, true) || (str_starts_with($name, 'mcp_') && (in_array($name, $this->readOnly, true) || isset($this->approval[$name])))) return false;
+        return !in_array($name, ['browser_click', 'browser_type', 'browser_select'], true); // these are asked now, on the live page, by browserGuard; anything else changes something, also a tool not classified yet
     }
 
     /** What puts a document where people invited read it asks first, as a share does; a routine you allowed goes on by itself. */
