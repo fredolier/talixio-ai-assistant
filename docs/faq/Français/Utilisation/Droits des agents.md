@@ -8,6 +8,10 @@ Chaque règle dit ce qu'elle couvre, qui l'a posée (*Votre choix*, *Réglage de
 fois un agent vous a sollicité à cause d'elle en 30 jours. **Ce qui vous sollicite le plus** mène tout droit aux règles à revoir.
 
 ## Moins de questions techniques
+Avec une équipe d'agents, **Points techniques qui peuvent être défaits** est allumé au départ : la session reçoit la consigne de faire ce qu'elle recommande et de le noter. L'argent, les accès,
+la production, une suppression, une maquette à approuver ou ce qui est irréversible vous revient toujours. (1.308.0)
+
+Pour aller plus loin :
 1. Mettez **L'assistant répond aux agents à votre place** sur *Oui*.
 2. Mettez *Détail technique* sur *Répondre, puis me le dire*, puis *La conception* si vous le souhaitez.
 

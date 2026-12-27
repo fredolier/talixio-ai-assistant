@@ -77,7 +77,17 @@ class AssistantApi(val address: String, private val cookie: String, private val 
     // ---- the cards ----
 
     fun decide(id: Int, yes: Boolean): String = json(post("api/approvals/$id/" + if (yes) "approve" else "reject", JSONObject())).optString("message").lineSequence().first()
-    fun answer(session: String, option: String) { json(post("api/agents/s/${encoded(session)}/reply", JSONObject().put("text", option))) }
+    fun answer(session: String, option: String, seq: Int? = null) { json(post("api/agents/s/${encoded(session)}/reply", JSONObject().put("text", option).putOpt("seq", seq))) }
+    /** A whole form, in the order of its questions: all go to the session in one message. */
+    fun fill(q: Question, answers: List<Filled>) {
+        val all = JSONArray(answers.map { a ->
+            if (a.marks.isNotEmpty()) JSONObject().put("marks", JSONArray(a.marks.map { JSONObject().putOpt("ok", it.ok).put("text", if (it.ok == false) it.text.trim() else "") }))
+            else JSONObject().put("keys", JSONArray(a.keys)).put("text", a.text.trim())
+        })
+        json(post("api/agents/s/${encoded(q.session)}/form", JSONObject().put("seq", q.seq).put("answers", all)))
+    }
+    /** A file of the library, as it is. */
+    fun file(id: Int): ByteArray = body(get("api/files/$id"))
     fun close(gesture: Int, done: Boolean) { json(post("api/gestures/$gesture/" + if (done) "done" else "drop", JSONObject())) }
 
     // ---- a meeting (Recordings on the server) ----

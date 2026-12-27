@@ -111,12 +111,15 @@ final class MissionSources
         $list = array_filter($this->app->agentHub()->goals()->all(), fn($g) => $g['active'] || $g['updated'] >= $since);
         $made = $this->app->agentFiles()->made(array_values(array_filter(array_column($list, 'session'))));
         return array_values(array_map(fn($g) => $this->mission('goal', $g['id'], $g['title'], $g['state'], ['project' => $g['project'], 'started' => $g['created'], 'ended' => $g['active'] || $g['state'] === 'paused' ? 0 : $g['updated'],
-            'at' => $g['updated'], 'note' => (string)($g['ask']['why'] ?? $g['why']), 'ask' => $g['ask'] ? ['why' => (string)($g['ask']['why'] ?? ''), 'text' => (string)($g['ask']['text'] ?? '')] : null,
+            'at' => $g['updated'], 'note' => self::plainly($g) ?: (string)($g['ask']['why'] ?? $g['why']), 'ask' => $g['ask'] ? ['question' => self::plainly($g), 'why' => (string)($g['ask']['why'] ?? ''), 'text' => (string)($g['ask']['text'] ?? '')] : null,
             'steps' => $g['read'] ? array_map(fn($s) => ['name' => $this->t($s[0]), 'state' => $s[1]], $g['stages']) : array_map(fn($r) => ['name' => (string)$r['cmd'], 'state' => !empty($r['ok']) ? 'done' : ($g['active'] ? 'todo' : 'bad'), 'code' => true], $g['result']),
             'documents' => $made[$g['session']] ?? [], 'agent' => $g['machine'], 'open' => $g['session'], 'can' => ['stop' => true, 'continue' => $g['state'] === 'paused', 'correct' => false, 'installed' => $g['read'] && $g['state'] === 'done' && $g['stages'] !== []]]), $list));
     }
 
     /** The sessions of the coding agents that no objective, role or development accounts for. */
+    /** What an objective asks, when its words can be read by someone who has not seen the code. */
+    private static function plainly(array $g): string { $q = (string)($g['ask']['question'] ?? ''); return PlainAsk::technical($q) ? '' : $q; }
+
     private function sessions(int $now): array
     {
         // a session given an objective is a mission of its own again once it ended; one started for it never was
@@ -127,10 +130,9 @@ final class MissionSources
         $made = $this->app->agentFiles()->made(array_column($recent, 'id'));
         foreach ($recent as $s) {
             if (in_array($s['id'], $goals, true) || in_array($s['id'], $jobs, true) || trim($s['asked'] . $s['last_message']) === '') continue;
-            $asks = $s['question'] !== '' || (bool)preg_match('/\?\s*$|^\s*(?:\*\*)?A[).]/mu', mb_substr($s['last_message'], -600));
             $state = match (true) {
                 $s['state'] === 'permission' => 'permission',
-                $s['column'] === 'need' => $asks ? 'needs_you' : 'done',
+                $s['column'] === 'need' => $s['asks'] ? 'needs_you' : 'done',
                 $s['column'] === 'working' => 'working',
                 $s['state'] === 'stopped' => 'stopped',
                 default => 'ended',

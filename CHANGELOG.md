@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.309.1 (2026-12-27)
+## 1.311.1 (2026-12-27)
 - **Talia understands your language, even a single word.** « Allô » could come back in Russian: the language was guessed at each sentence.
   When the interface is in French, what you say to Talia and dictate is now read as French, on the PC, the web page and the Android app.
   Settings → Documents → *Language I speak* chooses another one, or leaves it recognised each time. Meetings are unchanged.
@@ -11,6 +11,20 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   not understood is asked again, without Enter. Its own signal and the key pressed are no longer taken for a voice, which could end
   the listening before you spoke; the first word is kept, a soft voice is heard, and the noise of the place is taken into account.
 - talia-pc writes its accents correctly in MobaXterm and Git Bash.
+
+## 1.311.0 (2026-12-27)
+- **Mockups and texts to approve are looked at right in the question**, in *To handle*, *Projects*, the session and Talia, on the web and in the Android app. A picture opens full screen: scroll it, make it
+  larger, then « It suits me » or « To change » with a remark, typed or dictated. A short text is read in place. A long document or a page opens in the assistant, on the right file, with one touch.
+- Each thing gets its own answer, and all of them go to the agent together. If a mockup was changed since you opened it, your answer is not sent, spoken or
+  written: you are offered to see it again. A second version sent under the same name is always the one shown.
+- **The assistant never approves a mockup or a text for you**, whatever you let it answer by itself. Only a rule you confirmed that speaks of mockups, screens
+  or texts can do it. As soon as an agent sends you a file, its question comes to you. An objective is not reached, and its work is not merged, while a mockup waits for you.
+
+## 1.310.0 (2026-12-27)
+- **Several questions of an agent are one small form**: one choice, boxes to tick, or your own words, typed or dictated. What is recommended is already ticked; a deletion, a payment
+  or anything you always decide is never ticked for you. One button sends all your answers together. The same form is in *To handle*, *Today*, *Projects*, the session and Talia, on the
+  web and in the Android app. It keeps what you ticked and wrote while the page refreshes.
+- Aloud, the questions still come one after the other; the form then shows those that are left.
 
 ## 1.309.0 (2026-12-27)
 - **Talia on a PC connects by itself.** Open talia-pc.exe: your assistant opens in the browser and asks whether to connect this PC.
@@ -24,6 +38,16 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - The button in your devices now says *Connect a phone or a PC*.
 - A PC signed out from your devices offers to connect again, instead of stopping.
 - The download page says what to do on Windows, step by step. The command remains, under *Connect by hand*.
+
+## 1.308.0 (2026-12-27)
+- **What an agent asks is written for you**, everywhere it shows (Talia, *To handle*, *Today*, *Projects*, the session, notifications): one short question in
+  everyday words, what each choice brings, the recommended one first. No file, setting, branch or internal number. When nothing plain can be shown, it says so,
+  and one touch asks the agent to say it simply.
+- **Several questions come one after the other.** « It waits for your six answers » now shows the six, one at a time, by touch or aloud; your answers go together after the last.
+- **A technical point that can be undone no longer reaches you.** A session of your agent team is told to do what it recommends and to write it down. Money, access,
+  production, a deletion, a mockup to approve or what cannot be undone still comes to you. Each one is on the session's page, where « No, that was wrong » stops it. To turn it off:
+  *Agents' rights*, « Technical points that can be undone ».
+- **A finished report is no longer « A question »**: Talia leaves it out of « For you », and *To handle* shows it as something to read.
 
 ## 1.307.0 (2026-12-27)
 - **« Why did web1's backup fail? »**, typed or said to Talia (« pourquoi la sauvegarde de web1 a échoué ? »). The answer starts with the cause, in plain words: a

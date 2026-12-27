@@ -91,7 +91,7 @@ export default async ({ browser, base, check }) => {
       opts.length === 2 && opts[0][0] === 'A' && !opts[0][2] && opts[1][0] === 'B' && opts[1][1] && opts[1][2] && opts.every(o => o[3] >= 40), JSON.stringify(opts));
     await p.click('#talia-stop');
     await p.click('.talia-answer .talia-confirm button[aria-label^="B"]');
-    await p.waitForFunction(() => /: B/.test(document.querySelector('.talia-answer .talia-opt-note')?.textContent || '') && document.querySelector('.talia-answer .talia-opt.chosen')?.getAttribute('aria-label').startsWith('B'), null, { timeout: 5000 });
+    await p.waitForFunction(() => /: table par table/.test(document.querySelector('.talia-answer .talia-opt-note')?.textContent || '') && document.querySelector('.talia-answer .talia-opt.chosen')?.getAttribute('aria-label').startsWith('B'), null, { timeout: 5000 });
     check('talia questions: a touch sends the letter to the session', sent?.text === 'B', JSON.stringify(sent));
     await p.unroute('**/api/chat');
 

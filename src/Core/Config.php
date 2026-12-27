@@ -93,7 +93,7 @@ final class Config
     public string $teamLibraryFolder = '';      // the one folder it may read ('' = the whole library)
     public string $voiceClasses = '';           // 1.118.0: « mail_send = C »: a « yes » said aloud made stricter for an action (VoiceRules)
     public string $transcribeLexicon = '';      // 1.112.0: « Talia = Thalia, Tahlia; Talixio »: your proper names for transcription
-    public string $spokenLang = 'auto';         // 1.309.1: the language the person speaks (Transcriber::spoken)
+    public string $spokenLang = 'auto';         // 1.311.1: the language the person speaks (Transcriber::spoken)
     public string $meetingTier = 'standard';
     public int $voiceNoteMaxSeconds = 180;       // longer audio is treated as a meeting recording
     public bool $visionIndex = true;             // library: describe images and read scanned PDFs with the fast model

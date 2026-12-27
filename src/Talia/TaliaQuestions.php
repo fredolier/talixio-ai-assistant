@@ -16,11 +16,12 @@ final class TaliaQuestions
 
     public function __construct(private App $app) {}
 
-    /** Sessions that need you (AgentHub::needCount's rule), the oldest first. */
+    /** Sessions that wait for your decision, the oldest first: a report not read yet is no question (1.308.0). */
     public function pending(): array
     {
         $this->app->agentHub(); // its tables
-        return $this->app->store->q("SELECT * FROM agent_sessions WHERE state = 'permission' OR (state = 'waiting' AND seen < updated) ORDER BY updated, id")->fetchAll();
+        $need = $this->app->store->q("SELECT * FROM agent_sessions WHERE state = 'permission' OR (state = 'waiting' AND seen < updated) ORDER BY updated, id")->fetchAll();
+        return array_values(array_filter($need, $this->app->plainAsk()->asks(...)));
     }
 
     /** One session's question as a card: what to say, the options, the one recommended. */
@@ -29,13 +30,10 @@ final class TaliaQuestions
         $project = AgentHub::projectOf((string)$s['cwd']) ?: (string)$s['agent'];
         if ($s['state'] === 'permission') {
             $say = I18n::t($this->app, '{project} asks to run: {what}. Allow it on the board; you can say no.', ['project' => $project, 'what' => mb_substr((string)$s['question'], 0, 160)]);
-            return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'permission', 'ask' => mb_substr((string)$s['question'], 0, 160), 'say' => $say, 'options' => [], 'recommended' => null];
+            return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'permission', 'ask' => mb_substr((string)$s['question'], 0, 160), 'say' => $say, 'options' => [], 'recommended' => null, 'form' => null];
         }
-        $msg = (string)$s['last_message'];
-        $options = self::options($msg);
-        $rec = self::recommended($msg, $options);
-        $sugg = $this->app->pilot()->boardSuggestion((string)$s['id'], (int)$s['seq']);
-        $question = trim((string)($sugg['summary'] ?? '')) ?: self::question($msg);
+        ['ask' => $question, 'options' => $options, 'recommended' => $rec, 'step' => $step, 'of' => $of, 'form' => $form] = $this->app->plainAsk()->card($s); // 1.308.0: in everyday words, one question at a time
+        if ($of > 1) $question = I18n::t($this->app, 'Question {n} of {of}. {ask}', ['n' => $step, 'of' => $of, 'ask' => $question]);
         $parts = [I18n::t($this->app, '{project}: {question}', ['project' => $project, 'question' => rtrim($question, ' .')])];
         // 1.223.0 (lot 3 of docs/design/talia/presence.md): the options are said by their words, never by their letter (« A »
         // is heard as « ah », and letters also name the voice classes); the letters stay on the screen
@@ -43,29 +41,34 @@ final class TaliaQuestions
         if ($options) $parts[] = I18n::t($this->app, 'The options: {list}', ['list' => implode('; ', array_map($word, $options))]);
         if ($rec) $parts[] = I18n::t($this->app, 'I would lean towards: {option}', ['option' => $word($options[$rec])]);
         $parts[] = I18n::t($this->app, 'Your answer?');
-        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'ask' => $question, 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec];
+        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'ask' => $question, 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec, 'form' => $form];
     }
 
     /** « A) … », « **B.** … », « - C : … » lines: ['A' => '…', 'B' => '…']; fewer than two is no choice. */
     public static function options(string $msg): array
     {
         preg_match_all('/^[\s>*_-]*\**\(?([A-D])\)?\**\s*[).:—–-]\s*\**\s*(.+?)\s*$/mu', $msg, $m, PREG_SET_ORDER);
+        // 1.308.0: all on the « QUESTION: » line of a team session: « … A) … B) … »
+        if (count($m) < 2 && preg_match('/^\s*QUESTION\s*:(.*)$/mu', $msg, $line)) preg_match_all('/(?<!\S)\(?([A-D])\)\s+(.+?)(?=\s+\(?[A-D]\)\s|\s*$)/u', $line[1], $m, PREG_SET_ORDER);
         $out = [];
         foreach ($m as $x) if (!isset($out[$x[1]])) $out[$x[1]] = trim(str_replace(['**', '__'], '', $x[2]));
         return count($out) >= 2 ? $out : [];
     }
 
-    /** « Recommandation : A », « Recommended: B », « je recommande C »: the letter, if it is one of the options. */
+    /** « Recommandation : A », « Recommended: B », « je recommande C »: the letter, if it is one of the options; none when they disagree. */
     public static function recommended(string $msg, array $options): ?string
     {
-        if (!preg_match('/(?:recommand\w*|recommend\w*|préconis\w*|reco)\s*[:：]?\s*\**\s*(?:l\'option\s+|option\s+)?\(?([A-D])\b/iu', $msg, $m)) return null;
-        return isset($options[$m[1]]) ? $m[1] : null;
+        $all = array_keys(array_filter($options, fn($v) => preg_match('/\((?:recommand|recommend|conseill|advised)/iu', $v)));
+        preg_match_all('/\b(?:recommand\w*|recommend\w*|préconis\w*|reco)(?:\s*[:：]\s*|[ \t]*)\**[ \t]*(?:l\'option\s+|option\s+)?\(?(?-i:([A-D]))\b(?!\')/iu', $msg, $m);
+        $all = array_values(array_unique([...$all, ...array_filter($m[1], fn($k) => isset($options[$k]))]));
+        return count($all) === 1 ? $all[0] : null;
     }
 
     /** The question in the message: its last line ending with « ? », else its last paragraph, short. */
     public static function question(string $msg): string
     {
         $lines = array_values(array_filter(array_map(fn($l) => trim(str_replace(['**', '#', '`'], '', $l)), explode("\n", $msg)), fn($l) => $l !== ''));
+        foreach (array_reverse($lines) as $l) if (preg_match('/^QUESTION\s*:\s*(.+?)(?:\s+\(?A\)\s.*)?$/u', $l, $m)) return mb_substr($m[1], 0, 220);
         foreach (array_reverse($lines) as $l) if (str_ends_with($l, '?')) return mb_substr($l, 0, 220);
         return mb_substr((string)end($lines) ?: '', 0, 220);
     }
@@ -84,8 +87,8 @@ final class TaliaQuestions
     public function read(array $s, string $channel): array
     {
         $card = $this->card($s); $st = $this->app->store;
-        $st->set("talia.question.$channel", (string)json_encode(['id' => $card['id'], 'seq' => $card['seq'], 'at' => time()]));
-        $this->app->missions()->toldTurn("session-{$card['id']}", (string)$card['seq']);
+        $st->set("talia.question.$channel", (string)json_encode(['id' => $card['id'], 'turn' => $turn = $this->app->plainAsk()->turn($s), 'at' => time()]));
+        $this->app->missions()->toldTurn("session-{$card['id']}", $turn);
         $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]); // the last thing read is the one answered
         return $card;
     }
@@ -96,13 +99,13 @@ final class TaliaQuestions
         return $this->app->approvals()->spokenTarget($channel) !== null || $this->target($channel) !== null;
     }
 
-    /** The session whose question was read on this channel, still waiting on the same turn, within the window; else null. */
+    /** The session whose question was read on this channel, still waiting on the same question, within the window; else null. */
     public function target(string $channel): ?array
     {
         $r = json_decode((string)$this->app->store->get("talia.question.$channel"), true);
         if (!is_array($r) || (int)($r['at'] ?? 0) < time() - self::WINDOW) return null;
         $s = $this->app->agentHub()->get((string)$r['id']);
-        return $s && (int)$s['seq'] === (int)$r['seq'] && in_array($s['state'], ['waiting', 'permission'], true) ? $s : null;
+        return $s && in_array($s['state'], ['waiting', 'permission'], true) && $this->app->plainAsk()->turn($s) === (string)($r['turn'] ?? '') ? $s : null;
     }
 
     /**
@@ -174,8 +177,10 @@ final class TaliaQuestions
             return I18n::t($this->app, 'A permission is never given by voice: allow it on the board, or say no.');
         }
         if ($kind === 'allow') $text = 'oui';
-        $hub->command((string)$s['id'], 'reply', $text, 'you'); // your answer, as when typed on the board (R191)
+        $said = $this->card($s)['options'][$text] ?? $text;
+        if ($this->app->plainAsk()->answer((string)$s['id'], $text, (int)$s['seq'])['next']) return I18n::t($this->app, 'Noted.') . ' ' . $this->read($hub->get((string)$s['id']), $channel)['say']; // the next question, and its window
         $this->forget($channel);
+        $text = $said;
         return I18n::t($this->app, 'Sent to {project}: « {text} ».', ['project' => $project, 'text' => $text]);
     }
 }

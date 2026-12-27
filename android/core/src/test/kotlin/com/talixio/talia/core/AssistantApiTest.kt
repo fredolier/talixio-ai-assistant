@@ -61,6 +61,37 @@ class AssistantApiTest {
         assertEquals(Gesture(4, "Pousser", "pc", "git push", ""), r.gesture)
     }
 
+    @Test fun `a form of several questions, answered in one message`() {
+        stream("done" to """{"messages":[{"role":"assistant","content":"x","meta":{"question":{"id":"s 1","seq":5,"kind":"question","options":[],"recommended":null,
+            "form":[{"ask":"Nom ?","many":false,"options":[],"recommended":[]},{"ask":"Garder ?","many":true,"options":{"A":"images","B":"sons"},"recommended":["B"]}]}}}]}""".replace("\n", ""))
+        val q = api.chat("q", false, false) {}.question!!
+        assertEquals(listOf(Ask("Nom ?", false, emptyList()), Ask("Garder ?", true, listOf(Question.Option("A", "images", false), Question.Option("B", "sons", true)))), q.form)
+        assertEquals(listOf(false, true, true), listOf(Filled(emptyList()).answers(q.form[0]), Filled(emptyList(), "x").answers(q.form[0]), Filled(emptyList()).answers(q.form[1])))
+        a.on("/api/agents/s/s 1/form", "{}"); a.on("/api/agents/s/s%201/form", "{}")
+        api.fill(q, listOf(Filled(emptyList(), " Cartable "), Filled(listOf("A", "B"))))
+        val sent = org.json.JSONObject(a.asked.last().text)
+        assertEquals(5, sent.getInt("seq"))
+        assertEquals("Cartable", sent.getJSONArray("answers").getJSONObject(0).getString("text"))
+        assertEquals("[\"A\",\"B\"]", sent.getJSONArray("answers").getJSONObject(1).getJSONArray("keys").toString())
+    }
+
+    @Test fun `things to look at, each with its own answer`() {
+        a.on("/api/talia/todo", """{"items":[{"kind":"question","at":1,"question":{"id":"s","seq":2,"kind":"question","options":[],"form":[{"ask":"Ça va ?","many":false,"options":[],"recommended":[],
+            "shows":[{"file":9,"name":"accueil","look":"image","text":"","v":"a1"},{"file":8,"name":"mail","look":"text","text":"Bonjour"},{"file":7,"name":"x","look":"newer","text":""}]}]}}]}""")
+        val q = api.todo().single().card.question!!
+        val ask = q.form.single()
+        assertEquals(listOf(Show.Look.PICTURE, Show.Look.TEXT, Show.Look.ELSEWHERE), ask.shows.map { it.look })
+        assertEquals("Bonjour", ask.shows[1].text); assertEquals("a1", ask.shows[0].content)
+        val fine = Mark(true)
+        assertEquals(listOf(false, false, false, true), listOf(listOf(fine), List(3) { Mark() }, listOf(fine, fine, Mark(false, " ")), listOf(fine, fine, Mark(false, "plus grand"))).map { Filled(emptyList(), marks = it).answers(ask) })
+        a.on("/api/agents/s/s/form", "{}")
+        api.fill(q, listOf(Filled(emptyList(), marks = listOf(Mark(true, "oublié"), Mark(false, " plus grand ")))))
+        val marks = org.json.JSONObject(a.asked.last().text).getJSONArray("answers").getJSONObject(0).getJSONArray("marks")
+        assertEquals(listOf(true, "", false, "plus grand"), listOf(marks.getJSONObject(0).getBoolean("ok"), marks.getJSONObject(0).getString("text"), marks.getJSONObject(1).getBoolean("ok"), marks.getJSONObject(1).getString("text")))
+        a.onFile("/api/files/9", "image/png", byteArrayOf(1, 2, 3))
+        assertEquals(listOf<Byte>(1, 2, 3), api.file(9).toList())
+    }
+
     @Test fun `an unknown way to approve is the strictest, a permission is not a question`() {
         stream("done" to """{"messages":[{"role":"assistant","content":"x","meta":{"approval":{"id":3,"how":"z"},"question":{"id":"s","kind":"permission","options":{"A":"oui"}}}}]}""")
         val r = api.chat("q", false, false) {}

@@ -61,6 +61,8 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `360-activity.js` | The charts of the Activity page |
 | `370-apps.js` | The small apps: list, store, sharing, the frame they run in |
 | `380-pilotage.js` | Agents: its three pages, the agents' autonomy |
+| `385-ask-form.js` | Several questions of an agent on one form: choices, boxes, words |
+| `386-ask-look.js` | Mockups and texts an agent asks you to look at: full screen, « it suits me » or what to change |
 | `390-agents.js` | The agent board: wiring, refresh, team, new session |
 | `400-agents-sessions.js` | The agent board: objectives, a session's card and its pane |
 | `401-ai-sign-ins.js` | The agent board: the Google and Claude accounts the team's sessions run on |

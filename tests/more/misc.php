@@ -781,7 +781,7 @@ check('transcriber names: Mistral gets them as its context bias', $out === 'Tali
 $routes(['POST /eu/v1/audio/transcriptions' => [422, ['detail' => 'context_bias not allowed']]]);
 $e1 = $err(fn() => $tr->transcribe($beep, false));
 check('transcriber names: refused, asked again once without them', count($calls()) === 2 && !str_contains($calls()[1]['body'] ?? '', 'context_bias') && str_contains($e1, 'failed (422)'), $e1);
-// 1.309.1: the language spoken, for the person's own words only
+// 1.311.1: the language spoken, for the person's own words only
 $ta->cfg->spokenLang = 'fr';
 $routes(['POST /eu/v1/audio/transcriptions' => [422, ['detail' => 'not allowed']]]);
 $err(fn() => $tr->spoken()->transcribe($beep, false));

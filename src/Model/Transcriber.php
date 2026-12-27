@@ -18,7 +18,7 @@ final class Transcriber
     private string $lang = '';
 
     /**
-     * 1.309.1: for the person's own words (Talia, dictation). A single word is too short for a service to recognise its
+     * 1.311.1: for the person's own words (Talia, dictation). A single word is too short for a service to recognise its
      * language: « Allô » came back in Russian. Not for a meeting or a file, which may be in any language.
      */
     public function spoken(): self

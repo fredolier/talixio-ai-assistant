@@ -13,7 +13,7 @@
   « non ». Sur Telegram ou Signal, une demande d'un espace au-dessus d'Interne n'est nommée que par son numéro.
   « Qu'est-ce qui m'attend ? » compte les demandes, les sessions d'agent qui ont besoin de vous et les notifications non
   lues (1.113.0).
-- **La langue que vous parlez** (1.309.1) : si l'interface est en français, ce que vous dites à Talia et ce que vous dictez est
+- **La langue que vous parlez** (1.311.1) : si l'interface est en français, ce que vous dites à Talia et ce que vous dictez est
   lu comme du français, même un seul mot. Réglages → Documents → *Langue que je parle* en choisit une autre, ou la laisse
   reconnaître à chaque fois. Les réunions et les enregistrements gardent la langue qui y est parlée.
 - **Vos noms propres** (1.112.0) : Réglages → Documents → *Noms pour la transcription*, par exemple

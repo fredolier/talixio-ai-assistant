@@ -64,7 +64,7 @@ file_put_contents("$d/pc/Talia/config.json", '{broken');
 [$code, $out] = $pc([], ['LANG' => 'fr_FR.UTF-8']);
 check('talia pc: whatever stops it is said in words', $code === 1 && str_contains($out, 'Erreur') && !str_contains($out, 'Traceback'), $out);
 
-// 1.309.1: what the microphone gives, sentence by sentence
+// 1.311.1: what the microphone gives, sentence by sentence
 exec('LANG=C.UTF-8 python3 ' . escapeshellarg(dirname(__DIR__) . '/talia_pc_listen.py') . ' 2>&1', $lines, $code);
 $listened = array_filter($lines, fn($l) => str_starts_with($l, 'ok   ') || str_starts_with($l, 'FAIL '));
 foreach ($listened as $l) check(substr($l, 5), str_starts_with($l, 'ok'), $l);

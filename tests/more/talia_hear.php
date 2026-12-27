@@ -36,7 +36,7 @@ $r = $hear($audio, 'talia-1.webm');
 check('talia hear: one request, the words heard, names corrected', $r['_code'] === 200 && ($r['text'] ?? '') === 'Talia, statut ?', $r['_raw']);
 check('talia hear: the short clip goes as it is, with the model chosen (turbo)', str_ends_with(trim((string)@file_get_contents("$fake/got.txt")), 'whisper-large-v3-turbo') && str_contains((string)@file_get_contents("$fake/got.txt"), '.webm'));
 check('talia hear: nothing kept on the server', (glob("$w/files/*") ?: []) === $files && !glob(sys_get_temp_dir() . '/talixio-hear-*'));
-// 1.309.1: « Allô » came back in Russian, its language guessed by the service: the person's is given
+// 1.311.1: « Allô » came back in Russian, its language guessed by the service: the person's is given
 $given = fn() => (string)@file_get_contents("$fake/lang.txt");
 $set = fn(array $c) => $web('/api/settings', ['changes' => $c]);
 $set(['TALIXIO_LANG' => 'fr']); $hear($audio, 'talia-3.webm');

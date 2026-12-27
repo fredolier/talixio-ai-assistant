@@ -343,14 +343,15 @@ function inboxRow(it) {
     const meta = ixStatus('waiting', 'hand', t('Waits for your yes')) + `<span class="no-i18n">${esc(x.via || x.agent)}</span>` + ixTime(x.created);
     li.innerHTML = row('bot', '#inbox', t('Run {program}', { program: prog }), sub, meta, btn('refuse', t('Refuse')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
   } else if (kind === 'agent') { // a session of the board's « Needs you »: a permission is answered here, a question too, by one of its options or in your words (1.238.0)
-    const perm = x.state === 'permission', q = perm ? null : abAsk(x.last_message), draft = IX.say.get(x.id);
+    const perm = x.state === 'permission', told = !perm && x.asks === false, q = perm ? null : abPlainAsk(x), draft = IX.say.get(x.id);
     const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n">${esc(q.ask)}</span>`;
-    const meta = ixStatus('waiting', perm ? 'hand' : 'bot', perm ? t('Asks for permission') : t('Waits for your answer'))
+    const meta = ixStatus(told ? '' : 'waiting', perm ? 'hand' : 'bot', perm ? t('Asks for permission') : told ? t('To read: it asks nothing') : t('Waits for your answer'))
       + (abMeta(x) ? `<span class="no-i18n">${esc(abMeta(x))}</span>` : '') + `<span>${esc(pilotAgo(x.updated))}</span>`;
     li.innerHTML = row('bot', '#agents', abTitle(x), sub, meta, perm ? btn('open', t('Open'), 'btn-quiet') + btn('deny', t('Deny')) + btn('allow', t('Allow'), 'btn-primary', 'check')
-      : btn('open', t('Open'), 'btn-quiet') + btn('write', t(q.opts.length ? 'Another answer' : 'Reply'), q.opts.length ? '' : 'btn-primary', 'message-square'));
+      : btn('open', t('Open'), 'btn-quiet') + btn('write', t(q.opts.length || q.form ? 'Another answer' : 'Reply'), q.opts.length || q.form || told ? '' : 'btn-primary', 'message-square') + (told ? btn('seen', t('Mark as read'), 'btn-primary', 'check') : ''));
     if (q?.opts.length) li.querySelector('.ix-meta').insertAdjacentHTML('beforebegin', `<div class="ix-opts" role="group" aria-label="${esc(t('Answer with one of its options:'))}">${q.opts.map(([k, v]) =>
-      `<button type="button" class="btn${k === q.best ? ' best' : ''}" data-say="${esc(k + ') ' + v)}"><b class="no-i18n">${esc(k)}</b><span class="no-i18n">${esc(v)}</span>${k === q.best ? `<em>${esc(t('recommended'))}</em>` : ''}</button>`).join('')}</div>`);
+      `<button type="button" class="btn${k === q.best ? ' best' : ''}" data-say="${esc(q.plain ? k : k + ') ' + v)}"><b class="no-i18n">${esc(k.slice(-1))}</b><span class="no-i18n">${esc(v)}</span>${k === q.best ? `<em>${esc(t('recommended'))}</em>` : ''}</button>`).join('')}</div>`);
+    if (q?.form) li.querySelector('.ix-acts').before(askForm(x.id, x.seq, q.form, r => { toast(abHeard(r)); AB.rev = -1; inboxAgain(); }));
     li.querySelectorAll('[data-say]').forEach(b => b.onclick = () => inboxAct(it, 'reply', b, b.dataset.say));
     if (draft !== undefined) inboxWrite(it, li, draft);
   } else if (kind === 'mail') { // the Mail view's row (loadMail): the same answers
@@ -412,15 +413,19 @@ async function inboxAct(it, a, b, text = '') {
     } else if (kind === 'approval') {
       const r = await post(`api/approvals/${x.id}/${a}`); appendMessages(r.messages); presenceBeat(); toast(t(a === 'reject' ? 'Rejected' : 'Approved'));
       await loadApprovals(); // the chat's card goes too
+    } else if (kind === 'agent' && a === 'seen') { await post(`api/agents/s/${encodeURIComponent(x.id)}/seen`, {}); AB.rev = -1;
     } else if (kind === 'agent') {
       const r = await post(`api/agents/s/${encodeURIComponent(x.id)}/${a}`, { ...(text ? { text } : {}), seq: x.seq }); IX.say.delete(x.id);
-      toast(r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.'));
+      toast(r.next ? t('Noted. The next question is there.') : abHeard(r));
       AB.rev = -1;
     } else if (kind === 'mail') await post(`api/mail/${x.uid}/done`);
     else { const r = await post('api/notifications/read', { id: x.id }); state.notifUnread = r.unread; }
   } catch (e) { toast(e.message); }
-  await (pjShown() ? pjLoad() : $('#view-home')?.hidden === false ? loadHome() : loadInbox()).catch(e => toast(e.message));
+  await inboxAgain();
 }
+const abHeard = r => r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.');
+/** The page these rows are on, drawn again. */
+function inboxAgain() { return (pjShown() ? pjLoad() : $('#view-home')?.hidden === false ? loadHome() : loadInbox()).catch(e => toast(e.message)); }
 function inboxNext() {
   const sec = document.createElement('section');
   sec.id = 'view-inbox'; sec.className = 'view page inbox-page'; sec.hidden = true; sec.setAttribute('aria-labelledby', 'inbox-title');

@@ -49,6 +49,12 @@ function abAsk(msg) {
   const best = opts.find(([k, v]) => rec ? k === rec[1].toUpperCase() : /\((?:recommand|recommend)/i.test(v));
   return { ask: abTail(abPlain(at > 0 ? text.slice(0, at) : ''), 300), opts, best: best ? best[0] : '' };
 }
+/** 1.308.0: what a session asks, for a reader who has not seen the code: the server's plain words, one question at a time, when the agent's are not. */
+function abPlainAsk(s) {
+  const p = s.plain; if (!p) return abAsk(s.last_message);
+  if (p.form) return { ask: t(p.form.length === 1 ? 'One question for you.' : '{n} questions for you.', { n: p.form.length }), opts: [], best: '', plain: true, form: p.form };
+  return { ask: (p.of > 1 ? t('Question {n} of {of}. {ask}', { n: p.step, of: p.of, ask: p.ask }) : p.ask), opts: Object.entries(p.options), best: p.recommended || '', plain: true };
+}
 function plRenderAuto() {
   const box = $('#pl-auto'), a = PL.auto; if (!box) return;
   if (!a) { box.innerHTML = `<div class="pl-empty">${esc(t('Not available.'))}</div>`; return; }

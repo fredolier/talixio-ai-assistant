@@ -26,6 +26,15 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.292.0): an objective goes on to its merge (`GoalMerge`), and what is installed is looked at on demand (`Goals::check`).
 - Left: knowing by itself that a version was published and installed, instead of being told; a page behind a sign-in cannot be checked. Set aside: a different night for each person's days off.
 
+### Questions to the person (`PlainAsk`)
+- Done (1.308.0): everyday words, one question at a time, technical points settled by the session, a report is not a question.
+- Done (1.310.0): a small form when there are several questions, sent at once, drawn from structured questions, never from an agent's HTML.
+- Done (1.311.0): mockups and texts looked at in the question, full screen, « it suits me » or « to change » with a remark for each; a long document opened in the assistant.
+- Left on mockups: drawing on the picture to show what to change; the version before beside the new one. A page (HTML) opens in the assistant, never inside a question.
+- Known: any file sent since the person's last words brings the next question to them, a proof included; to measure on real sessions, then tell the two apart by what the session declares.
+- Left: an objective's question is in plain words but keeps its free answer; not measured on real sessions yet.
+- Known: a Talia for Android older than 1.308.0 does not say which turn it answers; a single question left open on it may answer the next one, until the app is updated.
+
 ### Projects (1.279.0, `docs/design/projects.md`)
 - Done (1.279.0): the first of four lots: the page (conversation, list, table, one mission), the menu *Delegate*.
 - Done (1.280.0, `docs/design/automations.md`): 2. one list of automations (On a schedule, Periodic checks, Watchers), made from a sentence.
