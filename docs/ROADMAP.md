@@ -333,7 +333,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   sold. Left: which one is the first choice (still Siwis, not heard by Fred yet); the engine follows the image's Python (3.13), so an
   image on another Python needs its wheels; not run on an ARM server; `onnxruntime` stays at 1.28.0, later ones report to Microsoft.
 - Wake word (1.296.0, 1.298.0, 1.312.0): a new trainer (`tools/wakeword/`, what it taught us in `android/README.md`). 24 % caught on 18/12 at 1.8 false
-  wakes an hour; 81 % on 27/12 at 0.56 (French readers 0.2), on 4,500 « Talia ». The weights (`start.npz`) are trained aside, in stages; the workflow
+  wakes an hour; 80.0 % on 27/12 at 0.84 (French readers 0.2), on 4,500 « Talia » made on GitHub: just the bar, no margin (81.2 % at 0.56 on those made aside). The weights (`start.npz`) are trained aside, in stages; the workflow
   measures them and decides whether they are published. Left: the workflow's own rounds, on examples made anew, fell to 61-70 % and why is not known
   (not the share of close words: three were tried); words close to it wake it about one time in seven; the figures are a little kind, since
   recipes were compared on the voices and the hours that measure them, and no real voice has. Next, if it is needed: a check of the word by the

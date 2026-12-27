@@ -4,9 +4,9 @@ The version number is in `VERSION`; the app shows it at the bottom of the menu, 
 and with `talixio version`. Each delivery raises it and adds a line here.
 
 ## 1.312.0 (2026-12-27)
-- **« Talia » as a wake word: a model that holds the bar.** It hears about 81 % of synthetic « Talia » it never learnt from, with about one false
-  wake in two hours of real sound. Words that sound close (« Dalia », « Italia ») still wake it about one time in seven. The phone
-  takes it by itself once it is measured again and published; not tried with a real voice yet.
+- **« Talia » as a wake word: a model that just reaches the bar.** It hears 80 % of synthetic « Talia » it never learnt from, the least we ask, with
+  less than one false wake per hour of real sound. Words that sound close (« Dalia », « Italia ») still wake it about one time in seven. The phone
+  takes it by itself once it is measured again and published, which happens only if it still reaches the bar; not tried with a real voice yet.
 
 ## 1.311.0 (2026-12-27)
 - **Mockups and texts to approve are looked at right in the question**, in *To handle*, *Projects*, the session and Talia, on the web and in the Android app. A picture opens full screen: scroll it, make it
