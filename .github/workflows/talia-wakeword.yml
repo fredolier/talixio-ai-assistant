@@ -1,10 +1,8 @@
-# Talia's wake word (J6-1, 1.164.0): trains the model « Talia » from about a thousand synthetic voices (Piper's, given
-# the French sounds) against
-# real audio and real readers (LibriVox: French, English),
-# measures it on held-out voices and on 11 h of real audio, and only when it holds the bar (80 % caught, at
-# most one false wake per hour of real audio) puts it with openWakeWord's two feature models on the pre-release « talia-wake ». The assistant's
-# server takes them from there (src/Talia/TaliaWake.php) and the Android app downloads them from the server. No real voice
-# is used; nothing is signed.
+# Talia's wake word (J6-1, 1.164.0): trains the model « Talia » from about a thousand synthetic voices (Piper's, given the French
+# sounds) against real audio and real readers (LibriVox: French, English), and measures it on held-out voices and on real audio.
+# Only when it holds the bar (80 % caught, at most one false wake per hour) does it go, with openWakeWord's two feature models, on the
+# pre-release « talia-wake »: the assistant's server takes them from there (src/Talia/TaliaWake.php), the Android app from the server.
+# Two jobs (1.297.0): the training runs what it fetched and can only read; the one that can write runs nothing but this file.
 name: talia wake word
 
 on:
@@ -25,7 +23,12 @@ on:
     paths: ['tools/wakeword/**']
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  FEATURES: |- # sha256 of openWakeWord's two models, checked when fetched and again when published
+    ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f  melspectrogram.onnx
+    70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f  embedding_model.onnx
 
 jobs:
   train:
@@ -38,22 +41,27 @@ jobs:
       - name: Tools
         run: |
           python3 -m venv "$RUNNER_TEMP/venv" && . "$RUNNER_TEMP/venv/bin/activate"
-          pip install -q numpy onnx onnxruntime piper-tts jax optax pyarrow soundfile
+          pip install -q --only-binary=:all: --require-hashes -r tools/wakeword/requirements.txt
       - name: openWakeWord's feature models (v0.5.1, Apache 2.0), checked
         run: |
           mkdir -p "$RUNNER_TEMP/features" && cd "$RUNNER_TEMP/features"
           for f in melspectrogram embedding_model; do
             for n in 1 2 3; do curl -fsSL -o "$f.onnx" "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/$f.onnx" && break; sleep $((n * 20)); done
           done
-          printf '%s  %s\n' ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f melspectrogram.onnx \
-            70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f embedding_model.onnx | sha256sum -c -
+          printf '%s\n' "$FEATURES" | sha256sum -c -
       - name: Piper voices (French and English, many speakers each)
         run: |
           mkdir -p "$RUNNER_TEMP/voices" && cd "$RUNNER_TEMP"
-          for v in en_GB-vctk-medium en_US-libritts_r-medium fr_FR-siwis-medium fr_FR-upmc-medium; do
+          while read -r sum v; do
             for n in 1 2 3; do curl -fsSL -o v.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-$v.tar.bz2" && break; sleep $((n * 20)); done
+            echo "$sum  v.tar.bz2" | sha256sum -c -
             tar -xjf v.tar.bz2 --strip-components=1 -C voices "vits-piper-$v/$v.onnx" "vits-piper-$v/$v.onnx.json"
-          done
+          done <<'VOICES'
+          abafd35bdab0a72a3c6b947228ae3cccdf3624db83313c77d1abb5cbc75e1f64 en_GB-vctk-medium
+          10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c en_US-libritts_r-medium
+          375909aa30842b3a4efa10b1beb1d761af792960ae6873b4d53889f96c66195b fr_FR-siwis-medium
+          e9830a331a16f6cc5ef3116a287065e015d3495c3f56b974889a266da7f89a7f fr_FR-upmc-medium
+          VOICES
           ls -la voices
       - name: Real audio as negatives (openWakeWord's ACAV100M features, a slice) and its validation stream
         env:
@@ -81,18 +89,44 @@ jobs:
         with:
           name: talia-wake-report
           path: ${{ runner.temp }}/out/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: talia-wake
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/out/talia.onnx
+            ${{ runner.temp }}/out/report.json
+            ${{ runner.temp }}/out/melspectrogram.onnx
+            ${{ runner.temp }}/out/embedding_model.onnx
+
+  publish:
+    needs: train
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: talia-wake
+          path: out
+      - name: The four files expected, openWakeWord's as they came
+        run: |
+          cd out
+          [ "$(find . -mindepth 1 -printf '%y %P\n' | sort | tr '\n' ' ')" = 'f embedding_model.onnx f melspectrogram.onnx f report.json f talia.onnx ' ]
+          printf '%s\n' "$FEATURES" | sha256sum -c -
       - name: Put it on the pre-release talia-wake (only when it holds the bar)
-        if: ${{ github.event_name == 'push' || inputs.publish }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd "$RUNNER_TEMP/out"
-          python3 - <<'PY'
+          cd out
+          python3 -I - <<'PY'
           import json, hashlib, os, sys
           r = json.load(open("report.json"))
           th, pat, caught, fa = r["threshold"], r["patience"], r["caught"], max(r["false_wakes_per_hour"], r["false_wakes_per_hour_french"])
           print(f"threshold {th}, {pat} in a row: {caught:.0%} caught, {fa:.2f} false wakes per hour ({r['bar']})")
-          if caught < 0.8 or fa > 1.0:
+          if not (caught >= 0.8 and r["false_wakes_per_hour"] <= 1.0 and r["false_wakes_per_hour_french"] <= 1.0):  # said this way, a figure that is not a number fails too
               sys.exit("Below the bar: not published.")
           files = {f: hashlib.sha256(open(f, "rb").read()).hexdigest() for f in ("melspectrogram.onnx", "embedding_model.onnx", "talia.onnx")}
           json.dump({"model": f"talia-{os.environ['GITHUB_RUN_NUMBER']}", "threshold": th, "patience": pat, "files": files, "report": r, "commit": os.environ["GITHUB_SHA"]}, open("talia-wake.json", "w"))

@@ -14,8 +14,8 @@ from multiprocessing import get_context
 import numpy as np
 from sound import Features, live
 
-FRENCH = "https://huggingface.co/datasets/facebook/multilingual_librispeech/resolve/main/french/"
-ENGLISH = "https://huggingface.co/datasets/openslr/librispeech_asr/resolve/main/all/train.other.500/"
+FRENCH = "https://huggingface.co/datasets/facebook/multilingual_librispeech/resolve/2e83e61823b4c47dcbcb1980bb88601274127609/french/"
+ENGLISH = "https://huggingface.co/datasets/openslr/librispeech_asr/resolve/71cacbfb7e2354c4226d01e70d77d5fca3d04ba1/all/train.other.500/"
 FRENCH_SHARDS, ENGLISH_SHARDS = 34, 60  # taken far apart: other people read there
 WORD = re.compile(r"\bth?al(l?)[iy]a", re.I)
 PIECE = 40  # clips in a job

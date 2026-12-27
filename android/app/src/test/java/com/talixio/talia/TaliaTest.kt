@@ -348,19 +348,35 @@ class TaliaTest {
 
     @Test fun `what was said to a locked phone is dropped when the code is refused`() = nothingLeavesAfter { talia.giveUp() }
 
-    @Test fun `what a locked phone is still hearing is dropped when it is put down`() {
+    /** « Oui » is being heard, the phone locked, when it is put down; then the owner unlocks. */
+    private fun putDownWhileHearing(speak: () -> Unit) {
         val heard = java.util.concurrent.CountDownLatch(1)
         assistant.on("/api/talia/hear") { heard.await(5, java.util.concurrent.TimeUnit.SECONDS); 200 to """{"text":"Oui"}""" }
         answers("C'est fait.")
         open(paired = true); talia.session.again = false
-        talia.kept += ByteArray(100)
-        talia.sendKept(); until("heard") { asked("/api/talia/hear").isNotEmpty() }
+        speak(); until("heard") { asked("/api/talia/hear").isNotEmpty() }
         calledLockedWhileHearing()
         scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
         heard.countDown(); time()
         scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
-        lock.setKeyguardLocked(false); time(3000)
         assertEquals(0, asked("/api/chat").size)
+        lock.setKeyguardLocked(false); time(3000)
+    }
+
+    @Test fun `what a locked phone is still hearing is dropped when it is put down`() {
+        putDownWhileHearing {
+            val hear = TaliaModel::class.java.getDeclaredMethod("hear", ByteArray::class.java, kotlin.coroutines.Continuation::class.java).apply { isAccessible = true }
+            val said: suspend () -> Unit = { kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn { hear.invoke(talia, ByteArray(100), it) } }
+            TaliaModel::class.java.getDeclaredMethod("begin", Function1::class.java).apply { isAccessible = true }.invoke(talia, said)
+        }
+        assertEquals(0, asked("/api/chat").size)
+    }
+
+    @Test fun `a kept sentence interrupted by the lock is kept again, and leaves once`() {
+        putDownWhileHearing { talia.kept += ByteArray(100); talia.sendKept() }
+        until("left") { asked("/api/chat").size == 1 }
+        time(3000)
+        assertEquals(1, asked("/api/chat").size); assertEquals(0, talia.kept.size)
     }
     private fun calledLockedWhileHearing() { lock.setKeyguardLocked(true); talia.cover() }
 

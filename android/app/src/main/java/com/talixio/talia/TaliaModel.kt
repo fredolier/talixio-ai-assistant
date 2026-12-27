@@ -103,6 +103,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     private var onceHeard: () -> Unit = ::listen
     private var turn: Job? = null
     private var last = ""
+    /** The kept sentence being sent, until the assistant is asked: given up before that, it is kept again. */
+    private var leaving: ByteArray? = null
 
     private val connection = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(n: Network) { viewModelScope.launch { online = true; sendKept() } }
@@ -139,6 +141,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         turn?.cancel()
         voice.stop()
         locked = false; heard = ""
+        leaving?.let { kept.add(0, it) }; leaving = null // said to an unlocked phone: it stays the owner's
         rest()
     }
 
@@ -266,7 +269,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     fun say(words: String) = begin { ask(words) }
 
     private fun begin(work: suspend () -> Unit) {
-        turn?.cancel()
+        turn?.cancel(); leaving = null
         voice.stop()
         WakeService.pause(getApplication())
         turn = viewModelScope.launch {
@@ -322,12 +325,14 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     fun sendKept() {
         if (kept.isEmpty() || turn?.isActive == true || !session.paired || cover()) return
         val sound = kept.removeAt(0)
-        begin { hear(sound); if (kept.isNotEmpty() && light == Light.REST) viewModelScope.launch { delay(NEXT_MS); sendKept() } }
+        begin { leaving = sound; hear(sound); leaving = null; if (kept.isNotEmpty() && light == Light.REST) viewModelScope.launch { delay(NEXT_MS); sendKept() } }
     }
 
     private suspend fun ask(words: String, spoken: Boolean = true) {
         heard = words
-        when (if (spoken) SpokenWords.of(words) else SpokenWords.Word.NONE) {
+        val word = if (spoken) SpokenWords.of(words) else SpokenWords.Word.NONE
+        if (word != SpokenWords.Word.NONE) leaving = null
+        when (word) {
             SpokenWords.Word.STOP -> { val said = away { session.api.stop() }; held = null; tell(if (cover()) text(R.string.stopped) else said.ifEmpty { text(R.string.stopped) }) }
             SpokenWords.Word.SILENCE -> rest(text(R.string.quiet))
             SpokenWords.Word.REPEAT -> { unlocked(); tell(last.ifEmpty { text(R.string.nothing_to_repeat) }) }
@@ -349,6 +354,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun answer(words: String, spoken: Boolean) {
         unlocked() // a sentence can decide or do something: from a locked phone, anyone could say it
+        leaving = null
         light = Light.THINKING; shown = null; held = null; hint = ""
         val feeder = SentenceFeeder()
         val aloud = session.aloud && spoken && !MeetingService.recording
