@@ -21,6 +21,8 @@ final class MissionTalk
     private const OPTION = 90;
     /** Up to this many words, an answer may be one of the options said by its words; a longer one is sent as it is. */
     private const OPTION_WORDS = 5;
+    /** What an agent wrote is in the message: it is not the assistant's word, for the model that reads the conversation next. */
+    private const QUOTED = ['trust' => ['untrusted' => true]];
 
     /** Several agents, whatever they are called. */
     private const THEM = "(?:(?:tous |toutes )?(?:les|mes|nos) |all (?:the |my )?|the |my )?(?:différentes? |différents? |autres )?(?:agents?|sessions?|projets?|missions?|équipes?|projects?|teams?)(?: en cours| ouvertes?| de code)?";
@@ -92,9 +94,11 @@ final class MissionTalk
         $asks = array_values(array_filter($wait, fn($m) => in_array($m['kind'], ['session', 'goal'], true) && $m['asks'] !== 'permission'));
         if ($asks) $shown[] = $this->t('To answer from here: « answer {name}: … ».', ['name' => $this->name($asks[0], $list)]);
         $shown = implode("\n\n", $shown);
-        if (!$spoken) return ['say' => "$head\n\n$shown", 'meta' => []];
+        // on a screen every question is read; at the wheel, only the one said (aloud)
+        if (!$spoken || !$this->app->driving) $this->app->missions()->told(array_slice($wait, 0, self::LINES));
+        if (!$spoken) return ['say' => "$head\n\n$shown", 'meta' => self::QUOTED];
         [$aloud, $meta] = $wait ? $this->aloud($wait[0], $channel) : [$this->names($bad ?: $work), []];
-        return ['say' => trim("$head $aloud") . "\n---\n$shown", 'meta' => $meta];
+        return ['say' => trim("$head $aloud") . "\n---\n$shown", 'meta' => $meta + self::QUOTED];
     }
 
     /** The first question, said; a session's may then be answered by a word (TaliaQuestions). @return array{string, array} */
@@ -104,7 +108,8 @@ final class MissionTalk
             $card = $this->app->taliaQuestions()->read($row, $channel);
             return [$card['say'], ['question' => ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']]]];
         }
-        return [$this->t('{project}: {question}', ['project' => $m['project'] ?: $m['title'], 'question' => $this->asks($m)[0] ?: $m['word']]) . '.', []];
+        $this->app->missions()->told([$m]);
+        return [$this->t('{project}: {question}', ['project' => $m['project'] ?: $m['title'], 'question' => $this->app->missions()->question($m)[0] ?: $m['word']]) . '.', []];
     }
 
     /** Who is stuck or at work, by name, when nothing is asked. */
@@ -116,21 +121,11 @@ final class MissionTalk
 
     private function line(array $m): string
     {
-        [$text, $options] = $m['state'] === 'wait' ? $this->asks($m) : [$m['note'], []];
+        [$text, $options] = $m['state'] === 'wait' ? $this->app->missions()->question($m) : [$m['note'], []];
         $of = $m['project'] !== '' && !self::same($m['project'], $m['title']) ? self::flat($m['project']) . ': ' : '';
         return "- [$of" . (self::flat($m['title']) ?: $m['id']) . '](#projects/m/' . rawurlencode($m['id']) . ')'
             . ($text === '' ? '' : ' « ' . MissionSources::line($text, self::QUOTE) . ' »')
             . implode('', array_map(fn($k, $v) => "\n  - $k) " . MissionSources::line($v, self::OPTION), array_keys($options), $options));
-    }
-
-    /** What a mission asks, and its options. @return array{string, array<string,string>} */
-    private function asks(array $m): array
-    {
-        if ($m['kind'] === 'session' && ($row = $this->app->agentHub()->get($m['key'])) !== null) {
-            $c = $this->app->taliaQuestions()->card($row);
-            return [$c['ask'], $c['options']];
-        }
-        return [(string)($m['ask']['why'] ?? $m['note']), []];
     }
 
     // ---------- an answer ----------
@@ -139,19 +134,25 @@ final class MissionTalk
     public function tell(string $text, bool $spoken, string $channel): ?array
     {
         if (($told = self::tells($text)) === null) return null;
-        [$found, $words] = $this->named($told, array_values(array_filter($this->missions(), self::hears(...))));
+        [$found, $words, $sure] = $this->named($told, array_values(array_filter($this->missions(), self::hears(...))));
         if (!$found) return null;
-        $wait = array_values(array_filter($found, fn($m) => $m['state'] === 'wait'));
-        $to = $wait ?: $found;
-        if (count($to) > 1) return ['say' => $this->t('Several could hear it: {list}. Say it again with the title of the one you mean.', ['list' => implode(', ', array_map(fn($m) => '« ' . self::flat($m['title']) . ' »', array_slice($to, 0, self::HEARD)))]), 'meta' => []];
+        // of one project, the one that waits; a title is what a machine reported, it never wins over the project of that name
+        $to = ($sure ? array_values(array_filter($found, fn($m) => $m['state'] === 'wait')) : []) ?: $found;
+        if (count($to) > 1) return ['say' => $this->t('Several could hear it: {list}. Say it again with the project and the title of the one you mean.', ['list' => implode(', ', array_map(self::full(...), array_slice($to, 0, self::HEARD)))]), 'meta' => self::QUOTED];
         $m = $to[0]; $name = $m['project'] ?: $m['title'];
         $row = $m['kind'] === 'session' ? $this->app->agentHub()->get($m['key']) : null;
-        if ($words === '') { [$say, $meta] = $this->aloud($m, $channel); return ['say' => $say, 'meta' => $meta]; } // its name alone: what it asks
+        if ($words === '') { [$say, $meta] = $this->aloud($m, $channel); return ['say' => $say, 'meta' => $meta + self::QUOTED]; } // its name alone: what it asks
         if (($row['state'] ?? '') === 'permission')
-            return ['say' => $this->t('{project} asks for a permission first: decide it with its buttons, in Projects.', ['project' => $name]), 'meta' => []];
-        [$sent, $echo] = self::choice($words, $m['state'] === 'wait' ? $this->asks($m)[1] : [], $spoken);
-        $this->app->missions()->say($m, $sent);
-        return ['say' => $this->t($m['state'] === 'work' ? 'Sent to {project}, which reads it at the end of what it is doing: « {text} ».' : 'Sent to {project}: « {text} ».', ['project' => $name, 'text' => self::flat($echo)]), 'meta' => ['told' => $m['id']]];
+            return ['say' => $this->t('{project} asks for a permission first: decide it with its buttons, in Projects.', ['project' => $name]), 'meta' => self::QUOTED];
+        // « A », « the second one », « yes » mean the question last read here: if it asks something else now, that is read first
+        if (self::pointsBack($words) && !$this->app->missions()->wasTold($m)) {
+            [$say, $meta] = $this->aloud($m, $channel);
+            return ['say' => $this->t('Nothing was sent: here is what it asks now.') . ' ' . $say, 'meta' => $meta + self::QUOTED];
+        }
+        $turn = $m['state'] === 'wait' ? $this->app->missions()->turn($m) : null;
+        [$sent, $echo] = self::choice($words, $m['state'] === 'wait' ? $this->app->missions()->question($m)[1] : [], $spoken);
+        $this->app->missions()->say($m, $sent, turn: $turn);
+        return ['say' => $this->t($m['state'] === 'work' ? 'Sent to {project}, which reads it at the end of what it is doing: « {text} ».' : 'Sent to {project}: « {text} ».', ['project' => $name, 'text' => self::flat($echo)]), 'meta' => ['told' => $m['id']] + self::QUOTED];
     }
 
     /** A session still open, an objective that waits or is under way. */
@@ -160,12 +161,23 @@ final class MissionTalk
         return $m['kind'] === 'session' ? $m['can']['correct'] : $m['kind'] === 'goal' && ($m['state'] === 'wait' || ($m['state'] === 'work' && $m['open'] !== ''));
     }
 
+    /** An answer that says nothing without the question: a letter, a place, « yes », « go ahead ». */
+    public static function pointsBack(string $words): bool
+    {
+        return self::letter($words) !== null || TaliaQuestions::parseAnswer($words) !== null || TaliaQuestions::place($words) !== null;
+    }
+
+    private static function letter(string $words): ?string
+    {
+        return preg_match('/^(?:petit |choix |lettre |choice )?\(?([a-d])\)?[.\s]*$/iu', $words, $m) ? strtoupper($m[1]) : null;
+    }
+
     /** « (a) », « option B », « la première »: the letter, and its words to say back. Anything else is sent as it is. @return array{string, string} */
-    private static function choice(string $words, array $options, bool $spoken): array
+    public static function choice(string $words, array $options, bool $spoken): array
     {
         if (!$options) return [$words, $words];
         $short = count(preg_split('/\s+/u', $words)) <= self::OPTION_WORDS;
-        $a = preg_match('/^(?:petit |choix |lettre |choice )?\(?([a-d])\)?[.\s]*$/iu', $words, $m) ? ['reply', strtoupper($m[1])]
+        $a = ($letter = self::letter($words)) !== null ? ['reply', $letter]
             : (TaliaQuestions::parseAnswer($words) ?? ($spoken && $short ? TaliaQuestions::byWord($words, $options) : null));
         if (($a[0] ?? '') !== 'reply' || !isset($options[$a[1]])) return [$words, $words];
         return [$a[1], "{$a[1]}, " . MissionSources::line($options[$a[1]], self::OPTION)];
@@ -181,8 +193,9 @@ final class MissionTalk
     }
 
     /**
-     * The missions a sentence names at its start, by their project or their title (the longest name wins), and what follows it.
-     * @return array{array[], string}
+     * The missions a sentence names at its start, by their project, their title or both (the longest name wins), what follows,
+     * and whether the project alone named them. When a title names one mission and a project another, both are given.
+     * @return array{array[], string, bool}
      */
     private function named(string $text, array $list): array
     {
@@ -193,12 +206,21 @@ final class MissionTalk
             if ($skip && !preg_match('/^(?:le|la|les|l|the)$/iu', $words[0][0] ?? '')) break;
             for ($k = count($words); $k > $skip; $k--) {
                 $name = implode('', array_column(array_slice($words, $skip, $k - $skip), 0)); $end = $words[$k - 1][1] + strlen($words[$k - 1][0]);
-                $found = array_values(array_filter($list, fn($m) => self::same($m['title'], $name))) ?: array_values(array_filter($list, fn($m) => self::same($m['project'], $name)));
-                if ($found) return [$found, trim((string)preg_replace("/^[\\s:,;»\"–—-]*(?:(?:que|de)\\s+|qu'|d')?/iu", '', substr($text, $end)))];
+                $project = array_filter($list, fn($m) => self::same($m['project'], $name));
+                $found = $project + array_filter($list, fn($m) => self::same($m['title'], $name) || self::same($m['project'] . $m['title'], $name));
+                if (!$found) continue;
+                if (!$project) for ($i = $k - 1; $i > $skip; $i--) { // a title that begins like another project's name
+                    $short = implode('', array_column(array_slice($words, $skip, $i - $skip), 0));
+                    if (array_filter($found, fn($m) => self::same($m['project'], $short))) break;
+                    $found += array_filter($list, fn($m) => self::same($m['project'], $short));
+                }
+                return [array_values($found), trim((string)preg_replace("/^[\\s:,;»\"–—-]*(?:(?:que|de)\\s+|qu'|d')?/iu", '', substr($text, $end))), count($found) === count($project)];
             }
         }
-        return [[], ''];
+        return [[], '', false];
     }
+
+    private static function full(array $m): string { return '« ' . self::flat($m['title']) . ' »' . ($m['project'] === '' ? '' : ' (' . self::flat($m['project']) . ')'); }
 
     /** The name to answer it by: its project, unless another one that hears is in it. */
     private function name(array $m, array $list): string

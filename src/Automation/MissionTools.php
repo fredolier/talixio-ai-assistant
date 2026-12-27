@@ -49,13 +49,31 @@ final class MissionTools
                     $m = $this->app->missions()->find((string)$a['id']);
                     if (!$sees((int)$m['space'])) return 'error: no such mission';
                     if ($m['asks'] === 'permission') return 'error: this one asks for a permission; the user decides it on its buttons.';
-                    return $this->app->missions()->say($m, trim((string)$a['text']), 'assistant');
+                    return $this->app->missions()->say($m, trim((string)$a['text']), 'assistant', isset($a['turn']) ? (string)$a['turn'] : null);
                 } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
-            }, fn(array $a) => 'Send to ' . $this->named((string)$a['id']) . ': ' . mb_substr((string)$a['text'], 0, 1500));
+            }, $this->answerSummary(...), $this->pinTurn(...));
         $this->tools->register('mission_project', 'File a mission in a project (a short name; reuse an existing one when it fits; empty takes it out).',
             ['id' => ['type' => 'string'], 'project' => ['type' => 'string']], ['id', 'project'], fn(array $a) => $this->on($sees, (string)$a['id'], 'project', (string)$a['project']));
         $this->tools->register('mission_tidy', 'Take finished missions off the list of Projects (« clean up the old sessions »). Nothing is deleted nor stopped, and the page can put them back. id: one mission, or "finished" for every finished one; a session still open stays. Only when the user asks.',
             ['id' => ['type' => 'string']], ['id'], fn(array $a) => (string)$a['id'] === 'finished' ? $this->app->missions()->tidy($sees)['say'] : $this->on($sees, (string)$a['id'], 'aside'));
+    }
+
+    /** The request: what the agent asks, and what the letter means, not the letter alone. */
+    private function answerSummary(array $a): string
+    {
+        $text = mb_substr((string)$a['text'], 0, 1500); $head = 'Send to ' . $this->named((string)$a['id']);
+        try { $m = $this->app->missions()->find((string)$a['id']); } catch (\InvalidArgumentException) { return "$head: $text"; }
+        if ($m['state'] !== 'wait') return "$head: $text";
+        [$ask, $options] = $this->app->missions()->question($m);
+        return $head . ($ask === '' ? '' : ", which asks « $ask »") . ': ' . MissionTalk::choice($text, $options, false)[1];
+    }
+
+    /** The answer goes with the question it was approved for: asked something else since, the agent does not get it. */
+    private function pinTurn(array $a): array
+    {
+        unset($a['turn']);
+        try { $m = $this->app->missions()->find((string)($a['id'] ?? '')); } catch (\InvalidArgumentException) { return $a; }
+        return $m['state'] === 'wait' || MissionTalk::pointsBack(trim((string)($a['text'] ?? ''))) ? $a + ['turn' => $this->app->missions()->turn($m)] : $a;
     }
 
     /** The mission as the person knows it, for the request they approve. */

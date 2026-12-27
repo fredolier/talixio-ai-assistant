@@ -24,6 +24,8 @@ assistant's research jobs, teams of roles, objectives, coding sessions on your m
 - **« Answer billing: A »**, « tell the web shop to keep the images »: name the project or the title of the mission, then say it in your words. It
   goes straight to that agent, without one more approval. If two agents fit the name, nothing is sent and you are asked which one. The
   name alone (« answer billing ») shows what it asks.
+- « A », « yes » or « the first one » answer the question you were last read in a conversation. If the agent asks something else since, nothing is
+  sent: the new question is read to you, and you answer again. An answer in full words goes at once.
 - **Start something**: « open a session on the shop to fix the import », or say what you want done.
 - ***Speak***, at the top: touch it, say your sentence, and the answer is read to you. Both stay in the conversation. When a question was just
   read, it listens again: answer « the first one » or « go ahead ». Leaving the page stops it. Your voice and hands-free are set on Talia's screen.

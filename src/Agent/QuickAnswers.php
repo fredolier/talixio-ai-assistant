@@ -362,6 +362,7 @@ final class QuickAnswers
         if ($ask === 'question') { // 1.119.0 (J3-5): a session's question as a card; its words go out where the level allows
             ['say' => $reply, 'card' => $card] = $this->app->taliaQuestions()->readNext($this->channel);
             if ($card && !$this->mayName()) $reply = I18n::t($this->app, 'An agent session needs you: open the app to read it.');
+            if ($card) $shown['trust'] = ['untrusted' => true]; // the session's words, not the assistant's
             if ($card) $shown['question'] = ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']];
         } elseif ($ask === 'gesture') { // 1.129.0 (J3-6): a gesture only you make; its command is shown, never said
             ['say' => $reply, 'card' => $gesture] = $this->app->gestures()->readNext($this->channel);

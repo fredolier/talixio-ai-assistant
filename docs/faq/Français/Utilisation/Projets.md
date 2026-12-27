@@ -24,6 +24,8 @@ les missions de votre équipe d'agents. (1.279.0)
 - **« Réponds à la facturation : A »**, « dis à la boutique de garder les images » : nommez le projet ou le titre de la mission, puis dites-le avec
   vos mots. Cela part directement à cet agent, sans validation de plus. Si deux agents correspondent au nom, rien ne part et on vous demande
   lequel. Le nom seul (« réponds à la facturation ») montre ce qu'il demande.
+- « A », « oui » ou « la première » répondent à la dernière question qui vous a été lue dans une conversation. Si l'agent demande autre chose depuis,
+  rien n'est envoyé : la nouvelle question vous est lue, et vous répondez de nouveau. Une réponse en toutes lettres part aussitôt.
 - **Lancer un travail** : « ouvre une session sur la boutique pour corriger l'import », ou dites ce que vous voulez faire avancer.
 - ***Parler***, en haut : touchez, dites votre phrase, et la réponse vous est lue. Les deux restent dans la conversation. Quand une question
   vient d'être lue, l'écoute reprend : répondez « la première » ou « vas-y ». Quitter la page l'arrête. La voix et le mode mains libres se

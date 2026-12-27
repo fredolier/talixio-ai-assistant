@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.279.0: the Projects page. Everything entrusted in one list, whoever carries it out; what the person decides about a
 // mission goes to the engine concerned; the page's own conversation is a space nobody can rename, delete or find by name.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{App, Missions, MissionSources, MissionTools, MissionWords, Spaces, Tools, TeamMissions};
+use Talixio\{App, Missions, MissionSources, MissionTools, MissionWords, Privacy, Spaces, Tools, TeamMissions};
 
 $d = test_dir('missions');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS', 'TALIXIO_FEATURES_OFF', 'TALIXIO_TRADE'];
@@ -119,6 +119,9 @@ $hid = $job('Hidden study', 'running', ['space' => (int)$secret['id']]);
 $app->space = 0;
 $tools = new Tools($app);
 $out = $tools->run('missions', []); $out = is_array($out) ? json_encode($out) : (string)$out;
+$asked = (string)$tools->run('mission_stop', ['id' => "job-$queued"]);
+check('missions: right after reading what the agents wrote, stopping one asks first', !str_starts_with($asked, 'Stopped:') && $st->job($queued)['status'] !== 'cancelled', $asked);
+Privacy::$untrusted = false; // another message
 check('missions: the person sees a Secret space\'s mission, under its space\'s name; the assistant elsewhere neither reads, stops nor files it', $by("job-$hid")['project'] === 'Affair' && !str_contains($out, 'Hidden study')
     && str_contains((string)$tools->run('mission_stop', ['id' => "job-$hid"]), 'no such mission') && str_contains((string)$tools->run('mission_project', ['id' => "job-$hid", 'project' => 'X']), 'no such mission') && $st->job($hid)['status'] === 'running', $out);
 check('missions: reading is a read, stopping and filing are effects', in_array('missions', Tools::READS, true) && !array_diff(['mission_stop', 'mission_project', 'mission_tidy'], Tools::EFFECTS));

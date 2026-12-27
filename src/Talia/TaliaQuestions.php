@@ -85,6 +85,7 @@ final class TaliaQuestions
     {
         $card = $this->card($s); $st = $this->app->store;
         $st->set("talia.question.$channel", (string)json_encode(['id' => $card['id'], 'seq' => $card['seq'], 'at' => time()]));
+        $this->app->missions()->toldTurn("session-{$card['id']}", (string)$card['seq']);
         $st->q("UPDATE approvals SET read_at = NULL, read_channel = '' WHERE read_channel = ?", [$channel]); // the last thing read is the one answered
         return $card;
     }
@@ -105,13 +106,9 @@ final class TaliaQuestions
     public static function byWord(string $text, array $options): ?array
     {
         if (!$options) return null;
-        $norm = fn(string $x) => trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($x)));
-        $t = $norm($text);
-        $t = preg_replace('/^(?:(?:je prends|je choisis|on prend|prends|choisis|plutôt|plutot)\s+)?(?:la |le |l |option )?/u', '', $t);
+        $norm = self::plain(...); $t = self::said($text);
         $keys = array_keys($options);
-        $places = ['premiere' => 0, 'première' => 0, 'first' => 0, 'deuxieme' => 1, 'deuxième' => 1, 'seconde' => 1, 'second' => 1, 'troisieme' => 2, 'troisième' => 2, 'third' => 2, 'quatrieme' => 3, 'quatrième' => 3];
-        if (isset($places[$t]) && isset($keys[$places[$t]])) return ['reply', $keys[$places[$t]]];
-        if (in_array($t, ['derniere', 'dernière', 'last'], true)) return ['reply', end($keys)];
+        if (($n = self::place($text)) !== null) return $n < 0 ? ['reply', end($keys)] : (isset($keys[$n]) ? ['reply', $keys[$n]] : null);
         if ($t === '') return null;
         $score = [];
         foreach ($options as $k => $v) {
@@ -122,6 +119,23 @@ final class TaliaQuestions
         }
         arsort($score); $top = array_slice($score, 0, 2, true); $v = array_values($top);
         return $v[0] > 0 && ($v[1] ?? 0) < $v[0] ? ['reply', (string)array_key_first($top)] : null;
+    }
+
+    /** « la deuxième », « first »: its place from 0, -1 for the last; null when it is no place. */
+    public static function place(string $text): ?int
+    {
+        return match (self::said($text)) {
+            'premiere', 'première', 'premier', 'first', 'first one' => 0, 'deuxieme', 'deuxième', 'seconde', 'second', 'second one' => 1, 'troisieme', 'troisième', 'third', 'third one' => 2,
+            'quatrieme', 'quatrième', 'fourth' => 3, 'derniere', 'dernière', 'dernier', 'last', 'last one' => -1, default => null,
+        };
+    }
+
+    private static function plain(string $x): string { return trim((string)preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($x))); }
+
+    /** What is chosen, without « je prends la … ». */
+    private static function said(string $text): string
+    {
+        return (string)preg_replace('/^(?:(?:je prends|je choisis|on prend|prends|choisis|plutôt|plutot|i take)\s+)?(?:la |le |l |the |option )?/u', '', self::plain($text));
     }
 
     public function forget(string $channel): void { $this->app->store->set("talia.question.$channel", ''); }

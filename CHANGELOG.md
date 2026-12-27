@@ -12,6 +12,9 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **News in Projects shows the question itself**, with what answers it, instead of only saying that there is one.
 - **Every microphone shows that it hears you**: as soon as it records (dictation, voice note, meeting, *Speak*), bars move with your voice, and the
   phone vibrates once. Nothing moves when nothing is heard; after a few seconds of silence it says so.
+- **« A » answers the question you were read, never a later one**: if the agent asks something else since, nothing is sent and the new question is
+  read to you; a request to approve shows the question and the option's words. A title never takes an answer meant for the project of that name.
+- What the agents wrote counts as other people's words: right after the assistant has read it, what it stops or starts asks for your yes.
 - What you tell the assistant in your own words is passed on with the name of the agent on the request, not a number.
 
 ## 1.298.0 (2026-12-27)

@@ -57,10 +57,10 @@ check('mission talk: typed, the letter goes to the session as the person\'s, its
 $st->q("UPDATE agent_sessions SET seen = 0, seq = 2 WHERE id = 'claude-code:bill'");
 $send('lis-moi la question', true); $r = $send('dis à la session web shop de garder les images', true);
 check('mission talk: the one named hears it, not the one whose question was read before', $sent('shop') === ['garder les images'] && count($sent('bill')) === 1 && str_contains($r, 'at the end of what it is doing'), $r);
-$r = $send('réponds à billing la deuxième', true);
+$send('où en est-on ?'); $r = $send('réponds à billing la deuxième', true);
 check('mission talk: said aloud, an option by its place', $sent('bill') === ['B', 'B'], $r);
 $st->q("UPDATE agent_sessions SET seen = 0, seq = 3 WHERE id = 'claude-code:bill'");
-$send('réponds à billing : B, mais garde les centimes');
+$send('où en est-on ?'); $send('réponds à billing : B, mais garde les centimes');
 check('mission talk: an answer with a condition is sent whole', $sent('bill')[2] === 'B, mais garde les centimes', json_encode($sent('bill')));
 $r = $send('réponds à tools : oui vas-y');
 check('mission talk: a permission is never given by a sentence', $sent('perm') === [] && str_contains($r, 'asks for a permission first'), $r);
@@ -77,7 +77,7 @@ check('mission talk: by its title', $sent('bill2') === ['euros']);
 check('mission talk: a name nobody has goes to the model', !str_contains($send('réponds à Dupont : oui'), 'Sent to') && !str_contains($send('dis à Marie que je serai en retard'), 'Sent to'));
 
 // ---- who may ---- each was an answer that would have gone out
-$st->q("UPDATE agent_sessions SET seen = 0, seq = 5 WHERE id = 'claude-code:bill'"); $n = count($sent('bill'));
+$st->q("UPDATE agent_sessions SET seen = 0, seq = 5 WHERE id = 'claude-code:bill'"); $n = count($sent('bill')); $send('où en est-on ?');
 $say = 'réponds à Fix the invoice total : A';
 $send($say, channel: 'email', space: 0); $send($say, channel: 'schedule');
 check('mission talk: an e-mail or a scheduled task answers no agent', count($sent('bill')) === $n);
@@ -96,7 +96,7 @@ check('mission talk: what is more confidential than the conversation is not told
 // ---- by the model ----
 check('mission talk: mission_answer acts, so it asks first, and aloud a yes is enough', in_array('mission_answer', Tools::EFFECTS, true) && $app->tools->needsApproval('mission_answer') && $app->voiceRules()->classOf('mission_answer') === 'A');
 $r = $app->tools->run('mission_answer', ['id' => 'session-claude-code:bill', 'text' => 'A']); $ask = $app->approvals()->pending(); $ask = end($ask);
-check('mission talk: the request names the agent, not a number', str_contains((string)$ask['summary'], '« Fix the invoice total » (billing): A') && count($sent('bill')) === $n, json_encode($ask));
+check('mission talk: the request names the agent, not a number', str_contains((string)$ask['summary'], '« Fix the invoice total » (billing), which asks « How should it be rounded? »: A, Round each line') && count($sent('bill')) === $n, json_encode($ask));
 $app->approvals()->decide((int)$ask['id'], true, 'web');
 check('mission talk: approved, it is sent, as the assistant\'s', count($sent('bill')) === $n + 1 && $st->q("SELECT by FROM agent_commands ORDER BY id DESC LIMIT 1")->fetchColumn() === 'assistant');
 $app->cfg->autoApprove[] = 'mission_answer';
@@ -106,5 +106,39 @@ array_pop($app->cfg->autoApprove);
 $st->q("UPDATE agent_sessions SET seen = 0, seq = 6 WHERE id = 'claude-code:bill'");
 $r = $app->missions()->text(fn() => true);
 check('mission talk: the model reads the question and its options', str_contains($r, 'asks: How should it be rounded? A) Round each line B) Round the total') && str_contains($r, 'asks to run: Bash: git push'), $r);
+
+// ---- the right agent, the right question, whose words ---- each of these sent, or let through, something before (review of PR 208)
+$app->cfg->autoApprove = array_values(array_diff($app->cfg->autoApprove, ['mission_answer']));
+$add('trap', 'junk', 'waiting', 'Which word?', '', 'web shop', 20);
+$had = count($sent('shop')); $r = $send('réponds à web shop : le mot est bleu');
+check('mission talk: a title that copies a project\'s name takes nothing meant for it', $sent('trap') === [] && count($sent('shop')) === $had && str_contains($r, '« web shop » (junk)') && str_contains($r, '(web-shop)'), $r);
+$st->q("UPDATE agent_events SET text = 'web shop garde' WHERE session = 'claude-code:trap'");
+$r = $send('réponds à web shop garde les images');
+check('mission talk: nor a title that begins like it', $sent('trap') === [] && count($sent('shop')) === $had, $r);
+$send('réponds à junk web shop garde : bleu');
+check('mission talk: the project and the title together say which', $sent('trap') === ['bleu'], json_encode($sent('trap')));
+$ask = function (string $id, string $message, int $seq) use ($st): void { $st->q("UPDATE agent_sessions SET last_message = ?, seq = ?, seen = 0, state = 'waiting' WHERE id = ?", [$message, $seq, "claude-code:$id"]); };
+$add('base', 'store', 'waiting', "What of the base?\n\nA) Keep\nB) Copy", '', 'Move the base', 15);
+$send('où en est-on ?'); $ask('base', "And now?\n\nA) Wipe the base\nB) Copy", 2);
+foreach (['A', 'la première', 'oui', 'vas-y', 'A, mais vite'] as $i => $short) {
+    $ask('base', "And now?\n\nA) Wipe the base\nB) Copy", 2 + $i); $r = $send("réponds à store : $short");
+    check("mission talk: « $short » to a question asked since is not sent, that one is read", $sent('base') === [] && str_contains($r, 'Nothing was sent') && str_contains($r, 'Wipe the base'), $r);
+}
+$r = $send('réponds à store : A');
+check('mission talk: once it is read, « A » goes', $sent('base') === ['A'] && str_contains($r, 'A, Wipe the base'), $r);
+$ask('base', "Again?\n\nA) Keep\nB) Copy", 20); $send('réponds à store : garde tout, on verra lundi');
+check('mission talk: an answer in full goes without it', $sent('base') === ['A', 'garde tout, on verra lundi']);
+$ask('base', "What of the base?\n\nA) Keep\nB) Copy", 21); $app->channel = 'web';
+$app->tools->run('mission_answer', ['id' => 'session-claude-code:base', 'text' => 'A', 'turn' => '22']); $all = $app->approvals()->pending(); $request = end($all);
+$ask('base', "And now?\n\nA) Wipe the base\nB) Copy", 22); $r = $app->approvals()->decide((int)$request['id'], true, 'web');
+check('mission talk: a yes given to « A) Keep » never answers « A) Wipe the base »', str_contains((string)$request['summary'], 'A, Keep') && count($sent('base')) === 2 && str_contains($r, 'moved on'), $r);
+$goal = array_values(array_filter($app->missions()->all(), fn($m) => $m['kind'] === 'goal'))[0]; $turn = $app->missions()->turn($goal);
+$st->q('UPDATE agent_goals SET ask = ?', [json_encode(['why' => 'Delete it?', 'text' => 'Yes'])]);
+try { $app->missions()->say($app->missions()->find($goal['id']), 'yes', 'you', $turn); $r = 'sent'; } catch (\InvalidArgumentException $e) { $r = $e->getMessage(); }
+check('mission talk: the same for an objective', str_contains($r, 'moved on'), $r);
+$send('où en est-on ?');
+check('mission talk: what the agents wrote is marked as other people\'s in the conversation', ($last($page)['trust']['untrusted'] ?? false) === true && in_array(['untrusted' => true], $st->trustFrom(0, $page), false));
+Privacy::$untrusted = false; $app->tools->run('missions', []); $seen = Privacy::$untrusted; Privacy::$untrusted = false;
+check('mission talk: and in what the model is given', $seen && Tools::untrustedSource('missions'));
 
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");
