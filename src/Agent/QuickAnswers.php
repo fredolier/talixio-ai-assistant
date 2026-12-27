@@ -412,7 +412,7 @@ final class QuickAnswers
     /** The morning's pack (1.127.0): the objectives, what waits for you, and how to hear the questions one by one. */
     private function morningText(): string
     {
-        $parts = [$this->app->agentHub()->goals()->statusText(''), $this->waitingText(), $this->app->looseEnds()->brief()]; // 1.136.0 (J3-9): what is left hanging, counted
+        $parts = [$this->app->morningPoint()->nightText(), $this->app->agentHub()->goals()->statusText(''), $this->waitingText(), $this->app->looseEnds()->brief()]; // 1.136.0 (J3-9): what is left hanging, counted
         if ($this->app->taliaQuestions()->pending()) $parts[] = I18n::t($this->app, 'Say « lis-moi la question » to hear the agents\' questions one by one.');
         if ($this->app->pilot()->nightSince()) $this->app->pilot()->setNight(''); // the night is over
         return implode(' ', array_filter($parts));

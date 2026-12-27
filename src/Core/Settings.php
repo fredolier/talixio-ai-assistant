@@ -84,6 +84,7 @@ final class Settings
                 ['TALIXIO_NOTIFY_NIGHT', 'Silent at night', 'text', 'From one hour to another, e.g. 23-8. What comes meanwhile rings in the morning, in one message. Security and your reminders still ring. off = never silent.'],
                 ['TALIXIO_NOTIFY_GROUP', 'Group what your agents have done (minutes)', 'number', 'What needs you rings at once; what is only done waits this long, to come in one message. 0 = each at once.'],
                 ['TALIXIO_NOTIFY_NEUTRAL', 'Notifications without content', 'bool', 'Only "New message in General": the content stays in the app. Always so for Confidential and Secret spaces.'],
+                ['TALIXIO_MORNING_AT', 'Morning point of your agents', 'text', 'At this time (e.g. 08:00), one notification: what waits for you, and what your agents did alone since the evening. It opens Projects, where you answer on the spot. Nothing to say: nothing sent. off = never. No model is used.'],
                 ['TALIXIO_LOOSE_ENDS_AT', 'Daily point on what is left hanging', 'text', 'At this time (e.g. 09:00), a notification lists what newly hangs: objectives without news, emails to answer, tasks past their date, your gestures, requests, the agent team\'s open missions. Said once, again after a week. Empty = off. No model call.'],
                 ['TALIXIO_HEARTBEAT_MINUTES', 'Periodic check (minutes)', 'number', 'Reads the HEARTBEAT.md checklist and tells you if something needs attention. 0 = off. Each check is a model call.'],
                 ['TALIXIO_NTFY_URL', 'ntfy address', 'secret', 'https://ntfy.sh/<long-random-topic>'],
@@ -316,7 +317,7 @@ final class Settings
     public const DEFAULTS = [
         'TALIXIO_NAME' => 'Talixio', 'TALIXIO_FORECAST_MODEL' => 'timesfm-2.5', 'TALIXIO_LANG' => 'auto', 'TALIXIO_TIMEZONE' => 'UTC', 'TALIXIO_HISTORY_MESSAGES' => '40', 'TALIXIO_HISTORY_TOKENS' => '12000', 'TALIXIO_PROVIDER' => 'anthropic',
         'TALIXIO_DEEP_THINKING_TOKENS' => '8000', 'TALIXIO_BUDGET_DAILY_USD' => '0', 'TALIXIO_BUDGET_MONTHLY_USD' => '0', 'TALIXIO_EUR_USD' => '1.10', 'TALIXIO_MAX_PARALLEL_JOBS' => '3',
-        'TALIXIO_JOB_MAX_USD' => '2.00', 'TALIXIO_JOB_MAX_USD_LIMIT' => '10', 'TALIXIO_JOB_EFFORT' => 'medium', 'TALIXIO_NOTIFY' => 'webpush,email,signal,telegram,ntfy', 'TALIXIO_HEARTBEAT_MINUTES' => '0', 'TALIXIO_TASK_REMINDER' => '18:00', 'TALIXIO_LOOSE_ENDS_AT' => '09:00', 'TALIXIO_TASKS_GOOGLE' => '1',
+        'TALIXIO_JOB_MAX_USD' => '2.00', 'TALIXIO_JOB_MAX_USD_LIMIT' => '10', 'TALIXIO_JOB_EFFORT' => 'medium', 'TALIXIO_NOTIFY' => 'webpush,email,signal,telegram,ntfy', 'TALIXIO_HEARTBEAT_MINUTES' => '0', 'TALIXIO_TASK_REMINDER' => '18:00', 'TALIXIO_LOOSE_ENDS_AT' => '09:00', 'TALIXIO_MORNING_AT' => '08:00', 'TALIXIO_TASKS_GOOGLE' => '1',
         'TALIXIO_SMTP_PORT' => '587', 'TALIXIO_SMTP_AUTH' => 'password', 'TALIXIO_MAILBOX_AUTH' => 'password', 'TALIXIO_SMTP_SECURITY' => 'auto', 'TALIXIO_IMAP_PORT' => '993', 'TALIXIO_EMAIL_REQUIRE_AUTH' => '1',
         'TALIXIO_MAILBOX_IMAP_PORT' => '993', 'TALIXIO_MAILBOX_SMTP_PORT' => '465', 'TALIXIO_SEARCH' => 'auto', 'TALIXIO_EMBEDDINGS' => 'auto',
         'TALIXIO_OLLAMA_URL' => 'http://127.0.0.1:11434', 'TALIXIO_EMBEDDINGS_DIMS' => '', 'TALIXIO_TRANSCRIBE' => 'auto', 'TALIXIO_MEETING_TIER' => 'standard', 'TALIXIO_VOICE_NOTE_MAX_SECONDS' => '180', 'TALIXIO_VISION_INDEX' => '1',

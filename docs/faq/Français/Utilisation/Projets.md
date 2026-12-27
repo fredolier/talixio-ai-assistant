@@ -18,6 +18,16 @@ les missions de votre équipe d'agents. (1.279.0)
 - Cette conversation est à part : votre chat, ses espaces et vos brouillons restent comme ils étaient.
 - Elle part du niveau de confidentialité de votre assistant. Les missions d'un espace plus confidentiel n'apparaissent pas dans ses réponses, mais vous les voyez dans la liste.
 
+## Le matin
+À 8 h, une seule notification vous dit combien de choses vous attendent et ce que vos agents ont fait seuls depuis la veille au soir. Elle ouvre
+Projets. (1.302.0)
+- Les **questions** sont en haut, avec leurs réponses à toucher ; les autorisations se donnent sur la même page, une par une.
+- **Depuis hier soir, sans vous** compte les missions finies, les questions que l'assistant a réglées à votre place et les fusions faites.
+  *Voir ce qui a été décidé* montre chaque réponse donnée ; *Corriger* ouvre la session concernée. Ce cadre disparaît à midi.
+- La notification ne contient que des nombres, jamais un titre. Elle remplace celles de vos agents retenues pendant la nuit, qui restent dans la cloche.
+- S'il n'y a rien à dire, rien n'est envoyé. L'heure se règle dans *Réglages → Canaux → Notifications*, « Point du matin de vos agents » ; `off` l'éteint.
+- À la voix : « le point du matin ».
+
 ## Un projet à la fois
 Sous *Par projet*, choisissez un projet : la page ne montre plus que ses missions, et il a **sa propre conversation**. Ce que vous y confiez y
 est rangé, et *Nettoyer* ne touche que ses missions. Le chiffre à côté d'un projet compte ce qui vous attend. *Toutes les missions* ramène à

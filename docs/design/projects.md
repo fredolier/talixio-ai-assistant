@@ -24,6 +24,11 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **One conversation per project** (1.285.0): a space of the same kind, `_projects-<hash of the name>`, made when the project is opened. The page's
   own conversation is told everything, a project's what belongs to it. A project talked about stays in the list without missions.
 
+- **The morning point** (1.302.0, `MorningPoint`): pushed once a day at `TALIXIO_MORNING_AT`, after the quiet hours, never more than three
+  hours late. Numbers only, no model. It stands for the agents' notices the night held when they go to the same channels
+  (`HeldNotices::takeAs`): one ring, not two; security and the system's still ring. « Alone » = since 19:00 the evening before: missions
+  ended well, the assistant's own answers (`predictions` sent), merges. The page shows it until noon (`486-morning.js`), never in a project's conversation.
+
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
   least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the

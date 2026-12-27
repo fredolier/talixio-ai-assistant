@@ -150,6 +150,7 @@ final class Worker
             $this->lastNews = $now;
             $this->guard('mission news', fn() => $app->missionNews()->tick($now));
         }
+        if (!$paused) $this->guard('morning point', fn() => $app->morningPoint()->tick($now)); // 1.302.0: before the notices the night held, which it stands for
         if ($now - $this->lastHeld >= HeldNotices::EVERY) { // 1.289.0: the notices kept to be grouped, or for the morning
             $this->lastHeld = $now;
             $this->guard('held notices', fn() => $app->heldNotices()->send($now));

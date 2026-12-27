@@ -6719,5 +6719,20 @@ window.I18N.fr = {
   "Developments of my agent team ({n} under way)": "Développements de mon équipe d'agents ({n} en cours)",
   "Follow what you entrusted in Projects": "Suivez ce que vous avez confié dans Projets",
   "Everything in Projects": "Tout dans Projets",
-  "Your machines, their sessions, your repositories and the roles": "Vos machines, leurs sessions, vos dépôts et les rôles"
+  "Your machines, their sessions, your repositories and the roles": "Vos machines, leurs sessions, vos dépôts et les rôles",
+  "Morning point of your agents": "Point du matin de vos agents",
+  "At this time (e.g. 08:00), one notification: what waits for you, and what your agents did alone since the evening. It opens Projects, where you answer on the spot. Nothing to say: nothing sent. off = never. No model is used.": "À cette heure (par exemple 08:00), une seule notification : ce qui vous attend, et ce que vos agents ont fait seuls depuis la veille au soir. Elle ouvre Projets, où vous répondez sur place. Rien à dire : rien n'est envoyé. off = jamais. Aucun modèle n'est appelé.",
+  "Since yesterday evening, without you": "Depuis hier soir, sans vous",
+  "Elsewhere": "Ailleurs",
+  "mission finished": "mission finie",
+  "missions finished": "missions finies",
+  "question settled for you": "question réglée pour vous",
+  "questions settled for you": "questions réglées pour vous",
+  "merge made": "fusion faite",
+  "merges made": "fusions faites",
+  "See what was decided": "Voir ce qui a été décidé",
+  "Answered:": "Réponse donnée :",
+  "Correct": "Corriger",
+  "Merged into {branch}": "Fusionné dans {branch}",
+  "See the request": "Voir la demande"
 };

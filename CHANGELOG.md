@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.302.0 (2026-12-27)
+- **Your morning point comes by itself.** At 8:00, one notification says how many things wait for you and what your agents did alone since the
+  evening before. It opens Projects, where each question has its answers beside it. It takes the place of the agents' notices kept during the
+  night, which stay in the app's bell. It holds numbers only, never a title: it can be read on a locked phone. No AI model is used, and a
+  morning with nothing to say stays silent.
+- **In Projects, until noon: *Since yesterday evening, without you***: missions finished, questions the assistant settled in your place, merges
+  made. Unfold it to read each answer it gave; *Correct* opens the session it went to.
+- « Le point du matin » asked of Talia says it too.
+- The hour is in Settings → Channels → Notifications, *Morning point of your agents*; off = never.
+
 ## 1.298.0 (2026-12-27)
 - **The wake word « Talia » is heard better in noise.** Its training hears twice as many « Talia », more of them in noisy places. Tried once
   aside, it catches 81 % of the synthetic voices it never heard, with about one false wake every two hours of sound. The bar does not move: the

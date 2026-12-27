@@ -18,6 +18,15 @@ assistant's research jobs, teams of roles, objectives, coding sessions on your m
 - This conversation is its own: your chat, its spaces and your drafts stay as they were.
 - It starts at the confidentiality level of your assistant. Missions of a more confidential space do not appear in its answers, though you see them in the list.
 
+## In the morning
+At 8:00, one notification says how many things wait for you and what your agents did alone since the evening before. It opens Projects. (1.302.0)
+- The **questions** come first, with their answers to touch; permissions are given on the same page, one by one.
+- **Since yesterday evening, without you** counts the missions finished, the questions the assistant settled in your place and the merges made.
+  *See what was decided* shows each answer given; *Correct* opens the session it went to. This part goes away at noon.
+- The notification holds numbers only, never a title. It takes the place of your agents' notices kept during the night, which stay in the bell.
+- With nothing to say, nothing is sent. The hour is in *Settings → Channels → Notifications*, "Morning point of your agents"; `off` turns it off.
+- By voice: "morning briefing".
+
 ## One project at a time
 Under *By project*, choose a project: the page shows its missions only, and it has **its own conversation**. What you entrust there is filed
 there, and *Clean up* touches only its missions. The number beside a project counts what waits for you. *All the missions* leads back to

@@ -61,6 +61,16 @@ final class HeldNotices
         return count($sets);
     }
 
+    /** Takes out of what waits the notices another message of this type stands for: those that go to the same channels. Security and the system's still ring. @return int how many */
+    public function takeAs(string $type): int
+    {
+        $routes = $this->app->notifier()->routes();
+        $types = array_values(array_filter(['approval', 'agent', 'news'], fn($k) => ($routes[$k] ?? []) === ($routes[$type] ?? null)));
+        if (!$types) return 0;
+        $this->app->store->q('DELETE FROM notices_held WHERE notice NOT IN (SELECT id FROM notifications WHERE read_at IS NULL)'); // read in the app meanwhile
+        return $this->app->store->q('DELETE FROM notices_held WHERE type IN (' . implode(',', array_fill(0, count($types), '?')) . ')', $types)->rowCount();
+    }
+
     private function one(array $rows): void
     {
         $r = $rows[0];

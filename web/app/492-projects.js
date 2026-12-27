@@ -145,7 +145,8 @@ function pjBriefDraw() {
   if (!PJ.at) return; // the list has not arrived: nothing is said about it
   const mine = pjMine(), by = s => mine.filter(m => m.state === s), wait = by('wait'), h = new Date().getHours();
   const lines = [...by('read').slice(0, 4), ...by('bad').slice(0, 4), ...by('work').slice(0, 4), ...by('done').filter(pjRecent).slice(0, 3)];
-  pjPart('pj-brief', [wait.map(m => [m.id, m.at, m.title]), lines.map(m => [m.id, m.state, m.title, m.note]), new Date().toDateString(), h < 18, mine.length > 0, PJ.room], box => {
+  morningLoad(pjBriefDraw);
+  pjPart('pj-brief', [morningOf(), morningElsewhere(), wait.map(m => [m.id, m.at, m.title]), lines.map(m => [m.id, m.state, m.title, m.note]), new Date().toDateString(), h < 18, mine.length > 0, PJ.room], box => {
     const day = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
     if (!mine.length) {
       box.innerHTML = `<p class="pj-day">${esc(day)}</p><h3>${esc(t('What would you like to entrust?'))}</h3>
@@ -159,6 +160,7 @@ function pjBriefDraw() {
     const asks = box.querySelector('.pj-asks');
     for (const m of wait) asks.append(pjAsk(m));
     if (!wait.length) asks.remove();
+    morningDraw(box);
   });
 }
 /** One question, answered where it is read: an agent's session as in To handle (its options, its permissions), or an objective's. */

@@ -189,6 +189,7 @@ final class Config
     public int $heartbeatMinutes = 0;
     public string $taskReminder = '18:00';
     public string $looseEndsAt = '09:00'; // 1.172.0: the daily point on what is left hanging ('' = off)
+    public string $morningAt = '08:00'; // 1.302.0: the morning point of the agents ('' = off)
     public bool $tasksGoogle = true;
     public string $search = 'auto';             // resolved to builtin | brave | tavily | searxng | off
     public string $braveKey = '';
@@ -423,6 +424,7 @@ final class Config
         }
         $c->taskReminder = preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/', trim($e('TALIXIO_TASK_REMINDER', '18:00'))) ? trim($e('TALIXIO_TASK_REMINDER', '18:00')) : '';
         $c->looseEndsAt = preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/', trim($e('TALIXIO_LOOSE_ENDS_AT', '09:00'))) ? trim($e('TALIXIO_LOOSE_ENDS_AT', '09:00')) : '';
+        $c->morningAt = preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/', trim($e('TALIXIO_MORNING_AT', '08:00'))) ? trim($e('TALIXIO_MORNING_AT', '08:00')) : '';
         $c->tasksGoogle = $e('TALIXIO_TASKS_GOOGLE', '1') !== '0';
         $c->mailTriage = $e('TALIXIO_MAIL_TRIAGE', '1') !== '0';
         $c->autoFile = in_array($e('TALIXIO_AUTO_FILE', 'suggest'), ['off', 'suggest', 'auto'], true) ? $e('TALIXIO_AUTO_FILE', 'suggest') : 'suggest';
