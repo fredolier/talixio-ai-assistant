@@ -114,5 +114,5 @@ and 78 h of people reading aloud in French and English. What the training taught
   changed nothing; twice the examples, more of them in noise, and learning the word up to 0.8 s after its end, did (`clips.HEARD_AFTER`,
   `clips.TRAINING_QUIET`). The measures keep their own places (`sound.QUIET`): change them, and the figures no longer compare;
 - **it goes on from `tools/wakeword/start.npz`**, not from nothing: these weights caught 81 % when a run from nothing, with the recipe before,
-  stopped at 62 % after five rounds. They were made by the same code on the same sources, in stages; the voices of the measures are chosen by
-  `--seed` and must stay the same as theirs, or a voice they learnt would measure them.
+  stopped at 62 % after five rounds. They were made by the same code on the same sources, in stages; the voices of the measures come from
+  `--seed` and from the list of voices: change either, and a voice they learnt would measure them. Start from nothing then.

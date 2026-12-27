@@ -116,7 +116,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--clips", default="", help="where the synthetic clips are kept (default: OUT/clips)")
     ap.add_argument("--scale", type=float, default=1.0, help="fewer clips and steps, to try the chain")
-    ap.add_argument("--start", default="", help="weights to go on from (start.npz), instead of from nothing: keep the seed they were made with, or voices they learnt would measure them")
+    ap.add_argument("--start", default="", help="weights to go on from (start.npz), instead of from nothing: keep the seed and the list of voices they were made with, or voices they learnt would measure them")
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
