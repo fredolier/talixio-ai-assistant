@@ -76,6 +76,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `460-navigation.js` | The address (route), your other assistants, the account menu, the menu on the left |
 | `470-shell.js` | The command palette, New, the icons of each page |
 | `480-assistant-space.js` | The Assistant space: settings, memory, privacy, activity under one menu |
+| `484-morning.js` | Projects in the morning: what the agents did alone since the evening |
 | `485-settings-home.js` | The settings' front page, and what an organisation decided for its people |
 | `486-projects-voice.js` | Projects: speaking to all the agents, the answer read aloud |
 | `487-automations.js` | Automations: the one list, one of them in full |

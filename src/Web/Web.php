@@ -522,6 +522,7 @@ final class Web
                 return ['automation' => $mm[2] === 'run' ? $au->now($mm[1]) : $au->toggle($mm[1])];
             })(),
             $path === '/api/projects' && $m === 'GET' => $this->app->missions()->page(), // 1.279.0: everything entrusted, in one list
+            $path === '/api/projects/morning' && $m === 'GET' => ['morning' => $this->app->morningPoint()->page()], // 1.302.0: what was done alone since the evening
             $path === '/api/projects/room' && $m === 'POST' => ['space' => $this->app->missions()->room((string)($b['project'] ?? ''))], // 1.285.0: the conversation of one project
             $path === '/api/projects/tidy' && $m === 'POST' => isset($b['back']) ? ['say' => $this->app->missions()->back(array_slice(array_filter((array)$b['back'], 'is_string'), 0, 500))] : $this->app->missions()->tidy(null, (string)($b['project'] ?? '')),
             (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)$#', $path, $mm) && $m === 'GET' => $this->app->missions()->one(rawurldecode($mm[1])),

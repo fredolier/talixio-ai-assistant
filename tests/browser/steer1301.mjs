@@ -78,6 +78,10 @@ export default async ({ browser, base, check }) => {
     await shot('enregistrement');
     await p.click('#rec-cancel'); await p.waitForSelector('.vmeter', { state: 'detached' });
     check('voice meter: cancelled, it is gone', await p.isVisible('#composer'));
+    // dropped on the server too, before this page closes: the suites after this one share it
+    const kept = () => p.evaluate(async () => (await api('api/recordings')).recordings.length);
+    for (let i = 0; i < 50 && await kept(); i++) await p.waitForTimeout(100);
+    check('voice meter: cancelled, nothing is kept on the server', await kept() === 0);
     check('steer: no error on the page', errors.length === 0, errors.join(' | '));
   } finally { await ctx.close(); }
 };
