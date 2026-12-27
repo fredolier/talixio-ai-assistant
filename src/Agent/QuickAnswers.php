@@ -202,7 +202,7 @@ final class QuickAnswers
     private function cannotYet(): ?string
     {
         if (!$this->attended() || !$this->internal() || Privacy::$untrusted || ($ask = Gaps::parse($this->plain)) === null) return null;
-        if ($ask === 'list') { $this->heard(); return $this->say($this->app->gaps()->text()); }
+        if ($ask === 'list') { $this->heard(); $r = $this->app->gaps()->text(); return $this->say($r['say'], $r['meta']); }
         $asked = $this->app->gaps()->lastAsked($this->space); // before this one is kept
         $may = !$this->app->locked && (!$this->spoken || $this->app->voiceRules()->classOf('team_session_open', ['done' => '1']) === 'A');
         $this->heard();

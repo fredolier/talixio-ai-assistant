@@ -270,6 +270,7 @@ final class Spaces
         $this->app->board(); // its tables exist
         $st->q('UPDATE cards SET space = 0 WHERE space = ?', [$id]); // its tasks keep their codes, in General
         $name = $this->get($id)['name'];
+        $this->app->gaps()->forget($id);
         $st->q('DELETE FROM spaces WHERE id = ?', [$id]);
         $st->set("space_log_$id", '');
         Log::info("space #$id deleted ($name)");

@@ -27,6 +27,7 @@ final class I18n
         'ready to look at' => 'prêt à regarder',
         '1 thing you asked me that I cannot do yet.' => '1 chose que vous m’avez demandée et que je ne sais pas encore faire.',
         '{n} things you asked me that I cannot do yet.' => '{n} choses que vous m’avez demandées et que je ne sais pas encore faire.',
+        'Asked in a confidential space, to read in Projects: {n}.' => 'Demandé dans un espace confidentiel, à lire dans Projets : {n}.',
         'Taken off the list.' => 'Retiré de la liste.',
         'It is already being prepared: follow it in Projects.' => 'C’est déjà en préparation : suivez-le dans Projets.',
         'Choose first where improvements are prepared: Settings, My agent team, « Repository of the improvements ».' => 'Choisissez d’abord où les améliorations sont préparées : Réglages, Mon équipe d’agents, « Dépôt des améliorations ».',

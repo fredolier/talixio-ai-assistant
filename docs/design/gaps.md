@@ -14,7 +14,11 @@ The person should not have to ask elsewhere for what their assistant lacks. A re
   failed or was stopped is not tried again alone.
 - **By a sentence** (`Gaps::parse`): « learn to do it » after a request. Typed, it opens the session: the words are the approval. Said aloud, only
   where the voice may open a session; otherwise it is noted.
-- A request from a space above Internal is never sent to a session.
+- A request from a space above Internal is never sent to a session, nor quoted in another conversation: it is counted, and read in Projects. Its words
+  go when its space is deleted.
+- **Never merged by itself** (`GoalMerge::allowed`, `Gaps::prepares`), even in a repository where the agents may merge: this changes the assistant itself, so the
+  person looks first. The session is told not to ask for it either.
+- A request of several lines is never « clean »: it is often a pasted mail.
 
 **A pasted error or log** (`Trouble`): recognised without a model. The turn is marked as holding other people's words, so nothing in the log can
 make a tool act alone, nor make a request « clean ». Only the failing lines are pointed out, fenced.
