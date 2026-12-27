@@ -82,13 +82,35 @@ weighed, each with an id for the prompt, a lasting `ref`, and a date:
 - The model cites the ids an answer rests on; the card shows them, with *Forget*. Forgetting acts where the source lives (the list,
   the learned rule, the belief, the decision) and removes the undecided proposals that cited it: their turns are read again.
 
+### 4.2 One answer teaches (1.300.0)
+
+Rules waited for three answers that repeat, and even a confirmed one left L4 on « ask ». Questions of product, business and values rarely come back in the
+same words, so the user was asked again and again (« levels 4 and 5 must learn », 2026-12-27). `Lessons` (`src/Coding/Lessons.php`):
+
+- **On trial.** Each of the user's answers at L4 to L6 gives at most one rule, for its project. It is a source of the next proposals (kind `trial`, id `E1`), after the ranks.
+  An answer that cites one, at any place, is never sent alone, at any level.
+  The level is the one the assistant read, or the agent's card. The first pass reads the answers of the last 60 days.
+- **Confirmed** when the user presses *Send this answer* on a proposal that cites it first: the card shows the rule and says so, and the button names it with the
+  turn. The same words typed, spoken or reported by a machine do not confirm it: the user may not have seen the rule. *Confirm* on the page does it too.
+- **Alone.** With `by_rule` on (off at first: *Autonomy*, or `by_rule` in the agents' rights), a confirmed rule cited first answers an L4 question and says so. Every
+  other limit holds (`limits()`, the confidence, the daily cap, the sensitive words over the whole message), plus words on money, access, end users and what cannot be taken back (`RESERVED`; a list of words
+  is never complete). The rule itself must come from L4: the highest level of the answers behind it, none unknown. So a rule confirmed before 1.300.0 acts only if it does too.
+- **A level in words.** « Niveau : métier » is the L4 of the agents' five-level ladder, the one the owner lets a rule answer. It is a floor: a question on direction or prices
+  that the assistant reads as L5 stays L5.
+- **L5 and L6 never.** A rule drawn there only helps to propose. The owner's choice, 2026-12-27 (his « level 5 », the values, is L6 here).
+- **Withdrawn** by a later answer the other way (the model says so, the code checks the order and the project), or when what it sent was wrong.
+- **All projects** only by the user, one rule at a time: nothing goes from one client's project to another by itself.
+
+Limits: what a machine reports as typed there can put a rule on trial, and the model may lean on it without citing it: a level already on « tell » may then send. A long message that names a push or a deletion in passing is still left to the user.
+
 ## 5. Safety rules (non-negotiable)
 
 - **Agent text never makes a rule.** Agent messages are untrusted. Rules are deduced only from the
   user's own answers (`by = you`). The agent's question can give the topic, but it cannot add
   weight. An agent that writes "the user always wants X" changes nothing.
 - **Deduced rules are proposals.** They are shown in Pilotage → Agents with their evidence (the
-  decisions behind them), with *Confirm*, *Edit* and *Reject*. Only confirmed ones reach rank 2.
+  decisions behind them), with *Confirm*, *Edit* and *Reject*. Only confirmed ones reach rank 2;
+  one on trial (§4.2) is given apart, as not certain.
   A rejected rule is not proposed again (same as Mind's `forget`).
 - **Digests and dossiers are data.** They are summaries of untrusted text. In every prompt they sit
   between markers, like the agent's message in `boardPrompt`. When the assistant reads them from

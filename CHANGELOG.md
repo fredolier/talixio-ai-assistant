@@ -17,6 +17,13 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - What the agents wrote counts as other people's words: right after the assistant has read it, what it stops or starts asks for your yes.
 - What you tell the assistant in your own words is passed on with the name of the agent on the request, not a number.
 
+## 1.300.0 (2026-12-27)
+- **Your answers to the agents teach the assistant, from the first one.** On questions of product, business or values, one answer gives a rule on trial, for its project. The
+  next proposal rests on it and shows it; press *Send this answer*, and the rule is confirmed. An answer the other way withdraws it.
+- **It can then answer alone** the product questions (L4) that a confirmed rule covers, and tells you each time. Off until you allow it, in *Agents' rights* or
+  *Autonomy*. Business and values still come to you, with what it recognises as touching money, access, production, a deletion or what cannot be undone.
+- **What I know** shows the rules on trial, the answer each comes from, a button to use one in all your projects, and how many of these questions you had to answer this week.
+
 ## 1.299.0 (2026-12-27)
 - **Talia by the headset's button, screen off.** A long press on the headset calls her while the phone is in a pocket: she listens by the
   headset's own microphone and answers in it. On a locked phone, nothing is asked before you unlock it, unless Android already holds the phone for

@@ -13,8 +13,8 @@ namespace Talixio;
 final class Sources
 {
     /** The kinds that can be forgotten; the others are read where they are (the session's task, a dossier, your words). */
-    public const FORGETTABLE = ['priority', 'rule', 'night', 'learned', 'belief', 'decision'];
-    private const LETTERS = ['priority' => 'P', 'rule' => 'R', 'night' => 'N', 'learned' => 'L', 'belief' => 'B', 'decision' => 'D', 'words' => 'U', 'dossier' => 'K', 'task' => 'T'];
+    public const FORGETTABLE = ['priority', 'rule', 'night', 'learned', 'trial', 'belief', 'decision'];
+    private const LETTERS = ['priority' => 'P', 'rule' => 'R', 'night' => 'N', 'learned' => 'L', 'trial' => 'E', 'belief' => 'B', 'decision' => 'D', 'words' => 'U', 'dossier' => 'K', 'task' => 'T'];
     /** At most this many sources shown for one answer, and this much of what the Mind knows in the prompt. */
     private const CITED = 4;
     private const BELIEFS_CHARS = 3000;
@@ -39,6 +39,7 @@ final class Sources
         $safe = function (callable $fn) { try { $fn(); } catch (\Throwable $e) { Log::warn("agent sources: {$e->getMessage()}"); } }; // one source missing: the others still count
         $safe(function () use ($app, $s, $project) {
             foreach ($app->knowledge()->confirmedRules($project) as $r) $s->add('learned', "learned:{$r['id']}", (string)$r['text'], (int)$r['decided'], $r['project'] === '' ? '[all projects] ' : '[this project] ');
+            foreach ($app->lessons()->onTrial($project) as $r) $s->add('trial', "trial:{$r['id']}", (string)$r['text'], (int)$r['created'], '[this project] ');
         });
         $safe(function () use ($app, $s) {
             $left = self::BELIEFS_CHARS;
@@ -107,6 +108,13 @@ final class Sources
                 $out[$a['ref']] = ['by' => $by['text'], 'ts' => $by['ts'], 'kind' => $a['kind'], 'text' => mb_substr($a['text'], 0, self::TEXT)];
         }
         return $out;
+    }
+
+    /** Does the model say that a source of this kind led to its answer, at any place? */
+    public function cites(mixed $ids, string $kind): bool
+    {
+        foreach (is_array($ids) ? $ids : [] as $id) if (is_string($id) && ($this->byId[trim($id, '[] ')]['kind'] ?? '') === $kind) return true;
+        return false;
     }
 
     /** The sources of an answer, for its card: those the model cites and that exist, then those it set aside. */
