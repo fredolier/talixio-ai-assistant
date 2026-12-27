@@ -6,7 +6,8 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 ## 1.299.0 (2026-12-27)
 - **Talia by the headset's button, screen off.** A long press on the headset calls her while the phone is in a pocket: she listens by the
   headset's own microphone and answers in it. On a locked phone, nothing is asked before you unlock it, unless Android already holds the phone for
-  unlocked, with a headset you trust for instance; the screen then shows only the light, and a decision still waits for the phone itself.
+  unlocked, with a headset you trust for instance; the screen then shows only the light, and what decides or changes something
+  still waits for the phone itself.
 
 ## 1.298.0 (2026-12-27)
 - **The wake word « Talia » is heard better in noise.** Its training hears twice as many « Talia », more of them in noisy places. Tried once

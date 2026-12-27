@@ -339,7 +339,7 @@ final class Web
     private function routeChat(string $m, string $path, array $b): array
     {
         $s = $this->app->store;
-        $this->app->driving = !empty($b['voice']) && !empty($b['drive']); // Talia's mode trajet (1.116.0): nothing shown, answers said only
+        $this->fromWhere($b);
         if (str_starts_with($path, '/api/approvals')) $this->app->approvals()->release(); // a « yes » said aloud whose time is up goes ahead, worker or not
         return match (true) {
             $path === '/api/messages' => (function () use ($s) {
@@ -1570,6 +1570,13 @@ final class Web
         Privacy::$untrusted = true; // what other people said is not an instruction: an action after it asks first
     }
 
+    /** Where the person speaks from: at the wheel (Talia's mode trajet, 1.116.0: nothing shown, answers said only), or behind a phone's lock screen. */
+    private function fromWhere(array $b): void
+    {
+        $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
+        $this->app->locked = !empty($b['locked']);
+    }
+
     private static function spoken(array $b): string
     {
         $text = (string)($b['text'] ?? '');
@@ -1616,7 +1623,7 @@ final class Web
         };
         echo ": stream\n\n"; @flush();
         try {
-            $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
+            $this->fromWhere($b);
             $this->liveMeeting($b);
             $this->chatTier = !empty($b['voice']) && ($b['tier'] ?? '') === 'fast' ? 'fast' : 'standard';
             $t0 = microtime(true); $first = null; // 1.203.0: when the first word left, and the whole answer, measured here

@@ -36,11 +36,13 @@ class AssistantApi(val address: String, private val cookie: String, private val 
         return json(call(path, "multipart/form-data; boundary=$mark") { it.write(head); it.write(sound); it.write(tail) }).optString("text").trim()
     }
 
-    /** One sentence said to the assistant; [onText] gets the answer as it is written. [meeting]: asked about the one being recorded. */
-    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, meeting: String = "", onText: (String) -> Unit): Reply {
+    /** One sentence said to the assistant; [onText] gets the answer as it is written. [meeting]: asked about the one being recorded.
+     *  [locked]: said behind the lock screen, the assistant decides and changes nothing. */
+    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, meeting: String = "", locked: Boolean = false, onText: (String) -> Unit): Reply {
         val body = JSONObject().put("text", text).put("voice", spoken).put("drive", driving).put("stream", true)
         if (quick) body.put("tier", "fast")
         if (meeting.isNotEmpty()) body.put("live", meeting)
+        if (locked) body.put("locked", true)
         val http = post("api/chat", body, ANSWER_MS)
         try {
             if ((http.contentType ?: "").startsWith("application/json")) return Reply.of(json(http))

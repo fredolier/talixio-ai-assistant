@@ -396,7 +396,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         val slow = viewModelScope.launch { delay(SLOW_MS); if (light == Light.THINKING) hint = text(R.string.still_thinking) }
         val reply = try {
             away {
-                session.api.chat(words, driving, session.quick, spoken, meetingId()) { piece ->
+                session.api.chat(words, driving, session.quick, spoken, meetingId(), keyguard.isKeyguardLocked) { piece ->
                     job.ensureActive()
                     val part = feeder.feed(piece)
                     // before the phone is unlocked, what is private is neither said nor shown

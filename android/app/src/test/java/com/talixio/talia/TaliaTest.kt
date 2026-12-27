@@ -422,7 +422,7 @@ class TaliaTest {
         assertEquals(listOf<Int?>(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO), heardBy.toList())
         assertEquals("given back", null, audio.communicationDevice)
         assertTrue("said in the headset, her voice being off", spoken().any { "Morel" in it })
-        assertEquals(1, asked("/api/chat").size)
+        assertFalse("unlocked", org.json.JSONObject(asked("/api/chat").single().text).has("locked"))
     }
 
     @Test fun `the screen stays on for the headset's turn only`() {
@@ -453,6 +453,7 @@ class TaliaTest {
         headsetOn(); open(paired = true); talia.session.again = false
         lock.setKeyguardLocked(true); lock.setIsDeviceLocked(false)
         pressed(); until("answer") { talia.shown != null && talia.light == Light.REST }
+        assertTrue("the assistant is told", org.json.JSONObject(asked("/api/chat").single().text).optBoolean("locked"))
         assertTrue(talia.covered)
         ui.onNodeWithText("Morel", substring = true).assertDoesNotExist()
         talia.decide(7, true); time()
