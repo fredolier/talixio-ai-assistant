@@ -77,13 +77,13 @@ class AssistantApiTest {
 
     @Test fun `things to look at, each with its own answer`() {
         a.on("/api/talia/todo", """{"items":[{"kind":"question","at":1,"question":{"id":"s","seq":2,"kind":"question","options":[],"form":[{"ask":"Ça va ?","many":false,"options":[],"recommended":[],
-            "shows":[{"file":9,"name":"accueil","look":"image","text":""},{"file":8,"name":"mail","look":"text","text":"Bonjour"},{"file":7,"name":"x","look":"newer","text":""},{"file":0,"name":"y","look":"gone","text":""}]}]}}]}""")
+            "shows":[{"file":9,"name":"accueil","look":"image","text":"","v":"a1"},{"file":8,"name":"mail","look":"text","text":"Bonjour"},{"file":7,"name":"x","look":"newer","text":""}]}]}}]}""")
         val q = api.todo().single().card.question!!
         val ask = q.form.single()
-        assertEquals(listOf(Show.Look.PICTURE, Show.Look.TEXT, Show.Look.ELSEWHERE, Show.Look.GONE), ask.shows.map { it.look })
-        assertEquals("Bonjour", ask.shows[1].text)
+        assertEquals(listOf(Show.Look.PICTURE, Show.Look.TEXT, Show.Look.ELSEWHERE), ask.shows.map { it.look })
+        assertEquals("Bonjour", ask.shows[1].text); assertEquals("a1", ask.shows[0].content)
         val fine = Mark(true)
-        assertEquals(listOf(false, false, false, true), listOf(listOf(fine), List(4) { Mark() }, listOf(fine, fine, fine, Mark(false, " ")), listOf(fine, fine, fine, Mark(false, "plus grand"))).map { Filled(emptyList(), marks = it).answers(ask) })
+        assertEquals(listOf(false, false, false, true), listOf(listOf(fine), List(3) { Mark() }, listOf(fine, fine, Mark(false, " ")), listOf(fine, fine, Mark(false, "plus grand"))).map { Filled(emptyList(), marks = it).answers(ask) })
         a.on("/api/agents/s/s/form", "{}")
         api.fill(q, listOf(Filled(emptyList(), marks = listOf(Mark(true, "oublié"), Mark(false, " plus grand ")))))
         val marks = org.json.JSONObject(a.asked.last().text).getJSONArray("answers").getJSONObject(0).getJSONArray("marks")

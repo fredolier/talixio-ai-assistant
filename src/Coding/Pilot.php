@@ -452,8 +452,8 @@ final class Pilot
         if ($sendable && $src->cites($j['sources'] ?? null, 'trial')) [$sendable, $why] = [false, 'it rests on a rule on trial, which you have not confirmed'];
         // 1.51.0: a next step the agent did not ask about is a change of course: only ever proposed
         if ($sendable && $kind === 'next') [$sendable, $why] = [false, 'a next step the agent did not ask about is yours to choose'];
-        // 1.311.0: a mockup or a text to look at is approved by the person, or by a rule they confirmed
-        if ($sendable && !$byRule && PlainAsk::toLookAt($row, $this->app->plainAsk()->before((string)$row['id']))) [$sendable, $why] = [false, 'a mockup or a text to look at is yours to approve'];
+        // 1.311.0: a mockup or a text to look at is approved by the person, or by a rule they confirmed that speaks of it
+        if ($sendable && !($byRule && PlainAsk::ruleToLook((string)$sources[0]['text'])) && $this->app->plainAsk()->toSee($row)) [$sendable, $why] = [false, 'a mockup or a text to look at is yours to approve'];
         // a command or a name the model wrote itself is not « a routine choice »: only what the agent offered may be sent alone (1.41.2)
         preg_match_all('/`([^`]+)`/', $answer, $code);
         foreach ($code[1] as $c) if ($sendable && !str_contains($msg, $c)) [$sendable, $why] = [false, 'the answer holds a command or a name the agent did not offer'];
@@ -566,7 +566,9 @@ final class Pilot
         $resume = is_array($j) ? mb_substr(trim((string)($j['resume'] ?? '')), 0, 3000) : '';
         $confidence = is_array($j) ? max(0.0, min(1.0, (float)($j['confidence'] ?? 0))) : 0.0;
         $met = $read && is_array($j) && ($j['met'] ?? false) === true && empty($j['needs_person']) && $confidence >= self::MET_AT;
-        if ($resume === '' && !$met) return null;
+        // a mockup or a text that waits to be looked at: the objective is not reached, whatever else is done
+        $see = $this->app->plainAsk()->toSeeFirst($row); $done = $met; $met = $met && !$see;
+        if ($resume === '' && !$done) return null;
         $level = self::levelOf((string)($j['level'] ?? ''));
         // the agent's own card is never lowered; after a crash its last message is an older turn's, already answered
         if ($crash === '' && ($card = self::cardLevel((string)$row['last_message'])) && (int)$card[1] > (int)$level[1]) $level = $card;
@@ -575,7 +577,7 @@ final class Pilot
         // 1.68.2: what the assistant writes goes through the board's limits: nothing it always leaves to you, and the daily cap
         $why = '';
         if ($send && $this->staysYours($resume)) [$send, $why] = [false, 'it touches something you always decide (a push, a deploy, a deletion, an e-mail, a credential, a payment)'];
-        if ($send && $crash === '' && PlainAsk::toLookAt($row, $this->app->plainAsk()->before((string)$row['id']))) [$send, $why] = [false, 'a mockup or a text to look at is yours to approve'];
+        if ($see && ($send || $done)) [$send, $why] = [false, 'a mockup or a text to look at is yours to approve'];
         if ($send && $this->sentToday($s) >= (int)$s['daily_cap']) [$send, $why] = [false, 'the daily cap of answers sent by itself is reached'];
         if ($send) $this->mutate(function (array $s) { $t0 = strtotime('today'); $s['goal_sent'] = [...array_values(array_filter($s['goal_sent'], fn($t) => $t >= $t0)), time()]; return [$s, null]; });
         $situation = in_array($j['situation'] ?? '', self::GOAL_SITUATIONS, true) ? (string)$j['situation'] : 'other';
@@ -623,7 +625,7 @@ final class Pilot
     private function settles(array $s, array $row, string $level, string $answer, int $now): bool
     {
         $before = count(array_filter($s['predictions'], fn($p) => (!empty($p['settled']) || !empty($p['rest'])) && $p['agent'] === $row['id'] && $now - (int)$p['ts'] < 86400));
-        return $s['settle'] && !PlainAsk::toLookAt($row, $this->app->plainAsk()->before((string)$row['id'])) && in_array($row['agent'], Goals::FOLLOWS, true) && in_array($level, self::SELF, true) && !$this->staysYours(PlainAsk::recommends($row, $this->app->plainAsk()->before((string)$row['id'])) . "\n$answer")
+        return $s['settle'] && !$this->app->plainAsk()->toSee($row) && in_array($row['agent'], Goals::FOLLOWS, true) && in_array($level, self::SELF, true) && !$this->staysYours(PlainAsk::recommends($row, $this->app->plainAsk()->before((string)$row['id'])) . "\n$answer")
             && $before < self::SETTLES && $this->sentToday($s) < (int)$s['daily_cap'];
     }
 

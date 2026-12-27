@@ -53,7 +53,9 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **What is to be looked at is in the question** (1.311.0, `AgentFiles::toLookAt`, `web/app/386-ask-look.js`, `Looks.kt`). The files a session sent since the person's last words are named to the model as F1, F2…; it
   only says which question is about which (`shows`). The code draws: a picture full screen, a short text through the same Markdown as the thread, anything that may run a script (SVG, HTML) in the reader only.
   Each has its own answer, none given beforehand. The file's hash is kept with the question: changed since, it cannot be approved. `PlainAsk::toLookAt` keeps such a question for the person: never settled,
-  never answered alone by a level nor by an objective; a rule they confirmed is their word.
+  never answered alone by a level nor by an objective. `toSee` closes the same doors as soon as a file was sent since their last words, whatever the words: a screenshot sent as a proof costs a question too many.
+  For an objective (`toSeeFirst`), a file sent by a message that asks nothing is that proof; anything else gives `met: false`, and `GoalMerge` asks no merge. A confirmed rule counts only when its text speaks
+  of what is looked at. Changed since: the card only offers to see it again, for the voice too. The same name keeps its file number, so its hash is in the address (`v`): a page left open would show the older one.
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
   least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the

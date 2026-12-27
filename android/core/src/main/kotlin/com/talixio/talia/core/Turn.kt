@@ -20,10 +20,10 @@ data class Question(val session: String, val options: List<Option>, val seq: Int
 /** One question of a form: one choice, or several ([many]), or words when it has no option; or things to look at ([shows]). */
 data class Ask(val ask: String, val many: Boolean, val options: List<Question.Option>, val shows: List<Show> = emptyList())
 
-/** A mockup or a text to look at: a file of the library, or a short text, read in place. */
-data class Show(val file: Int, val name: String, val look: Look, val text: String) {
-    /** [ELSEWHERE]: in the whole assistant's reader; [GONE]: changed or deleted since. */
-    enum class Look { PICTURE, TEXT, ELSEWHERE, GONE }
+/** A mockup or a text to look at: a file of the library, or a short text, read in place. [content] changes when the same file is sent again. */
+data class Show(val file: Int, val name: String, val look: Look, val text: String, val content: String) {
+    /** [ELSEWHERE]: in the whole assistant's reader. */
+    enum class Look { PICTURE, TEXT, ELSEWHERE }
 }
 
 /** What is said of one [Show]: it suits the person, or what to change; [ok] is null until they say. */
@@ -84,9 +84,8 @@ internal fun question(o: JSONObject): Question? {
 private fun show(o: JSONObject) = Show(o.optInt("file"), o.optString("name"), when (o.optString("look")) {
     "image" -> Show.Look.PICTURE
     "text" -> Show.Look.TEXT
-    "gone" -> Show.Look.GONE
     else -> Show.Look.ELSEWHERE
-}, o.optString("text"))
+}, o.optString("text"), o.optString("v"))
 
 private fun options(o: JSONObject, best: (String) -> Boolean): List<Question.Option> {
     val all = o.optJSONObject("options") ?: return emptyList()

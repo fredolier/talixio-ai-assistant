@@ -151,7 +151,6 @@
     <string name="to_change">To change</string>
     <string name="what_to_change">What to change</string>
     <string name="full_screen">Look at %1$s full screen</string>
-    <string name="show_gone">It was changed or deleted since. Ask to see it again.</string>
     <string name="show_unread">This picture cannot be read.</string>
     <string name="needs_you">Talia needs you</string>
     <string name="news_channel">What waits for you</string>

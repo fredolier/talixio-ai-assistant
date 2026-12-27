@@ -17,6 +17,8 @@ final class PlainAsk
     private const LETTERS = ['A', 'B', 'C', 'D'];
     /** What is asked to be looked at: only the person says that it suits them. */
     private const TO_LOOK_AT = '/\b(?:maquettes?|mock-?ups?|wireframes?|storyboards?|(?:valid|approuv|approv|relire|relis|review|look at|regard)\w*.{0,60}\b(?:design|écrans?|screens?|captures?|screenshots?|pages?|textes?|texts?|visuel|drafts?|brouillons?))/iu';
+    private const CHANGED = 'It was changed or deleted since: look at it again.';
+    private const SHOW_AGAIN = 'What you showed me was changed or deleted since: nothing of it is approved. Send it again, then ask me again.';
     private const MOVED = 'This session has moved on since: read what it asks now.';
 
     /** Written for a developer: code, names of files and settings, internal numbers, the words of git. */
@@ -43,6 +45,28 @@ final class PlainAsk
 
     /** It asks the person to look at a mockup, a screen or a text: never approved in their place, but by a rule they confirmed. */
     public static function toLookAt(array $s, string $before = ''): bool { return (bool)preg_match(self::TO_LOOK_AT, trim((string)($s['question'] ?? '')) . "\n" . self::asking((string)$s['last_message']) . "\n" . self::asking($before)); }
+
+    /**
+     * This turn waits for the person to look at something: its words say so, or it sent them a file since their last words. A
+     * screenshot sent as a proof costs a question too many; a mockup approved without them costs more.
+     */
+    public function toSee(array $s): bool { return self::toLookAt($s, $this->before((string)$s['id'])) || $this->app->agentFiles()->toLookAt((string)$s['id']) !== []; }
+
+    /** The same for an objective, where a file sent by a message that asks nothing and names no mockup is the proof of the work. */
+    public function toSeeFirst(array $s): bool
+    {
+        return $this->toSee($s) && (self::toLookAt($s, $this->before((string)$s['id'])) || (string)($s['question'] ?? '') !== '' || self::asking((string)$s['last_message']) !== '' || preg_match(self::TO_LOOK_AT, (string)$s['last_message']));
+    }
+
+    /** Does this rule of the person speak of what is looked at? Any other one approves no mockup. */
+    public static function ruleToLook(string $rule): bool { return (bool)preg_match(self::TO_LOOK_AT, $rule); }
+
+    /** One of the things to look at is no longer what was sent: nothing can be approved, only seen again. */
+    private function gone(array $asks): bool
+    {
+        foreach ($asks as $a) foreach ($a['shows'] ?? [] as $f) if ($this->app->agentFiles()->look($f) === null) return true;
+        return false;
+    }
 
     /** The part of a turn that asks: the question said apart with its options, else the end of the message. */
     public static function asked(array $s, string $before = ''): string
@@ -120,6 +144,7 @@ final class PlainAsk
     {
         $p = $this->app->pilot()->boardSuggestion((string)$s['id'], (int)$s['seq']);
         if ($asks = $p['asks'] ?? []) {
+            if ($this->gone($asks)) return ['ask' => I18n::t($this->app, 'What it showed you was changed or deleted since.'), 'options' => ['B' => I18n::t($this->app, 'Ask to see it again')], 'recommended' => 'B', 'step' => 1, 'of' => 1, 'own' => false, 'form' => null];
             $i = min(count($p['said'] ?? []), count($asks) - 1); $n = count($asks); $options = [];
             foreach ($asks[$i]['options'] as $k => $o) $options[self::key($i, $k, $n)] = $o['say'];
             $rest = $i === 0 && !empty($p['rest']) ? ' ' . I18n::t($this->app, '(It settles the technical points itself.)') : ''; // what goes with the answer is said before it
@@ -161,7 +186,7 @@ final class PlainAsk
         $t = fn(string $x) => I18n::t($this->app, $x);
         if (!$asks) return ['ask' => $t('It has finished what it was doing, and tells it in technical words.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => null];
         $before = $this->before((string)$s['id']);
-        if (self::toLookAt($s, $before)) return ['ask' => $t('It asks you to approve something it made, in technical words.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
+        if ($this->toSee($s)) return ['ask' => $t('It asks you to approve something it made, in technical words.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
         if (Pilot::sensitive(self::recommends($s, $before))) return ['ask' => $t('It asks you something in technical words, which may touch what you always decide.'), 'options' => ['B' => $t('Ask it to say it simply')], 'recommended' => 'B'];
         return ['ask' => $t('It asks for your opinion on a technical point.'), 'options' => ['A' => $t('Let it do what it recommends'), 'B' => $t('Ask it to say it simply')], 'recommended' => 'A'];
     }
@@ -185,6 +210,10 @@ final class PlainAsk
             // these words answer no question: they teach nothing
             return $hub->command($session, 'reply', $again ? I18n::t($this->app, $key[2] === 'A' ? self::SETTLE : self::AGAIN) : $text, meta: $again ? ['plain' => true] : [], seq: (int)$s['seq']) + ['next' => false];
         }
+        if ($this->gone($asks)) {
+            if ($text !== 'B') throw new \InvalidArgumentException(self::CHANGED);
+            return $hub->command($session, 'reply', I18n::t($this->app, self::SHOW_AGAIN), meta: ['plain' => true], seq: (int)$s['seq']) + ['next' => false];
+        }
         $n = count($asks); $i = count($p['said'] ?? []);
         if ($key && $key[1] !== '' && (int)$key[1] !== $i + 1) throw new \InvalidArgumentException(self::MOVED);
         if ($n > 1 && $i === 0 && preg_match('/^\s*1\s*[).:-].*\s2\s*[).:-]/s', $text)) return $hub->command($session, 'reply', $text, seq: (int)$s['seq']) + ['next' => false]; // all answered at once
@@ -198,7 +227,7 @@ final class PlainAsk
     /**
      * Every question left, at once, for a screen that has room (1.310.0): null when there is a single one, answered by a touch. What is
      * recommended is ticked beforehand, except where the words say that it touches what the person always decides.
-     * @return ?list<array{ask: string, many: bool, options: array<string,string>, recommended: list<string>, shows: list<array{file:int,name:string,look:string,text:string}>}>
+     * @return ?list<array{ask: string, many: bool, options: array<string,string>, recommended: list<string>, shows: list<array{file:int,name:string,look:string,text:string,v:string}>}>
      */
     private function form(array $asks, string $rest): ?array
     {
@@ -206,7 +235,7 @@ final class PlainAsk
         $files = $this->app->agentFiles();
         return array_map(fn($a, $i) => ['ask' => $a['ask'] . ($i ? '' : $rest), 'many' => !empty($a['many']), 'options' => array_combine(array_slice(self::LETTERS, 0, count($a['options'])), array_column($a['options'], 'say')),
             'recommended' => array_values(array_map(fn($k) => self::LETTERS[$k], array_filter(self::best($a), fn($k) => self::advisable($a['options'][$k]['say'])))),
-            'shows' => array_map(fn($f) => $files->look($f) ?? ['file' => 0, 'name' => AgentFiles::title($f['name']), 'look' => 'gone', 'text' => ''], $a['shows'] ?? [])], $asks, array_keys($asks));
+            'shows' => array_values(array_filter(array_map($files->look(...), $a['shows'] ?? [])))], $asks, array_keys($asks));
     }
 
     /** What is recommended of one question: its first choice, or the boxes to tick. @return int[] */
@@ -241,8 +270,8 @@ final class PlainAsk
             $ok = $marks[$i]['ok'] ?? null; $text = is_string($marks[$i]['text'] ?? null) ? mb_substr(trim($marks[$i]['text']), 0, self::MAX_WORDS) : '';
             if (!is_bool($ok)) throw new \InvalidArgumentException('An answer is missing.');
             if (!$ok && $text === '') throw new \InvalidArgumentException('Say what to change.');
-            if ($this->app->agentFiles()->look($f) === null) throw new \InvalidArgumentException('It was changed or deleted since: look at it again.');
-            $out[] = "« {$f['name']} » : " . I18n::t($this->app, $ok ? 'it suits me' : 'to change') . ($text === '' ? '' : ($ok ? ', ' : ' : ') . $text);
+            if ($this->app->agentFiles()->look($f) === null) throw new \InvalidArgumentException(self::CHANGED);
+            $out[] = '« ' . AgentFiles::quoted($f['name']) . ' » : ' . I18n::t($this->app, $ok ? 'it suits me' : 'to change') . ($text === '' ? '' : ($ok ? ', ' : ' : ') . $text);
         }
         return implode("\n   ", $out);
     }

@@ -18,6 +18,7 @@ final class AgentFiles
     private const TEXTS = ['md', 'txt'];
     /** A text up to this many characters is read in place. */
     private const SHORT = 6000;
+    private const QUOTED = 80;
     /** What a mission shows: the newest ones. */
     private const SHOWN = 12;
 
@@ -74,7 +75,7 @@ final class AgentFiles
     /**
      * How one of them is looked at: a picture full screen, a short text in place, anything else in the assistant's reader.
      * null when it is gone or is no longer the one that was sent.
-     * @param array{id:int,name:string,v:string} $file @return ?array{file:int,name:string,look:string,text:string}
+     * @param array{id:int,name:string,v:string} $file @return ?array{file:int,name:string,look:string,text:string,v:string} v: for its address, so that a screen that shows an older one reads it again
      */
     public function look(array $file): ?array
     {
@@ -83,11 +84,14 @@ final class AgentFiles
         $ext = strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)); $text = '';
         $look = in_array($ext, self::PICTURES, true) ? 'image' : 'open';
         if (in_array($ext, self::TEXTS, true) && (int)$f['size'] <= self::SHORT * 4 && mb_check_encoding($text = (string)file_get_contents((string)$f['path']), 'UTF-8') && mb_strlen($text) <= self::SHORT) $look = 'text';
-        return ['file' => (int)$f['id'], 'name' => self::title((string)$f['name']), 'look' => $look, 'text' => $look === 'text' ? $text : ''];
+        return ['file' => (int)$f['id'], 'name' => self::title((string)$f['name']), 'look' => $look, 'text' => $look === 'text' ? $text : '', 'v' => substr($file['v'], 0, 12)];
     }
 
     /** « accueil-mobile_v2.png »: « accueil mobile v2 ». */
     public static function title(string $name): string { return trim((string)preg_replace('/[-_\s]+/u', ' ', pathinfo($name, PATHINFO_FILENAME))) ?: $name; }
+
+    /** A name chosen by an agent, inside the person's words: short, and closed by the quotes around it. */
+    public static function quoted(string $name): string { return mb_substr(trim((string)preg_replace('/[«»"“”\p{C}]+/u', ' ', $name)), 0, self::QUOTED); }
 
     private static function byAgent(array $f): bool { return $f['changed_by'] === 'agent' && empty($f['note']); }
 

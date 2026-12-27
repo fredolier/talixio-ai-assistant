@@ -605,7 +605,6 @@ window.I18N.fr = {
   "Next": "Suivant",
   "Look at {name} full screen": "Regarder {name} en plein écran",
   "Open in the assistant": "Ouvrir dans l'assistant",
-  "It was changed or deleted since. Ask to see it again.": "Elle a changé ou a été supprimée depuis. Demandez à la revoir.",
   "It suits me": "Ça me va",
   "To change": "À changer",
   "What to change": "Ce qu'il faut changer",

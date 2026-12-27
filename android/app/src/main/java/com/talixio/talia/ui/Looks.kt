@@ -64,7 +64,6 @@ fun Shows(shows: List<Show>, marks: List<Mark>, picture: suspend (Int) -> Bitmap
                 Show.Look.PICTURE -> Picture(s, picture) { full = i }
                 Show.Look.TEXT -> Column(Modifier.fillMaxWidth().clip(Shape.card).background(Ink.calm).padding(16.dp)) { Details(s.text, address) }
                 Show.Look.ELSEWHERE -> Press(stringResource(R.string.open_assistant), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri("$address/#file/${s.file}") }
-                Show.Look.GONE -> Say(stringResource(R.string.show_gone), style = Type.small, color = Ink.quiet)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f)) { Tick(stringResource(R.string.suits_me), mark.ok == true, false, false) { onMark(i, mark.copy(ok = true)) } }
@@ -88,9 +87,9 @@ private fun What(s: Show, mark: Mark, onMark: (Mark) -> Unit) {
     Field(mark.text, "$hint, ${s.name}", hint, KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), {}) { onMark(mark.copy(text = it)) }
 }
 
-/** null while it is read; read once for each file. */
+/** null while it is read; read again when the same file was sent anew. */
 @Composable
-private fun read(s: Show, picture: suspend (Int) -> Bitmap?) = produceState<Result<Bitmap?>?>(null, s.file) { value = Result.success(picture(s.file)) }
+private fun read(s: Show, picture: suspend (Int) -> Bitmap?) = produceState<Result<Bitmap?>?>(null, s.file, s.content) { value = null; value = Result.success(picture(s.file)) }
 
 @Composable
 private fun Picture(s: Show, picture: suspend (Int) -> Bitmap?, onOpen: () -> Unit) {
@@ -114,8 +113,8 @@ private fun FullScreen(s: Show, place: String, mark: Mark, picture: suspend (Int
         if (b == null) Say(stringResource(if (r == null) R.string.reading else R.string.show_unread), Modifier.padding(20.dp), color = Ink.quiet)
         else {
             val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val tall = w * b.height / b.width
-            var scale by remember(s.file) { mutableStateOf(1f) }
-            var at by remember(s.file) { mutableStateOf(Offset.Zero) }
+            var scale by remember(s.file, s.content) { mutableStateOf(1f) }
+            var at by remember(s.file, s.content) { mutableStateOf(Offset.Zero) }
             /** Larger or smaller around [around], then moved; never out of sight. */
             fun move(around: Offset, by: Float, pan: Offset) {
                 val to = (scale * by).coerceIn(1f, LARGEST); val o = around - (around - at) * (to / scale) + pan
@@ -123,8 +122,8 @@ private fun FullScreen(s: Show, place: String, mark: Mark, picture: suspend (Int
                 at = Offset(o.x.coerceIn(w - w * to, 0f), o.y.coerceIn(minOf(0f, h - tall * to), 0f))
             }
             Image(b.asImageBitmap(), s.name, Modifier.fillMaxSize()
-                .pointerInput(s.file) { detectTransformGestures { around, pan, zoom, _ -> move(around, zoom, pan) } }
-                .pointerInput(s.file) { detectTapGestures(onDoubleTap = { move(it, if (scale > 1f) 1f / scale else CLOSER, Offset.Zero) }) }
+                .pointerInput(s.file, s.content) { detectTransformGestures { around, pan, zoom, _ -> move(around, zoom, pan) } }
+                .pointerInput(s.file, s.content) { detectTapGestures(onDoubleTap = { move(it, if (scale > 1f) 1f / scale else CLOSER, Offset.Zero) }) }
                 .wrapContentHeight(Alignment.Top, unbounded = true)
                 .graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); scaleX = scale; scaleY = scale; translationX = at.x; translationY = at.y },
                 contentScale = ContentScale.FillWidth)

@@ -26,6 +26,7 @@ final class GoalMerge
         if (!in_array($r['state'] ?? '', GoalReview::MADE, true) || $this->hub->wroteSince((string)$g['session'], (int)($r['from'] ?? 0)) || !$this->allowed($g)) return false;
         $s = $this->hub->get((string)$g['session']);
         if (!$s || in_array($s['state'], ['ended', 'stopped'], true)) return false;
+        if ($this->app->plainAsk()->toSeeFirst($s)) return false; // a mockup or a text waits for the person: so does its merge
         $this->keep($g, ['state' => 'asked', 'at' => time(), 'said' => mb_substr($said, 0, GoalReview::MAX_SAID)], 'merging');
         $this->hub->log($s['id'], 'assistant', 'notice', $this->t('Its merge is asked: this project allows it.'));
         $this->hub->say($s, self::ASK, once: false);

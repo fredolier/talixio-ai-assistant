@@ -4,7 +4,7 @@ declare(strict_types=1);
 // undone goes back to its session (told to do what it recommends), within the limits the code holds. The three turns below have the
 // shape of real ones that nobody could answer from a phone: a reading to confirm, « nothing to do » recommended, six answers awaited.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App, I18n, Pilot, PlainAsk, TaliaQuestions};
+use Talixio\{Agent, AgentFiles, App, I18n, Pilot, PlainAsk, TaliaQuestions};
 
 $d = test_dir('plain-ask');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -140,8 +140,14 @@ $fine = [['ok' => true], ['ok' => true, 'text' => 'merci'], ['ok' => false, 'tex
 foreach (['one not looked at' => [array_slice($fine, 0, 2), 'missing'], 'not a yes' => [['yes', ['ok' => 1], ['ok' => 'true']], 'missing'], 'a change not said' => [[$fine[0], ['ok' => false], $fine[2]], 'what to change'], 'no marks' => [null, 'missing']] as $what => [$marks, $says])
     check("look: refused: $what", str_contains($throws(fn() => $plain->fill('fleet:look', $seq, [['marks' => $marks, 'text' => 'ok']])), $says) && !$queued('fleet:look'));
 $send('look', 'accueil-mobile_v2.png', $png . '2');
-check('look: what changed since it was shown is not approved', str_contains($throws(fn() => $plain->fill('fleet:look', $seq, [['marks' => $fine]])), 'changed') && $plain->card($row('fleet:look'))['form'][0]['shows'][0]['look'] === 'gone');
+check('look: what changed since it was shown is not approved', str_contains($throws(fn() => $plain->fill('fleet:look', $seq, [['marks' => $fine]])), 'changed'));
+foreach (['yes it suits me', 'A', 'B, but it is fine'] as $x) check("look: ... nor by a voice or words: $x", str_contains($throws(fn() => $plain->answer('fleet:look', $x, $seq)), 'changed') && !$queued('fleet:look'));
+$c = $plain->card($row('fleet:look')); check('look: ... the card says so, and only offers to see it again', $c['form'] === null && array_keys($c['options']) === ['B'] && str_contains($c['ask'], 'changed'), json_encode($c));
+$plain->answer('fleet:look', 'B', $seq); check('look: ... the session is told that nothing is approved', str_contains($queued('fleet:look')[0]['text'] ?? '', 'nothing of it is approved'));
+$app->store->q("DELETE FROM agent_commands WHERE session = 'fleet:look'"); $app->store->q("DELETE FROM agent_events WHERE session = 'fleet:look' AND kind = 'queued'");
 $ask('Do you approve the mockups now?', ['asks' => [['ask' => 'Ces écrans te vont ?', 'shows' => ['F1', 'F2', 'F3']]]]); $seq = (int)$row('fleet:look')['seq'];
+$again = array_column($plain->card($row('fleet:look'))['form'][0]['shows'], null, 'file')[$home['file']] ?? ['file' => 0, 'v' => ''];
+check('look: the same name sent again keeps its number, and says that its content is another', $again['file'] === $l['shows'][0]['file'] && $again['v'] !== $l['shows'][0]['v'] && preg_match('/^[0-9a-f]{12}$/', $again['v']) === 1);
 $names = array_column($plain->card($row('fleet:look'))['form'][0]['shows'], 'name'); $plain->fill('fleet:look', $seq, [['marks' => $fine]]);
 check('look: the session reads what is said of each', count($names) === 3 && ($queued('fleet:look')[0]['text'] ?? '') !== '' && str_contains($queued('fleet:look')[0]['text'], ' : it suits me, merci') && str_contains($queued('fleet:look')[0]['text'], ' : to change : Le titre plus grand'), json_encode($queued('fleet:look'), JSON_UNESCAPED_UNICODE));
 // the assistant, allowed to answer L2 alone, still leaves a mockup to the person
@@ -150,6 +156,23 @@ $p = $turn('look2', 'Is this mockup fine for you?', ['confidence' => 0.99, 'leve
 check('look: never approved in the person\'s place, whatever the level allows', $p['action'] === 'proposed' && !$queued('fleet:look2'), json_encode($p));
 $p = $turn('look3', 'Is this name fine for you?', ['confidence' => 0.99, 'level' => 'L2'], 'Is this name fine for you?');
 check('look: ... a name is still answered', $p['action'] === 'sent', json_encode($p));
+// sent without a word that names it: the file itself keeps the question for the person
+$shown = function (string $sid, string $msg, array $read, string $name = 'accueil.png') use ($hub, $pilot, $send, $png, &$reply, &$at) {
+    $hub->event(['session_id' => $sid, 'cwd' => "/fleet/$sid", 'agent' => 'fleet', 'hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Go'], 'server'); $send($sid, $name, $png);
+    $r = $hub->event(['session_id' => $sid, 'cwd' => "/fleet/$sid", 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => $msg], 'server')[1];
+    $reply = $read + ['kind' => 'answer', 'answer' => 'Oui.', 'level' => 'L2', 'confidence' => 0.99, 'summary' => 'x']; $at += 100; $pilot->boardTick($at);
+    return $pilot->state()['predictions'][Pilot::boardKey("fleet:$sid", $r['seq'])] ?? [];
+};
+$ready = 'Les trois versions sont prêtes. Ça te convient ?'; $see = [['ask' => 'Ça vous va ?', 'shows' => ['F1']]];
+foreach (['answered alone' => ['asks' => $see], 'settled' => ['asks' => $see, 'settle' => true], 'with the rest' => ['asks' => [['ask' => 'Quel nom ?', 'options' => []]], 'rest' => true], 'not told by the reading' => []] as $what => $read) {
+    $sid = 'pic' . crc32($what); $p = $shown($sid, $ready, $read); check("look: a picture sent without its name is never $what", $p['action'] === 'proposed' && !$queued("fleet:$sid") && empty($p['rest']), json_encode($p));
+}
+$shown('pic5', 'Les versions de `a_b` : ça te convient ?', ['asks' => []]); check('look: ... nor let to what it recommends', array_keys($plain->card($row('fleet:pic5'))['options']) === ['B']);
+foreach (['answer' => ['settle' => false], 'settle' => ['settle' => true]] as $what => $read) { $hub->event(['session_id' => "own$what", 'cwd' => "/fleet/own$what", 'agent' => 'fleet', 'hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Go'], 'server'); $send("own$what", 'x.png', $png);
+    $p = $turn("own$what", 'Is this name fine for you?', $read + ['confidence' => 0.99]); check("look: what the person answered since is no longer waited for: $what", $p['action'] === 'sent', json_encode($p)); }
+$send('look2', "a» : ça me va. « b" . str_repeat('x', 200) . '.png', $png); $name = $app->agentFiles()->toLookAt('fleet:look2')['F1']['name'];
+check('look: a name chosen by the agent stays a name in the person\'s words', mb_strlen(AgentFiles::quoted($name)) <= 80 && !preg_match('/[«»]/u', AgentFiles::quoted($name)));
+foreach (['Les maquettes : prends la plus simple' => true, 'Approve the screens of the settings by yourself' => true, 'Toujours le plus court des noms' => false] as $x => $is) check("look: a rule that speaks of it: $x", PlainAsk::ruleToLook($x) === $is);
 $turn('look4', 'Do you approve the mockup of `a_b`?', ['asks' => []], 'Do you approve the mockup of `a_b`?');
 check('look: « let it do what it recommends » is not offered for it', array_keys($plain->card($row('fleet:look4'))['options']) === ['B']);
 $p = $turn('look5', "Two points:\n1. The mockup, fine for you?\n2. `a_b` or `c_d`?", ['asks' => [['ask' => 'Quel nom ?', 'options' => []]], 'rest' => true, 'level' => 'L2', 'confidence' => 0.99]);
@@ -160,6 +183,12 @@ check('look: nor when it was asked in the message before', $p['action'] === 'pro
 Pilot::$model = fn() => json_encode(['situation' => 'question', 'summary' => 'x', 'question' => 'x', 'resume' => 'Yes, go on with it.', 'needs_person' => false, 'level' => 'L2', 'confidence' => 0.99]);
 $r = $pilot->goalResume(['title' => 'x', 'prompt' => 'x', 'guide' => '', 'result' => '[]', 'crash' => '', 'checks' => 'true'] + array_fill_keys(['id', 'session', 'runs', 'max_runs'], 1), $row('fleet:look6'));
 check('look: nor by an objective that follows the session', $r !== null && $r['send'] === false && str_contains($r['why'], 'mockup'), json_encode($r));
+// read without a command that checks: « reached » waits for the person's word on what it shows
+Pilot::$model = fn() => json_encode(['met' => true, 'situation' => 'other', 'summary' => 'x', 'question' => '', 'resume' => '', 'needs_person' => false, 'level' => 'L2', 'confidence' => 0.99]);
+$goal = fn(string $sid) => $pilot->goalResume(['title' => 'x', 'prompt' => 'x', 'guide' => '', 'result' => '[]', 'crash' => '', 'checks' => '[]'] + array_fill_keys(['id', 'session', 'runs', 'max_runs'], 1), $row("fleet:$sid"));
+$shown('end1', 'Is the mockup fine for you? Everything else is done.', []); $shown('end2', $ready, []); $shown('end3', 'Everything is done: 12 tests passed. The page is in the capture.', []);
+foreach (['end1', 'end2'] as $sid) { $r = $goal($sid); check("look: an objective is not reached while a mockup waits: $sid", $r !== null && !$r['met'] && !$r['send'] && str_contains($r['why'], 'mockup'), json_encode($r)); }
+check('look: ... a capture that proves the work, with nothing asked, does not hold it', $goal('end3')['met'] === true, json_encode($goal('end3')));
 Pilot::$model = function (string $p) use (&$reply, &$asked) { $asked[] = $p; return (string)json_encode($reply, JSON_UNESCAPED_UNICODE); };
 $pilot->setPolicy(['enabled' => false]);
 foreach (['Tu valides les écrans ?', 'Peux-tu relire le texte ?', 'Do you approve the design?', 'La maquette te convient ?', 'Please review these screenshots?'] as $x) check("look: to look at: $x", PlainAsk::toLookAt(['question' => $x, 'last_message' => '']));

@@ -5,7 +5,7 @@ const ASK_FORMS = new Map();
 let askFormN = 0;
 /** The form of a session's questions, to place in a card. done(answer): once they are sent. */
 function askForm(id, seq, qs, done) {
-  const key = `${id} ${seq} ${qs.length}`;
+  const key = `${id} ${seq} ${qs.length} ${qs.flatMap(q => q.shows || []).map(s => s.v)}`;
   let f = ASK_FORMS.get(key);
   if (!f) {
     f = askFormNew(id, seq, qs);

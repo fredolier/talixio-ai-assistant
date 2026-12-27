@@ -142,7 +142,7 @@ fun QuestionCard(q: Question, onChoose: (String) -> Unit) = Column(verticalArran
 /** Every question left on one card, what is advised ticked, sent together once each has its answer. */
 @Composable
 fun FormCard(q: Question, free: Boolean, picture: suspend (Int) -> Bitmap?, address: String, onSend: (List<Filled>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    val on = "${q.session} ${q.seq} ${q.form.size}"
+    val on = "${q.session} ${q.seq} ${q.form.size} ${q.form.flatMap { it.shows }.joinToString { it.content }}"
     // one text per question: the keys ticked, one letter each; and the words
     var ticked by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.map { a -> a.options.filter { it.recommended }.joinToString("") { it.key } })) }
     var words by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.map { "" })) }

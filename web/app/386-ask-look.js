@@ -1,13 +1,13 @@
 // Mockups and texts an agent asks you to look at, inside its form (1.311.0).
 // A picture is seen full screen, a short text in place, the rest in the reader; for each one « it suits me », or what to change.
+// ?v= is its content: the same name sent again keeps its address, and a page left open would show the older picture.
 const ASK_ZOOM = [100, 150, 200, 300, 400];
 /** The things of one question. n: what makes the names of its choices unique in the page. */
 function askShows(shows, n) {
   return shows.map((f, i) => {
-    const see = f.look === 'image' ? `<button type="button" class="ask-pic" data-look="${i}" aria-label="${esc(t('Look at {name} full screen', { name: f.name }))}"><img src="api/files/${+f.file}/thumb" alt="" loading="lazy">${icon('maximize')}</button>`
+    const see = f.look === 'image' ? `<button type="button" class="ask-pic" data-look="${i}" aria-label="${esc(t('Look at {name} full screen', { name: f.name }))}"><img src="api/files/${+f.file}/thumb?v=${esc(f.v)}" alt="" loading="lazy">${icon('maximize')}</button>`
       : f.look === 'text' ? `<div class="ask-text no-i18n" tabindex="0">${md(f.text)}</div>`
-      : f.look === 'open' ? `<a class="btn" href="#file/${+f.file}">${icon('external-link')}${esc(t('Open in the assistant'))}</a>`
-      : `<p class="muted small">${esc(t('It was changed or deleted since. Ask to see it again.'))}</p>`;
+      : `<a class="btn" href="#file/${+f.file}">${icon('external-link')}${esc(t('Open in the assistant'))}</a>`;
     const mark = (v, say) => `<label class="ask-o"><input type="radio" name="${esc(n)}-${i}" value="${v}"><span>${esc(say)}</span></label>`;
     return `<div class="ask-one" data-one="${i}"><b class="no-i18n">${esc(f.name)}</b>${see}
       <div class="ask-marks">${mark('ok', t('It suits me'))}${mark('change', t('To change'))}</div>${askSay(t('What to change'), 1, true)}</div>`;
@@ -48,7 +48,7 @@ function askFull(shows, at, mark) {
     el('out').disabled = !z; el('in').disabled = z === ASK_ZOOM.length - 1;
   };
   const show = to => {
-    n = to; const f = pics[n]; img.src = `api/files/${+f.file}/file/${encodeURIComponent(f.name)}`; img.alt = f.name;
+    n = to; const f = pics[n]; img.src = `api/files/${+f.file}/file/${encodeURIComponent(f.name)}?v=${f.v}`; img.alt = f.name;
     d.querySelector('b').textContent = f.name; el('n').textContent = pics.length > 1 ? `${n + 1}/${pics.length}` : '';
     el('prev').disabled = !n; el('next').disabled = n === pics.length - 1; size(0); box.scrollTop = 0;
   };

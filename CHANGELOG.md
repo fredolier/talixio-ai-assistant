@@ -6,8 +6,10 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 ## 1.311.0 (2026-12-27)
 - **Mockups and texts to approve are looked at right in the question**, in *To handle*, *Projects*, the session and Talia, on the web and in the Android app. A picture opens full screen: scroll it, make it
   larger, then « It suits me » or « To change » with a remark, typed or dictated. A short text is read in place. A long document or a page opens in the assistant, on the right file, with one touch.
-- Each thing gets its own answer, and all of them go to the agent together. If a mockup was changed since you opened it, your answer is not sent: you are asked to look again.
-- **The assistant never approves a mockup or a text for you**, whatever you let it answer by itself. Only a rule you confirmed can do it.
+- Each thing gets its own answer, and all of them go to the agent together. If a mockup was changed since you opened it, your answer is not sent, spoken or
+  written: you are offered to see it again. A second version sent under the same name is always the one shown.
+- **The assistant never approves a mockup or a text for you**, whatever you let it answer by itself. Only a rule you confirmed that speaks of mockups, screens
+  or texts can do it. As soon as an agent sends you a file, its question comes to you. An objective is not reached, and its work is not merged, while a mockup waits for you.
 
 ## 1.310.0 (2026-12-27)
 - **Several questions of an agent are one small form**: one choice, boxes to tick, or your own words, typed or dictated. What is recommended is already ticked; a deletion, a payment

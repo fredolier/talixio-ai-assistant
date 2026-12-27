@@ -31,6 +31,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.310.0): a small form when there are several questions, sent at once, drawn from structured questions, never from an agent's HTML.
 - Done (1.311.0): mockups and texts looked at in the question, full screen, « it suits me » or « to change » with a remark for each; a long document opened in the assistant.
 - Left on mockups: drawing on the picture to show what to change; the version before beside the new one. A page (HTML) opens in the assistant, never inside a question.
+- Known: any file sent since the person's last words brings the next question to them, a proof included; to measure on real sessions, then tell the two apart by what the session declares.
 - Left: an objective's question is in plain words but keeps its free answer; not measured on real sessions yet.
 - Known: a Talia for Android older than 1.308.0 does not say which turn it answers; a single question left open on it may answer the next one, until the app is updated.
 
