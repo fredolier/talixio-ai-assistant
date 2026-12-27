@@ -64,6 +64,29 @@ class EndOfSpeech {
     }
 }
 
+/** One sentence as it is heard, piece by piece. The sound stays in memory. */
+class Sentence {
+    private val all = ShortArray(EndOfSpeech.SAMPLE_RATE * EndOfSpeech.LONGEST_MS / 1000 + PIECE)
+    private var n = 0
+    private val end = EndOfSpeech()
+    private var state = EndOfSpeech.State.GOING_ON
+    val level get() = end.level
+
+    /** The next [got] samples of [piece], [PIECE] at most; false once the sentence is over. */
+    fun add(piece: ShortArray, got: Int): Boolean {
+        piece.copyInto(all, n, 0, got)
+        n += got
+        state = end.feed(piece, got)
+        return state == EndOfSpeech.State.GOING_ON && n + PIECE <= all.size
+    }
+
+    /** The sound, null when nothing was said. [ended]: by a touch, sent as it is unless it was touched by mistake. */
+    fun wav(ended: Boolean): ByteArray? =
+        if (state == EndOfSpeech.State.NOTHING_SAID || !end.spoke && !(ended && n > EndOfSpeech.SAMPLE_RATE / 2)) null else Wav.of(all, n)
+
+    companion object { const val PIECE = 800 } // 50 ms
+}
+
 object Wav {
     private const val HEADER = 44
     private const val PCM_CHUNK = 16

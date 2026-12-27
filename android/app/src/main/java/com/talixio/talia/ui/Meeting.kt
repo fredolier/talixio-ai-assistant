@@ -51,7 +51,7 @@ private const val LOOK = 10_000L
 @Composable
 fun Meeting(m: TaliaModel) {
     val now = MeetingService.now
-    val left = remember(now) { now == null && MeetingService.left(m.getApplication()) }
+    val left = remember(now) { now == null && MeetingService.left(m.app) }
     // while the summary is made and the person looks
     LaunchedEffect(now?.stage) { while (m.session.summary > 0 && (m.summary == null || m.summary?.state == Summary.State.WORKING)) { try { m.readSummary() } catch (e: IOException) { /* the next look */ }; delay(LOOK) } }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp), Arrangement.spacedBy(16.dp)) {
@@ -124,7 +124,7 @@ private const val LONGEST_NAME = 30
 @Composable
 private fun ColumnScope.Left(m: TaliaModel, trouble: String) {
     var sure by remember { mutableStateOf(false) }
-    val other = remember { MeetingService.elsewhere(m.getApplication()) }
+    val other = remember { MeetingService.elsewhere(m.app) }
     Middle(stringResource(R.string.meeting_left), listOf(trouble, stringResource(if (other) R.string.meeting_other else R.string.meeting_left_more)))
     if (!other) Press(stringResource(R.string.send_kept), Modifier.fillMaxWidth(), enabled = m.online, onClick = m::sendMeeting)
     Press(stringResource(if (sure) R.string.meeting_drop_sure else R.string.meeting_drop), Modifier.fillMaxWidth(), Look.QUIET) { if (sure) m.discardMeeting() else sure = true }

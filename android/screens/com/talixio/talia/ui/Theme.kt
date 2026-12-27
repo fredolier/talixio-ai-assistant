@@ -30,16 +30,12 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,7 +43,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.talixio.talia.R
 
-// The Talixio design system (web/public/app.css) for the phone: its dark colours, its type scale, its shapes.
+// The Talixio design system (web/public/app.css) for the phone and the PC: its dark colours, its type scale, its shapes.
 
 object Ink {
     val background @Composable get() = colorResource(R.color.background)
@@ -66,8 +62,6 @@ object Ink {
     val done @Composable get() = colorResource(R.color.status_done)
 }
 
-@OptIn(ExperimentalTextApi::class)
-private fun geist(w: FontWeight) = Font(R.font.geist, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
 private val Geist = FontFamily(geist(FontWeight.Normal), geist(FontWeight.Medium), geist(FontWeight.SemiBold))
 
 private fun type(size: Int, line: Int, w: FontWeight = FontWeight.Normal) =

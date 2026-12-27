@@ -20,7 +20,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Listening for « Talia » (J6-1, 1.164.0): a foreground service, on only when the user turns it on in Talia's settings,
@@ -71,15 +70,12 @@ class WakeService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun listen() {
-        val det = try { models() } catch (e: Exception) { null }
-        if (det == null) { say(R.string.wake_no_model); main.post { shutdown() }; return }
-        val threshold = getSharedPreferences(PREFS, MODE_PRIVATE).getFloat("threshold", 0.5f)
-        val patience = getSharedPreferences(PREFS, MODE_PRIVATE).getInt("patience", 1) // chunks in a row at the threshold
-        var inRow = 0
+        val word = try { Session(this).takeIf { it.paired }?.let { WakeModels.load(it.api, File(filesDir, "wake")) } } catch (e: Exception) { null }
+        if (word == null) { say(R.string.wake_no_model); main.post { shutdown() }; return }
         val chunk = ShortArray(WakeDetector.CHUNK)
         var rec: AudioRecord? = null
         var last = 0L
-        det.use {
+        word.detector.use {
             while (!stop) {
                 if (paused && SystemClock.elapsedRealtime() > resumeAt) paused = false // a minute at most without word
                 if (paused || MeetingService.recording || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -99,11 +95,9 @@ class WakeService : Service() {
                     got += n
                 }
                 if (got < chunk.size) continue
-                val score = try { det.feed(chunk) } catch (e: Exception) { say(R.string.wake_no_model); main.post { shutdown() }; break }
+                val said = try { word.heard(chunk) } catch (e: Exception) { say(R.string.wake_no_model); main.post { shutdown() }; break }
                 val now = SystemClock.elapsedRealtime()
-                inRow = if (score >= threshold) inRow + 1 else 0
-                if (inRow >= patience && now - last > 2000) {
-                    inRow = 0
+                if (said && now - last > 2000) {
                     last = now
                     paused = true
                     resumeAt = now + 60_000
@@ -113,30 +107,6 @@ class WakeService : Service() {
             }
             rec?.let { it.stop(); it.release() }
         }
-    }
-
-    /** The three models from the assistant, downloaded only when their sha256 changed. */
-    private fun models(): WakeDetector? {
-        val api = Session(this).takeIf { it.paired }?.api ?: return null
-        val info = api.wakeModels()
-        if (!info.optBoolean("available")) return null
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putFloat("threshold", info.optDouble("threshold", 0.5).toFloat())
-            .putInt("patience", info.optInt("patience", 1).coerceIn(1, 5)).apply()
-        val files = info.getJSONObject("files")
-        val dir = File(filesDir, "wake").apply { mkdirs() }
-        val bytes = HashMap<String, ByteArray>()
-        for (name in listOf("melspectrogram.onnx", "embedding_model.onnx", "talia.onnx")) {
-            val sha = files.getJSONObject(name).getString("sha256")
-            val f = File(dir, name)
-            var b = if (f.exists()) f.readBytes() else null
-            if (b == null || sha256(b) != sha) {
-                b = api.wakeModel(name)
-                if (sha256(b) != sha) throw IllegalStateException("$name does not match")
-                f.writeBytes(b)
-            }
-            bytes[name] = b
-        }
-        return WakeDetector(bytes["melspectrogram.onnx"]!!, bytes["embedding_model.onnx"]!!, bytes["talia.onnx"]!!)
     }
 
     /** « Talia » heard: Talia's screen, listening. Straight when Android lets it (« display over other apps »), else by a full-screen notice. */
@@ -172,8 +142,6 @@ class WakeService : Service() {
         const val HEARD = "talia_heard"
         const val PREFS = "talia_wake"
         @Volatile var running = false
-
-        fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
         fun start(c: Context) {
             Session(c).wake = true

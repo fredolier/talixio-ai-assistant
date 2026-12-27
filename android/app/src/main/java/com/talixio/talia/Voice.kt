@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
-/** Talia's voice: the phone's own. What is said waits its turn; [stop] forgets the rest. */
-class Voice(c: Context) {
+/** Talia's voice: the phone's own. */
+class Voice(c: Context) : Speaker {
     private val left = MutableStateFlow<Set<String>>(emptySet())
     private val number = AtomicInteger()
     @Volatile private var ready = false
@@ -42,8 +42,7 @@ class Voice(c: Context) {
 
     private fun over(id: String) = left.update { it - id }
 
-    /** Said after what is already being said. False when this phone cannot speak: the answer is on the screen. */
-    fun say(words: String): Boolean {
+    override fun say(words: String): Boolean {
         if (words.isBlank() || !ready) return false
         val id = "t" + number.incrementAndGet()
         left.update { it + id }
@@ -51,11 +50,10 @@ class Voice(c: Context) {
         return true
     }
 
-    /** Returns once all is said. */
-    suspend fun said() { left.first { it.isEmpty() } }
+    override suspend fun said() { left.first { it.isEmpty() } }
 
-    fun stop() { tts.stop(); left.value = emptySet() }
-    fun close() = tts.shutdown()
+    override fun stop() { tts.stop(); left.value = emptySet() }
+    override fun close() = tts.shutdown()
 
     private companion object {
         const val GOOGLE = "com.google.android.tts"

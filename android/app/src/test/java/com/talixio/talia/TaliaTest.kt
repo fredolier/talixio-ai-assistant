@@ -428,9 +428,9 @@ class TaliaTest {
 
     @Test fun `what a locked phone is still hearing is dropped when it is put down`() {
         putDownWhileHearing {
-            val hear = TaliaModel::class.java.getDeclaredMethod("hear", ByteArray::class.java, kotlin.coroutines.Continuation::class.java).apply { isAccessible = true }
+            val hear = Talk::class.java.getDeclaredMethod("hear", ByteArray::class.java, kotlin.coroutines.Continuation::class.java).apply { isAccessible = true }
             val said: suspend () -> Unit = { kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn { hear.invoke(talia, ByteArray(100), it) } }
-            TaliaModel::class.java.getDeclaredMethod("begin", Boolean::class.javaPrimitiveType, Function1::class.java).apply { isAccessible = true }.invoke(talia, false, said)
+            Talk::class.java.getDeclaredMethod("begin", Boolean::class.javaPrimitiveType, Function1::class.java).apply { isAccessible = true }.invoke(talia, false, said)
         }
         assertEquals(0, asked("/api/chat").size)
     }
@@ -573,7 +573,7 @@ class TaliaTest {
         answers("C'est noté.")
         assistant.on("/api/talia/hear", """{"text":"Note le rendez-vous"}""")
         open(paired = true); talia.session.again = false
-        val keep = TaliaModel::class.java.getDeclaredMethod("keep", ByteArray::class.java, String::class.java).apply { isAccessible = true }
+        val keep = Talk::class.java.getDeclaredMethod("keep", ByteArray::class.java, String::class.java).apply { isAccessible = true }
         calledLocked()
         keep.invoke(talia, ByteArray(100), ""); time()
         assertEquals(0, talia.kept.size)

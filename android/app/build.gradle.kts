@@ -48,6 +48,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    sourceSets["main"].java.srcDir("../screens") // the screens and the turn, shared with the PC (desktop/)
     // the screens' tests, on the computer that builds (Robolectric): its Android comes from the same mirror as the rest
     testOptions.unitTests {
         isIncludeAndroidResources = true
