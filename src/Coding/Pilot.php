@@ -392,7 +392,7 @@ final class Pilot
             . "a pull request, a function or an algorithm, a step's number or an internal code. Say what it changes for them, or for those who use the product.\n"
             . "summary: two short sentences at most: what the agent did or found.\n"
             . "asks: what is left for the user to decide, one entry per question, every one the agent still waits on, also those of its message before when it refers to them (never « your six answers » without the six questions); for next, one entry: whether to go on that way; [] when nothing is asked. "
-            . "ask: one short question. options: two or three, say: the choice and what it brings; the first is the one you recommend, the same as answer; of: the letter of the agent's own option it stands for, or \"\". "
+            . "ask: one short question. options: two or three, say: the choice and what it brings; the first is the one you recommend, the same as answer; of: the letter of the agent's own option it stands for, or \"\". When several choices can be taken together, many: true, and best: true on each one you recommend. No options when only their own words can answer. "
             . "When it touches a push, a merge, a deletion, a publication, money, an access or private data, cannot be undone or loosens a protection, the words say so and name what is touched, and the choice that changes nothing comes first.\n"
             . "settle: true when all it asks is technical (L1 to L3: how it understood the request, a choice inside the task, a detail of display, doing nothing), can be undone, and nothing above says otherwise: it is then told to do what it recommends, and the user is not asked. "
             . "When only some of its questions are like that, leave those out of asks and set rest: true. Never for what the user alone can know or approve: a mockup, a design or a text waiting for their approval is always asked.\n"
@@ -400,7 +400,7 @@ final class Pilot
             . "sources: the ids in brackets of what led to the answer (P1, R2, U1, T1…), the most decisive first; [] when it is your own judgement. Never call a priority or a rule something you cannot cite.\n"
             . "dropped: each line below the user's latest words that one of them sets aside, with the id of those words; [] when none does.\n"
             . 'Reply with JSON only: {"kind": "answer", "next" or "done", "summary": "…", "answer": "the reply to send to the agent, short, in the language of its message", "level": "L1".."L6", "topic": one of ' . implode(', ', Knowledge::TOPICS) . ', "confidence": 0.0-1.0, "rationale": "one sentence", "sources": ["P1"], "dropped": [{"id": "P1", "by": "U1"}], '
-            . '"asks": [{"ask": "…", "options": [{"say": "…", "of": "A"}, {"say": "…", "of": ""}]}], "settle": false, "rest": false}';
+            . '"asks": [{"ask": "…", "options": [{"say": "…", "of": "A"}, {"say": "…", "of": ""}], "many": false}], "settle": false, "rest": false}';
     }
 
     /** What a session's turn is decided from: the ranked sources, and the task and dossier the prompt shows (cited, never forgotten). */
@@ -596,6 +596,17 @@ final class Pilot
             if (empty($p['asks']) || isset($p['hit']) || count($p['said'] ?? []) !== $at) return [$s, null];
             $p['said'][] = $said;
             return [$s, $p['said']];
+        });
+    }
+
+    /** All of them at once (the form); false when another answer was given meanwhile. $had: how many had theirs. */
+    public function saidAll(string $session, int $seq, array $all, int $had): bool
+    {
+        return $this->mutate(function (array $s) use ($session, $seq, $all, $had) {
+            $k = self::boardKey($session, $seq);
+            if (count($s['predictions'][$k]['asks'] ?? []) !== count($all) || count($s['predictions'][$k]['said'] ?? []) !== $had || isset($s['predictions'][$k]['hit'])) return [$s, false];
+            $s['predictions'][$k]['said'] = $all;
+            return [$s, true];
         });
     }
 

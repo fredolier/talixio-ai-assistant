@@ -61,6 +61,20 @@ class AssistantApiTest {
         assertEquals(Gesture(4, "Pousser", "pc", "git push", ""), r.gesture)
     }
 
+    @Test fun `a form of several questions, answered in one message`() {
+        stream("done" to """{"messages":[{"role":"assistant","content":"x","meta":{"question":{"id":"s 1","seq":5,"kind":"question","options":[],"recommended":null,
+            "form":[{"ask":"Nom ?","many":false,"options":[],"recommended":[]},{"ask":"Garder ?","many":true,"options":{"A":"images","B":"sons"},"recommended":["B"]}]}}}]}""".replace("\n", ""))
+        val q = api.chat("q", false, false) {}.question!!
+        assertEquals(listOf(Ask("Nom ?", false, emptyList()), Ask("Garder ?", true, listOf(Question.Option("A", "images", false), Question.Option("B", "sons", true)))), q.form)
+        assertEquals(listOf(false, true, true), listOf(Filled(emptyList()).answers(q.form[0]), Filled(emptyList(), "x").answers(q.form[0]), Filled(emptyList()).answers(q.form[1])))
+        a.on("/api/agents/s/s 1/form", "{}"); a.on("/api/agents/s/s%201/form", "{}")
+        api.fill(q, listOf(Filled(emptyList(), " Cartable "), Filled(listOf("A", "B"))))
+        val sent = org.json.JSONObject(a.asked.last().text)
+        assertEquals(5, sent.getInt("seq"))
+        assertEquals("Cartable", sent.getJSONArray("answers").getJSONObject(0).getString("text"))
+        assertEquals("[\"A\",\"B\"]", sent.getJSONArray("answers").getJSONObject(1).getJSONArray("keys").toString())
+    }
+
     @Test fun `an unknown way to approve is the strictest, a permission is not a question`() {
         stream("done" to """{"messages":[{"role":"assistant","content":"x","meta":{"approval":{"id":3,"how":"z"},"question":{"id":"s","kind":"permission","options":{"A":"oui"}}}}]}""")
         val r = api.chat("q", false, false) {}

@@ -99,6 +99,28 @@ check('plain ask: all go together, each with its question, and the technical res
 $turn('atonce', 'Several.', ['asks' => $three, 'level' => 'L4']); $plain->answer('fleet:atonce', "1. les plus utilisés\n2. oui\n3. aucun");
 check('plain ask: all answered in one message, it goes as it is', $queued('fleet:atonce')[0]['text'] === "1. les plus utilisés\n2. oui\n3. aucun");
 
+// ---- the form: all of them on one screen, sent once (1.309.0) ----
+$four = [...$three, ['ask' => 'Que faut-il garder ?', 'many' => true, 'options' => [['say' => 'Les images', 'of' => '', 'best' => true], ['say' => 'Les sons', 'of' => '', 'best' => true], ['say' => 'Les brouillons', 'of' => '']]]];
+$turn('form', 'Four questions.', ['asks' => $four, 'level' => 'L4']); $seq = (int)$row('fleet:form')['seq'];
+$f = $plain->card($row('fleet:form'))['form'];
+check('plain ask: the form has them all, what is recommended ticked', count($f) === 4 && $f[0]['recommended'] === ['A'] && $f[2]['options'] === [] && $f[3]['many'] === true && $f[3]['recommended'] === ['A', 'B'], json_encode($f));
+$todo = array_values(array_filter($app->taliaTodo(), fn($i) => ($i['question']['id'] ?? '') === 'fleet:form'))[0]['question'];
+check('plain ask: Talia gets it, with the turn it is for', $todo['form'] === $f && $todo['seq'] === $seq);
+$ok = [['keys' => ['B'], 'text' => 'mais pas ce soir'], ['keys' => ['A']], ['text' => 'un son doux'], ['keys' => ['B', 'A']]];
+foreach (['an answer missing' => [3, ['keys' => []], 2, 'missing'], 'two choices for one' => [0, ['keys' => ['A', 'B']], 0, 'One choice'], 'a letter that is not there' => [1, ['keys' => ['D']], 0, 'not one'], 'not a letter' => [1, ['keys' => [['x']]], 0, 'not one']] as $what => [$at0, $bad, , $says]) {
+    $x = $ok; $x[$at0 === 3 ? 2 : $at0] = $bad; check("plain ask: the form refuses: $what", str_contains($throws(fn() => $plain->fill('fleet:form', $seq, $x)), $says) && !$queued('fleet:form'));
+}
+check('plain ask: the form refuses another turn, and a missing question', str_contains($throws(fn() => $plain->fill('fleet:form', $seq - 1, $ok)), 'moved on') && str_contains($throws(fn() => $plain->fill('fleet:form', $seq, array_slice($ok, 1))), 'moved on') && str_contains($throws(fn() => $plain->fill('fleet:nobody', 1, $ok)), 'moved on'));
+$plain->answer('fleet:form', '1B');
+check('plain ask: one answered apart: the form has those left, and a form still open is refused', count($plain->card($row('fleet:form'))['form']) === 3 && str_contains($throws(fn() => $plain->fill('fleet:form', $seq, $ok)), 'moved on'));
+$plain->fill('fleet:form', $seq, array_slice($ok, 1)); $sent = $queued('fleet:form');
+check('plain ask: sent once, in the words read, with what was said apart', count($sent) === 1 && $sent[0]['text'] === "1. Quels paquets de cartes en premier ?\n→ Tous d'un coup\n2. Un thème sombre ?\n→ Oui\n3. Quel son à la fin ?\n→ un son doux\n4. Que faut-il garder ?\n→ Les images ; Les sons", json_encode($sent, JSON_UNESCAPED_UNICODE));
+check('plain ask: ... and only once', $throws(fn() => $plain->fill('fleet:form', $seq, $ok)) !== '' && count($queued('fleet:form')) === 1);
+$turn('boxes', 'Boxes.', ['asks' => [$four[3]], 'level' => 'L4']); $plain->fill('fleet:boxes', (int)$row('fleet:boxes')['seq'], [['keys' => []]]);
+check('plain ask: no box ticked is an answer', $queued('fleet:boxes')[0]['text'] === 'None of them');
+$turn('danger', 'Two.', ['asks' => [['ask' => 'Et les anciennes lignes ?', 'options' => [['say' => 'Les supprimer'], ['say' => 'Les garder']]], $three[1]], 'level' => 'L4']);
+check('plain ask: what the person always decides is never ticked beforehand', $plain->card($row('fleet:danger'))['form'][0]['recommended'] === []);
+
 // ---- nothing plain to show ----
 $turn('dark', 'QUESTION: Use `open_max_memory` or `lru_cap`?', ['asks' => [['ask' => 'Use `lru_cap`?', 'options' => []]], 'summary' => 'It set `lru_cap`.'], 'Use `open_max_memory` or `lru_cap`?');
 $c = $plain->card($row('fleet:dark'));

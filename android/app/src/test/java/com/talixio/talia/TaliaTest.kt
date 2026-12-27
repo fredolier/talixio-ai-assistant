@@ -6,12 +6,15 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.webkit.CookieManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.talixio.talia.core.FakeAssistant
@@ -241,6 +244,32 @@ class TaliaTest {
         ui.onNodeWithText("Ouvrir mon assistant").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Oui").assertDoesNotExist()
         ui.onNodeWithContentDescription("Répondre avec tes mots").assertDoesNotExist()
+    }
+
+    /** Touches what is far down a page without scrolling to it: under the light, which always moves, the scrolling never ends. */
+    private fun touch(text: String) { ui.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick); time() }
+
+    @Test fun `several questions are answered on one card, sent together`() {
+        assistant.on("/api/talia/todo", """{"items":[{"kind":"question","at":5,"question":{"id":"fleet:q","seq":5,"kind":"question","project":"cartes","ask":"Question 1 sur 3. Quels paquets ?","options":{"1A":"x","1B":"y"},"recommended":"1A",
+            "form":[{"ask":"Quels paquets de cartes en premier ?","many":false,"options":{"A":"Les plus utilisés","B":"Tous d'un coup"},"recommended":["A"]},
+            {"ask":"Que faut-il garder ?","many":true,"options":{"A":"Les images","B":"Les sons"},"recommended":["A","B"]},
+            {"ask":"Quel nom pour l'application ?","many":false,"options":[],"recommended":[]}]}}]}""")
+        assistant.on("/api/agents/s/fleet:q/form", "{}"); assistant.on("/api/agents/s/fleet%3Aq/form", "{}")
+        open(paired = true)
+        until("count") { talia.waiting == 1 }
+        talia.openList(Screen.TODO); time()
+        talia.open(talia.todo!![0]); time(); shot("17b-formulaire")
+        ui.onNodeWithText("3 questions").assertIsDisplayed()
+        ui.onNodeWithText("Une question est encore sans réponse.").assertExists()
+        touch("Tous d'un coup")
+        touch("Les sons")
+        ui.onNodeWithContentDescription("Ta réponse 3").performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Cartable")) }; time()
+        ui.onNodeWithText("Une question est encore sans réponse.").assertDoesNotExist()
+        touch("Envoyer mes réponses")
+        until("sent") { talia.listNote == "Tes réponses sont envoyées." }
+        val sent = org.json.JSONObject(asked("/api/agents/s/fleet:q/form").single().text)
+        assertEquals("""[["B"],["A"],[]]""", sent.getJSONArray("answers").let { all -> (0 until all.length()).map { all.getJSONObject(it).getJSONArray("keys").toString() }.toString().replace(" ", "") })
+        assertEquals("Cartable", sent.getJSONArray("answers").getJSONObject(2).getString("text"))
     }
 
     @Test fun `a refusal keeps the thing open, in the assistant's words`() {

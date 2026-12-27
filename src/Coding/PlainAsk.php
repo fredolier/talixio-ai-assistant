@@ -13,7 +13,7 @@ final class PlainAsk
     /** Sent to an agent whose question is technical and can be undone: it allows nothing more. */
     public const SETTLE = 'Settle this yourself: keep what you did, or do what you recommend, write it down in one line, and go on with your work. This allows nothing that cannot be undone, and nothing you were told to leave to me: that, ask it. This is not the person\'s answer: ask for no merge on that point before they have answered.';
     public const AGAIN = 'I did not understand. Say it again for someone who has not seen the code. Write in full every question you still wait on, and for each: in everyday words, what it changes for me, then two or three choices, one per line, « A) … », « B) … », the one you recommend first. No name of a file, a setting, a branch, a function or a pull request. What is technical and can be undone, settle it yourself and write it down.';
-    private const MAX_ASKS = 10, MAX_ASK = 300, MAX_SAY = 220, TAIL = 800;
+    private const MAX_ASKS = 10, MAX_ASK = 300, MAX_SAY = 220, MAX_WORDS = 2000, TAIL = 800;
     private const LETTERS = ['A', 'B', 'C', 'D'];
     private const MOVED = 'This session has moved on since: read what it asks now.';
 
@@ -72,12 +72,12 @@ final class PlainAsk
         return $asked;
     }
 
-    /** What is recommended among the choices, unless it does what the person always decides: that is never advised by a mark. */
-    private static function advised(array $says): ?int { return $says && (!Pilot::sensitive($says[0]) || (preg_match(self::KEEPS, $says[0]) && !preg_match(array_key_first(self::GRAVE), $says[0]))) ? 0 : null; }
+    /** May this choice be marked as advised: never when it does what the person always decides. */
+    private static function advisable(string $say): bool { return !Pilot::sensitive($say) || (preg_match(self::KEEPS, $say) && !preg_match(array_key_first(self::GRAVE), $say)); }
 
     /**
      * The model's `asks`, kept whole or not at all: a question dropped would be answered without being seen.
-     * @return list<array{ask: string, options: list<array{say: string, of: string}>}>
+     * @return list<array{ask: string, options: list<array{say: string, of: string, best?: bool}>, many?: bool}>
      */
     public static function read(mixed $list, array $s, string $before = ''): array
     {
@@ -89,10 +89,10 @@ final class PlainAsk
             foreach (is_array($x['options'] ?? null) ? array_values($x['options']) : [] as $o) {
                 $say = is_array($o) ? trim((string)($o['say'] ?? '')) : ''; $of = is_array($o) ? strtoupper(trim((string)($o['of'] ?? ''))) : '';
                 if ($say === '' || mb_strlen($say) > self::MAX_SAY || self::hides($own[$of] ?? '', $say)) return [];
-                $options[] = ['say' => $say, 'of' => count($list) === 1 && isset($own[$of]) ? $of : '']; // the letters of several questions repeat
+                $options[] = ['say' => $say, 'of' => count($list) === 1 && isset($own[$of]) ? $of : ''] + (($o['best'] ?? false) === true ? ['best' => true] : []); // the letters of several questions repeat
             }
             if ($ask === '' || mb_strlen($ask) > self::MAX_ASK || count($options) === 1 || count($options) > count(self::LETTERS)) return [];
-            $out[] = ['ask' => $ask, 'options' => $options]; $words .= "\n$ask\n" . implode("\n", array_column($options, 'say'));
+            $out[] = ['ask' => $ask, 'options' => $options] + (($x['many'] ?? false) === true && $options ? ['many' => true] : []); $words .= "\n$ask\n" . implode("\n", array_column($options, 'say'));
         }
         return self::technical($words) || self::hides(self::asked($s, $before), $words) ? [] : $out;
     }
@@ -106,7 +106,7 @@ final class PlainAsk
 
     /**
      * What this waiting session asks now. own: these are the agent's words, plain enough to be shown as they are.
-     * @return array{ask: string, options: array<string,string>, recommended: ?string, step: int, of: int, own: bool}
+     * @return array{ask: string, options: array<string,string>, recommended: ?string, step: int, of: int, own: bool, form: ?list<array>}
      */
     public function card(array $s): array
     {
@@ -115,7 +115,7 @@ final class PlainAsk
             $i = min(count($p['said'] ?? []), count($asks) - 1); $n = count($asks); $options = [];
             foreach ($asks[$i]['options'] as $k => $o) $options[self::key($i, $k, $n)] = $o['say'];
             $rest = $i === 0 && !empty($p['rest']) ? ' ' . I18n::t($this->app, '(It settles the technical points itself.)') : ''; // what goes with the answer is said before it
-            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => self::advised(array_values($options)) === null ? null : (string)array_key_first($options), 'step' => $i + 1, 'of' => $n, 'own' => false];
+            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => $options && self::advisable(reset($options)) ? (string)array_key_first($options) : null, 'step' => $i + 1, 'of' => $n, 'own' => false, 'form' => $this->form(array_slice($asks, $i), $rest)];
         }
         $msg = (string)$s['last_message']; $options = TaliaQuestions::options($msg);
         $summary = trim((string)($p['summary'] ?? '')); if (self::technical($summary)) $summary = '';
@@ -124,8 +124,8 @@ final class PlainAsk
         $ask = trim($summary . ($summary !== '' && $ask !== '' && !str_contains($summary, $ask) ? (preg_match('/[.!?…]$/u', $summary) ? ' ' : '. ') : '') . (str_contains($summary, $ask) ? '' : $ask));
         $many = preg_match_all('/^[\s>*_-]*\**\(?A\)?\**\s*[).:]/mu', $msg) > 1; // several lists of choices: their letters repeat
         if (!$many && !self::technical($ask . "\n" . implode("\n", $options)))
-            return ['ask' => $ask, 'options' => $options, 'recommended' => TaliaQuestions::recommended($msg, $options), 'step' => 1, 'of' => 1, 'own' => !self::technical(mb_substr($msg, -300))];
-        return $this->unclear($s, $asks) + ['step' => 1, 'of' => 1, 'own' => false];
+            return ['ask' => $ask, 'options' => $options, 'recommended' => TaliaQuestions::recommended($msg, $options), 'step' => 1, 'of' => 1, 'own' => !self::technical(mb_substr($msg, -300)), 'form' => null];
+        return $this->unclear($s, $asks) + ['step' => 1, 'of' => 1, 'own' => false, 'form' => null];
     }
 
     /**
@@ -178,13 +178,59 @@ final class PlainAsk
         $n = count($asks); $i = count($p['said'] ?? []);
         if ($key && $key[1] !== '' && (int)$key[1] !== $i + 1) throw new \InvalidArgumentException(self::MOVED);
         if ($n > 1 && $i === 0 && preg_match('/^\s*1\s*[).:-].*\s2\s*[).:-]/s', $text)) return $hub->command($session, 'reply', $text, seq: (int)$s['seq']) + ['next' => false]; // all answered at once
-        $k = $key ? array_search($key[2], self::LETTERS, true) : false; $o = $k === false ? null : ($asks[$i]['options'][$k] ?? null);
-        $said = $o === null ? ['text' => $text, 'best' => null]
-            : ['text' => $o['say'] . ($o['of'] !== '' ? ' (' . I18n::t($this->app, 'your option {letter}', ['letter' => $o['of']]) . ')' : '') . (isset($key[3]) ? ', ' . $key[3] : ''), 'best' => $k === 0 && !isset($key[3])];
+        $k = $key ? array_search($key[2], self::LETTERS, true) : false;
+        $said = $k === false || !isset($asks[$i]['options'][$k]) ? ['text' => $text, 'best' => null] : $this->words($asks[$i], [$k], $key[3] ?? '');
         $all = $this->app->pilot()->said($session, (int)$s['seq'], $i, $said) ?? throw new \InvalidArgumentException(self::MOVED);
         if (count($all) < $n) { $hub->touch(); return $hub->thread($session, 1) + ['listening' => true, 'next' => true]; }
-        $reply = $n === 1 ? $all[0]['text'] : implode("\n", array_map(fn($a, $x, $j) => ($j + 1) . ". {$a['ask']}\n→ {$x['text']}", $asks, $all, array_keys($all)));
-        return $hub->command($session, 'reply', $reply . (!empty($p['rest']) ? "\n\n" . I18n::t($this->app, 'For the other points, the technical ones:') . ' ' . I18n::t($this->app, self::SETTLE) : ''), seq: (int)$s['seq']) + ['next' => false];
+        return $this->send($s, $p, $all);
+    }
+
+    /**
+     * Every question left, at once, for a screen that has room (1.309.0): null when there is a single one, answered by a touch. What is
+     * recommended is ticked beforehand, except where the words say that it touches what the person always decides.
+     * @return ?list<array{ask: string, many: bool, options: array<string,string>, recommended: list<string>}>
+     */
+    private function form(array $asks, string $rest): ?array
+    {
+        if (count($asks) < 2 && empty($asks[0]['many'])) return null;
+        return array_map(fn($a, $i) => ['ask' => $a['ask'] . ($i ? '' : $rest), 'many' => !empty($a['many']), 'options' => array_combine(array_slice(self::LETTERS, 0, count($a['options'])), array_column($a['options'], 'say')),
+            'recommended' => array_values(array_map(fn($k) => self::LETTERS[$k], array_filter(self::best($a), fn($k) => self::advisable($a['options'][$k]['say']))))], $asks, array_keys($asks));
+    }
+
+    /** What is recommended of one question: its first choice, or the boxes to tick. @return int[] */
+    private static function best(array $ask): array { return empty($ask['many']) ? ($ask['options'] ? [0] : []) : array_keys(array_filter($ask['options'], fn($o) => !empty($o['best']))); }
+
+    /** The form filled in: one answer per question left, its choices (letters), some words, or both. All go to the agent in one message. */
+    public function fill(string $session, int $seq, array $answers): array
+    {
+        $s = $this->app->agentHub()->get($session); $answers = array_values($answers);
+        $p = $s !== null && $s['state'] === 'waiting' && (int)$s['seq'] === $seq ? $this->app->pilot()->boardSuggestion($session, $seq) : null;
+        $all = $p['said'] ?? []; $had = count($all);
+        if (!$p || !$answers || count($asks = array_slice($p['asks'] ?? [], $had)) !== count($answers)) throw new \InvalidArgumentException(self::MOVED);
+        foreach ($asks as $i => $ask) {
+            $a = is_array($answers[$i]) ? $answers[$i] : []; $text = mb_substr(trim((string)(is_string($a['text'] ?? '') ? $a['text'] ?? '' : '')), 0, self::MAX_WORDS);
+            $keys = array_values(array_unique(array_map(fn($k) => is_string($k) ? array_search($k, self::LETTERS, true) : false, is_array($a['keys'] ?? null) ? $a['keys'] : []), SORT_REGULAR));
+            foreach ($keys as $k) if ($k === false || !isset($ask['options'][$k])) throw new \InvalidArgumentException('This is not one of the choices.');
+            if (count($keys) > 1 && empty($ask['many'])) throw new \InvalidArgumentException('One choice only for this question.');
+            if (!$keys && $text === '' && empty($ask['many'])) throw new \InvalidArgumentException('An answer is missing.');
+            sort($keys); $all[] = $this->words($ask, $keys, $text);
+        }
+        if (!$this->app->pilot()->saidAll($session, $seq, $all, $had)) throw new \InvalidArgumentException(self::MOVED);
+        return $this->send($s, $p, $all);
+    }
+
+    /** One answer, in the words the person read. best: whether it is what was recommended (null: their own words alone). @param int[] $keys */
+    private function words(array $ask, array $keys, string $more): array
+    {
+        $said = array_map(fn($k) => $ask['options'][$k]['say'] . ($ask['options'][$k]['of'] !== '' ? ' (' . I18n::t($this->app, 'your option {letter}', ['letter' => $ask['options'][$k]['of']]) . ')' : ''), $keys);
+        if (!$said && $more === '') $said = [I18n::t($this->app, 'None of them')];
+        return ['text' => implode(' ; ', $said) . ($more === '' ? '' : ($said ? ', ' : '') . $more), 'best' => !$keys && $more !== '' ? null : $more === '' && $keys === self::best($ask)];
+    }
+
+    private function send(array $s, array $p, array $all): array
+    {
+        $reply = count($all) === 1 ? $all[0]['text'] : implode("\n", array_map(fn($a, $x, $j) => ($j + 1) . ". {$a['ask']}\n→ {$x['text']}", $p['asks'], $all, array_keys($all)));
+        return $this->app->agentHub()->command((string)$s['id'], 'reply', $reply . (!empty($p['rest']) ? "\n\n" . I18n::t($this->app, 'For the other points, the technical ones:') . ' ' . I18n::t($this->app, self::SETTLE) : ''), seq: (int)$s['seq']) + ['next' => false];
     }
 
     /** card() for the pages, which show the agent's own words by themselves (abAsk): null when those are plain. */

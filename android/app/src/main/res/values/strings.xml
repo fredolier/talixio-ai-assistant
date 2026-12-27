@@ -138,6 +138,15 @@
     <string name="kind_elsewhere">To answer in the assistant</string>
     <string name="unknown_kind">Something new waits for you.</string>
     <string name="own_words">Answer in your own words</string>
+    <string name="questions">%1$d questions</string>
+    <string name="tick_all">Tick all that you want</string>
+    <string name="something_else">Something else</string>
+    <string name="your_answer">Your answer</string>
+    <string name="a_detail">A detail? (optional)</string>
+    <string name="one_left">One question still has no answer.</string>
+    <string name="some_left">%1$d questions still have no answer.</string>
+    <string name="send_all">Send my answers</string>
+    <string name="sent_all">Your answers are sent.</string>
     <string name="needs_you">Talia needs you</string>
     <string name="news_channel">What waits for you</string>
     <string name="tell">Tell me when something waits</string>

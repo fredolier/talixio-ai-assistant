@@ -80,9 +80,10 @@ private fun age(at: Long): String = if (at <= 0) "" else DateUtils.getRelativeTi
 @Composable
 private fun OneTodo(m: TaliaModel, t: Todo) {
     val web = LocalUriHandler.current
+    val several = t.card.question?.form?.size?.takeIf { it > 1 }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Say(kind(t), style = Type.tiny, color = Ink.waiting)
-        if (t.kind == Todo.Kind.QUESTION || t.kind == Todo.Kind.ELSEWHERE) Heading(t.title.ifEmpty { stringResource(R.string.unknown_kind) })
+        if (several == null) Say(kind(t), style = Type.tiny, color = Ink.waiting)
+        if (t.kind == Todo.Kind.QUESTION || t.kind == Todo.Kind.ELSEWHERE) Heading(several?.let { stringResource(R.string.questions, it) } ?: t.title.ifEmpty { stringResource(R.string.unknown_kind) })
         val more = listOf(t.place.takeIf { t.kind != Todo.Kind.GESTURE } ?: "", age(t.at)).filter { it.isNotEmpty() }.joinToString(" · ")
         if (more.isNotEmpty()) Say(more, style = Type.small, color = Ink.quiet)
     }
@@ -90,8 +91,12 @@ private fun OneTodo(m: TaliaModel, t: Todo) {
     Column(Modifier.alpha(if (m.listBusy) .45f else 1f), Arrangement.spacedBy(16.dp)) {
         t.card.decision?.let { DecisionCard(it, m.session.address, aloud = false) { yes -> m.settle(t, yes) } }
         t.card.gesture?.let { GestureCard(it) { done -> m.settle(t, done) } }
-        t.card.question?.let { QuestionCard(it) { key -> m.settle(t, answer = key) } }
-        if (t.kind == Todo.Kind.QUESTION) OwnWords(m, t)
+        val q = t.card.question
+        if (q != null && q.form.isNotEmpty()) FormCard(q, !m.listBusy) { m.settle(q, it) }
+        else {
+            q?.let { QuestionCard(it) { key -> m.settle(t, answer = key) } }
+            if (t.kind == Todo.Kind.QUESTION) OwnWords(m, t)
+        }
         if (t.kind == Todo.Kind.ELSEWHERE) {
             Say(stringResource(R.string.assistant_only), style = Type.small, color = Ink.quiet)
             Press(stringResource(R.string.open_assistant), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri(m.session.address + "/#agents") }

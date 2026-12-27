@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.309.0 (2026-12-27)
+- **Several questions of an agent are one small form**: one choice, boxes to tick, or your own words, typed or dictated. What is recommended is already ticked; a deletion, a payment
+  or anything you always decide is never ticked for you. One button sends all your answers together. The same form is in *To handle*, *Today*, *Projects*, the session and Talia, on the
+  web and in the Android app. It keeps what you ticked and wrote while the page refreshes.
+- Aloud, the questions still come one after the other; the form then shows those that are left.
+
 ## 1.308.0 (2026-12-27)
 - **What an agent asks is written for you**, everywhere it shows (Talia, *To handle*, *Today*, *Projects*, the session, notifications): one short question in
   everyday words, what each choice brings, the recommended one first. No file, setting, branch or internal number. When nothing plain can be shown, it says so,

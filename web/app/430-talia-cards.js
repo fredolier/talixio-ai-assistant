@@ -74,7 +74,7 @@ async function taliaTodoList(box) {
     const a = document.createElement('article'); a.className = 'talia-past talia-todo-item'; a.dataset.kind = it.kind;
     if (it.kind === 'approval') { a.innerHTML = `<p class="talia-past-said small">${esc(t('A request to approve'))}</p>`; taliaDecision(a, it.approval); }
     else if (it.kind === 'question') {
-      a.innerHTML = `<p class="talia-past-said small no-i18n">${esc(it.question.project)}</p><p class="no-i18n">${esc(it.question.say)}</p>`;
+      a.innerHTML = `<p class="talia-past-said small no-i18n">${esc(it.question.project)}</p><p class="no-i18n">${esc(it.question.form ? '' : it.question.say)}</p>`;
       taliaOptions(a, it.question, again);
       if (it.question.kind === 'permission') a.insertAdjacentHTML('beforeend', `<a class="btn btn-quiet small" href="#agents">${esc(t('Open on the board'))}</a>`);
     } else if (it.kind === 'gesture') { a.classList.add('talia-only-you'); a.append(taliaGestureCard(it.gesture, again)); }
@@ -154,6 +154,7 @@ function taliaConfirm(card, id) {
  * A touch sends the letter to the session as your answer, as on the board. next: what shows the question after this one.
  */
 function taliaOptions(card, q, next = null) {
+  if (q.form) { card.append(askForm(q.id, q.seq, q.form, next)); return; }
   const opts = Object.entries(q.options || {});
   if (q.kind !== 'question' || !opts.length) return;
   // 1.223.0 (lot 3): one line per option, full width, its letter in a pill (said by its words, the letter stays on screen);

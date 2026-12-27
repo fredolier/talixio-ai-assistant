@@ -348,9 +348,10 @@ function inboxRow(it) {
     const meta = ixStatus(told ? '' : 'waiting', perm ? 'hand' : 'bot', perm ? t('Asks for permission') : told ? t('To read: it asks nothing') : t('Waits for your answer'))
       + (abMeta(x) ? `<span class="no-i18n">${esc(abMeta(x))}</span>` : '') + `<span>${esc(pilotAgo(x.updated))}</span>`;
     li.innerHTML = row('bot', '#agents', abTitle(x), sub, meta, perm ? btn('open', t('Open'), 'btn-quiet') + btn('deny', t('Deny')) + btn('allow', t('Allow'), 'btn-primary', 'check')
-      : btn('open', t('Open'), 'btn-quiet') + btn('write', t(q.opts.length ? 'Another answer' : 'Reply'), q.opts.length || told ? '' : 'btn-primary', 'message-square') + (told ? btn('seen', t('Mark as read'), 'btn-primary', 'check') : ''));
+      : btn('open', t('Open'), 'btn-quiet') + btn('write', t(q.opts.length || q.form ? 'Another answer' : 'Reply'), q.opts.length || q.form || told ? '' : 'btn-primary', 'message-square') + (told ? btn('seen', t('Mark as read'), 'btn-primary', 'check') : ''));
     if (q?.opts.length) li.querySelector('.ix-meta').insertAdjacentHTML('beforebegin', `<div class="ix-opts" role="group" aria-label="${esc(t('Answer with one of its options:'))}">${q.opts.map(([k, v]) =>
       `<button type="button" class="btn${k === q.best ? ' best' : ''}" data-say="${esc(q.plain ? k : k + ') ' + v)}"><b class="no-i18n">${esc(k.slice(-1))}</b><span class="no-i18n">${esc(v)}</span>${k === q.best ? `<em>${esc(t('recommended'))}</em>` : ''}</button>`).join('')}</div>`);
+    if (q?.form) li.querySelector('.ix-acts').before(askForm(x.id, x.seq, q.form, r => { toast(abHeard(r)); AB.rev = -1; inboxAgain(); }));
     li.querySelectorAll('[data-say]').forEach(b => b.onclick = () => inboxAct(it, 'reply', b, b.dataset.say));
     if (draft !== undefined) inboxWrite(it, li, draft);
   } else if (kind === 'mail') { // the Mail view's row (loadMail): the same answers
@@ -415,13 +416,16 @@ async function inboxAct(it, a, b, text = '') {
     } else if (kind === 'agent' && a === 'seen') { await post(`api/agents/s/${encodeURIComponent(x.id)}/seen`, {}); AB.rev = -1;
     } else if (kind === 'agent') {
       const r = await post(`api/agents/s/${encodeURIComponent(x.id)}/${a}`, { ...(text ? { text } : {}), seq: x.seq }); IX.say.delete(x.id);
-      toast(r.next ? t('Noted. The next question is there.') : r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.'));
+      toast(r.next ? t('Noted. The next question is there.') : abHeard(r));
       AB.rev = -1;
     } else if (kind === 'mail') await post(`api/mail/${x.uid}/done`);
     else { const r = await post('api/notifications/read', { id: x.id }); state.notifUnread = r.unread; }
   } catch (e) { toast(e.message); }
-  await (pjShown() ? pjLoad() : $('#view-home')?.hidden === false ? loadHome() : loadInbox()).catch(e => toast(e.message));
+  await inboxAgain();
 }
+const abHeard = r => r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.');
+/** The page these rows are on, drawn again. */
+function inboxAgain() { return (pjShown() ? pjLoad() : $('#view-home')?.hidden === false ? loadHome() : loadInbox()).catch(e => toast(e.message)); }
 function inboxNext() {
   const sec = document.createElement('section');
   sec.id = 'view-inbox'; sec.className = 'view page inbox-page'; sec.hidden = true; sec.setAttribute('aria-labelledby', 'inbox-title');

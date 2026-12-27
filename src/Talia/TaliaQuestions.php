@@ -30,9 +30,9 @@ final class TaliaQuestions
         $project = AgentHub::projectOf((string)$s['cwd']) ?: (string)$s['agent'];
         if ($s['state'] === 'permission') {
             $say = I18n::t($this->app, '{project} asks to run: {what}. Allow it on the board; you can say no.', ['project' => $project, 'what' => mb_substr((string)$s['question'], 0, 160)]);
-            return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'permission', 'ask' => mb_substr((string)$s['question'], 0, 160), 'say' => $say, 'options' => [], 'recommended' => null];
+            return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'permission', 'ask' => mb_substr((string)$s['question'], 0, 160), 'say' => $say, 'options' => [], 'recommended' => null, 'form' => null];
         }
-        ['ask' => $question, 'options' => $options, 'recommended' => $rec, 'step' => $step, 'of' => $of] = $this->app->plainAsk()->card($s); // 1.308.0: in everyday words, one question at a time
+        ['ask' => $question, 'options' => $options, 'recommended' => $rec, 'step' => $step, 'of' => $of, 'form' => $form] = $this->app->plainAsk()->card($s); // 1.308.0: in everyday words, one question at a time
         if ($of > 1) $question = I18n::t($this->app, 'Question {n} of {of}. {ask}', ['n' => $step, 'of' => $of, 'ask' => $question]);
         $parts = [I18n::t($this->app, '{project}: {question}', ['project' => $project, 'question' => rtrim($question, ' .')])];
         // 1.223.0 (lot 3 of docs/design/talia/presence.md): the options are said by their words, never by their letter (« A »
@@ -41,7 +41,7 @@ final class TaliaQuestions
         if ($options) $parts[] = I18n::t($this->app, 'The options: {list}', ['list' => implode('; ', array_map($word, $options))]);
         if ($rec) $parts[] = I18n::t($this->app, 'I would lean towards: {option}', ['option' => $word($options[$rec])]);
         $parts[] = I18n::t($this->app, 'Your answer?');
-        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'ask' => $question, 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec];
+        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'ask' => $question, 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec, 'form' => $form];
     }
 
     /** « A) … », « **B.** … », « - C : … » lines: ['A' => '…', 'B' => '…']; fewer than two is no choice. */

@@ -154,6 +154,7 @@ async function abOpen(id, quiet) {
   box.querySelector('.ab-d-top').innerHTML = head;
   if (more) box.querySelector('.ab-more').open = true;
   box.querySelector('.ab-dock-top').innerHTML = perm + plainBox + sug + optBox + judge; // the reply box is kept: a refresh never drops what is being typed
+  if (plain?.form) box.querySelector('.ab-plain').append(askForm(s.id, s.seq, plain.form, r => { toast(abHeard(r)); AB.follow = true; abOpen(s.id, true); }));
   if (s.agent === 'fleet' && !over) box.querySelector('.ab-relay-note').textContent = s.state === 'working' ? t('It reads your reply at the end of its turn.')
     : t('It reads your reply within seconds. Without an answer it ends after a while (30 minutes, unless the project says otherwise); its branch stays.');
   abPane('ab-detail'); // on screen before the thread is drawn: a hidden one has no height to scroll

@@ -349,7 +349,7 @@ The board updates by itself every few seconds while you look at it.
   **Edit it first**. A task that is done is left alone, without a notice. What you answer is scored against its
   proposal, so it learns how you decide. Untick the switch to stop the reading (no model call then).
 - **Its questions are written for you** (1.308.0). You read one short question in everyday words, what each choice brings, and the recommended one first, here,
-  in *To handle*, in *Projects*, in Talia and in the notification. Several questions come one after the other, and your answers go together after the last. What you write under
+  in *To handle*, in *Projects*, in Talia and in the notification. Several questions are one small form (1.309.0): tick, write or dictate, then *Send my answers*. What is recommended is already ticked, never what you always decide. Aloud, they come one after the other. What you write under
   the thread goes to the agent as it is. *It asks for your opinion on a technical point* means nothing plain could be shown: let it do what it recommends, or ask it to say it simply.
   A session that only reports is marked *To read*, not as a question.
 - **Technical points settle without you** (1.308.0): when a session of your agent team asks something technical that can be undone, it is told to do what it

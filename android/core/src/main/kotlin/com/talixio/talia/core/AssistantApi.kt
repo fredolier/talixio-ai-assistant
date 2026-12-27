@@ -78,6 +78,11 @@ class AssistantApi(val address: String, private val cookie: String, private val 
 
     fun decide(id: Int, yes: Boolean): String = json(post("api/approvals/$id/" + if (yes) "approve" else "reject", JSONObject())).optString("message").lineSequence().first()
     fun answer(session: String, option: String, seq: Int? = null) { json(post("api/agents/s/${encoded(session)}/reply", JSONObject().put("text", option).putOpt("seq", seq))) }
+    /** A whole form, in the order of its questions: all go to the session in one message. */
+    fun fill(q: Question, answers: List<Filled>) {
+        val all = JSONArray(answers.map { JSONObject().put("keys", JSONArray(it.keys)).put("text", it.text.trim()) })
+        json(post("api/agents/s/${encoded(q.session)}/form", JSONObject().put("seq", q.seq).put("answers", all)))
+    }
     fun close(gesture: Int, done: Boolean) { json(post("api/gestures/$gesture/" + if (done) "done" else "drop", JSONObject())) }
 
     // ---- a meeting (Recordings on the server) ----

@@ -18,10 +18,12 @@ import androidx.lifecycle.viewModelScope
 import com.talixio.talia.core.Answer
 import com.talixio.talia.core.AssistantAddress
 import com.talixio.talia.core.AssistantApi
+import com.talixio.talia.core.Filled
 import com.talixio.talia.core.Goal
 import com.talixio.talia.core.Held
 import com.talixio.talia.core.Pairing
 import com.talixio.talia.core.Piece
+import com.talixio.talia.core.Question
 import com.talixio.talia.core.Refused
 import com.talixio.talia.core.Reply
 import com.talixio.talia.core.SentenceFeeder
@@ -470,7 +472,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun decide(id: Int, yes: Boolean) = act(done = yes) { session.api.decide(id, yes) }
-    fun choose(q: com.talixio.talia.core.Question, key: String) = act(done = true) { session.api.answer(q.session, key, q.seq); text(R.string.sent) }
+    fun choose(q: Question, key: String) = act(done = true) { session.api.answer(q.session, key, q.seq); text(R.string.sent) }
+    fun fill(q: Question, answers: List<Filled>) = act(done = true) { session.api.fill(q, answers); text(R.string.sent_all) }
     fun close(gesture: Int, done: Boolean) = act(done) { session.api.close(gesture, done); text(if (done) R.string.gesture_done else R.string.gesture_dropped) }
 
     /** A touch on a card: what the assistant says of it replaces the card. */
@@ -513,6 +516,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
             else -> { session.api.answer(t.session, answer, t.card.question?.seq); text(R.string.sent) }
         }
     }
+    fun settle(q: Question, answers: List<Filled>) = fromList(Screen.TODO) { session.api.fill(q, answers); text(R.string.sent_all) }
     fun stopGoal(g: Goal) = fromList(Screen.GOALS) { session.api.stopGoal(g.id) }
 
     private fun fromList(list: Screen, call: () -> String) {

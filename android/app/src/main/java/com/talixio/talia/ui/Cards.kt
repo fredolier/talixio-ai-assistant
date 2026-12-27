@@ -18,20 +18,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -50,6 +57,8 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -58,6 +67,7 @@ import com.talixio.talia.R
 import com.talixio.talia.TaliaModel
 import com.talixio.talia.core.Decision
 import com.talixio.talia.core.Figures
+import com.talixio.talia.core.Filled
 import com.talixio.talia.core.Gesture
 import com.talixio.talia.core.Held
 import com.talixio.talia.core.Markdown
@@ -80,7 +90,7 @@ fun Answered(m: TaliaModel) {
     val r = s.card ?: return
     r.decision?.let { DecisionCard(it, m.session.address) { yes -> m.decide(it.id, yes) } }
     r.confirm?.let { id -> if (r.decision == null) Card { YesNo(stringResource(R.string.confirm), { m.decide(id, true) }) { m.decide(id, false) } } }
-    r.question?.let { QuestionCard(it) { key -> m.choose(it, key) } }
+    r.question?.let { if (it.form.isNotEmpty()) FormCard(it, true) { all -> m.fill(it, all) } else QuestionCard(it) { key -> m.choose(it, key) } }
     r.gesture?.let { GestureCard(it) { done -> m.close(it.id, done) } }
 }
 
@@ -124,6 +134,62 @@ fun QuestionCard(q: Question, onChoose: (String) -> Unit) = Column(verticalArran
         .clickable(role = Role.Button) { onChoose(o.key) }.padding(20.dp)) {
         Say(o.text, style = Type.strong)
         if (o.recommended) Say(stringResource(R.string.recommended), style = Type.tiny, color = Ink.brand)
+    }
+}
+
+/** Every question left on one card, what is advised ticked, sent together once each has its answer. */
+@Composable
+fun FormCard(q: Question, free: Boolean, onSend: (List<Filled>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val on = "${q.session} ${q.seq} ${q.form.size}"
+    // one text per question: the keys ticked, one letter each; and the words
+    var ticked by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.map { a -> a.options.filter { it.recommended }.joinToString("") { it.key } })) }
+    var words by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.map { "" })) }
+    fun put(all: ArrayList<String>, i: Int, s: String) = ArrayList(all).also { it[i] = s }
+    val filled = q.form.indices.map { Filled(ticked[it].map(Char::toString), words[it]) }
+    q.form.forEachIndexed { i, a ->
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (q.form.size > 1) Say("${i + 1} / ${q.form.size}", style = Type.tiny, color = Ink.quiet)
+                Heading(a.ask, style = Type.title)
+                if (a.many) Say(stringResource(R.string.tick_all), style = Type.small, color = Ink.quiet)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (o in a.options) {
+                    val yes = o.key in ticked[i]
+                    Tick(o.text, yes, a.many, o.recommended) { ticked = put(ticked, i, if (!a.many) o.key else if (yes) ticked[i].replace(o.key, "") else ticked[i] + o.key) }
+                }
+                if (a.options.isNotEmpty() && !a.many) Tick(stringResource(R.string.something_else), ticked[i].isEmpty(), false, false) { ticked = put(ticked, i, "") }
+            }
+            val hint = stringResource(if (a.options.isEmpty()) R.string.your_answer else R.string.a_detail)
+            Field(words[i], "$hint ${i + 1}", hint, KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next), {}) { words = put(words, i, it) }
+        }
+    }
+    val left = q.form.indices.count { !filled[it].answers(q.form[it]) }
+    if (left > 0) Say(if (left == 1) stringResource(R.string.one_left) else stringResource(R.string.some_left, left), style = Type.small, color = Ink.quiet)
+    Press(stringResource(R.string.send_all), Modifier.fillMaxWidth(), enabled = free && left == 0) { onSend(filled) }
+}
+
+/** One choice of a form: a round to choose one, a square to tick several. */
+@Composable
+private fun Tick(text: String, on: Boolean, many: Boolean, advised: Boolean, onTouch: () -> Unit) {
+    val brand = Ink.brand; val edge = Ink.edge; val mark = Ink.onBrand
+    val base = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Shape.card).border(1.dp, if (on) brand else Ink.line, Shape.card)
+    Row((if (many) base.toggleable(on, role = Role.Checkbox) { onTouch() } else base.selectable(on, role = Role.RadioButton, onClick = onTouch)).padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Canvas(Modifier.size(20.dp)) {
+            val w = 2.dp.toPx(); val r = size.minDimension / 2
+            if (many) {
+                val c = CornerRadius(4.dp.toPx())
+                if (on) { drawRoundRect(brand, cornerRadius = c); drawPath(Path().apply { moveTo(r * .5f, r * 1.05f); lineTo(r * .85f, r * 1.4f); lineTo(r * 1.5f, r * .65f) }, mark, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+                else drawRoundRect(edge, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), c, Stroke(w))
+            } else {
+                drawCircle(if (on) brand else edge, r - w / 2, style = Stroke(w))
+                if (on) drawCircle(brand, r * .5f)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Say(text, style = Type.strong)
+            if (advised) Say(stringResource(R.string.recommended), style = Type.tiny, color = Ink.brand)
+        }
     }
 }
 

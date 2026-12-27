@@ -379,7 +379,7 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   quelle, sans notification. Ce que vous répondez est comparé à sa proposition : il apprend ainsi votre façon de
   décider. Décochez l'interrupteur pour arrêter cette lecture (plus aucun appel au modèle).
 - **Ses questions sont écrites pour vous** (1.308.0). Vous lisez une question courte, avec des mots de tous les jours, ce que chaque choix apporte, et le choix conseillé en premier : ici,
-  dans *À traiter*, dans *Projets*, dans Talia et dans la notification. Plusieurs questions viennent l'une après l'autre, et vos réponses partent ensemble après la dernière. Ce que vous
+  dans *À traiter*, dans *Projets*, dans Talia et dans la notification. Plusieurs questions forment un petit formulaire (1.309.0) : cochez, écrivez ou dictez, puis *Envoyer mes réponses*. Ce qui est conseillé est déjà coché, jamais ce que vous décidez toujours. À la voix, elles viennent l'une après l'autre. Ce que vous
   écrivez sous le fil part tel quel à l'agent. *Il demande votre avis sur un point technique* veut dire que rien de simple n'a pu être montré : laissez-le faire ce qu'il recommande, ou demandez-lui de le dire simplement.
   Une session qui rend seulement compte est marquée *À lire*, pas comme une question.
 - **Les points techniques se règlent sans vous** (1.308.0) : quand une session de votre équipe d'agents demande quelque chose de technique qui peut être défait, elle reçoit la consigne de
