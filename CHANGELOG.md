@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.309.0 (2026-12-27)
+- **Talia on a PC connects by itself.** Open talia-pc.exe: your assistant opens in the browser and asks whether to connect this PC.
+  Accept, and Talia listens. No address, no code, no command to copy. The program downloaded from your assistant knows its address.
+- Its window speaks French on a French PC, stays open to be read when something is wrong, and says so when no microphone can be used.
+- A PC signed out from your devices offers to connect again, instead of stopping.
+- The download page says what to do on Windows, step by step. The command remains, under *Connect by hand*.
+
 ## 1.307.0 (2026-12-27)
 - **« Why did web1's backup fail? »**, typed or said to Talia (« pourquoi la sauvegarde de web1 a échoué ? »). The answer starts with the cause, in plain words: a
   backup disk that is not mounted, no room left, a server that was not reached. Then the machines concerned, and what to do.

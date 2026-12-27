@@ -8,9 +8,9 @@ if (!need('python3', 'Talia on the PC')) return;
 $d = test_dir('talia-pc');
 $web = web_app($d, ['TALIXIO_WEB_PASSWORD' => 'a-long-password-123']);
 $web('/api/login', ['password' => 'a-long-password-123']);
-$pc = function (array $args) use ($d): array {
+$pc = function (array $args, array $env = []) use ($d): array {
     $p = proc_open(array_merge(['python3', '-I', dirname(__DIR__, 2) . '/desktop/talia_pc.py'], $args), [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null,
-        ['APPDATA' => "$d/pc", 'PATH' => getenv('PATH'), 'HOME' => "$d/pc"]);
+        $env + ['APPDATA' => "$d/pc", 'PATH' => getenv('PATH'), 'HOME' => "$d/pc"]);
     $out = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
     return [proc_close($p), $out];
 };
@@ -32,7 +32,7 @@ $codes = array_map(fn() => $devs->pair('', 'x')['token'], range(1, 400));
 check('talia pc: no code begins with « - », which would be read as an option', !preg_grep('/^-/', $codes));
 $code1 = $web('/api/devices/pair', [])['token'] ?? '';
 [$code, $out] = $pc(['pair', " $base/#talia", $code1]); // copied with what follows it
-check('talia pc: paired with the code the app shows', $code === 0 && str_contains($out, 'signed in to'), $out);
+check('talia pc: paired with the code the app shows', $code === 0 && str_contains($out, 'connected to'), $out);
 check('talia pc: the session is kept in the profile folder, readable by its owner only, and no password', is_file("$d/pc/Talia/cookies.txt")
     && (fileperms("$d/pc/Talia/cookies.txt") & 0o077) === 0 && !str_contains((string)file_get_contents("$d/pc/Talia/config.json"), 'password'));
 $devs = $web('/api/devices')['devices'] ?? [];
@@ -41,3 +41,13 @@ check('talia pc: it shows among the devices (and can be signed out there)', coun
 check('talia pc: one spoken turn: the answer comes back and its time is shown', $code === 0 && str_contains($out, '« bonjour Talia »') && str_contains($out, 'answered in'), $out);
 [$code, $out] = $pc(['pair', $base, $code1]);
 check('talia pc: a used code is refused', $code !== 0 && str_contains($out, 'already used'), $out);
+
+// 1.309.0: in French on a French PC; signed out, it says so; nobody to type an address: it ends, without a traceback
+$fr = $pc(['--say', 'bonjour'], ['LANG' => 'fr_FR.UTF-8']);
+$id = array_values(array_filter($web('/api/devices')['devices'], fn($x) => ($x['via'] ?? '') === 'pair'))[0]['id'];
+$web("/api/devices/$id/revoke", []);
+[$code, $out] = $pc(['--say', 'bonjour'], ['LANG' => 'fr_FR.UTF-8']);
+check('talia pc: in French, and signed out from the devices it says how to connect again', $fr[0] === 0 && $code === 1 && str_contains($out, 'a été déconnecté de votre assistant') && str_contains($out, 'talia-pc pair'), $out);
+@unlink("$d/pc/Talia/config.json");
+[$code, $out] = $pc([], ['LANG' => 'fr_FR.UTF-8']);
+check('talia pc: the first time it asks for the address in words, not with a usage line', $code === 1 && str_contains($out, 'Adresse de votre assistant') && !str_contains($out, 'usage') && !str_contains($out, 'Traceback'), $out);

@@ -137,17 +137,13 @@
   *Talia sur votre téléphone et votre PC* : **Android** : *Télécharger Talia pour Android* ; sur un ordinateur, scannez
   le QR code avec le téléphone pour ouvrir la même page dessus (connecté), touchez le lien, ouvrez le fichier téléchargé
   et autorisez une fois les installations depuis le navigateur. **PC Windows** : *Télécharger talia-pc.exe*, puis
-  *Connecter ce PC* : lancez une fois la commande affichée dans un terminal, dans le dossier de talia-pc.exe (elle marche
-  une fois, pendant 2 minutes), puis `talia-pc` pour écouter. Quand l'un des deux n'est pas encore là, l'écran dit
+  ouvrez-le : votre assistant demande s'il faut connecter ce PC (voir *Talia sur téléphone et PC*). Quand l'un des deux n'est pas encore là, l'écran dit
   pourquoi (pas encore récupéré, récupération coupée sur ce serveur, ou l'erreur de la dernière tentative) ;
   `talixio talia-apk fetch` et `talixio talia-pc fetch` les récupèrent tout de suite sur le serveur.
 - **Talia sur votre PC** (1.205.0, Windows) : *talia-pc.exe* écoute « Talia » sur le micro du PC, puis envoie ce que
   vous dites ensuite à l'assistant et lit la réponse courte à voix haute (les détails s'affichent dans sa fenêtre). Rien
-  ne quitte le PC avant le mot. Téléchargez-le depuis la pré-version *talia-pc* du dépôt de l'assistant
-  (github.com/fredolier/talixio-ai-assistant/releases/tag/talia-pc). Pour le connecter : Réglages → Appareils →
-  *Connecter un téléphone*, copiez la commande affichée sous le code (`talia-pc pair <adresse> <code>`, valable
-  2 minutes) et lancez-la dans un terminal ; le PC apparaît alors parmi vos appareils et peut y être déconnecté. Lancez
-  `talia-pc` pour écouter. Options : `--voice fr_FR-siwis-medium` (une voix Piper du serveur ; sinon la voix de
+  ne quitte le PC avant le mot. Téléchargez-le depuis l'écran de Talia ; ouvert la première fois, il se
+  connecte par votre navigateur. Le PC apparaît alors parmi vos appareils et peut y être déconnecté. Options : `--voice fr_FR-siwis-medium` (une voix Piper du serveur ; sinon la voix de
   Windows), `--quick` (réponses rapides), `--space N`, `--say "…"` (un tour à partir d'un texte tapé). Tant que le
   serveur n'a pas de modèle de mot d'éveil, appuyez sur Entrée pour parler.
 - **Vérifier Talia** (1.203.0) : quand Talia est lente ou muette, touchez *Vérifier Talia* sous l'orbe (la vérification

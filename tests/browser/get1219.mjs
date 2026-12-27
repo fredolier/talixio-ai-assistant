@@ -1,8 +1,13 @@
 // 1.219.0: where to get Talia (Fred could not find it): on Talia's screen, the Android app (a QR code on a computer)
 // and talia-pc.exe with the command that connects it, or why either is missing.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { idle, track } from './flows.mjs';
+import { cleared } from './server.mjs';
 
-export default async ({ browser, base, check }) => {
+export default async ({ browser, base, check, root }) => {
   const open = async (opts, app, pc) => {
     const ctx = await browser.newContext({ locale: 'fr-FR', ...opts });
     await ctx.addInitScript(track);
@@ -25,7 +30,7 @@ export default async ({ browser, base, check }) => {
     await p.click('#talia-pc-connect');
     const { token } = await (await resp).json();
     await p.waitForSelector('#talia-pc-pair:not([hidden])');
-    check('get 1.219: « Connect this PC » shows the command to run once', await p.textContent('#talia-pc-cmd') === `talia-pc pair ${base} ${token}`, await p.textContent('#talia-pc-cmd'));
+    check('get 1.219: « Connect by hand » shows the command to run once', await p.textContent('#talia-pc-cmd') === `./talia-pc.exe pair ${base} ${token}`, await p.textContent('#talia-pc-cmd'));
   } finally { await ctx.close(); }
   [ctx, p] = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' },
     { available: false, why: 'Pas encore récupéré : il est cherché toutes les 15 minutes.' }, { available: false, why: 'Ce serveur ne récupère pas les versions de Talia.' });
@@ -120,4 +125,26 @@ export default async ({ browser, base, check }) => {
     const went = await (await p.waitForFunction(() => window.went, null, { timeout: 5000 })).jsonValue();
     check('get 1.266: « Connect Talia on this phone » hands the address and the code to Talia\'s app only', went.includes('scheme=talia;package=com.talixio.talia;') && went.includes('S.address=' + encodeURIComponent(base)) && went.includes('S.code=' + token), went);
   } finally { await ctx.close(); }
+
+  // 1.309.0: talia-pc started without a connection: the page it opens asks, and the code goes back to it by itself
+  const home = mkdtempSync(join(tmpdir(), 'talixio-pc-'));
+  const pc = spawn('python3', ['-I', '-u', join(root, 'desktop/talia_pc.py'), 'pair', base], { env: { PATH: process.env.PATH, HOME: home, APPDATA: home, LANG: 'fr_FR.UTF-8', BROWSER: 'true' } });
+  let said = ''; pc.stdout.on('data', d => { said += d; }); pc.stderr.on('data', d => { said += d; });
+  const heard = async re => { for (let i = 0; i < 200 && !re.test(said); i++) await new Promise(r => setTimeout(r, 50)); return said.match(re); };
+  ctx = await browser.newContext({ locale: 'fr-FR' }); await ctx.addInitScript(track); p = await ctx.newPage();
+  try {
+    const link = (await heard(/http\S+#talia\/pc\/\S+/))?.[0], back = new URL(link).hash.split('/');
+    check('get 1.309: talia-pc says in French what to do, and gives the page to open', /Votre navigateur s'ouvre/.test(said), said);
+    const wrong = await fetch(`http://127.0.0.1:${back[2]}/connect?state=${'x'.repeat(32)}&code=abc`);
+    check('get 1.309: an answer without the state it gave is refused, and it keeps waiting', wrong.status === 404 && pc.exitCode === null);
+    let asked = '', yes = false; p.on('dialog', d => { asked = d.message(); return yes ? d.accept() : d.dismiss(); });
+    await p.goto(link); await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]');
+    await p.waitForFunction(() => location.hash === '#talia'); await idle(p);
+    check('get 1.309: after the sign-in the page asks, in French; refused, nothing is given', /Connecter Talia sur ce PC/.test(asked) && !/connecté à/.test(said) && p.url().startsWith(base), asked);
+    if (process.env.GET_SHOTS) await p.screenshot({ path: `${process.env.GET_SHOTS}/pc.png`, fullPage: true });
+    yes = true; await p.goto('about:blank'); await p.goto(link); await p.waitForURL('http://127.0.0.1:*/connect?*', { timeout: 10000 });
+    check('get 1.309: accepted, the PC is connected and the page says so', /Ce PC est connecté/.test(await p.textContent('h1')) && !!await heard(/Ce PC est connecté à/), said);
+    const cfg = JSON.parse(readFileSync(join(home, 'Talia/config.json'), 'utf8'));
+    check('get 1.309: it keeps the address, and never shows the code', cfg.server === base && !said.includes(new URL(p.url()).searchParams.get('code')));
+  } finally { await ctx.close(); await cleared([pc], home); }
 };

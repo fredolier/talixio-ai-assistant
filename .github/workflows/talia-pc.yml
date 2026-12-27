@@ -33,6 +33,12 @@ jobs:
           python desktop/talia_pc.py --version
           pyinstaller --onefile --name talia-pc --console desktop/talia_pc.py
           ./dist/talia-pc.exe --version
+          # the assistant writes its address at the end of the program (TaliaPc::download): it must still start, and read it
+          cp dist/talia-pc.exe dist/addressed.exe && printf '\nTALIXIO-ADDRESS http://127.0.0.1:9\n' >> dist/addressed.exe
+          ./dist/addressed.exe --version
+          APPDATA="$RUNNER_TEMP" ./dist/addressed.exe < /dev/null > dist/first.txt 2>&1 || true
+          cat dist/first.txt; grep -q '127.0.0.1:9' dist/first.txt && ! grep -q Traceback dist/first.txt
+          rm dist/addressed.exe dist/first.txt
           v="$(cat VERSION)"
           printf '{"version":"%s","sha256":"%s","exe":"talia-pc.exe","commit":"%s"}\n' "$v" "$(sha256sum dist/talia-pc.exe | cut -d' ' -f1)" "$GITHUB_SHA" > dist/talia-pc.json
           cat dist/talia-pc.json
