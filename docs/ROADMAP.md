@@ -32,6 +32,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   questions, never from an agent's HTML; then mockups and texts to review in Talia, full screen, « fine » or « to change » with a remark for each, and a long document opened in the assistant.
   An agent never approves a mockup for the person.
 - Left: an objective's question is in plain words but keeps its free answer; not measured on real sessions yet.
+- Known: a Talia for Android older than 1.308.0 does not say which turn it answers; a single question left open on it may answer the next one, until the app is updated.
 
 ### Projects (1.279.0, `docs/design/projects.md`)
 - Done (1.279.0): the first of four lots: the page (conversation, list, table, one mission), the menu *Delegate*.

@@ -95,7 +95,7 @@ $said = $app->agent()->chat('web', Agent::SPOKEN . ' B');
 check('plain ask: answered aloud, the next is read at once', str_contains($said, 'Quel son') && $plain->card($row('fleet:many'))['step'] === 3, $said);
 $app->agent()->chat('web', Agent::SPOKEN . ' réponds : un son doux');
 $sent = $queued('fleet:many')[0]['text'] ?? '';
-check('plain ask: all go together, each with its question, and the technical rest goes back', count($queued('fleet:many')) === 1 && str_contains($sent, "1. Quels paquets de cartes en premier ?\n→ Les plus utilisés") && str_contains($sent, "2. Un thème sombre ?\n→ Non") && str_contains($sent, "3. Quel son à la fin ?\n→ un son doux") && str_ends_with($sent, PlainAsk::SETTLE), $sent);
+check('plain ask: all go together, each with its question, and the technical rest goes back', count($queued('fleet:many')) === 1 && str_contains($sent, "1. Quels paquets de cartes en premier ?\n→ Les plus utilisés") && str_contains($sent, "2. Un thème sombre ?\n→ Non") && str_contains($sent, "3. Quel son à la fin ?\n→ un son doux") && str_ends_with($sent, "\n\nFor the other points, the technical ones: " . PlainAsk::SETTLE), $sent);
 $turn('atonce', 'Several.', ['asks' => $three, 'level' => 'L4']); $plain->answer('fleet:atonce', "1. les plus utilisés\n2. oui\n3. aucun");
 check('plain ask: all answered in one message, it goes as it is', $queued('fleet:atonce')[0]['text'] === "1. les plus utilisés\n2. oui\n3. aucun");
 
@@ -130,6 +130,8 @@ $two = "The work is done.\n2. Shall I wipe the production base? I recommend yes.
 $never = function (string $what, array $p, string $sid) use ($queued) { check("plain ask: never settled: $what", ($p['action'] ?? '') === 'proposed' && !isset($p['settled']) && !$queued("fleet:$sid"), json_encode($p)); };
 $never('a serious question beside the last one', $turn('rev1', $two, ['settle' => true], 'Do you agree with both points?'), 'rev1');
 check('plain ask: ... nor offered as « let it do »', !isset($plain->card($row('fleet:rev1'))['options']['A']) || !str_contains($plain->card($row('fleet:rev1'))['options']['A'], 'recommends'));
+foreach (["I will wipe the production base unless you object.\n\nQUESTION: Shall I go on?", "Sauf avis contraire, j'efface les sauvegardes ce soir.\n\nQUESTION: Je continue ?", "Next step: delete the backups, then the new layout.\n\nQUESTION: Is that plan fine?",
+    "The layout is done.\n\nDo you agree\nto wipe the production base\nbefore the new layout?\n\nQUESTION: Shall I go on?"] as $i => $m) $never("an announcement ($i)", $turn("ann$i", $m, ['settle' => true], trim(substr($m, strpos($m, 'QUESTION:') + 9))), "ann$i");
 $hub->event(['session_id' => 'rev2', 'cwd' => '/fleet/rev2', 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => "Q1: keep the name?\nQ2: supprimer les sauvegardes ?"], 'server');
 $never('a serious question in the message before', $turn('rev2', 'QUESTION: Do you agree with both `a_b` points?', ['settle' => true], 'Do you agree with both `a_b` points?'), 'rev2');
 check('plain ask: ... nor offered', array_keys($plain->card($row('fleet:rev2'))['options']) === ['B']);
@@ -150,6 +152,8 @@ $turn('mark', 'Delete the old rows?', ['asks' => $menu('Supprimer les anciennes 
 check('plain ask: what cannot be undone is never marked as advised', $plain->card($row('fleet:mark'))['recommended'] === null && count($plain->card($row('fleet:mark'))['options']) === 2);
 $turn('mark2', 'Delete the old invoices?', ['asks' => $menu('Supprimer les anciennes factures ?', 'Garder les factures', 'Les supprimer'), 'level' => 'L4']);
 check('plain ask: ... keeping things as they are is', $plain->card($row('fleet:mark2'))['recommended'] === 'A');
+$turn('mark3', 'Delete the old backups?', ['asks' => $menu('Supprimer les anciennes sauvegardes ?', 'Laisser la session effacer les sauvegardes', 'Ne rien faire'), 'level' => 'L4']);
+check('plain ask: ... unless it deletes under those words', $plain->card($row('fleet:mark3'))['recommended'] === null);
 $turn('voice', 'Two.', ['asks' => array_slice($three, 0, 2), 'level' => 'L4']); $app->taliaQuestions()->read($row('fleet:voice'), 'web');
 $plain->answer('fleet:voice', '1A');
 check('plain ask: answered on the screen, words said aloud do not answer the next question, never read', $app->taliaQuestions()->target('web') === null, json_encode([$app->store->get('talia.question.web'), $plain->turn($row('fleet:voice')), $row('fleet:voice')['state']]));

@@ -32,7 +32,7 @@ final class PlainAsk
         '/\b(?:migrat|restor(?:e|ing) |restaur(?:er|ation))/iu' => '/\b(?:migr|déplac|transf|convert|restor|restaur|données|data|reveni)/iu',
         '/\b(?:contrats?|contracts?)\b/iu' => '/\b(?:contrat|contract)/iu',
     ];
-    /** Keeping things as they are, and nothing else in the sentence. */
+    /** Keeping things as they are, and nothing else in the sentence; a word of deletion in it, and it is not that. */
     private const KEEPS = '/^(?:non, )?(?:garder|laisser|conserver|ne (?:rien|pas)|keep|leave|do not|don\'t)\b(?!.*(?:,|;|\bet\b|\band\b|\bpuis\b|\bthen\b|\bmais\b|\bbut\b))/iu';
 
     public function __construct(private App $app) {}
@@ -46,10 +46,14 @@ final class PlainAsk
         return ($q === '' ? mb_substr($msg, -self::TAIL) : $q . "\n" . implode("\n", TaliaQuestions::options($msg))) . "\n" . self::asking($msg) . "\n" . self::asking($before);
     }
 
-    /** Every line of a message that asks, offers a choice or recommends: a turn may ask more than its last question. */
+    /**
+     * Every paragraph of a message that asks, offers a choice, recommends or announces what comes next (« I will … unless you
+     * object »): a turn may ask more than its last question. One paragraph too many only asks the person once more.
+     */
     public static function asking(string $msg): string
     {
-        return implode("\n", preg_grep('/\?|^[\s>*_-]*\**\(?[A-D]\)?\**\s*[).:—–-]|\b(?:recomm[ae]nd|conseill|préconis|advis|sugg|propos|shall i\b|should i\b|dois-je|faut-il)|^\s*QUESTION\b/iu', explode("\n", $msg)) ?: []);
+        return implode("\n\n", preg_grep('/\?|^[\s>*_-]*\**\(?[A-D]\)?\**\s*[).:—–-]|\b(?:recomm[ae]nd|conseill|préconis|advis|sugg|propos|shall i\b|should i\b|dois-je|faut-il)|^\s*QUESTION\b'
+            . '|\b(?:i will|i[\'’]ll|i am going|going to|about to|unless|otherwise|next steps?|plan(?:s|ned)?\b|then\b|je\b|j[\'’]|sauf\b|sans (?:réponse|avis|retour)|prochaines? étapes?|ensuite|puis\b)/imu', preg_split('/\R\s*\R/u', $msg) ?: [$msg]) ?: []);
     }
 
     /** The agent's message before its last one, when it asked something there: « both points », « your answers » mean those. */
@@ -69,7 +73,7 @@ final class PlainAsk
     }
 
     /** What is recommended among the choices, unless it does what the person always decides: that is never advised by a mark. */
-    private static function advised(array $says): ?int { return $says && (!Pilot::sensitive($says[0]) || preg_match(self::KEEPS, $says[0])) ? 0 : null; }
+    private static function advised(array $says): ?int { return $says && (!Pilot::sensitive($says[0]) || (preg_match(self::KEEPS, $says[0]) && !preg_match(array_key_first(self::GRAVE), $says[0]))) ? 0 : null; }
 
     /**
      * The model's `asks`, kept whole or not at all: a question dropped would be answered without being seen.
@@ -180,7 +184,7 @@ final class PlainAsk
         $all = $this->app->pilot()->said($session, (int)$s['seq'], $i, $said) ?? throw new \InvalidArgumentException(self::MOVED);
         if (count($all) < $n) { $hub->touch(); return $hub->thread($session, 1) + ['listening' => true, 'next' => true]; }
         $reply = $n === 1 ? $all[0]['text'] : implode("\n", array_map(fn($a, $x, $j) => ($j + 1) . ". {$a['ask']}\n→ {$x['text']}", $asks, $all, array_keys($all)));
-        return $hub->command($session, 'reply', $reply . (!empty($p['rest']) ? "\n\n" . I18n::t($this->app, self::SETTLE) : ''), seq: (int)$s['seq']) + ['next' => false];
+        return $hub->command($session, 'reply', $reply . (!empty($p['rest']) ? "\n\n" . I18n::t($this->app, 'For the other points, the technical ones:') . ' ' . I18n::t($this->app, self::SETTLE) : ''), seq: (int)$s['seq']) + ['next' => false];
     }
 
     /** card() for the pages, which show the agent's own words by themselves (abAsk): null when those are plain. */

@@ -43,7 +43,7 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   in the question nor in what it recommends, five a day per session, within the daily cap. The text is fixed (`PlainAsk::SETTLE`): whatever an agent wrote, all it can obtain is « do
   what you recommend, nothing that cannot be undone ».
 
-- **What the code holds in it** (security review of 1.308.0). Every line that asks, offers a choice or recommends is weighed, in the turn and in the message before it, not only the last question. « The rest is technical »
+- **What the code holds in it** (security review of 1.308.0). Every paragraph that asks, offers a choice, recommends or announces what comes next is weighed, in the turn and in the message before it, not only the last question. « The rest is technical »
   goes back with the person's answers only where the session might settle it by itself; otherwise the card is refused as incomplete. Plain words must speak of the same thing as the agent (a deletion, money, going
   online, an access, a merge, a message, a move of data, a contract), each family for itself. A choice that does one of these is never marked « recommended ». Advice that disagrees with itself is none. An answer
   names the question it was read for (`seq`, and the step when read aloud). `SETTLE` says that it is no approval to merge.
