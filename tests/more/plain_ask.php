@@ -184,6 +184,15 @@ foreach (['en', 'fr'] as $lang) foreach (['alone' => false, 'settled' => true] a
     $p = $next($sid, $ready, ['asks' => $see, 'settle' => $settle]); $all = $queued("fleet:$sid");
     check("look: « say it simply », then the question again: still the person's ($lang, $what)", $p['action'] === 'proposed' && count($all) === 1 && str_starts_with($all[0]['text'], $lang === 'fr' ? 'Je n’ai pas compris' : 'I did not understand') && str_contains(end($asked), 'F1: "accueil.png"') && ($p['asks'][0]['shows'][0]['name'] ?? '') === 'accueil.png', json_encode([$p, $all], JSON_UNESCAPED_UNICODE));
 }
+// 1.313.0: written while the session works, read by it after its file: the person wrote before they could see it
+foreach (['alone' => false, 'settled' => true] as $what => $settle) {
+    $sid = "busy$what"; $hub->event(['session_id' => $sid, 'cwd' => "/fleet/$sid", 'agent' => 'fleet', 'hook_event_name' => 'UserPromptSubmit', 'prompt' => 'Go'], 'server');
+    $hub->command("fleet:$sid", 'reply', 'Pense aussi au nom du fichier'); $send($sid, 'acc.png', $png);
+    $hub->event(['session_id' => $sid, 'cwd' => "/fleet/$sid", 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => 'Fait.'], 'server');
+    $p = $next($sid, $ready, ['asks' => $see, 'settle' => $settle]); $kinds = array_column($hub->thread("fleet:$sid")['events'], 'kind');
+    check("look: words written before the file and read after it approve nothing ($what)", array_search('delivered', $kinds) > array_search('file', $kinds) && $p['action'] === 'proposed' && count($queued("fleet:$sid")) === 1, json_encode([$kinds, $p]));
+    $hub->command("fleet:$sid", 'reply', 'Ça me va'); check("look: ... words written after it do ($what)", $app->agentFiles()->toLookAt("fleet:$sid") === []);
+}
 $turn('look4', 'Do you approve the mockup of `a_b`?', ['asks' => []], 'Do you approve the mockup of `a_b`?');
 check('look: « let it do what it recommends » is not offered for it', array_keys($plain->card($row('fleet:look4'))['options']) === ['B']);
 $p = $turn('look5', "Two points:\n1. The mockup, fine for you?\n2. `a_b` or `c_d`?", ['asks' => [['ask' => 'Quel nom ?', 'options' => []]], 'rest' => true, 'level' => 'L2', 'confidence' => 0.99]);

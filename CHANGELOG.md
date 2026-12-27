@@ -7,6 +7,8 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **A file said sent that never arrived is told.** A code session of your agent team could answer « I sent you the files » when they were
   only in the Claude app. The assistant now says it next to the answer, in the session's thread. With your agent team in 0.95.0 or newer,
   these files also come here, mockups to approve included, and the answer names what did not arrive.
+- **A mockup is never accepted by words you wrote before seeing it.** Written while the session worked and read by it after its file, they
+  counted as your answer, and the assistant could then accept the mockup by itself.
 - **A file asked for again shows again.** Sent a second time without a change, it stayed out of the thread and of the question.
 
 ## 1.312.0 (2026-12-27)
