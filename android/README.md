@@ -6,13 +6,14 @@ assistant, reached through its API. No page of the assistant is shown inside.
 | Part | What it holds |
 | --- | --- |
 | `core/` | Plain Kotlin, no Android: the pairing, the API, the answer cut into cards, the end of speech. The watch will share it. |
-| `app/TaliaModel.kt` | What is on the screen and the turn: listen, transcribe, ask, speak, wait. |
+| `app/TaliaModel.kt` | The phone's side of the turn: lock screen, headset, microphone, meetings. |
 | `app/Session.kt` | The assistant's address, its session and the person's choices, in the app's own files. |
 | `app/Ear.kt`, `Headset.kt`, `Voice.kt`, `Tones.kt` | The microphone, a Bluetooth headset's, the phone's voice, the small sounds and vibrations. |
 | `app/Notices.kt`, `WakeService.kt` | The permanent notification; the wake word. |
 | `core/Sound.kt`, `Meeting.kt`, `app/Encoder.kt`, `MeetingService.kt` | A meeting: written on the phone as AAC, sent piece by piece, then its summary. |
 | `app/Watch.kt`, `Quick.kt` | What waits, looked at every quarter of an hour; the side button, the tile, the widget. |
-| `app/ui/` | The screens. Colours: `res/values/colors.xml`, those of the dark theme of `web/public/app.css`. |
+| `screens/` | The screens and the turn (`Talk`) themselves, compiled into the phone's app and into the PC's (`desktop/`). Each side brings what is its own: `TaliaModel` and `Phone.kt` here. |
+| `app/ui/` | The screens that are the phone's only. Colours: `res/values/colors.xml`, those of the dark theme of `web/public/app.css`. |
 
 ## Connecting
 

@@ -118,12 +118,12 @@ if (window.TaliaNative?.changeAddress) document.querySelectorAll('.talia-address
 
 /**
  * 1.219.0: « Talia on your phone and your PC », on Talia's screen: the Android app (on a computer, a QR code to open this
- * on the phone), talia-pc.exe and the command that connects it. 1.258.0: a file this server does not hold yet is taken at
+ * on the phone) and the Windows application. 1.258.0: a file this server does not hold yet is taken at
  * the press of the same button, then downloaded.
  */
 const TALIA_GET = {
   app: { box: '#talia-get-android', take: 'api/talia/app', href: 'api/talia/app.apk', label: 'Download Talia for Android', ready: 'Download Talia for Android (version {v})', then: taliaGetAndroid },
-  pc: { box: '#talia-get-pc', take: 'api/talia/pc', href: 'api/talia/pc.exe', label: 'Download talia-pc.exe', ready: 'Download talia-pc.exe (version {v})', then: taliaGetPc },
+  pc: { box: '#talia-get-pc', take: 'api/talia/pc', href: 'api/talia/pc.exe', label: 'Download Talia for Windows', ready: 'Download Talia for Windows (version {v})', then: taliaGetPc },
 };
 async function taliaGet(app) {
   const pc = await api('api/talia/pc').catch(() => ({ available: false }));
@@ -173,26 +173,21 @@ async function taliaPairHere(address) {
 }
 function taliaGetPc(box) {
   box.insertAdjacentHTML('beforeend', `<ol class="talia-get-steps"><li>${esc(t('Open the downloaded file. If Windows protects your PC: More info, then Run anyway.'))}</li>`
-    + `<li>${esc(t('This page opens again and asks whether to connect this PC: accept. Nothing to type.'))}</li>`
-    + `<li>${esc(t('Leave its window open, and say « Talia ».'))}</li></ol>`
-    + `<p>${esc(t('This page did not open?'))} <button id="talia-pc-connect" class="btn small btn-quiet" type="button">${esc(t('Connect by hand'))}</button></p>`
+    + `<li>${esc(t('Talia opens. Press « Connect this PC »: this page asks whether you agree, accept. Nothing to type.'))}</li>`
+    + `<li>${esc(t('Say « Talia », press her light, or write to her. Her window closed, she stays near the clock.'))}</li></ol>`
     + `<p class="muted">${esc(t('It listens for « Talia » on the PC\'s microphone and answers aloud; nothing leaves the PC before the word.'))}</p>`);
-  $('#talia-pc-connect').onclick = async () => {
-    let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
-    $('#talia-pc-cmd').textContent = `./talia-pc.exe pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
-    $('#talia-pc-pair').hidden = false;
-  };
-  $('#talia-pc-copy').onclick = () => navigator.clipboard?.writeText($('#talia-pc-cmd').textContent).then(() => toast(t('Copied')), () => {});
 }
 /**
- * 1.309.0: talia-pc, started without a connection, opens this page (#talia/pc/<port>/<state>) and waits on its own PC. Once
- * the person agrees, a one-use code goes back to it, to 127.0.0.1 only, with the state it gave (desktop/talia_pc.py, Answer).
+ * 1.309.0: Talia for Windows opens this page (#talia/pc/<port>/<state>) and waits on its own PC. Once the person agrees, a
+ * one-use code goes back to it, to 127.0.0.1 only, with the state it gave (desktop/, Connection.kt).
  */
 async function taliaPcAsk() {
   const m = location.hash.match(/^#talia\/pc\/([1-9]\d{3,4})\/([A-Za-z0-9_-]{20,64})$/);
   history.replaceState(null, '', '#talia'); // reloaded, the page does not ask again
   if (!m || +m[1] > 65535) return;
-  if (!confirm(t('Connect Talia on this PC? Accept only if you have just started talia-pc here: it will answer in your name, like this browser.'))) return;
+  const d = $('#pc-dialog'); d.returnValue = ''; d.showModal();
+  await new Promise(done => d.addEventListener('close', done, { once: true }));
+  if (d.returnValue !== 'yes') return;
   let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
   location.href = `http://127.0.0.1:${m[1]}/connect?` + new URLSearchParams({ state: m[2], code: p.token });
 }

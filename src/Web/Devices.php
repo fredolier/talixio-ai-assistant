@@ -80,7 +80,7 @@ final class Devices
     public function pair(string $by, string $gen): array
     {
         $this->store->q('DELETE FROM pairings WHERE expires < ?', [time() - 3600]);
-        do $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='); while ($token[0] === '-'); // typed after « talia-pc pair », it would be read as an option
+        do $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='); while ($token[0] === '-'); // pasted in a command, it would be read as an option
         $id = bin2hex(random_bytes(8)); $expires = time() + self::PAIR_TTL;
         $short = '';
         for ($i = 0; $i < self::SHORT_LENGTH; $i++) $short .= self::SHORT_SIGNS[random_int(0, strlen(self::SHORT_SIGNS) - 1)];

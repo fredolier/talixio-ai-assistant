@@ -119,7 +119,7 @@ final class Web
             if ($path === '/api/talia/pc.exe' && $method === 'GET') {
                 $tp = $this->app->taliaPc(); $i = $tp->info();
                 if (!$i['available']) $this->fail(404, 'Talia for the PC is not on this server yet.');
-                self::sendPath($tp->download(), 'application/vnd.microsoft.portable-executable', self::disposition('attachment', 'talia-pc.exe'), "default-src 'none'; sandbox", false); return;
+                self::sendPath($tp->download(), 'application/vnd.microsoft.portable-executable', self::disposition('attachment', 'Talia.exe'), "default-src 'none'; sandbox", false); return;
             }
             if ($path === '/api/talia/app.apk' && $method === 'GET') {
                 $ta = $this->app->taliaApp(); $i = $ta->info();

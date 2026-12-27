@@ -9,6 +9,7 @@ use Talixio\{ApkSigner, AppScript, Fleet};
 $root = dirname(__DIR__, 2);
 $read = fn(string $f): string => (string)@file_get_contents("$root/$f");
 $app = fn(string $f): string => $read("android/app/src/main/java/com/talixio/talia/$f.kt");
+$shared = fn(string $f): string => $read("android/screens/com/talixio/talia/$f.kt"); // the PC's too (desktop/)
 $core = fn(string $f): string => $read("android/core/src/main/kotlin/com/talixio/talia/core/$f.kt");
 $main = $app('MainActivity');
 $gradle = $read('android/app/build.gradle.kts');
@@ -18,7 +19,7 @@ check('android: the app is there', $main !== '' && $gradle !== '' && $manifest !
 // the app's own screens: no page of the assistant inside, so no page can reach the phone
 $all = '';
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/android", FilesystemIterator::SKIP_DOTS)) as $f)
-    if ($f->getExtension() === 'kt' && str_contains($f->getPathname(), '/src/main/')) $all .= file_get_contents($f->getPathname());
+    if ($f->getExtension() === 'kt' && preg_match('#/src/main/|/android/screens/#', $f->getPathname())) $all .= file_get_contents($f->getPathname());
 check('android: no web page inside the app, no bridge offered to one', !str_contains($all, 'WebView(') && !str_contains($all, 'JavascriptInterface'));
 
 // the session goes to the assistant's address only, over https
@@ -38,7 +39,7 @@ check('android: every address the app asks is known to the assistant', count($as
 $js = AppScript::source();
 check('android: the page\'s « on this phone » link is the one the app takes', str_contains($manifest, 'android:scheme="talia" android:host="pair"') && str_contains($js, 'intent://pair#Intent;scheme=talia;package=com.talixio.talia;')
     && str_contains($js, "extra('address',") && str_contains($js, "extra('code',") && str_contains($main, 'getStringExtra("address")') && str_contains($main, 'getStringExtra("code")'));
-check('android: a link never connects by itself, the person is asked first', str_contains($main, 'Intent.ACTION_VIEW -> talia.invited(') && preg_match('/fun invited\(.*?\n    }/s', $app('TaliaModel'), $m) && str_contains($m[0], 'Screen.CONFIRM') && !str_contains($m[0], 'pair('));
+check('android: a link never connects by itself, the person is asked first', str_contains($main, 'Intent.ACTION_VIEW -> talia.invited(') && preg_match('/fun invited\(.*?\n    }/s', $shared('Talk'), $m) && str_contains($m[0], 'Screen.CONFIRM') && !str_contains($m[0], 'pair('));
 check('android: the QR code\'s mark is the same on both sides', str_contains($js, '#pair=') && str_contains($core('Pairing'), '#pair='));
 
 // 1.265.0: a wrong address kept the app on the server's root page, with no way back but to uninstall it
@@ -92,7 +93,7 @@ check('android: a meeting is recorded only by the touch that says the room was t
 check('android: a meeting shows its notice the whole time, with a way to end it', str_contains($meeting, 'startForeground(') && str_contains($meeting, 'R.string.meeting_end'));
 check('android: the wake word starts from the person\'s switch only, in the foreground with a notice to stop it', substr_count($all, 'WakeService.start(') === 2 && str_contains($main, 'talia.session.wake && !WakeService.running') && str_contains($app('Session'), 'Choice("wake", false)')
     && str_contains($svc, 'startForeground(') && str_contains($svc, 'R.string.wake_stop'));
-check('android: what the wake word hears is neither recorded nor sent', !str_contains($svc, 'FileOutputStream') && !preg_match('/\bPOST\b|\.hear\(|\.chat\(/', $svc) && preg_match_all('/\bapi\.(\w+)\(/', $svc, $calls) && !array_diff($calls[1], ['wakeModels', 'wakeModel']));
+check('android: what the wake word hears is neither recorded nor sent', !str_contains($svc, 'FileOutputStream') && !preg_match('/\bPOST\b|\.hear\(|\.chat\(/', $svc . $shared('WakeModels')) && preg_match_all('/\bapi\.(\w+)\(/', $svc . $shared('WakeModels'), $calls) && !array_diff($calls[1], ['wakeModels', 'wakeModel']));
 
 // Talia looks the same on the phone and in the assistant: its colours are the dark theme's
 preg_match('/^:root\[data-theme=dark\]\{\s*color-scheme:dark;(.*?)\n\}/ms', $read('web/public/app.css'), $dark);
