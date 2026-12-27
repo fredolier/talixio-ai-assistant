@@ -88,14 +88,14 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
         listenForWord()
         if (!now) { refresh(); return }
         trying?.cancel()
-        halt()
-        bubble = false
+        hush()
     }
+    private fun hush() { halt(); bubble = false }
     override fun cover() = closed()
     override fun hidden() = closed()
     override fun shut() = closed()
     /** Nothing waits for the unlocking on a PC: the turn ends there. */
-    override suspend fun unlocked(closed: () -> Boolean) { if (closed()) { watchLock(); throw CancellationException("locked") } }
+    override suspend fun unlocked(closed: () -> Boolean) { if (closed()) { hush(); throw CancellationException("locked") } }
 
     // ---- the connection ----
 
