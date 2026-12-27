@@ -33,6 +33,7 @@ jobs:
           python desktop/talia_pc.py --version
           pyinstaller --onefile --name talia-pc --console desktop/talia_pc.py
           ./dist/talia-pc.exe --version
+          python desktop/try_exe.py dist/talia-pc.exe
           v="$(cat VERSION)"
           printf '{"version":"%s","sha256":"%s","exe":"talia-pc.exe","commit":"%s"}\n' "$v" "$(sha256sum dist/talia-pc.exe | cut -d' ' -f1)" "$GITHUB_SHA" > dist/talia-pc.json
           cat dist/talia-pc.json

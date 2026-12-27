@@ -801,7 +801,7 @@
             </form>
           </div>
             <div class="card set-card" id="devices-card">
-              <div class="row between"><h4>Devices</h4><button id="pair-start" class="btn" type="button">Connect a phone</button></div>
+              <div class="row between"><h4>Devices</h4><button id="pair-start" class="btn" type="button">Connect a phone or a PC</button></div>
               <p class="muted small">Where you are signed in. Sign out a device you lost or no longer use: it is asked for the password again.</p>
               <p class="small"><a href="#talia/get" data-view="talia">Download Talia for your phone and your PC</a></p>
               <div id="pair-box" class="pair-box" hidden>
@@ -988,7 +988,7 @@
         <section><h3>My devices</h3><div class="card">
           <div id="acct-devices"><ul class="device-list" data-devices></ul></div>
           <ul id="acct-talia" class="acct-rows"></ul>
-          <div class="row wrap acct-acts"><a class="btn" href="#settings/security" data-card="devices-card">Connect a phone</a><button class="btn btn-quiet danger" type="button" data-devices-others hidden>Sign out the other devices</button></div>
+          <div class="row wrap acct-acts"><a class="btn" href="#settings/security" data-card="devices-card">Connect a phone or a PC</a><button class="btn btn-quiet danger" type="button" data-devices-others hidden>Sign out the other devices</button></div>
         </div></section>
         <section><h3>My AI</h3><div class="card"><div id="acct-ai"></div></div></section>
         <section><h3>Display on this device</h3><div class="card">
@@ -1118,7 +1118,7 @@
               <h4>Windows PC</h4>
               <div id="talia-get-pc" class="small"></div>
               <div id="talia-pc-pair" class="talia-pc-pair" hidden>
-                <p class="small">In a terminal, in the folder where talia-pc.exe is, run this command once (it works once, for 2 minutes). Then run <code class="no-i18n">talia-pc</code> to listen.</p>
+                <p class="small">In a terminal, in the folder where talia-pc.exe is, run this command (it works once, for 2 minutes). Then run <code class="no-i18n">./talia-pc.exe</code> to listen.</p>
                 <div class="row talia-pc-cmd-row"><code id="talia-pc-cmd" class="talia-pc-cmd no-i18n"></code><button id="talia-pc-copy" class="btn small btn-quiet" type="button">Copy</button></div>
               </div>
             </div>
