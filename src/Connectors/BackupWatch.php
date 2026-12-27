@@ -11,7 +11,7 @@ final class BackupWatch
     /** Seconds between two looks. */
     public const EVERY = 1800;
     /** What is told without being asked: the rest is a standing state, said when asked. */
-    private const TOLD = ['backup-disk', 'backup-failed', 'backup-age', 'repository-full'];
+    private const TOLD = ['backup-disk', 'backup-damaged', 'backup-failed', 'backup-age', 'repository-full'];
     /** A fault still there is told again after that long. */
     private const REMIND = 3 * 86400;
     private const TOLD_KEY = 'infra.backup_told';
@@ -105,7 +105,7 @@ final class BackupWatch
                 default => $f['host'] . $f['reason'],
             }][] = $f;
         }
-        $order = array_flip(['backup-disk', 'backup-failed', 'repository-full', 'backup-age', 'backup-missing', 'backup-same-disk']);
+        $order = array_flip(['backup-disk', 'backup-damaged', 'backup-failed', 'repository-full', 'backup-age', 'backup-missing', 'backup-same-disk']);
         uasort($groups, fn($a, $b) => $order[$a[0]['kind']] <=> $order[$b[0]['kind']]);
         foreach ($groups as $g) {
             [$f] = $g;
@@ -113,6 +113,7 @@ final class BackupWatch
             $out[] = match ($f['kind']) {
                 'backup-disk' => $this->t('The backup disk of {machine} ({disk}) is not mounted: the copies go to the system disk instead.', $v),
                 'backup-failed' => $this->t('Copy failed for {list}: {why}.', $v + ['why' => $this->reason($f)]),
+                'backup-damaged' => $this->t('{machine}: its copy was read again and is damaged. It may not be restorable.', $v),
                 'repository-full' => $this->t('The backup storage {machine} is almost full ({n} %).', $v),
                 'backup-age' => $this->t('{machine}: its last copy is {n} h old.', $v),
                 'backup-missing' => $this->t('No copy at all for {list}.', $v),

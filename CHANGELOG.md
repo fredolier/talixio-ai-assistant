@@ -6,7 +6,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 ## 1.307.0 (2026-12-27)
 - **« Why did web1's backup fail? »**, typed or said to Talia (« pourquoi la sauvegarde de web1 a échoué ? »). The answer starts with the cause, in plain words: a
   backup disk that is not mounted, no room left, a server that was not reached. Then the machines concerned, and what to do.
-- **You are told without asking** when a copy failed, a backup disk is not mounted, a copy is too old or the backup storage is almost full: once,
+- **You are told without asking** when a copy failed or is found damaged, a backup disk is not mounted, a copy is too old or the backup storage is almost full: once,
   again after three days if nothing changed, and when all is back to normal.
 - It takes talixio-monit 1.20 on the collector and the Proxmox hosts; before that, the assistant says what is missing.
 

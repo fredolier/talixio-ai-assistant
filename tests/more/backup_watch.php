@@ -86,9 +86,9 @@ check('backup-watch: all is well', $ask('mes sauvegardes vont bien ?') === 'The 
 // ---------- what the backup server says ----------
 $app->cfg->infraCliUrl = "http://127.0.0.1:$port"; $app->cfg->infraCliToken = 'operator-token-0123456789';
 file_put_contents("$log.protect", json_encode(['hosts' => [], 'overview_read' => ['machines' => [['host' => 'erp1', 'last_run' => ['error' => 'the agent stopped']]],
-    'alerts' => [['rule' => 'backup-failed', 'host' => 'erp1'], ['rule' => 'repository-full', 'repository' => 'main', 'percent' => 96], ['rule' => 'backup-unread', 'host' => null]]]]));
+    'alerts' => [['rule' => 'backup-failed', 'host' => 'erp1'], ['rule' => 'repository-full', 'repository' => 'main', 'percent' => 96], ['rule' => 'backup-damaged', 'host' => 'erp2'], ['rule' => 'backup-unread', 'host' => null]]]]));
 $r = $ask('mes sauvegardes vont bien ?');
-check('backup-watch: the backup server\'s failures and its full storage', $r === 'Copy failed for erp1: « the agent stopped ». The backup storage main is almost full (96 %).', $r);
+check('backup-watch: the backup server\'s failures and its full storage', $r === 'erp2: its copy was read again and is damaged. It may not be restorable. Copy failed for erp1: « the agent stopped ». The backup storage main is almost full (96 %).', $r);
 unlink("$log.protect");
 check('backup-watch: a backup server that does not answer leaves the rest standing', $ask('mes sauvegardes vont bien ?') === 'The backups are fine.');
 

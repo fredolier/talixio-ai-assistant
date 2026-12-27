@@ -6825,6 +6825,7 @@ window.I18N.fr = {
   "Copy failed for {list}: {why}.": "Copie en échec pour {list} : {why}.",
   "The backup storage {machine} is almost full ({n} %).": "Le stockage des sauvegardes {machine} est presque plein ({n} %).",
   "{machine}: its last copy is {n} h old.": "{machine} : sa dernière copie date de {n} h.",
+  "{machine}: its copy was read again and is damaged. It may not be restorable.": "{machine} : sa copie a été relue et elle est abîmée. Elle n'est peut-être pas restaurable.",
   "No copy at all for {list}.": "Aucune copie pour {list}.",
   "Copied only on their own disk, so lost with it: {list}.": "Copiées seulement sur leur propre disque, donc perdues avec lui : {list}.",
   "To do: mount that disk (its line in /etc/fstab may name the wrong partition), then run the backup again.": "À faire : monter ce disque (sa ligne dans /etc/fstab désigne peut-être la mauvaise partition), puis relancer la sauvegarde.",

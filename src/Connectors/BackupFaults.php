@@ -12,7 +12,7 @@ final class BackupFaults
     /** The collector's problems that are about a backup. */
     private const KINDS = ['backup-disk', 'backup-failed', 'backup-age', 'backup-missing', 'backup-same-disk'];
     /** The same from the backup server; its other alerts say nothing a person can act on by voice. */
-    private const SERVER_KINDS = ['backup-failed', 'backup-age', 'repository-full'];
+    private const SERVER_KINDS = ['backup-damaged', 'backup-failed', 'backup-age', 'repository-full'];
     private const MAX_WHY = 200;
 
     public function __construct(private readonly InfraTools $infra) {}
