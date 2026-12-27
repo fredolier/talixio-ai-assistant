@@ -20,6 +20,27 @@ if (str_starts_with($auth, 'Bearer client-a-')) {
     if ($p === '/api/v1/cve') { $ok(['totals' => ['hosts' => 1, 'known' => 1, 'total' => 3, 'fixable' => 3, 'high' => 0], 'hosts' => []]); return; }
     http_response_code(404); echo '{"success":false}'; return;
 }
+// 1.306.0: adding a machine to the backups (talixio-cli `backup-protect`): its inventory, one plan per machine, the console's backups.
+// The test writes <log>.protect: {"hosts": {name: what the plan says of it}, "outcome": …, "last_run": …}
+$protectLog = sys_get_temp_dir() . '/talixio-fake-cli-' . $_SERVER['SERVER_PORT'] . '.log';
+if (is_file($protectLog . '.protect') && $auth === 'Bearer operator-token-0123456789') {
+    $set = json_decode((string)file_get_contents($protectLog . '.protect'), true);
+    $uri = (string)$_SERVER['REQUEST_URI'];
+    $ask = json_decode((string)file_get_contents('php://input'), true) ?: [];
+    file_put_contents($protectLog, $_SERVER['REQUEST_METHOD'] . " $uri " . json_encode($ask) . "\n", FILE_APPEND);
+    $give = fn(array $d) => print(json_encode(['success' => true, 'data' => $d]));
+    $plans = array_combine(array_map(fn($n) => hash('crc32b', $n), array_keys($set['hosts'])), array_keys($set['hosts'])); // the end of a plan's id; its start is new each time
+    if ($uri === '/api/v1/hosts') { $give(array_map(fn($n) => ['name' => $n, 'ip' => null], array_keys($set['hosts']))); return; }
+    if ($uri === '/api/v1/actions/plan') {
+        $name = $ask['target']['hosts'][0];
+        $h = $set['hosts'][$name];
+        $give(['id' => bin2hex(random_bytes(4)) . array_search($name, $plans, true), 'confirm' => 'c0ffee12', 'changes' => count($h['changes'] ?? []), 'hosts' => [$name => $h]]);
+        return;
+    }
+    if (preg_match('#^/api/v1/actions/[a-f0-9]{8}([a-f0-9]{8})/execute$#', $uri, $m)) { $give(['plan' => $m[1], 'failed' => 0, 'hosts' => [$plans[$m[1]] => $set['outcome']]]); return; }
+    if ($uri === '/api/v1/backup/overview?fresh=1' && isset($set['overview'])) { $give($set['overview']); return; }
+    http_response_code(502); echo '{"success":false,"error":{"message":"talixio-backup did not answer"}}'; return;
+}
 // D-8: the talixio-cli actions API (operator token), on the same fake server
 if (str_starts_with((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/api/v1/actions/')) {
     if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer operator-token-0123456789') { http_response_code(403); echo '{"success":false}'; return; }

@@ -11,6 +11,7 @@ final class Worker
     private int $lastNews = 0;
     private int $lastHeld = 0;
     private int $lastInfraTeam = 0;
+    private int $lastFirstCopies = 0;
     private int $lastBatch = 0;
     private int $lastFed = 0;
     private int $lastEmail = 0;
@@ -137,6 +138,10 @@ final class Worker
             $this->guard('visibility', fn() => $app->visibility()->tick($now)); // 1.202.0 (J5-4c): the site's statistics and the stars once a day; LinkedIn asked on Mondays
             if ($app->team()->configured()) $this->guard('team quotas', fn() => $app->team()->checkQuotas($now)); // 1.171.0: a team model near or at its daily cap, said once a day
             if ($app->team()->configured()) $this->guard('team update', fn() => $app->team()->noticeUpdate()); // 1.269.0: the version it announces, and how it went
+        }
+        if (!$paused && $now - $this->lastFirstCopies >= BackupProtect::FOLLOW_EVERY) { // 1.306.0: a machine added to the backups: how its first copy ends
+            $this->lastFirstCopies = $now;
+            $this->guard('first copies', fn() => $app->backupProtect()->follow($now));
         }
         if (!$paused && $now - $this->lastInfraTeam >= InfraTeam::FOLLOW_EVERY && $app->team()->configured()) { // 1.209.0 (J5-1): the infrastructure pilot's reports
             $this->lastInfraTeam = $now;

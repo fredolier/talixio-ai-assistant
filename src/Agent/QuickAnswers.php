@@ -35,7 +35,7 @@ final class QuickAnswers
     {
         return $this->later() ?? $this->tellAgent() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
             ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
-            ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates()
+            ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates() ?? $this->addToBackups()
             ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
             ?? $this->agents() ?? $this->typedYes() ?? $this->capture();
     }
@@ -288,6 +288,14 @@ final class QuickAnswers
         $this->heard();
         $infra = new InfraTools($this->app->tools, $this->app);
         return $this->say($update !== null ? $infra->spokenUpdate($update, $this->mayName()) : $infra->spokenCve($this->mayName()), ['infra' => true]);
+    }
+
+    /** 1.306.0: « ajoute web1 à la sauvegarde » (simulated, then one approval that « oui » carries out). Without machines to act on, the model answers. */
+    private function addToBackups(): ?string
+    {
+        if (!$this->attended() || ($ask = BackupProtect::parse($this->plain)) === null || !$this->app->infra()->fleets()) return null;
+        $this->heard();
+        return $this->say($this->app->backupProtect()->spoken($ask, $this->mayName()), ['infra' => true]);
     }
 
     // ---------- the objectives ----------

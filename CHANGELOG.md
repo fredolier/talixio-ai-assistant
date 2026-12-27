@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.306.0 (2026-12-27)
+- **« Add web1 to the backups »**, typed or said to Talia. The assistant finds the machine even when its name was badly heard, and says what
+  would be saved: the size, the hour, the databases copied whole, and what is *not* copied whole. Say « oui »: the machine is added and its
+  first copy starts. A notification then tells you how that copy ended.
+- It only adds: a machine already saved is left alone, nothing is deleted or restored. When it cannot, it says why and changes nothing.
+- The right to add a machine stays on the backup server: neither the assistant nor the console holds it. It has to be set up once
+  (talixio-cli 1.49, *Your machines* in the FAQ).
+- A machine left out of a plan now says why, instead of only « unreachable ».
+
 ## 1.303.0 (2026-12-27)
 - **Connect your Google account, and Gemini codes for you.** Agents → *AI sign-ins* → *Connect Google*: a Google page opens, you sign in, and you
   paste the code it shows. Nothing to do in a terminal. Then say « have Gemini add the total on demo »: your agent team gives the task to Google's own

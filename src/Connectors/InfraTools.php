@@ -14,6 +14,10 @@ namespace Talixio;
  */
 final class InfraTools
 {
+    /** Seconds talixio-cli has to simulate or carry out an action, and to answer a read. */
+    private const ACT_WAIT = 1800;
+    private const READ_WAIT = 45;
+
     public function __construct(private Tools $tools, private App $app) {}
 
     public function register(): void
@@ -33,9 +37,10 @@ final class InfraTools
             fn(array $a) => $this->cve(trim((string)($a['host'] ?? '')), self::fleetArg($a)));
         $this->tools->register('infra_plan', "Prepare an action on the user's machines and show what it would change, without changing anything: it is simulated on each machine "
             . '(talixio-cli). Actions: security-upgrade (only the security fixes), upgrade (all pending updates, never a new package), restart (a systemd unit, give it as unit), '
-            . 'reboot. Target one machine (host) or a group (group). Show the user the result, then call infra_execute with the plan id if they want it carried out: '
+            . 'reboot, backup-protect (one machine that is in no backup yet: what would be saved and what would not, then its first copy; it only adds). '
+            . 'Target one machine (host) or a group (group). Show the user the result, then call infra_execute with the plan id if they want it carried out: '
             . 'that asks for their approval. A plan expires after an hour.',
-            ['action' => ['type' => 'string', 'enum' => ['security-upgrade', 'upgrade', 'restart', 'reboot']],
+            ['action' => ['type' => 'string', 'enum' => ['security-upgrade', 'upgrade', 'restart', 'reboot', BackupProtect::ACTION]],
              'host' => ['type' => 'string', 'description' => 'a machine name (or group)'], 'group' => ['type' => 'string', 'description' => 'a group of machines (or host)'],
              'unit' => ['type' => 'string', 'description' => 'for restart: the systemd unit, e.g. caddy.service'], 'fleet' => $this->fleetParam()], ['action'],
             fn(array $a) => $this->plan((string)$a['action'], trim((string)($a['host'] ?? '')), trim((string)($a['group'] ?? '')), trim((string)($a['unit'] ?? '')), self::fleetArg($a)));
@@ -112,6 +117,16 @@ final class InfraTools
 
     public function plan(string $action, string $host, string $group, string $unit = '', string $fleet = ''): string
     {
+        $p = $this->simulate($action, $host, $group, $unit, $fleet);
+        if (is_string($p)) return $p;
+        return "Plan {$p['id']}, simulated, nothing changed yet: {$p['summary']}
+"
+            . ($p['changes'] > 0 ? 'To carry it out exactly like this, call infra_execute with plan ' . $p['id'] . ' (the user approves it; valid one hour).' : 'Nothing to carry out.');
+    }
+
+    /** @return array{id: string, summary: string, changes: int, hosts: array<string, array>}|string the plan, kept for infra_execute, or why there is none */
+    public function simulate(string $action, string $host, string $group, string $unit = '', string $fleet = ''): array|string
+    {
         $p = $this->pick($fleet, true);
         if (is_string($p)) return $p;
         [$fleet, $f] = $p;
@@ -132,19 +147,19 @@ final class InfraTools
             . (count($this->fleets()) > 1 ? ' (fleet ' . $fleet . ')' : '');
         $lines = [];
         foreach ((array)($d['hosts'] ?? []) as $name => $h) {
-            if (empty($h['reachable'])) { $lines[] = "- $name: unreachable, left out"; continue; }
+            if (empty($h['reachable'])) { $lines[] = "- $name: " . (is_string($h['error'] ?? null) && $h['error'] !== '' ? 'left out: ' . mb_substr($h['error'], 0, 400) : 'unreachable, left out'); continue; }
             $c = is_array($h['changes'] ?? null) ? $h['changes'] : [];
             $lines[] = "- $name: " . ($c ? implode(', ', array_slice($c, 0, 25)) . (count($c) > 25 ? ', … (' . count($c) . ' in all)' : '') : 'nothing to do');
         }
         $summary = $what . ' (' . (int)($d['changes'] ?? 0) . ' change(s)):' . "
 " . implode("
 ", $lines);
+        $hosts = array_filter((array)($d['hosts'] ?? []), 'is_array');
         $plans = $this->plans();
-        $plans[$id] = ['summary' => $summary, 'confirm' => (string)($d['confirm'] ?? ''), 'expires' => time() + 3600, 'fleet' => $fleet];
+        $plans[$id] = ['summary' => $summary, 'confirm' => (string)($d['confirm'] ?? ''), 'expires' => time() + 3600, 'fleet' => $fleet, 'action' => $action,
+            'approve' => $action === BackupProtect::ACTION ? $this->app->backupProtect()->approval($hosts) : ''];
         $this->app->store->set('infra.plans', json_encode(array_slice($plans, -50, null, true)));
-        return "Plan $id, simulated, nothing changed yet: $summary
-"
-            . ((int)($d['changes'] ?? 0) > 0 ? 'To carry it out exactly like this, call infra_execute with plan ' . $id . ' (the user approves it; valid one hour).' : 'Nothing to carry out.');
+        return ['id' => $id, 'summary' => $summary, 'changes' => (int)($d['changes'] ?? 0), 'hosts' => $hosts];
     }
 
     /** What the user approves: the plan as it was shown, never the model's words. */
@@ -152,7 +167,7 @@ final class InfraTools
     {
         $p = $this->plans()[$id] ?? null;
         return $p === null ? "Carry out plan $id on the machines (a plan this assistant did not make: it will be refused)"
-            : 'Carry out on the machines: ' . $p['summary'];
+            : (($p['approve'] ?? '') ?: 'Carry out on the machines: ' . $p['summary']);
     }
 
     public function execute(string $id): string
@@ -169,6 +184,7 @@ final class InfraTools
         } catch (\RuntimeException $e) {
             return 'error: ' . $e->getMessage();
         }
+        if (($p['action'] ?? '') === BackupProtect::ACTION) return $this->app->backupProtect()->carriedOut(array_filter((array)($d['hosts'] ?? []), 'is_array'), $fleet);
         $out = [];
         foreach ((array)($d['hosts'] ?? []) as $name => $h) $out[] = "- $name: " . ($h['outcome'] ?? '?') . (($h['outcome'] ?? '') === 'done' ? '' : ' (' . mb_substr((string)($h['detail'] ?? ''), -300) . ')');
         return 'Plan ' . $id . ' carried out' . ((int)($d['failed'] ?? 0) > 0 ? ', with ' . (int)$d['failed'] . ' machine(s) failing' : '') . ":
@@ -176,11 +192,25 @@ final class InfraTools
 ", $out);
     }
 
+    /** The fleets whose machines can be acted on, one of them when it is named. @return list<string> */
+    public function acting(string $only = ''): array
+    {
+        return array_keys(array_filter($this->fleets(), fn($f, $name) => $f['cli_url'] !== '' && $f['cli_token'] !== '' && ($only === '' || $only === (string)$name), ARRAY_FILTER_USE_BOTH));
+    }
+
+    /** Something read from a fleet's talixio-cli; its `data`. A RuntimeException says why not. */
+    public function read(string $fleet, string $path): array
+    {
+        $f = $this->fleets()[$fleet] ?? null;
+        if ($f === null || $f['cli_url'] === '' || $f['cli_token'] === '') throw new \RuntimeException("Actions on the machines are not connected for fleet $fleet.");
+        return $this->cli($f, 'GET', $path, null, self::READ_WAIT);
+    }
+
     /** One call to the talixio-cli API; its `data`. A refusal of the plan (expired, run, drift) comes back as its message. */
-    private function cli(array $f, string $method, string $path, array $body): array
+    private function cli(array $f, string $method, string $path, ?array $body, int $wait = self::ACT_WAIT): array
     {
         [$code, $raw] = Http::request($method, $f['cli_url'] . $path, ['Authorization: Bearer ' . $f['cli_token'], 'Content-Type: application/json', 'Accept: application/json'],
-            json_encode($body, JSON_UNESCAPED_SLASHES), 1800);
+            $body === null ? null : json_encode($body, JSON_UNESCAPED_SLASHES), $wait);
         $d = json_decode($raw, true);
         if ($code === 401 || $code === 403) throw new \RuntimeException('talixio-cli refused the token (HTTP ' . $code . '): it needs the operator role, and to reach these machines (TALIXIO_INFRA_CLI_TOKEN).');
         if ($code === 500) throw new \RuntimeException('talixio-cli refused (HTTP 500): it accepts actions only on 127.0.0.1, so reach it through an SSH tunnel.');

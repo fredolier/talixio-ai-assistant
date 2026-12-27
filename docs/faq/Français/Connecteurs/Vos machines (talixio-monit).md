@@ -82,6 +82,23 @@ talixio-cli n'accepte les actions que sur sa propre machine (127.0.0.1) : faites
 cette machine, ou passez par un tunnel SSH. Chaque plan et chaque action est écrit dans le journal de
 talixio-cli (`/var/lib/talixio-cli/actions.jsonl`) et dans son journal d'audit.
 
+## Ajouter une machine aux sauvegardes
+Dites ou écrivez **« ajoute web1 à la sauvegarde »**. Le nom n'a pas besoin d'être exact : un nom mal entendu est rapproché
+de vos machines, et celle qui est trouvée est toujours redite.
+1. **Ce qui serait sauvegardé, dit à voix haute** : la taille, l'heure, les bases de données copiées entières et surtout
+   **ce qui n'est pas copié entier** (une base PostgreSQL, par exemple). Rien n'a encore changé.
+2. **« oui »** : l'agent de sauvegarde est installé sur la machine, qui reçoit une place chiffrée à elle sur le serveur de
+   sauvegarde, et sa première copie part.
+3. **La preuve** : une notification dit comment cette première copie s'est terminée : réussie, incomplète, ou en échec et
+   pourquoi. Sans réponse au bout d'une journée, elle le dit aussi.
+
+Cela ne fait qu'ajouter : une machine déjà sauvegardée n'est pas touchée, et rien n'est jamais supprimé ni restauré par ce
+chemin. Quand la machine ne répond pas, ou ne peut pas joindre le serveur de sauvegarde, l'assistant le dit et ne change rien.
+
+Mise en place, une fois, par la personne qui gère les machines : le droit d'ajouter une machine reste **sur le serveur de
+sauvegarde**, qui en ajoute au plus quelques-unes par jour ; ni l'assistant ni la console ne le détiennent. Voir
+`docs/backup-protect.md` dans talixio-debian (talixio-cli 1.49 ou plus récent).
+
 ## Le pilote infra (Mon équipe d'agents)
 Avec **Pilote infra** activé (Réglages → Comptes connectés → Infrastructure), une machine qui passe en critique devient
 aussi une mission pour votre équipe d'agents : son rôle `infra/watcher` (paquet `infra` sur le maître, en lecture seule)
