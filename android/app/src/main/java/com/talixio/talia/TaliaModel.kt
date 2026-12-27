@@ -133,10 +133,11 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     }
     private var uncovering: Job? = null
 
-    /** What waited for the unlocking is dropped: whoever asked it has gone, or could not unlock. The next to unlock asked nothing. */
+    /** What was said to a locked phone, still heard or already waiting for the unlocking, is dropped: whoever asked it has gone, or could not unlock. The next to unlock asked nothing. */
     fun giveUp() {
-        if (!locked) return
+        if (!locked && !(covered && turn?.isActive == true)) return
         turn?.cancel()
+        voice.stop()
         locked = false; heard = ""
         rest()
     }

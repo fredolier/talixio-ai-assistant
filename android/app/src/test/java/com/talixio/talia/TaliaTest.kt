@@ -348,6 +348,22 @@ class TaliaTest {
 
     @Test fun `what was said to a locked phone is dropped when the code is refused`() = nothingLeavesAfter { talia.giveUp() }
 
+    @Test fun `what a locked phone is still hearing is dropped when it is put down`() {
+        val heard = java.util.concurrent.CountDownLatch(1)
+        assistant.on("/api/talia/hear") { heard.await(5, java.util.concurrent.TimeUnit.SECONDS); 200 to """{"text":"Oui"}""" }
+        answers("C'est fait.")
+        open(paired = true); talia.session.again = false
+        talia.kept += ByteArray(100)
+        talia.sendKept(); until("heard") { asked("/api/talia/hear").isNotEmpty() }
+        calledLockedWhileHearing()
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        heard.countDown(); time()
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        lock.setKeyguardLocked(false); time(3000)
+        assertEquals(0, asked("/api/chat").size)
+    }
+    private fun calledLockedWhileHearing() { lock.setKeyguardLocked(true); talia.cover() }
+
     @Test fun `without a network, only what an unlocked phone was told is kept, and it leaves once unlocked`() {
         answers("C'est noté.")
         assistant.on("/api/talia/hear", """{"text":"Note le rendez-vous"}""")
