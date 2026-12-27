@@ -111,7 +111,7 @@ const signOutOthers = async () => {
 document.querySelectorAll('[data-devices-others]').forEach(b => { b.onclick = signOutOthers; });
 const pairing = { timer: 0 };
 function pairStop() { clearInterval(pairing.timer); pairing.timer = 0; }
-const pairShown = on => { for (const id of ['#pair-qr', '#pair-howto', '#pair-short', '#pair-pc', '#pair-cmd-row']) $(id).hidden = !on; };
+const pairShown = on => { for (const id of ['#pair-qr', '#pair-howto', '#pair-short']) $(id).hidden = !on; };
 $('#pair-start').onclick = async () => {
   pairStop();
   let p; try { p = await post('api/devices/pair'); } catch (e) { toast(e.message); return; }
@@ -120,9 +120,6 @@ $('#pair-start').onclick = async () => {
     $('#pair-qr').innerHTML = await qrSvg(url);
   } catch { $('#pair-qr').textContent = url; }
   $('#pair-short-code').textContent = p.short.replace(/(...)/, '$1 '); // typed in Talia's Android app when the camera cannot
-  // 1.205.0: the same code for a PC's talia-pc (Talia's ears on Windows), as a command to paste
-  $('#pair-cmd').textContent = `./talia-pc.exe pair ${new URL('./', document.baseURI).href.replace(/\/$/, '')} ${p.token}`;
-  $('#pair-cmd-copy').onclick = () => navigator.clipboard?.writeText($('#pair-cmd').textContent).then(() => toast(t('Copied')), () => {});
   pairShown(true); $('#pair-box').hidden = false; $('#pair-start').textContent = t('Show a new code');
   const state_ = $('#pair-state');
   const secondsLeft = () => Math.max(0, p.expires - Math.floor(Date.now() / 1000));

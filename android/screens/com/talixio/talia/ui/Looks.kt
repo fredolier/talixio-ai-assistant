@@ -1,6 +1,5 @@
 package com.talixio.talia.ui
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,18 +31,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.talixio.talia.R
 import com.talixio.talia.core.Mark
 import com.talixio.talia.core.Show
@@ -53,7 +49,7 @@ private const val CLOSER = 2.5f
 
 /** Mockups and texts to look at, each with its own answer: it suits the person, or what to change. */
 @Composable
-fun Shows(shows: List<Show>, marks: List<Mark>, picture: suspend (Int) -> Bitmap?, address: String, onMark: (Int, Mark) -> Unit) {
+fun Shows(shows: List<Show>, marks: List<Mark>, picture: suspend (Int) -> ImageBitmap?, address: String, onMark: (Int, Mark) -> Unit) {
     val web = LocalUriHandler.current
     var full by remember { mutableIntStateOf(-1) }
     shows.forEachIndexed { i, s ->
@@ -74,7 +70,7 @@ fun Shows(shows: List<Show>, marks: List<Mark>, picture: suspend (Int) -> Bitmap
     }
     val s = shows.getOrNull(full) ?: return
     val pictures = shows.indices.filter { shows[it].look == Show.Look.PICTURE }
-    Dialog({ full = -1 }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    WholeWindow({ full = -1 }) {
         FullScreen(s, "${pictures.indexOf(full) + 1} / ${pictures.size}".takeIf { pictures.size > 1 } ?: "", marks[full], picture, { onMark(full, it) }) {
             full = pictures.firstOrNull { it > full && !marks[it].said } ?: -1
         }
@@ -89,20 +85,20 @@ private fun What(s: Show, mark: Mark, onMark: (Mark) -> Unit) {
 
 /** null while it is read; read again when the same file was sent anew. */
 @Composable
-private fun read(s: Show, picture: suspend (Int) -> Bitmap?) = produceState<Result<Bitmap?>?>(null, s.file, s.content) { value = null; value = Result.success(picture(s.file)) }
+private fun read(s: Show, picture: suspend (Int) -> ImageBitmap?) = produceState<Result<ImageBitmap?>?>(null, s.file, s.content) { value = null; value = Result.success(picture(s.file)) }
 
 @Composable
-private fun Picture(s: Show, picture: suspend (Int) -> Bitmap?, onOpen: () -> Unit) {
+private fun Picture(s: Show, picture: suspend (Int) -> ImageBitmap?, onOpen: () -> Unit) {
     val r by read(s, picture)
     val b = r?.getOrNull()
     if (b == null) Say(stringResource(if (r == null) R.string.reading else R.string.show_unread), style = Type.small, color = Ink.quiet)
-    else Image(b.asImageBitmap(), stringResource(R.string.full_screen, s.name), Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(Shape.card).border(1.dp, Ink.line, Shape.card).clickable(role = Role.Button, onClick = onOpen),
+    else Image(b, stringResource(R.string.full_screen, s.name), Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(Shape.card).border(1.dp, Ink.line, Shape.card).clickable(role = Role.Button, onClick = onOpen),
         alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
 }
 
 /** One picture on the whole screen: moved with a finger, made larger with two, or with two quick touches. */
 @Composable
-private fun FullScreen(s: Show, place: String, mark: Mark, picture: suspend (Int) -> Bitmap?, onMark: (Mark) -> Unit, onDone: () -> Unit) = Column(Modifier.fillMaxSize().background(Ink.background).systemBarsPadding()) {
+private fun FullScreen(s: Show, place: String, mark: Mark, picture: suspend (Int) -> ImageBitmap?, onMark: (Mark) -> Unit, onDone: () -> Unit) = Column(Modifier.fillMaxSize().background(Ink.background).systemBarsPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Heading(s.name, Modifier.weight(1f), Type.title)
         if (place.isNotEmpty()) Say(place, style = Type.small, color = Ink.quiet)
@@ -121,7 +117,7 @@ private fun FullScreen(s: Show, place: String, mark: Mark, picture: suspend (Int
                 scale = to
                 at = Offset(o.x.coerceIn(w - w * to, 0f), o.y.coerceIn(minOf(0f, h - tall * to), 0f))
             }
-            Image(b.asImageBitmap(), s.name, Modifier.fillMaxSize()
+            Image(b, s.name, Modifier.fillMaxSize()
                 .pointerInput(s.file, s.content) { detectTransformGestures { around, pan, zoom, _ -> move(around, zoom, pan) } }
                 .pointerInput(s.file, s.content) { detectTapGestures(onDoubleTap = { move(it, if (scale > 1f) 1f / scale else CLOSER, Offset.Zero) }) }
                 .wrapContentHeight(Alignment.Top, unbounded = true)

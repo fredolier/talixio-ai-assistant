@@ -6,7 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import com.talixio.talia.core.EndOfSpeech
-import com.talixio.talia.core.Wav
+import com.talixio.talia.core.Sentence
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -25,25 +25,20 @@ class Ear {
         enough = false
         val rate = EndOfSpeech.SAMPLE_RATE
         val least = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val mic = open(rate, maxOf(least, CHUNK * BUFFERED)) ?: return@withContext null
+        val mic = open(rate, maxOf(least, Sentence.PIECE * BUFFERED)) ?: return@withContext null
         try {
             if (from != null) mic.preferredDevice = from
             mic.startRecording()
-            val all = ShortArray(rate * EndOfSpeech.LONGEST_MS / 1000 + CHUNK)
-            var n = 0
-            val end = EndOfSpeech()
-            val chunk = ShortArray(CHUNK)
-            var state = EndOfSpeech.State.GOING_ON
-            while (coroutineContext.isActive && !enough && state == EndOfSpeech.State.GOING_ON && n + CHUNK <= all.size) {
-                val got = mic.read(chunk, 0, CHUNK)
+            val heard = Sentence()
+            val piece = ShortArray(Sentence.PIECE)
+            while (coroutineContext.isActive && !enough) {
+                val got = mic.read(piece, 0, piece.size)
                 if (got <= 0) break
-                chunk.copyInto(all, n, 0, got)
-                n += got
-                state = end.feed(chunk, got)
-                onLevel(end.level)
+                val more = heard.add(piece, got)
+                onLevel(heard.level)
+                if (!more) break
             }
-            // touched to end it: sent as it is, unless it was touched by mistake
-            if (state == EndOfSpeech.State.NOTHING_SAID || !end.spoke && !(enough && n > rate / 2)) null else Wav.of(all, n)
+            heard.wav(ended = enough)
         } finally { mic.release() }
     }
 
@@ -59,7 +54,6 @@ class Ear {
     }
 
     private companion object {
-        const val CHUNK = 800 // 50 ms
         const val BUFFERED = 8
         const val TRIES = 5
         const val WAIT_MS = 200L

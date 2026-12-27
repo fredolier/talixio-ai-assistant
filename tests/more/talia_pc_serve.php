@@ -51,13 +51,11 @@ $web('/api/login', ['password' => 'a-long-password-123']);
 $g = $web('/api/talia/pc');
 check('talia pc serve: /api/talia/pc gives the version', ($g['available'] ?? false) === true && $g['version'] === '1.219.0', substr($g['_raw'], 0, 200));
 $d = $web('/api/talia/pc.exe');
-check('talia pc serve: talia-pc.exe downloads as an attachment', $d['_code'] === 200 && str_starts_with($d['_raw'], $exe) && str_contains($d['_headers']['content-disposition'] ?? '', 'talia-pc.exe'));
+check('talia pc serve: the installer downloads as an attachment', $d['_code'] === 200 && str_starts_with($d['_raw'], $exe) && str_contains($d['_headers']['content-disposition'] ?? '', 'Talia.exe'));
 // 1.309.0: the program downloaded carries this assistant's address, so nothing is typed on the PC
 $base = 'http://127.0.0.1:' . $web('/api/status')['_port'];
 $d = $web('/api/talia/pc.exe');
 check('talia pc serve: the program ends with this assistant\'s address, once', $d['_raw'] === $exe . "\nTALIXIO-ADDRESS $base\n" && $d['_raw'] === $web('/api/talia/pc.exe')['_raw'], substr($d['_raw'], -80));
-$py = (string)file_get_contents(dirname(__DIR__, 2) . '/desktop/talia_pc.py');
-check('talia pc serve: the program looks for the mark the server writes', str_contains($py, 'ADDRESS_MARK = b' . json_encode(Talixio\TaliaPc::MARK)));
 with_env(['TALIXIO_DATA_DIR' => $w], function () use ($exe) {
     $a = App::fromEnv(); $a->store->set('public_url', 'https://moved.example.com'); $a->taliaPc()->download();
     check('talia pc serve: the assistant moved: the new address replaces the old one', file_get_contents($a->taliaPc()->path()) === $exe . "\nTALIXIO-ADDRESS https://moved.example.com\n" && $a->taliaPc()->info()['version'] === '1.219.0');

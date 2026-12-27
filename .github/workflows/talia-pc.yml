@@ -1,15 +1,15 @@
-# Talia on the PC (1.205.0, J4-1): at each version on the default branch, desktop/talia_pc.py is built into one Windows
-# program (talia-pc.exe, PyInstaller) and put on the pre-release « talia-pc » (replaced each time), with its sha256.
-# No key, no secret: the program pairs with the assistant like a phone (Settings → Devices).
+# Talia for Windows (desktop/): at each version on the default branch, the application and its installer (talia-pc.exe, Inno
+# Setup) are built, installed and tried on a real Windows, then put on the pre-release « talia-pc » (replaced each time), with
+# the sha256. No key, no secret: the application is connected to the assistant like a phone (Settings → Devices).
 # 1.297.0: two jobs. The build runs what it fetched and can only read; the one that can write runs nothing but this file.
 name: talia pc
 
 on:
   push:
     branches: [main]
-    paths: ['desktop/**', 'VERSION']
+    paths: ['desktop/**', 'android/screens/**', 'android/core/**', 'android/app/src/main/res/**', 'VERSION']
   pull_request:
-    paths: ['desktop/**']
+    paths: ['desktop/**', 'android/screens/**', 'android/core/**', 'android/app/src/main/res/**', '.github/workflows/talia-pc.yml']
   workflow_dispatch:
 
 permissions:
@@ -18,32 +18,47 @@ permissions:
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: '3.12'
-      - name: Build talia-pc.exe
-        shell: bash
+      - name: The tests, then the application
         run: |
-          python -m pip install --only-binary=:all: numpy==2.2.6 onnxruntime==1.22.0 sounddevice==0.5.2 pyinstaller==6.14.1
-          python desktop/talia_pc.py --version
-          pyinstaller --onefile --name talia-pc --console desktop/talia_pc.py
-          ./dist/talia-pc.exe --version
-          python desktop/try_exe.py dist/talia-pc.exe
-          v="$(cat VERSION)"
-          printf '{"version":"%s","sha256":"%s","exe":"talia-pc.exe","commit":"%s"}\n' "$v" "$(sha256sum dist/talia-pc.exe | cut -d' ' -f1)" "$GITHUB_SHA" > dist/talia-pc.json
-          cat dist/talia-pc.json
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          for n in 1 2 3; do gradle --no-daemon :testClasses && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
+          gradle --no-daemon :test :createDistributable # :core has its own tests, for the phone (tests.yml)
+      - name: The installer
+        run: |
+          # Inno Setup 6 comes with GitHub's Windows image
+          MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DNumber=$(cat ../VERSION)" "/DFrom=build\\compose\\binaries\\main\\app\\Talia" "/Obuild\\installer" installer.iss
+          ls -l build/installer
+      - name: Installed and used for real
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          gradle --no-daemon :test --tests '*InstalledTest' "-Dtalia.installer=$(cygpath -m "$PWD/build/installer/talia-pc.exe")" "-Dtalia.shots=$(cygpath -m "$PWD/build/shots")"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: talia-pc-screens
+          path: desktop/build/shots
+      - name: Its description
+        run: |
+          cd build/installer
+          v="$(cat ../../../VERSION)"
+          printf '{"version":"%s","sha256":"%s","exe":"talia-pc.exe","commit":"%s"}\n' "$v" "$(sha256sum talia-pc.exe | cut -d' ' -f1)" "$GITHUB_SHA" > talia-pc.json
+          cat talia-pc.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: talia-pc
           if-no-files-found: error
           path: |
-            dist/talia-pc.exe
-            dist/talia-pc.json
+            desktop/build/installer/talia-pc.exe
+            desktop/build/installer/talia-pc.json
 
   publish:
     needs: build
@@ -69,5 +84,5 @@ jobs:
         run: |
           gh release view talia-pc --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create talia-pc --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --title "Talia for the PC (Windows)" \
-            --notes "Talia's ears on a Windows PC: the wake word « Talia », then your assistant answers aloud. Pair it with the command Settings → Devices → Connect a phone shows."
+            --notes "Talia for Windows: download it from your own assistant (Talia → Talia on your phone and your PC), which writes its address in it."
           gh release upload talia-pc out/talia-pc.exe out/talia-pc.json --repo "$GITHUB_REPOSITORY" --clobber

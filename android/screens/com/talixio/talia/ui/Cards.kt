@@ -1,8 +1,5 @@
 package com.talixio.talia.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -40,18 +37,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -65,7 +63,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.talixio.talia.R
-import com.talixio.talia.TaliaModel
+import com.talixio.talia.Talk
 import com.talixio.talia.core.Decision
 import com.talixio.talia.core.Figures
 import com.talixio.talia.core.Filled
@@ -80,7 +78,7 @@ private const val ROWS_SHOWN = 5
 
 /** The answer: what was heard, what is said, then what can only be shown. Driving, nothing but what is said. */
 @Composable
-fun Answered(m: TaliaModel) {
+fun Answered(m: Talk) {
     val s = m.shown
     if (s != null) {
         if (s.heard.isNotEmpty()) Say("« ${s.heard} »", style = Type.small, color = Ink.quiet)
@@ -141,7 +139,7 @@ fun QuestionCard(q: Question, onChoose: (String) -> Unit) = Column(verticalArran
 
 /** Every question left on one card, what is advised ticked, sent together once each has its answer. */
 @Composable
-fun FormCard(q: Question, free: Boolean, picture: suspend (Int) -> Bitmap?, address: String, onSend: (List<Filled>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+fun FormCard(q: Question, free: Boolean, picture: suspend (Int) -> ImageBitmap?, address: String, onSend: (List<Filled>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     val on = "${q.session} ${q.seq} ${q.form.size} ${q.form.flatMap { it.shows }.joinToString { it.content }}"
     // one text per question: the keys ticked, one letter each; and the words
     var ticked by rememberSaveable(on) { mutableStateOf(ArrayList(q.form.map { a -> a.options.filter { it.recommended }.joinToString("") { it.key } })) }
@@ -207,12 +205,12 @@ internal fun Tick(text: String, on: Boolean, many: Boolean, advised: Boolean, on
 
 @Composable
 fun GestureCard(g: Gesture, onClose: (Boolean) -> Unit) = Card {
-    val c = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val web = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Title(stringResource(R.string.only_you)); Say(g.title, style = Type.title); if (g.where.isNotEmpty()) Say(g.where, style = Type.small, color = Ink.quiet) }
     if (g.command.isNotEmpty()) {
         Code(g.command)
-        Press(stringResource(R.string.copy), Modifier.fillMaxWidth(), Look.SECOND) { c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(g.title, g.command)) }
+        Press(stringResource(R.string.copy), Modifier.fillMaxWidth(), Look.SECOND) { clipboard.setText(AnnotatedString(g.command)) }
     }
     if (g.link.isNotEmpty()) Press(stringResource(R.string.open), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri(g.link) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

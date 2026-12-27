@@ -139,16 +139,13 @@
 - **Où récupérer Talia** (1.219.0) : ouvrez l'écran de Talia (Plus → Talia ; Réglages → Appareils y mène). Sous
   *Talia sur votre téléphone et votre PC* : **Android** : *Télécharger Talia pour Android* ; sur un ordinateur, scannez
   le QR code avec le téléphone pour ouvrir la même page dessus (connecté), touchez le lien, ouvrez le fichier téléchargé
-  et autorisez une fois les installations depuis le navigateur. **PC Windows** : *Télécharger talia-pc.exe*, puis
+  et autorisez une fois les installations depuis le navigateur. **PC Windows** : *Télécharger Talia pour Windows*, puis
   ouvrez-le : votre assistant demande s'il faut connecter ce PC (voir *Talia sur téléphone et PC*). Quand l'un des deux n'est pas encore là, l'écran dit
   pourquoi (pas encore récupéré, récupération coupée sur ce serveur, ou l'erreur de la dernière tentative) ;
   `talixio talia-apk fetch` et `talixio talia-pc fetch` les récupèrent tout de suite sur le serveur.
-- **Talia sur votre PC** (1.205.0, Windows) : *talia-pc.exe* écoute « Talia » sur le micro du PC, puis envoie ce que
-  vous dites ensuite à l'assistant et lit la réponse courte à voix haute (les détails s'affichent dans sa fenêtre). Rien
-  ne quitte le PC avant le mot. Téléchargez-le depuis l'écran de Talia ; ouvert la première fois, il se
-  connecte par votre navigateur. Le PC apparaît alors parmi vos appareils et peut y être déconnecté. Options : `--voice fr_FR-siwis-medium` (une voix Piper du serveur ; sinon la voix de
-  Windows), `--quick` (réponses rapides), `--space N`, `--say "…"` (un tour à partir d'un texte tapé). Tant que le
-  serveur n'a pas de modèle de mot d'éveil, appuyez sur Entrée pour parler.
+- **Talia sur votre PC** (1.314.0, Windows) : une application avec sa fenêtre et les écrans de l'appli Android. Elle écoute « Talia » sur
+  le micro du PC, puis envoie ce que vous dites ensuite à l'assistant et lit la réponse courte à voix haute. Rien ne quitte le PC avant le
+  mot. Voir *Talia sur téléphone et PC*.
 - **Vérifier Talia** (1.203.0) : quand Talia est lente ou muette, touchez *Vérifier Talia* sous l'orbe (la vérification
   s'affiche aussi d'elle-même quand aucune réponse ne revient). Ligne par ligne : la version, le transcripteur, le modèle
   qui répond à la voix, si le niveau de cet espace permet à ce modèle de répondre (le forfait Max est refusé dans un
@@ -192,8 +189,7 @@
   en cours d'enregistrement. Dites « fin de la réunion » à Talia (revenu sur son écran, ou avec le mot d'éveil sur le
   téléphone) : l'enregistrement s'arrête et est résumé comme avec *Résumer la réunion*. Le résumé propose ensuite vos
   actions comme tâches et les réunions ou échéances convenues comme entrées d'agenda (invités seulement quand vous les
-  nommez). Sur le PC (*talia-pc*), « Talia, silence » arrête l'écoute jusqu'à ce que vous appuyiez sur Entrée, et une
-  demande qui sort du serveur attend un toucher sur votre téléphone ou dans l'app.
+  nommez). Une demande qui sort du serveur attend un toucher ou un clic, dans Talia ou dans l'assistant.
 - **À la voix** (1.122.0) : dites « mode réunion » (« enregistre la réunion ») à Talia : l'enregistreur de réunion de la
   discussion démarre, visible là ; touchez *Résumer la réunion* à la fin. Demandez à voix haute un rapport (« fais-moi un
   rapport sur … ») ou une appli : il est fait, Talia dit en une phrase ce qu'il dit et où il est, le lien reste à l'écran.

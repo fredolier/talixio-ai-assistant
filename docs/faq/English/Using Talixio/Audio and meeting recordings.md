@@ -127,16 +127,13 @@
 - **Where to get Talia** (1.219.0): open Talia's screen (More → Talia; Settings → Devices links to it). Under
   *Talia on your phone and your PC*: **Android**: *Download Talia for Android*; on a computer, scan the QR code with
   the phone to open the same page there (signed in), tap the link, open the downloaded file and allow installs from
-  the browser once. **Windows PC**: *Download talia-pc.exe*, then open it: your assistant asks whether to connect this PC
+  the browser once. **Windows PC**: *Download Talia for Windows*, then open it: your assistant asks whether to connect this PC
   (see *Talia on your phone and PC*). When either is not
   there yet, the screen says why (not fetched yet, the fetching off on this server, or the error of the last try);
   `talixio talia-apk fetch` and `talixio talia-pc fetch` fetch them now on the server.
-- **Talia on your PC** (1.205.0, Windows): *talia-pc.exe* listens for « Talia » on the PC's microphone, then sends
-  what you say next to the assistant and reads the short answer aloud (the details print in its window). Nothing
-  leaves the PC before the word. Download it from Talia's screen; opened the first time, it connects through
-  your browser. The PC then shows among your devices and can be signed out there. Options:
-  `--voice fr_FR-siwis-medium` (a Piper voice of the server; Windows' own voice otherwise), `--quick` (quick answers),
-  `--space N`, `--say "…"` (one turn from typed text). Until the server has a wake word model, press Enter to speak.
+- **Talia on your PC** (1.314.0, Windows): an application with her own window and the screens of the Android app. She listens for « Talia »
+  on the PC's microphone, then sends what you say next to the assistant and reads the short answer aloud. Nothing leaves the PC before the
+  word. See *Talia on your phone and PC*.
 - **Check Talia** (1.203.0): when Talia is slow or silent, tap *Check Talia* under the orb (it also shows by itself
   when no answer comes back). Row by row: the version, the transcriber, the model that answers aloud, whether this
   space's level lets that model answer (the Max plan is refused in a Confidential space, so nothing comes back), how an
@@ -176,8 +173,8 @@
   everyone in the room that it is recorded; Talia's screen then shows that a meeting is being recorded. Say « fin de la
   réunion » to Talia (back on its screen, or with the wake word on the phone): the recording stops and is summarised as
   with *Summarise meeting*. The summary then offers your action items as tasks and the meetings or deadlines agreed as
-  calendar entries (guests only once you name them). On the PC (*talia-pc*), « Talia, silence » stops listening until
-  you press Enter, and a request that leaves the server waits for a touch on your phone or in the app.
+  calendar entries (guests only once you name them). A request that leaves the
+  server waits for a touch or a click, in Talia or in the assistant.
 - **By voice** (1.122.0): say « mode réunion » (« enregistre la réunion ») to Talia: the chat's meeting recorder starts,
   visible there; tap *Summarise meeting* at the end. Ask aloud for a report (« fais-moi un rapport sur … ») or an app:
   it is made, Talia says in one sentence what it says and where it is, the link stays on screen.

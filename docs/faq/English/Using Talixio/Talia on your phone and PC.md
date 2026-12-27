@@ -1,7 +1,7 @@
 # Downloading Talia on your phone and your PC
 
-Talia is your assistant by voice. She works in the browser (*More* → *Talia*), and has her own app for Android and a program for
-Windows.
+Talia is your assistant by voice. She works in the browser (*More* → *Talia*), and has her own app for Android and an application
+for Windows.
 
 ## Where to download her
 - Your name at the bottom left → *My account* → **Download Talia** (on a phone: *More* → *My account*).
@@ -72,18 +72,31 @@ as on the phone. (1.305.0)
 *Install the app* (Settings → Essentials) is something else: it puts the assistant itself on your home screen.
 
 ## On a Windows PC
-1. Touch *Download talia-pc.exe*.
-2. Open the file. If Windows says it protected your PC: *More info*, then *Run anyway*.
-3. The first time, your assistant opens in the browser and asks whether to connect this PC: accept. There is nothing to type.
-4. Leave its window open: it listens for « Talia » and answers aloud. When your assistant has no wake word model
-   yet, press Enter, then ask your question at once.
+(1.314.0) Talia has a window of her own, with the same screens as on Android.
 
-If the browser does not open, the address to copy is written in the window. You can also touch *Connect by hand* on Talia's
-screen, and run the command it shows in a terminal, in the program's folder (it works once, for 2 minutes).
+1. Click *Download Talia for Windows*, then open the file. If Windows says it protected your PC: *More info*, then *Run anyway*. She installs
+   herself for your account, without an administrator's password, and opens.
+2. Click **Connect this PC**. Your assistant opens in the browser and asks whether you agree: *Accept*. There is no address and no code to type.
 
-Something does not work? `./talia-pc.exe --check` says what is missing: the assistant, the microphone, the wake word or the voice.
+You had the program before, the one in a terminal? The PC stays connected, there is nothing to do again.
 
-Another assistant: download the program from that one, and run `./talia-pc.exe pair` once.
+### Using her
+- **Speak**: say « Talia », or click the light. Click again to end your sentence, or to stop her. Nothing leaves the PC before the word.
+  When the PC is locked she no longer listens or answers, and an answer under way stops; she starts again when you unlock it.
+  What you had just approved aloud and had not left yet is cancelled: ask for it again.
+- **Write**: the field is always there. What is written gets a written answer.
+- *For you* and *Objectives* are at the bottom. Make the window larger: they stand on each side of the conversation. *Escape* goes back.
+- **Window closed**, Talia stays near the clock. Say « Talia »: the answer shows in the corner of the screen. A right click on her icon lets you
+  turn the listening off, or quit.
+
+### Her settings
+- *Open Talia with Windows*: she waits near the clock, without a window.
+- *Tell me when something waits*: a notification, without saying what it is.
+- *Microphone and loudspeaker* → *Try*: she listens to you, then says whether she heard you.
+- A new version is offered there. Download it and open it: it replaces the one before, and the PC stays connected.
+- *Disconnect this PC*, or change the assistant. From elsewhere: the assistant's *Settings* → *Security*, remove « Talia ».
+
+Meetings are recorded from the phone, not from the PC yet. To remove her: Windows' *Settings* → *Apps*.
 
 ## On an iPhone
 There is no app yet: Talia works in the browser.

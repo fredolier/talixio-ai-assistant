@@ -9,26 +9,27 @@ import com.talixio.talia.core.AssistantApi
 import java.io.IOException
 
 /** The assistant this phone is connected to, and the person's choices. Kept in the app's own files, never backed up. */
-class Session(private val c: Context) {
+class Session(private val c: Context) : Account {
     private val prefs = c.getSharedPreferences("talia", Context.MODE_PRIVATE)
 
-    val address get() = prefs.getString(ADDRESS, "") ?: ""
+    override val address get() = prefs.getString(ADDRESS, "") ?: ""
     private val cookie get() = prefs.getString(COOKIE, "") ?: ""
-    val paired get() = address.isNotEmpty() && cookie.isNotEmpty()
+    override val paired get() = address.isNotEmpty() && cookie.isNotEmpty()
     /** The address and its session read together: one connection's session never goes to another's address. */
-    val api get() = prefs.all.let { AssistantApi(it[ADDRESS] as? String ?: "", it[COOKIE] as? String ?: "", agent(c)) }
+    override val api get() = prefs.all.let { AssistantApi(it[ADDRESS] as? String ?: "", it[COOKIE] as? String ?: "", agent(c)) }
 
     /** To another assistant, what was known of the one before goes. */
-    fun pair(address: String, cookie: String) = prefs.edit().apply { if (address != this@Session.address) KNOWN.forEach(::remove) }.putString(ADDRESS, address).putString(COOKIE, cookie).apply()
-    /** Signed out: the address stays, only a new code is asked for. */
-    fun forget() = prefs.edit().remove(COOKIE).apply { KNOWN.forEach(::remove) }.apply()
+    override fun pair(address: String, cookie: String) = prefs.edit().apply { if (address != this@Session.address) KNOWN.forEach(::remove) }.putString(ADDRESS, address).putString(COOKIE, cookie).apply()
+    override fun forget() = prefs.edit().remove(COOKIE).apply { KNOWN.forEach(::remove) }.apply()
 
-    var aloud by Choice("aloud", true)
-    var sounds by Choice("sounds", true)
-    /** Talia listens again by itself when it waits for an answer. */
-    var again by Choice("again", true)
-    var quick by Choice("quick", false)
-    var wake by Choice("wake", false)
+    override val agent get() = agent(c)
+    override val version get() = version(c)
+
+    override var aloud by Choice("aloud", true)
+    override var sounds by Choice("sounds", true)
+    override var again by Choice("again", true)
+    override var quick by Choice("quick", false)
+    override var wake by Choice("wake", false)
     var overlayAsked by Choice("overlay_asked", false)
     /** A notification when something new waits. */
     var tell by Choice("tell", true)
@@ -76,7 +77,6 @@ class Session(private val c: Context) {
         private const val WRITTEN = "assistant.txt"
 
         fun version(c: Context): String = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: ""
-        /** How the assistant names this device in its list (Devices::describe). */
-        fun agent(c: Context) = "Talia/${version(c)} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL.filter { it.code in ' '.code..'~'.code }})"
+        private fun agent(c: Context) = "Talia/${version(c)} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL.filter { it.code in ' '.code..'~'.code }})"
     }
 }

@@ -1,0 +1,47 @@
+<!-- What a PC says otherwise than the phone, and its own words. The rest: android/app/src/main/res/values. -->
+<resources>
+    <string name="touch">Click to speak</string>
+    <string name="touch_or_say">Click, or say « Talia »</string>
+    <string name="touch_to_dictate">Click to dictate</string>
+    <string name="touch_only">This one leaves your assistant: a click confirms it.</string>
+    <string name="goal_stop_sure">Click again to stop</string>
+    <string name="disconnect">Disconnect this PC</string>
+    <string name="disconnect_sure">Click again to disconnect</string>
+    <string name="disconnect_more">You connect it again whenever you like, in one click.</string>
+    <string name="signed_out">This PC is no longer connected to your assistant. Connect it again: one click.</string>
+    <string name="wake_why">The word is recognised on this PC</string>
+    <string name="sounds">Sounds</string>
+    <string name="write_hint">Or write to me here</string>
+    <string name="code_over">This request has expired. Click « Connect this PC » again.</string>
+    <string name="connect_pc">Connect this PC</string>
+    <string name="connect_how">Your assistant opens in the browser: you click « Accept » there, and that\'s it. No code to copy.</string>
+    <string name="connect_wait">I\'m waiting for your answer in the browser…</string>
+    <string name="connect_again">Open the page again</string>
+    <string name="connect_page">Done. Come back to Talia\'s window: you can close this page.</string>
+    <string name="linked_pc">This PC now speaks to %1$s. You can disconnect it at any time.</string>
+    <string name="wake_told">I listen for « Talia » on this PC\'s microphone. Nothing leaves the PC before the word, and you can turn it off in the settings.</string>
+    <string name="tell_pc_why">Without saying what it is</string>
+    <string name="sound_check">Microphone and loudspeaker</string>
+    <string name="sound_check_why">Windows\' own, as they are now</string>
+    <string name="sound_try">Try</string>
+    <string name="sound_speak">Say something: I listen.</string>
+    <string name="sound_ok">I heard you. And you hear me: all is well.</string>
+    <string name="sound_nothing">I heard nothing. Look at the microphone chosen in Windows: Settings, System, Sound.</string>
+    <string name="no_microphone">I can\'t use the microphone. Look whether one is plugged in, and allowed: Windows, Settings, Privacy, Microphone.</string>
+    <string name="no_voice">Windows has not been able to speak: I write my answers.</string>
+    <string name="with_windows">Open Talia with Windows</string>
+    <string name="with_windows_why">She waits near the clock, without a window</string>
+    <string name="tray_open">Open the window</string>
+    <string name="tray_listen">Listen for « Talia »</string>
+    <string name="tray_quit">Quit</string>
+    <string name="tray_stays">I stay here, near the clock. To speak to me: say « Talia », or click here.</string>
+    <string name="thanks">Thank you</string>
+    <string name="see_more">See the details</string>
+    <string name="meeting_phone">Meetings are recorded from the phone for now.</string>
+    <string name="working">%1$d objectives moving forward</string>
+    <string name="working_one">One objective moving forward</string>
+    <plurals name="ago_minutes"><item quantity="one">%d minute ago</item><item quantity="other">%d minutes ago</item></plurals>
+    <plurals name="ago_hours"><item quantity="one">%d hour ago</item><item quantity="other">%d hours ago</item></plurals>
+    <plurals name="ago_days"><item quantity="one">yesterday</item><item quantity="other">%d days ago</item></plurals>
+    <string name="ago_now">just now</string>
+</resources>

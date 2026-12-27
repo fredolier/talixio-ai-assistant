@@ -357,9 +357,14 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   one that is typed and lets it be changed anywhere; QR codes with the standard's border. The single QR code that also signs
   the phone in came with 1.266.0.
 - Done (1.309.0): talia-pc connects through the browser (`#talia/pc/<port>/<state>`, the code goes back to 127.0.0.1), knows the
-  address of the assistant that served it, and speaks French. Left: a window of its own instead of a console, and its update by itself.
-- Next, talia-pc (review of 1.309.0): one lock around `TaliaPc::download` and `refresh` (together they can cut a new program at
-  the old size); `Answer` catches `FAILURES`, not only RuntimeError (an unreadable answer leaves the page empty); the sha256
+  address of the assistant that served it, and speaks French.
+- Done (1.314.0, `desktop/`, Fred expected the phone's screens and not a terminal): Talia for Windows, a real application on the phone's own
+  screens and turn (`android/screens`), with its installer, its place near the clock, the bubble and the start with Windows; `talia_pc.py` is gone.
+  Left: meetings (no AAC encoder on the JVM: pieces of WAV, or Windows' own encoder), the update by itself (today a download from the assistant),
+  a signature (Windows warns at the first opening), a licence of Inno Setup before selling (asked of companies, not required), the voice of the server, and a try with a real microphone and a real « Talia » on a PC.
+- Next (review of the application for Windows): sha256 of the Gradle dependencies (`gradle/verification-metadata.xml`), Android and `desktop/`: their
+  versions are fixed, their files are not checked, and their code ends in the programs.
+- Next, `TaliaPc` (review of 1.309.0): one lock around `download` and `refresh` (together they can cut a new program at the old size); the sha256
   of `info()` is the built program's, not the served one's (the address is added at its end).
 - Done (1.266.0, `android/`, Fred expected a real app and not a page): step 1 « Speak » of Talia's own Android app, in Kotlin and Compose:
   pairing by QR code, short code or link, home, voice, answers as cards, decisions, settings, wake word. `:core` holds what the
@@ -420,13 +425,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   sound, vibrations in the Android app; lot 5, the PC in three zones and a small light everywhere in the assistant.
   Waiting for Fred: Talia as the assistant's home and out of « More » on the phone (the bottom bar of five is a design
   decision, D6). Set aside: a face or an avatar, settings on the main screen, a permanent dashboard.
-- Done in part: J4-1 (1.205.0): Talia's ears on a Windows PC (`desktop/talia_pc.py`, workflow *talia pc* →
-  pre-release `talia-pc`): openWakeWord's streaming pipeline as the Android app's, the models from `/api/talia/wake`,
-  paired as a device (`/api/pair`), one turn through `/api/talia/hear` and the streamed chat, the server's Piper voice or
-  Windows' own. J4-3 decided by Fred (18/12): it stays in `desktop/` of this repository, like the Android app. Left: J4-2 the
-  office station and its 9-out-of-10 measure; J4-4 a light that shows it listens (a console line today; « Talia, silence » and the touch on the phone for what
-  leaves the server came in 1.207.0); no tray icon, no start with Windows; the wake word model still misses the
-  bar (Enter instead); no echo cancellation (Talia's own voice is not heard as a new word because listening pauses).
+- Done: J4-1 (1.205.0) and J4-4: Talia on a Windows PC, a real application since 1.314.0 (`desktop/`, decided by Fred to stay in this repository).
+  Left: J4-2 the office station and its 9-out-of-10 measure; no echo cancellation (Talia's own voice is not heard as a new word because the
+  listening pauses).
 - Done: J1-1 and J1-2 (1.115.0, the Talia screen: six states, four sounds, hands-free with silence detection, short
   spoken answers with details after « --- »).
 - Left from J1-1/J1-2: the silence threshold is fixed (level 6 of 128, 1.3 s), not tuned on a real phone; no wake word

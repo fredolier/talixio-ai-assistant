@@ -21,8 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -33,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.talixio.talia.Light
 import com.talixio.talia.R
 import com.talixio.talia.Screen
-import com.talixio.talia.TaliaModel
+import com.talixio.talia.Talk
 
 /** Under every screen of use: what waits for the person, the light, what is worked on. */
 val DOCK = 112.dp
@@ -41,7 +39,7 @@ val DOCKED = 64.dp
 private const val MOST = 99
 
 @Composable
-fun Dock(m: TaliaModel, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().height(DOCK), verticalAlignment = Alignment.CenterVertically) {
+fun Dock(m: Talk, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().height(DOCK), verticalAlignment = Alignment.CenterVertically) {
     val waits = if (m.waiting > 0) pluralStringResource(R.plurals.waiting, m.waiting, m.waiting) else ""
     Tab(Draw.INBOX, stringResource(R.string.todo), m.screen == Screen.TODO || m.screen == Screen.TODO_ONE, m.waiting, waits, Modifier.weight(1f)) { m.openList(Screen.TODO) }
     Spacer(Modifier.width(DOCKED + 24.dp))
@@ -65,7 +63,7 @@ private fun Tab(icon: String, name: String, here: Boolean, count: Int, more: Str
 
 /** The light, to speak or to stop. */
 @Composable
-fun LightPress(m: TaliaModel, size: Dp, modifier: Modifier = Modifier) {
+fun LightPress(m: Talk, size: Dp, modifier: Modifier = Modifier) {
     val busy = m.light == Light.LISTENING || m.light == Light.THINKING || m.light == Light.SPEAKING
     val label = stringResource(if (busy) R.string.stop_talia else R.string.speak_talia)
     Box(modifier.size(size).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { m.touch() }.semantics { contentDescription = label }) {

@@ -37,9 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -54,9 +51,6 @@ import com.talixio.talia.MeetingService
 import com.talixio.talia.R
 import com.talixio.talia.Screen
 import com.talixio.talia.TaliaModel
-import java.util.Calendar
-
-private const val EVENING = 18
 
 /** Talia's own screen: the light at rest in the middle; in the dock once there is an answer to read. */
 @Composable
@@ -70,7 +64,7 @@ fun Home(m: TaliaModel) = BoxWithConstraints(Modifier.fillMaxSize().systemBarsPa
     when {
         answered -> Column(Modifier.fillMaxSize().padding(top = 64.dp, bottom = DOCK).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp)) { Answered(m) }
         busy || m.heard.isNotEmpty() && m.light != Light.REST -> if (m.heard.isNotEmpty()) Say("« ${m.heard} »", Modifier.padding(start = 24.dp, end = 24.dp, top = 104.dp), Type.head, lines = 5)
-        else -> Greeting(m)
+        else -> Greeting(m, Modifier.padding(start = 24.dp, end = 24.dp, top = 88.dp))
     }
 
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -107,17 +101,6 @@ private fun Status(m: TaliaModel, modifier: Modifier) = Row(modifier, Arrangemen
     val quiet = m.online && !m.driving
     if (!quiet) Box(Modifier.size(8.dp).background(if (m.online) Ink.brand else Ink.edge, CircleShape))
     if (!quiet) Say(stringResource(if (!m.online) R.string.offline else R.string.driving), style = Type.tiny, color = Ink.quiet)
-}
-
-@Composable
-private fun Greeting(m: TaliaModel) = Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 88.dp), Arrangement.spacedBy(8.dp)) {
-    val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
-    val n = m.kept.size
-    Heading(stringResource(when { n > 0 -> R.string.kept; !m.online -> R.string.no_network; hour >= EVENING -> R.string.evening; else -> R.string.morning }), style = Type.display)
-    if (n > 0) Say(pluralStringResource(R.plurals.kept_more, n, n), color = Ink.quiet)
-    else if (!m.online) Say(stringResource(R.string.no_network_more), color = Ink.quiet)
-    else if (m.waiting > 0) Say(pluralStringResource(R.plurals.waiting, m.waiting, m.waiting), Modifier.clickable(role = Role.Button) { m.openList(Screen.TODO) }.padding(vertical = 4.dp), color = Ink.waiting)
-    else Say(stringResource(R.string.nothing_waits), color = Ink.quiet)
 }
 
 /** For the moments when nothing can be said aloud. */

@@ -3,6 +3,17 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.314.0 (2026-12-27)
+- **Talia for Windows is a real application**, with the screens of the Android app: her light, what she answers, *For you*, *Objectives* and her
+  settings, in a window of her own. A field to write is always there. Made larger, the window shows the three side by side. It replaces the
+  program in a terminal.
+- **Two steps to have her.** Download the file from your assistant and open it: she installs herself for your account and opens. Then *Connect this
+  PC*: your assistant asks in the browser, you accept, and there is no address and no code to type. A PC already connected with the program before stays connected.
+- Her window closed, she stays near the clock: say « Talia », and the answer comes in the corner of the screen. She can open with Windows, and tells you when
+  something waits. *Try*, in her settings, says whether the microphone and the loudspeaker work.
+- Not in this version: recording a meeting, which stays on the phone. The file is not signed, so Windows warns when you open it the first time.
+- When the PC is locked, Talia neither listens nor answers, and an answer under way stops.
+
 ## 1.313.0 (2026-12-27)
 - **A file said sent that never arrived is told.** A code session of your agent team could answer « I sent you the files » when they were
   only in the Claude app. The assistant now says it next to the answer, in the session's thread. With your agent team in 0.95.0 or newer,

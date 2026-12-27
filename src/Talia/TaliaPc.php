@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * Talia for the PC (talia-pc.exe, Windows, desktop/talia_pc.py), served by the assistant like the Android app: the
+ * Talia for Windows (desktop/: talia-pc.exe, the application's installer), served by the assistant like the Android app: the
  * repository's CI puts it on the pre-release « talia-pc » (talia-pc.json and talia-pc.exe, workflow talia-pc.yml); the
  * server takes it beside the app's build (TALIXIO_TALIA_BUILD, its private-repository token included) and offers it on
  * Talia's screen. Checked against its description (sha256) and as a Windows program (it starts with « MZ »).
@@ -12,7 +12,7 @@ final class TaliaPc
 {
     private const MAX = 150 * 1048576;
 
-    /** 1.309.0: before the assistant's address, at the end of the program served (Windows runs it all the same): desktop/talia_pc.py reads it. */
+    /** 1.309.0: before the assistant's address, at the end of the program served (Windows runs it all the same): desktop/installer.iss reads it. */
     public const MARK = "\nTALIXIO-ADDRESS ";
 
     public function __construct(private App $app) {}
