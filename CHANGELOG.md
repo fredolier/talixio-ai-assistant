@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.297.0 (2026-12-27)
+- **The wake word « Talia » learns better.** Its training heard synthetic voices that did not say the word properly; they are out, and hours of
+  real people reading in French and English now teach it what is not « Talia ». A model reaches your phone only once it hears at least four
+  « Talia » out of five, with at most one false wake per hour of sound; until then the switch says that there is none.
+- **On a locked phone**, what Talia was still listening to is dropped when the screen goes off.
+
 ## 1.295.0 (2026-12-26)
 - **Talia's Android app records your meetings, screen off.** Touch the two people at the top, tell the room, put the phone down: the words show as they
   come, « What did we decide? » answers in writing, and a notification says when the summary is ready. Without a network, the sound stays on the
