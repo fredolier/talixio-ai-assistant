@@ -48,7 +48,7 @@ check('talia get: the first press takes the Android app, signed, at once after a
 $z->close();
 $n = $hits();
 check('talia get: pressed again, the file served is given, nothing fetched', $web('/api/talia/app', [])['version'] === '1.258.0' && $hits() === $n);
-check('talia get: the PC\'s program the same way', $web('/api/talia/pc')['can'] === true && $web('/api/talia/pc', [])['version'] === '1.258.0' && $web('/api/talia/pc.exe')['_raw'] === 'MZ program');
+check('talia get: the PC\'s program the same way', $web('/api/talia/pc')['can'] === true && $web('/api/talia/pc', [])['version'] === '1.258.0' && str_starts_with($web('/api/talia/pc.exe')['_raw'], "MZ program\nTALIXIO-ADDRESS http"));
 
 // the worker: on a shared server, only what was downloaded once
 $other = test_dir('talia-get-worker');

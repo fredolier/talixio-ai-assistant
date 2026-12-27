@@ -11,7 +11,7 @@
 - **Sign a device out:** *Sign out* on its line. It is asked for the password at its next request. *Sign out the other
   devices* does it for all but the one you are using. Signing out from a device takes it off the list.
 - **Connect a phone without typing the password:**
-  1. On a device already signed in (your computer), open **Devices** → **Connect a phone**. A QR code appears.
+  1. On a device already signed in (your computer), open **Devices** → **Connect a phone or a PC**. A QR code appears.
   2. Scan it with the phone's camera and open the link.
   3. On the phone, tap **Connect this device**. It is signed in, and offered to install the app.
   - The code works once, for 2 minutes. The computer says which phone came in, and the phone appears in the list.

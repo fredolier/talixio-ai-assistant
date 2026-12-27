@@ -18,7 +18,7 @@ The first time, your server fetches the file: a few seconds, then the download s
 4. Open Talia and connect it, once (below).
 
 ### Connecting the phone
-- **With a PC**: open the assistant there, *Settings* → *Security* → *Connect a phone*. In Talia, touch *Scan the code* and aim at
+- **With a PC**: open the assistant there, *Settings* → *Security* → *Connect a phone or a PC*. In Talia, touch *Scan the code* and aim at
   the screen.
 - **On the phone alone**: on the download page, touch *Connect Talia on this phone*. Talia shows the address and asks before connecting.
 - **Without the camera**: in Talia, *Type the address by hand*, then the six-sign code written under the QR code.
@@ -73,10 +73,16 @@ as on the phone. (1.305.0)
 
 ## On a Windows PC
 1. Touch *Download talia-pc.exe*.
-2. Touch *Connect this PC* and run the command shown in a terminal, in the program's folder (it works once, for 2 minutes).
-3. Run `talia-pc`: it listens for « Talia » and answers aloud.
+2. Open the file. If Windows says it protected your PC: *More info*, then *Run anyway*.
+3. The first time, your assistant opens in the browser and asks whether to connect this PC: accept. There is nothing to type.
+4. Leave its window open: it listens for « Talia » and answers aloud.
 
-Wrong address, or another assistant: run the command of *Connect this PC* again, it replaces the first one.
+If the browser does not open, the address to copy is written in the window. You can also touch *Connect by hand* on Talia's
+screen, and run the command it shows in a terminal, in the program's folder (it works once, for 2 minutes).
+
+Something does not work? `./talia-pc.exe --check` says what is missing: the assistant, the microphone, the wake word or the voice.
+
+Another assistant: download the program from that one, and run `./talia-pc.exe pair` once.
 
 ## On an iPhone
 There is no app yet: Talia works in the browser.

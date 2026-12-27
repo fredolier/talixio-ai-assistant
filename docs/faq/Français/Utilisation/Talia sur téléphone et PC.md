@@ -20,7 +20,7 @@ La première fois, votre serveur va chercher le fichier : quelques secondes, pui
 4. Ouvrez Talia et reliez-la, une seule fois (ci-dessous).
 
 ### Relier le téléphone
-- **Avec un PC** : ouvrez-y l'assistant, *Réglages* → *Sécurité* → *Connecter un téléphone*. Dans Talia, touchez *Scanner le code* et
+- **Avec un PC** : ouvrez-y l'assistant, *Réglages* → *Sécurité* → *Connecter un téléphone ou un PC*. Dans Talia, touchez *Scanner le code* et
   visez l'écran.
 - **Avec le téléphone seul** : sur la page de téléchargement, touchez *Connecter Talia sur ce téléphone*. Talia montre l'adresse et demande
   avant de se relier.
@@ -81,11 +81,17 @@ aussi, sur l'ordinateur comme sur le téléphone. (1.305.0)
 
 ## Sur un PC Windows
 1. Touchez *Télécharger talia-pc.exe*.
-2. Touchez *Connecter ce PC* et lancez la commande affichée dans un terminal, dans le dossier du programme (elle sert une fois,
-   pendant 2 minutes).
-3. Lancez `talia-pc` : il écoute « Talia » et répond à voix haute.
+2. Ouvrez le fichier. Si Windows dit avoir protégé votre PC : *Informations complémentaires*, puis *Exécuter quand même*.
+3. La première fois, votre assistant s'ouvre dans le navigateur et demande s'il faut connecter ce PC : acceptez. Il n'y a rien à
+   taper.
+4. Laissez sa fenêtre ouverte : il écoute « Talia » et répond à voix haute.
 
-Mauvaise adresse, ou un autre assistant : relancez la commande de *Connecter ce PC*, elle remplace la première.
+Si le navigateur ne s'ouvre pas, l'adresse à copier est écrite dans la fenêtre. Vous pouvez aussi toucher *Connecter à la main* sur
+l'écran de Talia, et lancer la commande affichée dans un terminal, dans le dossier du programme (elle sert une fois, pendant 2 minutes).
+
+Quelque chose ne marche pas ? `./talia-pc.exe --check` dit ce qui manque : l'assistant, le micro, le mot d'éveil ou la voix.
+
+Un autre assistant : téléchargez le programme depuis celui-ci, et lancez une fois `./talia-pc.exe pair`.
 
 ## Sur iPhone
 Il n'y a pas encore d'appli : Talia s'utilise dans le navigateur.

@@ -7,8 +7,9 @@ the short answer aloud. Nothing leaves the PC before the word: the sound stays i
 through openWakeWord's pipeline (the same models and the same steps as the Android app, served by the assistant).
 Without a wake word model on the server yet, press Enter to speak.
 
-    talia-pc pair https://assistant.example.com CODE   # once: the command Settings → Devices → « Connect a phone » shows
-    talia-pc                                           # listen
+    talia-pc                                           # listen; the first time, it opens the assistant to be connected there
+    talia-pc pair                                      # connect it again, or to another assistant
+    talia-pc pair https://assistant.example.com CODE   # by hand: the command Talia's screen shows (« Connect by hand »)
     talia-pc --say "qu'est-ce qui m'attend ?"          # one turn from typed text (a test, no microphone)
 
 The PC signs in as a device of yours (Settings → Devices lists it and can sign it out); its session cookie is kept in
@@ -19,20 +20,28 @@ Needs: numpy, onnxruntime, sounddevice (pip install numpy onnxruntime sounddevic
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
+import hmac
+import html
 import http.client
 import http.cookiejar
+import http.server
 import io
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import time
+import traceback
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 import wave
+import webbrowser
 
 VERSION = "1.207.0"
 RATE = 16000
@@ -44,6 +53,66 @@ MAX_FEATS = 120
 FILES = ("melspectrogram.onnx", "embedding_model.onnx", "talia.onnx")
 STOP_WORDS = {"stop", "arrête", "arrete", "annule", "cancel"}
 SILENCE_WORDS = {"silence", "tais-toi", "tais toi", "chut", "be quiet", "quiet"}  # R108: « Talia, silence » stops listening until Enter
+
+CONNECT_WAIT = 600  # seconds the assistant's page has to answer
+ADDRESS_MARK = b"\nTALIXIO-ADDRESS "  # TaliaPc::MARK: the assistant writes its address at the end of the program it serves
+
+# What a person reads, in French on a French PC; the rest of the program speaks English.
+FRENCH = {
+    "This PC is not connected to your assistant yet.": "Ce PC n'est pas encore connecté à votre assistant.",
+    "Your assistant's address (the one you open in the browser): ": "Adresse de votre assistant (celle que vous ouvrez dans le navigateur) : ",
+    "This is not an address. It looks like https://assistant.example.com": "Ce n'est pas une adresse. Elle ressemble à https://assistant.exemple.fr",
+    "{address} is not a Talixio assistant.": "{address} n'est pas un assistant Talixio.",
+    "Your browser opens on your assistant: sign in if it asks, then accept to connect this PC.": "Votre navigateur s'ouvre sur votre assistant : connectez-vous s'il le demande, puis acceptez de connecter ce PC.",
+    "If nothing opens, copy this address into your browser:": "Si rien ne s'ouvre, copiez cette adresse dans votre navigateur :",
+    "Nobody answered on the assistant's page. Start talia-pc again.": "Personne n'a répondu sur la page de l'assistant. Relancez talia-pc.",
+    "Not connected: {why}": "Pas connecté : {why}",
+    "This PC is connected to {address}.": "Ce PC est connecté à {address}.",
+    "This PC is connected": "Ce PC est connecté",
+    "You can close this page: Talia listens in her window.": "Vous pouvez fermer cette page : Talia écoute dans sa fenêtre.",
+    "This PC is not connected": "Ce PC n'est pas connecté",
+    "Start talia-pc again.": "Relancez talia-pc.",
+    "This PC was signed out of your assistant.": "Ce PC a été déconnecté de votre assistant.",
+    "This PC is not connected: start talia-pc alone, or « talia-pc pair ».": "Ce PC n'est pas connecté : lancez talia-pc seul, ou « talia-pc pair ».",
+    "To connect: « talia-pc pair », or « talia-pc pair <address> <code> » with the command of Talia's screen.": "Pour connecter : « talia-pc pair », ou « talia-pc pair <adresse> <code> » avec la commande de l'écran de Talia.",
+    "{address} does not answer ({why}). Check the address and the connection; to change the address: talia-pc pair": "{address} ne répond pas ({why}). Vérifiez l'adresse et la connexion ; pour changer d'adresse : talia-pc pair",
+    "Error: {why}": "Erreur : {why}",
+    "Press Enter to close.": "Appuyez sur Entrée pour fermer.",
+    "The microphone cannot be used ({why}). Check that one is plugged in, and Windows → Settings → Privacy → Microphone.": "Le micro n'est pas utilisable ({why}). Vérifiez qu'il est branché, et Windows → Paramètres → Confidentialité → Microphone.",
+    "No wake word model on the server yet: press Enter, then speak. ": "Pas encore de mot d'éveil sur le serveur : appuyez sur Entrée, puis parlez. ",
+    "● Listening for « Talia » (nothing is sent before the word). Ctrl+C to quit.": "● J'écoute « Talia » (rien n'est envoyé avant ce mot). Ctrl+C pour quitter.",
+    "🎤 Speak…": "🎤 Parlez…",
+    "Nothing was said.": "Rien n'a été dit.",
+    "Nothing was recognised.": "Rien n'a été reconnu.",
+    "Silence: I no longer listen. Press Enter to listen again.": "Silence : je n'écoute plus. Appuyez sur Entrée pour que j'écoute à nouveau.",
+    "Listening again.": "J'écoute à nouveau.",
+    "Stopped.": "Arrêté.",
+    "No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.": "Aucune réponse n'est revenue. Regardez dans la discussion : elle montre la réponse dès qu'elle arrive, ou pourquoi elle a échoué.",
+    "→ Request #{id}: confirm it with a touch on your phone (its notification) or in the app.": "→ Demande n° {id} : confirmez-la d'un toucher sur votre téléphone (sa notification) ou dans l'appli.",
+    "(answered in {s} s)": "(répondu en {s} s)",
+    "(answered in {s} s, first word at {first} s)": "(répondu en {s} s, premier mot à {first} s)",
+    "(The voice of the server failed: {why})": "(La voix du serveur a échoué : {why})",
+    "(The answer could not be read aloud: {why})": "(La réponse n'a pas pu être lue à voix haute : {why})",
+    "Something unexpected stopped talia-pc: {why}": "Un problème imprévu a arrêté talia-pc : {why}",
+    "The details are in {file}": "Les détails sont dans {file}",
+    "Microphone": "Micro",
+    "Wake word": "Mot d'éveil",
+    "Voice": "Voix",
+    "Assistant": "Assistant",
+    "not connected": "pas connecté",
+}
+
+
+def language() -> str:
+    """The language of this PC's screens: fr or en."""
+    if sys.platform == "win32":
+        return "fr" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x0C else "en"
+    return "fr" if (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").startswith("fr") else "en"
+
+
+def tr(text: str, **values: str) -> str:
+    s = FRENCH.get(text, text) if language() == "fr" else text
+    return s.format(**values) if values else s
 
 
 def home() -> str:
@@ -61,6 +130,17 @@ def tidy_address(typed: str) -> str:
     return re.split(r"[?#]", s, maxsplit=1)[0].rstrip("/")
 
 
+def written_address() -> str:
+    """The address of the assistant this program was downloaded from; empty when it carries none."""
+    if not getattr(sys, "frozen", False):
+        return ""
+    with open(sys.executable, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        f.seek(max(0, f.tell() - 2048))
+        found = f.read().rpartition(ADDRESS_MARK)
+    return tidy_address(found[2].decode("utf-8", "replace")) if found[1] else ""
+
+
 def say_line(text: str) -> None:
     print(text, flush=True)
 
@@ -71,6 +151,13 @@ class Refused(RuntimeError):
     def __init__(self, text: str, code: int):
         super().__init__(text)
         self.code = code
+
+
+FAILURES = (RuntimeError, OSError, ValueError, http.client.HTTPException)  # the server, the network or its answer
+
+
+class SignedOut(Exception):
+    """The assistant no longer knows this PC: it must be connected again."""
 
 
 class Assistant:
@@ -102,10 +189,10 @@ class Assistant:
             except Exception:
                 msg = ""
             if e.code == 401 and path != "api/pair":
-                raise SystemExit("Not signed in (or signed out): pair this PC again with « talia-pc pair <address> <code> ».")
+                raise SignedOut from None
             raise Refused(msg or f"HTTP {e.code}", e.code) from None
         except (OSError, http.client.HTTPException) as e:
-            raise RuntimeError(f"{self.server} does not answer ({getattr(e, 'reason', None) or e}). Check the connection; if the address is wrong, change it: talia-pc pair <address> <code>") from None
+            raise RuntimeError(tr("{address} does not answer ({why}). Check the address and the connection; to change the address: talia-pc pair", address=self.server, why=str(getattr(e, "reason", None) or e))) from None
 
     def recognised(self) -> bool:
         """A Talixio assistant answers at this address (its manifest says so); nothing of the person's is sent."""
@@ -274,8 +361,36 @@ def play(wav: bytes) -> None:
     sd.wait()
 
 
+# The text comes in UTF-8 on stdin, never in the command; a voice of the PC's language when Windows has one. TALIA_WAV: to a
+# file, for a machine without speakers (the build's own try).
+WINDOWS_VOICE = """
+$ErrorActionPreference = 'Stop'
+$t = (New-Object IO.StreamReader([Console]::OpenStandardInput(), (New-Object Text.UTF8Encoding $false))).ReadToEnd()
+Add-Type -AssemblyName System.Speech
+$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+if ($env:TALIA_WAV) { $s.SetOutputToWaveFile($env:TALIA_WAV) }
+try { $s.SelectVoiceByHints('NotSet', 'NotSet', 0, [Globalization.CultureInfo]$env:TALIA_CULTURE) } catch { }
+$s.Speak($t)
+$s.Dispose()
+[Console]::Out.Write($t.Length)
+"""
+VOICE_WAIT = 300  # seconds, for the longest answer
+
+
+def windows_voice(text: str) -> str:
+    """Windows reads the text aloud. Every handle is given: those of some terminals cannot be passed on (WinError 50)."""
+    env = {**os.environ, "TALIA_CULTURE": "fr-FR" if language() == "fr" else "en-US"}
+    # by its full path: Windows would look beside talia-pc.exe first, in the downloads
+    powershell = os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    done = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", WINDOWS_VOICE], input=text.encode("utf-8"),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=VOICE_WAIT, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+    if done.returncode:
+        raise RuntimeError(done.stderr.decode("utf-8", "replace").strip().split("\n")[0].strip() or f"powershell {done.returncode}")
+    return done.stdout.decode("ascii", "replace")
+
+
 def speak(api: Assistant, voice: str, text: str) -> None:
-    """The server's Piper voice when one is chosen; else Windows' own voice; else the text only."""
+    """The server's Piper voice when one is chosen; else Windows' own voice; else the text only. Never stops the program."""
     if not text:
         return
     if voice:
@@ -283,10 +398,12 @@ def speak(api: Assistant, voice: str, text: str) -> None:
             play(api.speak(voice, text))
             return
         except Exception as e:  # the PC's voice takes over, as the phone's does in the web app
-            say_line(f"(server voice failed: {e})")
+            say_line(tr("(The voice of the server failed: {why})", why=str(e)))
     if sys.platform == "win32":
-        ps = "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Speak([Console]::In.ReadToEnd())"
-        subprocess.run(["powershell", "-NoProfile", "-Command", ps], input=text.encode("utf-8"), check=False)  # the text on stdin, never in the command
+        try:
+            windows_voice(text)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+            say_line(tr("(The answer could not be read aloud: {why})", why=str(e)))
 
 
 def tone(freq: float = 880, ms: int = 120) -> None:
@@ -305,22 +422,26 @@ def turn(api: Assistant, text: str, args) -> None:
     say_line(f"« {text} »")
     if text.lower().strip(" .!?,") in STOP_WORDS:
         api.json("POST", "api/talia/stop", {})
-        say_line("Stopped.")
+        say_line(tr("Stopped."))
         return
     t0 = time.time()
     done = api.chat(text, args.quick, args.space)
     content = answer_of(done)
     timing = done.get("timing") or {}
     if not content.strip():
-        msg = "No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed."
+        msg = tr("No answer came back. Look in the chat: it shows the answer when it arrives, or why it failed.")
         say_line(msg)
         speak(api, args.voice, msg)
         return
     say_line(content)
     confirm = next((m.get("meta", {}).get("confirm") for m in reversed(done.get("messages") or []) if m.get("role") == "assistant"), None)
     if confirm:  # R110: at the office anyone can speak; what leaves the server is confirmed with a touch, on the phone or in the app
-        say_line(f"→ Request #{confirm}: confirm it with a touch on your phone (its notification) or in the app.")
-    say_line(f"(answered in {time.time() - t0:.1f} s" + (f", first word at {timing['first_ms'] / 1000:.1f} s" if timing.get("first_ms") is not None else "") + ")")
+        say_line(tr("→ Request #{id}: confirm it with a touch on your phone (its notification) or in the app.", id=str(confirm)))
+    took = f"{time.time() - t0:.1f}"
+    if timing.get("first_ms") is None:
+        say_line(tr("(answered in {s} s)", s=took))
+    else:
+        say_line(tr("(answered in {s} s, first word at {first} s)", s=took, first=f"{timing['first_ms'] / 1000:.1f}"))
     speak(api, args.voice, spoken(content))
 
 
@@ -341,7 +462,14 @@ def record(stream, level: int):
 
 
 def listen(api: Assistant, folder: str, args) -> None:
-    import numpy as np
+    import sounddevice as sd
+    try:
+        listening(api, folder, args)
+    except sd.PortAudioError as e:  # none at the start, or unplugged since
+        raise RuntimeError(tr("The microphone cannot be used ({why}). Check that one is plugged in, and Windows → Settings → Privacy → Microphone.", why=str(e))) from None
+
+
+def listening(api: Assistant, folder: str, args) -> None:
     import sounddevice as sd
     m, info = models(api, folder)
     det = WakeDetector(*m) if m else None
@@ -350,9 +478,9 @@ def listen(api: Assistant, folder: str, args) -> None:
     with sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK) as stream:
         while True:
             if det is None:
-                input("No wake word model on the server yet: press Enter, then speak. ")
+                input(tr("No wake word model on the server yet: press Enter, then speak. "))
             else:
-                say_line(f"● Listening for « Talia » (nothing is sent before the word). Threshold {threshold}, Ctrl+C to quit.")
+                say_line(tr("● Listening for « Talia » (nothing is sent before the word). Ctrl+C to quit."))
                 hits = 0
                 while True:
                     a, _ = stream.read(CHUNK)
@@ -360,26 +488,143 @@ def listen(api: Assistant, folder: str, args) -> None:
                     if hits >= patience:
                         break
             tone()
-            say_line("🎤 Speak…")
+            say_line(tr("🎤 Speak…"))
             audio, spoke = record(stream, args.level)
             if not spoke:
-                say_line("Nothing was said.")
+                say_line(tr("Nothing was said."))
             else:
                 try:
                     text = api.hear(to_wav(audio), args.space)
                     if not text:
-                        say_line("Nothing was recognised.")
+                        say_line(tr("Nothing was recognised."))
                     elif re.sub(r"^talia[ ,]*", "", text.lower().strip(" .!?,")) in SILENCE_WORDS:
-                        say_line("Silence: I no longer listen. Press Enter to listen again.")
+                        say_line(tr("Silence: I no longer listen. Press Enter to listen again."))
                         input()
-                        say_line("Listening again.")
+                        say_line(tr("Listening again."))
                     else:
                         turn(api, text, args)
-                except RuntimeError as e:
-                    say_line(f"Error: {e}")
+                except FAILURES as e:  # this turn is lost, not the next
+                    say_line(tr("Error: {why}", why=str(e) or type(e).__name__))
             stream.read(stream.read_available or 0)  # what was heard while Talia spoke is not a new word
             if det is not None:
                 det.reset()
+
+
+class Answer(http.server.BaseHTTPRequestHandler):
+    """The assistant's page comes back here, on this PC only, with the one-use code the person agreed to give."""
+
+    timeout = 5  # a browser that connects ahead and says nothing
+
+    def do_GET(self) -> None:
+        u = urllib.parse.urlsplit(self.path)
+        q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path != "/connect" or not hmac.compare_digest(q.get("state", "").encode(), self.server.state.encode()):
+            self.send_error(404)
+            return
+        try:
+            self.server.api.pair(q.get("code", ""))
+            self.server.paired = True
+            title, text = tr("This PC is connected"), tr("You can close this page: Talia listens in her window.")
+        except RuntimeError as e:
+            self.server.failed = str(e)
+            title, text = tr("This PC is not connected"), f"{e} {tr('Start talia-pc again.')}"
+        page = ("<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Talia</title>"
+                "<body style=\"font:16px system-ui,sans-serif;max-width:30em;margin:4em auto;padding:0 1em\">"
+                f"<h1>{html.escape(title)}</h1><p>{html.escape(text)}</p>").encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(page)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(page)
+
+    def log_message(self, *args) -> None:
+        """Nothing in the window: the address holds the code."""
+
+
+def find_assistant(folder: str, address: str) -> Assistant:
+    """The assistant at this address, or at the one typed when it is not known or wrong."""
+    while True:
+        if address:
+            api = Assistant(address, folder)
+            try:
+                if api.recognised():
+                    return api
+                say_line(tr("{address} is not a Talixio assistant.", address=address))
+            except RuntimeError as e:
+                say_line(str(e))
+        address = tidy_address(input(tr("Your assistant's address (the one you open in the browser): ")))
+        if not re.match(r"^https?://[^/]", address):
+            say_line(tr("This is not an address. It looks like https://assistant.example.com"))
+            address = ""
+
+
+def connect(folder: str, address: str) -> Assistant | None:
+    """Connects this PC with nothing to copy: the assistant opens in the browser, asks, and gives the code back here."""
+    api = find_assistant(folder, address)
+    with http.server.HTTPServer(("127.0.0.1", 0), Answer) as back:
+        back.api, back.state, back.paired, back.failed, back.timeout = api, secrets.token_urlsafe(24), False, "", 1
+        url = f"{api.server}/#talia/pc/{back.server_port}/{back.state}"
+        say_line(tr("Your browser opens on your assistant: sign in if it asks, then accept to connect this PC."))
+        say_line(tr("If nothing opens, copy this address into your browser:") + "\n  " + url)
+        webbrowser.open(url)
+        end = time.monotonic() + CONNECT_WAIT
+        while not back.paired and not back.failed and time.monotonic() < end:
+            back.handle_request()
+    if back.paired:
+        return api
+    say_line(tr("Not connected: {why}", why=back.failed) if back.failed else tr("Nobody answered on the assistant's page. Start talia-pc again."))
+    return None
+
+
+def pair_by_hand(folder: str, address: str, code: str) -> Assistant | None:
+    api = Assistant(address, folder)
+    try:
+        if not api.recognised():  # before the code is sent: it is for the assistant only
+            say_line(tr("{address} is not a Talixio assistant.", address=api.server))
+            return None
+        api.pair(code)
+    except RuntimeError as e:
+        say_line(tr("Not connected: {why}", why=str(e)))
+        return None
+    return api
+
+
+def check(api: Assistant | None) -> int:
+    """« --check »: what listening and answering need on this PC, one line each."""
+    def assistant() -> str:
+        if not api:
+            raise RuntimeError(tr("not connected"))
+        return f"{api.server} ({api.json('GET', 'api/status').get('version')})"
+
+    def microphone() -> str:
+        import sounddevice as sd
+        return sd.query_devices(kind="input")["name"]
+
+    def wake() -> str:
+        import onnxruntime
+        return f"onnxruntime {onnxruntime.__version__}"
+
+    def voice() -> str:
+        if sys.platform == "win32":
+            windows_voice("Talia")
+        return "OK"
+
+    bad = 0
+    for label, look in (("Assistant", assistant), ("Microphone", microphone), ("Wake word", wake), ("Voice", voice)):
+        try:
+            say_line(f"✓ {tr(label)}: {look()}")
+        except Exception as e:  # each line on its own: the next ones still count
+            bad = 1
+            say_line(f"✗ {tr(label)}: {e or type(e).__name__}")
+    return bad
+
+
+def own_window() -> bool:
+    """Started by a double click: the window closes with the program (the one-file program is two processes)."""
+    if sys.platform != "win32" or not getattr(sys, "frozen", False):
+        return False
+    return 0 < ctypes.windll.kernel32.GetConsoleProcessList((ctypes.c_uint * 8)(), 8) <= 2
 
 
 def main(argv=None) -> int:
@@ -388,51 +633,95 @@ def main(argv=None) -> int:
     cfg = json.load(open(cfg_path)) if os.path.exists(cfg_path) else {}
     p = argparse.ArgumentParser(prog="talia-pc", description="Talia's ears on this PC: the wake word « Talia », then your assistant answers aloud.")
     p.add_argument("command", nargs="?", choices=["listen", "pair"], default="listen")
-    p.add_argument("rest", nargs="*", help="pair: the assistant's address and the code")
+    p.add_argument("rest", nargs="*", help="pair: the assistant's address and the code (without them, the assistant's page is opened)")
     p.add_argument("--say", help="one turn from this text (no microphone)")
     p.add_argument("--voice", default=cfg.get("voice", ""), help="a Piper voice of the server (e.g. fr_FR-siwis-medium); empty: this PC's voice")
     p.add_argument("--quick", action="store_true", default=cfg.get("quick", False), help="quick answers: the fast model")
     p.add_argument("--space", type=int, default=cfg.get("space", 0), help="the space to talk in (its number)")
     p.add_argument("--threshold", type=float, default=0.0, help="the wake word's threshold (the server's when not given)")
     p.add_argument("--level", type=int, default=cfg.get("level", 1500), help="the voice level that counts as speaking (0–32767)")
+    p.add_argument("--check", action="store_true", help="what works on this PC: the assistant, the microphone, the wake word, the voice")
     p.add_argument("--version", action="version", version=VERSION)
     a = p.parse_args(argv)
+
+    def keep(api: Assistant | None) -> Assistant | None:
+        if api:
+            cfg["server"] = api.server
+            with open(cfg_path, "w") as f:
+                json.dump(cfg, f)
+            say_line(tr("This PC is connected to {address}.", address=api.server))
+        return api
+
     if a.command == "pair":
         if len(a.rest) == 1 and "#pair=" in a.rest[0]:  # the address the QR code holds
             a.rest = a.rest[0].split("#pair=", 1)
-        if len(a.rest) != 2 or not re.match(r"^https?://[^/]", tidy_address(a.rest[0])):
-            p.error("pair <address> <code>: the command Settings → Devices → « Connect a phone » shows")
-        api = Assistant(tidy_address(a.rest[0]), folder)
-        try:
-            if not api.recognised():  # before the code is sent: it is for the assistant only
-                say_line(f"Not paired: {api.server} is not a Talixio assistant. Copy the whole command from « Connect this PC ».")
-                return 1
-            api.pair(a.rest[1])
-        except RuntimeError as e:
-            say_line(f"Not paired: {e}")
+        if len(a.rest) > 2 or (len(a.rest) == 2 and not re.match(r"^https?://[^/]", tidy_address(a.rest[0]))):
+            say_line(tr("To connect: « talia-pc pair », or « talia-pc pair <address> <code> » with the command of Talia's screen."))
+            return 2
+        if len(a.rest) == 2:
+            return 0 if keep(pair_by_hand(folder, tidy_address(a.rest[0]), a.rest[1])) else 1
+        if not keep(connect(folder, tidy_address(a.rest[0]) if a.rest else written_address())):
             return 1
-        cfg["server"] = api.server
-        with open(cfg_path, "w") as f:
-            json.dump(cfg, f)
-        say_line(f"This PC is signed in to {api.server} (Settings → Devices lists it). Now run: talia-pc")
-        return 0
-    if not cfg.get("server"):
-        p.error("pair this PC first: talia-pc pair <address> <code>")
-    api = Assistant(cfg["server"], folder)
-    try:
-        if a.say:
+    api = Assistant(cfg["server"], folder) if cfg.get("server") else None
+    if a.check:
+        return check(api)
+    if a.say:
+        if not api:
+            say_line(tr("This PC is not connected: start talia-pc alone, or « talia-pc pair »."))
+            return 1
+        try:
             turn(api, a.say, a)
-        else:
+        except SignedOut:
+            say_line(tr("This PC was signed out of your assistant.") + " " + tr("This PC is not connected: start talia-pc alone, or « talia-pc pair »."))
+            return 1
+        finally:
+            api.save()
+        return 0
+    while True:
+        if not api:
+            say_line(tr("This PC is not connected to your assistant yet."))
+            api = keep(connect(folder, cfg.get("server") or written_address()))
+            if not api:
+                return 1
+        try:
             listen(api, folder, a)
+        except SignedOut:
+            say_line(tr("This PC was signed out of your assistant."))
+            api = None
+        finally:
+            if api:
+                api.save()
+
+
+def keep_trace() -> str:
+    path = os.path.join(home(), "talia-pc.log")
+    with open(path, "w", encoding="utf-8") as f:
+        traceback.print_exc(file=f)
+    return path
+
+
+def run() -> int:
+    """main(), with what a person reads when it stops, in a window that stays open until they have read it."""
+    if not sys.stdout.isatty() and sys.platform == "win32" and os.environ.get("TERM"):
+        sys.stdout.reconfigure(encoding="utf-8")  # a terminal of another kind (MobaXterm, Git Bash) reads UTF-8
+    sys.stdout.reconfigure(errors="replace")
+    try:
+        code = main()
     except KeyboardInterrupt:
-        pass
-    except RuntimeError as e:
-        say_line(f"Error: {e}")
-        return 1
-    finally:
-        api.save()
-    return 0
+        return 0
+    except EOFError:  # nobody to type
+        code = 1
+    except FAILURES as e:
+        say_line(tr("Error: {why}", why=str(e) or type(e).__name__))
+        code = 1
+    except Exception as e:  # no raw traceback in front of the person
+        say_line(tr("Something unexpected stopped talia-pc: {why}", why=f"{type(e).__name__}: {e}"))
+        say_line(tr("The details are in {file}", file=keep_trace()))
+        code = 1
+    if code and own_window():
+        input(tr("Press Enter to close."))
+    return code
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())
