@@ -30,6 +30,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.308.0): everyday words, one question at a time, technical points settled by the session, a report is not a question.
 - Done (1.310.0): a small form when there are several questions, sent at once, drawn from structured questions, never from an agent's HTML.
 - Done (1.311.0): mockups and texts looked at in the question, full screen, « it suits me » or « to change » with a remark for each; a long document opened in the assistant.
+- Done (1.313.0, my agent team 0.95.0): a file said sent and not received is told in the thread (`AgentFiles::announced`, words only: an announcement said another way passes); the same file asked for again shows again.
 - Left on mockups: drawing on the picture to show what to change; the version before beside the new one. A page (HTML) opens in the assistant, never inside a question.
 - Known: any file sent since the person's last words brings the next question to them, a proof included; to measure on real sessions, then tell the two apart by what the session declares.
 - Left: an objective's question is in plain words but keeps its free answer; not measured on real sessions yet.

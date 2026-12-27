@@ -19,6 +19,11 @@ final class AgentFiles
     /** A text up to this many characters is read in place. */
     private const SHORT = 6000;
     private const QUOTED = 80;
+    /** « Je t'ai envoyé les deux fichiers », « I sent you the page »: done, to the person, and a thing that can be opened. */
+    private const SAID_SENT = '/(?:\bje\s+(?:te\s+|vous\s+|t[\'’])(?:l[\'’]|les?\s+|la\s+)?(?:ai\s+(?:bien\s+)?(?:envoyé|transmis|joint)|envoie\b|transmets\b|joins\b)|\bci-joint|\ben pièces? jointes?\b'
+        . '|\bI(?:[\'’]ve|\s+have)?\s+(?:just\s+)?(?:sent|attached)\b|\b(?:sent|delivered)\s+to\s+you\b|\b(?:is|are)\s+attached\b)[^.!?\n]{0,80}?(?:\bfichiers?|\bmaquettes?|\bcaptures?|\bpages?|\bdocuments?|\bimages?|\bfiles?|\bmock-?ups?|\bscreenshots?|\bpictures?|\.(?:html?|png|jpe?g|webp|pdf|md|svg)\b)/iu';
+    /** The head of an answer whose session already says what did not arrive (show.sh of my agent team). */
+    private const SAID_MISSED = 'Did not reach the assistant:';
     /** What a mission shows: the newest ones. */
     private const SHOWN = 12;
 
@@ -69,6 +74,9 @@ final class AgentFiles
         $out = array_reverse(array_values($out)); $keys = array_map(fn($i) => 'F' . ($i + 1), array_keys($out));
         return $out ? array_combine($keys, $out) : [];
     }
+
+    /** Does this answer say that a file was sent to the person, without saying itself that it did not arrive? */
+    public static function announced(string $answer): bool { return !str_contains($answer, self::SAID_MISSED) && preg_match(self::SAID_SENT, $answer) === 1; }
 
     private static function version(array $f): string { return is_file((string)$f['path']) ? (string)sha1_file((string)$f['path']) : ''; }
 

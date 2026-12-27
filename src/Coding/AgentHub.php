@@ -312,6 +312,8 @@ final class AgentHub
                 $asked = $stop ? '' : self::cutQuestion(trim((string)($e['question'] ?? '')));
                 $set += ['state' => 'waiting', 'question' => $asked, 'last_message' => $this->goals()->reviews($id) ? mb_substr($last, -self::MAX_TEXT) : mb_substr($last, 0, self::MAX_TEXT), 'seen' => 0, 'doing' => '']; $bump = true;
                 if ($last !== '') $this->log($id, 'agent', 'message', $last);
+                // 1.313.0: its files come before its answer: said sent and not here, they went to the Claude app
+                if ($agent === 'fleet' && AgentFiles::announced($last) && !$this->app->agentFiles()->toLookAt($id)) $this->log($id, 'assistant', 'notice', I18n::t($this->app, 'It says that it sent a file, but none arrived here. It may be in the Claude app only. Ask for it again, once your agent team is up to date.'));
                 if ($this->goals()->reviews($id)) break; // 1.291.0: its answer is for the objective it reviews
                 if ($asked !== '' && !$this->app->pilot()->boardReading()) $this->notifyQuestion(['question' => $asked, 'state' => 'waiting', 'last_message' => mb_substr($last, 0, self::MAX_TEXT), 'seq' => (int)$s['seq'] + 1] + $s); // read by the assistant: it says so itself if it leaves it to you
                 elseif ($this->notifyMode() === 'all' && !$stop) $this->app->notifier()->notify(I18n::t($this->app, 'An agent finished its turn'), self::label($s) . ': ' . mb_substr(trim($last), -300), type: 'news');
@@ -387,7 +389,8 @@ final class AgentHub
         if (filesize($tmp) > self::MAX_FILE) return [413, ['error' => 'file too large (' . intdiv(self::MAX_FILE, 1_000_000) . ' MB at most)']];
         $project = $this->app->missions()->filedIn("session-$id") ?: ($s['cwd'] !== '' ? self::projectOf((string)$s['cwd']) : (string)$s['agent']); // where the person put the session
         $f = $this->app->agentFiles()->keep($project, $name, $tmp, in_array($s['agent'], Goals::FOLLOWS, true) ? 'session' : '');
-        if (!$f['new']) return [200, ['ok' => true] + $f]; // the same bytes again: nothing to show nor to say
+        // the same bytes again: nothing to say, unless the person wrote since: asked for again, it must be seen (1.313.0)
+        if (!$f['new'] && in_array($f['file'], array_column($this->app->agentFiles()->toLookAt($id), 'id'), true)) return [200, ['ok' => true] + $f];
         $this->log($id, 'agent', 'file', (string)json_encode(array_diff_key($f, ['new' => 1]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->bumpRev();
         if ($this->notifyMode() === 'all') $this->app->notifier()->notify(I18n::t($this->app, 'An agent sent a file'), self::label($s) . ': ' . $f['name'], type: 'news');

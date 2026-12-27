@@ -76,6 +76,7 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **What the others do** (1.291.0, `AgentHub::others`): each report of a team session brings back the other open ones of its project: title,
   branch, at work or waiting. Never what they answered: a session does not speak to another through the board.
 
+- **Said sent, not here** (1.313.0, `AgentFiles::announced`): a session's files come before its answer, so an answer that says a file was sent, with none since the person's last words, gets a notice in the thread. The cause is Claude Code's own `SendUserFile`, which reaches the Claude app alone; my agent team (0.95.0) copies what it sends to here.
 - **What the agents make** (1.290.0, `AgentFiles`): `/Agents/<project>/Captures`, `Pages`, `Documents`, words that are the same in both languages.
   No date in the name: a name is a document, its versions carry the dates. The project is the one the person filed the session in, or its
   folder. A file from the team's machines has the origin `session`: outside writing for what reads it, its page scripted in the sandbox.
