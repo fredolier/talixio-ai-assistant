@@ -37,7 +37,7 @@ final class CodeSessionAsk
             . '(?:\s+' . self::NAMED . '\s+' . self::NAME . '(?=\s+(?:sur|pour|dans|on|for|in)\b))?'
             . "\\s*,?\\s+(?:sur|pour|dans|de|du|on|for|in)\\s+(?:(?:le|la|mon|ma|notre|the|my)\\s+|l')?(?:(?:projet|dépôt|repo|repository|project)\\s+)?" . self::NAME . self::THEN . '/iu';
         $t = self::plain($text);
-        if (!preg_match($head, $t, $m)) return null;
+        if (preg_match('/\bgemini\b/iu', $t) || !preg_match($head, $t, $m)) return null; // Gemini's are given another way: the model has the tool
         $rest = mb_substr($t, mb_strlen($m[0]));
         $take = function (string $pattern) use (&$rest): string {
             if (!preg_match($pattern, $rest, $x)) return '';

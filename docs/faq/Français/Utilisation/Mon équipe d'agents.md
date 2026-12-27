@@ -302,6 +302,25 @@ Agents, **+ Dépôt Git**, puis **Accès Git** (version 0.77.0 de l'équipe) : G
 - « Pour le seul projet… » : un jeton que les réglages de l'équipe donnent à un projet ; il ne se change que là.
 - Votre propre forge n'est pas dans la liste ? Écrivez d'abord un de ses dépôts dans le `CODE_PROJECTS` de l'équipe.
 
+### Connecter Google, pour Gemini
+Agents, **Connexions IA** (version 0.90.0 de l'équipe). Votre abonnement Google (AI Pro ou Ultra) peut coder aussi, par le programme de Google lui-même.
+
+1. **Connecter Google**, puis votre mot de passe Talixio. La première fois prend une minute ou deux : le programme de Google arrive sur la machine de l'équipe.
+2. **Ouvrir la page de Google**, connectez-vous, copiez le code qu'elle affiche, collez-le et touchez **Continuer**. Si une question suit (quel abonnement), tapez votre réponse.
+
+Dites ensuite « fais ajouter le total par Gemini sur demo », avec toute la tâche : Gemini travaille seul, sur sa branche, et vous donnez d'abord votre accord. Suivez-le dans Agents.
+
+- Avec un abonnement personnel, Google peut garder, relire et réutiliser pour ses produits ce que Gemini voit. Seuls les **dépôts publics** lui sont donc confiés. La règle `gemini`, sur la ligne d'un
+  projet dans le `CODE_PROJECTS` de l'équipe, en autorise un de plus. Le dépôt d'un client, ou celui qui reste en Europe, est toujours refusé.
+- Connectez de préférence un compte qui ne contient rien d'autre de précieux. Pendant son travail, une session tient une copie de la connexion : votre équipe la cherche dans
+  tout ce qui sort et ne laisse rien partir si elle y est, mais elle ne verrait pas une connexion déguisée.
+- Un seul compte : Google n'autorise pas à réunir les abonnements de plusieurs personnes.
+- Votre abonnement a un quota. Au-delà, la session s'arrête et le dit ; ce qu'elle a fait est sur sa branche. Aucun crédit payant n'est employé.
+- **Déconnecter** retire la connexion de la machine de l'équipe, une fois qu'aucune session Gemini ne tourne. Vous pouvez aussi retirer l'accès d'Antigravity dans votre compte Google.
+- Le code ne sert que sur cette page. Ne l'écrivez jamais dans une conversation.
+
+**Claude** est sur la même page : **Renouveler** quand sa connexion a expiré, avec le même compte qu'avant. Sa toute première connexion se fait sur la machine des sessions.
+
 ## Modèles et routes
 Le même onglet liste les **routes** de l'équipe : une route nomme plusieurs modèles par ordre de préférence (par exemple
 un modèle européen d'abord, puis un autre fournisseur). Pour chaque modèle : sa région (Europe ou hors d'Europe), les
