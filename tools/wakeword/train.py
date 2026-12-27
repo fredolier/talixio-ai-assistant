@@ -118,6 +118,7 @@ def main():
     ap.add_argument("--scale", type=float, default=1.0, help="fewer clips and steps, to try the chain")
     ap.add_argument("--start", default="", help="weights to go on from (start.npz), instead of from nothing: keep the seed and the list of voices they were made with, or voices they learnt would measure them")
     ap.add_argument("--rounds", type=int, default=5)
+    ap.add_argument("--close", type=float, default=0, help="another share of close words in the later rounds: fewer, and it hears « Talia » more often, close words too")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -140,6 +141,7 @@ def main():
     if a.start:
         p = {k: v.astype(np.float32) for k, v in np.load(a.start).items()}
         look_again(p, pools)
+    later = LATER | ({"close": a.close} if a.close else {})
     for r in range(a.rounds):
         kept = os.path.join(a.out, f"round-{r + 1}.npz")
         if os.path.exists(kept):
@@ -147,10 +149,13 @@ def main():
         else:
             print(f"round {r + 1}", flush=True)
             new = r == 0 and not a.start
-            p = one_round(p, pools, SHARES if new else LATER, n(10000 if new else 7000), 1e-3 if new else 8e-4, 1 if new else HEAVIER if a.start else min(4 * r, HEAVIER), rng, a.seed + r)
+            p = one_round(p, pools, SHARES if new else later, n(10000 if new else 7000), 1e-3 if new else 8e-4, 1 if new else HEAVIER if a.start else min(4 * r, HEAVIER), rng, a.seed + r)
             np.savez(kept, **p)
-        best, _ = measure(p, held, validation, french)
+        best, grid = measure(p, held, validation, french)
         print(json.dumps(best), flush=True)
+        for g in grid:  # what another threshold would give, to read in the log
+            if g["caught"] >= 0.6 and g["false_wakes_per_hour_choosing"] <= 2:
+                print("   ", *g.values(), flush=True)
         if r + 1 < a.rounds:
             look_again(p, pools)
 

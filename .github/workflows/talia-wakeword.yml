@@ -14,6 +14,9 @@ on:
       windows:
         description: 'Windows of real audio taken from ACAV100M as negatives (80 ms each)'
         default: '2000000'
+      close:
+        description: 'Another share of close words in the later rounds (0 = the one of train.py)'
+        default: '0'
       publish:
         description: 'Put the model on talia-wake when it holds the bar'
         type: boolean
@@ -77,12 +80,13 @@ jobs:
       - name: Train and measure
         env:
           SCALE: ${{ inputs.scale || '1' }}
+          CLOSE: ${{ inputs.close || '0' }}
         run: |
           . "$RUNNER_TEMP/venv/bin/activate"
           python3 tools/wakeword/train.py --features "$RUNNER_TEMP/features" --voices "$RUNNER_TEMP/voices" --out "$RUNNER_TEMP/out" --clips "$RUNNER_TEMP/clips" \
             --negatives "$RUNNER_TEMP/negatives/acav_negatives.npy" --validation "$RUNNER_TEMP/negatives/validation_set_features.npy" --scale "$SCALE" \
             --speech "$RUNNER_TEMP/speech/speech.npy" --french "$RUNNER_TEMP/speech/french_validation.npy" \
-            --start tools/wakeword/start.npz --rounds 4
+            --start tools/wakeword/start.npz --rounds 4 --close "$CLOSE"
           cp "$RUNNER_TEMP/features/"*.onnx "$RUNNER_TEMP/out/"
       - name: The report
         if: always()
