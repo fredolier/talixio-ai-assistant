@@ -17,8 +17,7 @@ final class MorningPoint
     /** A server switched on later than this after the hour asked for says nothing: the day has begun without it. */
     private const LATE = 3 * 3600;
     private const TOLD = 'morning.told';
-    private const LINES = 12, WORDS = 280;
-    private const TYPE = 'agent';
+    private const WORDS = 280;
 
     public function __construct(private App $app) {}
 
@@ -33,10 +32,10 @@ final class MorningPoint
         if ($now > $due + self::LATE) return false;
         $waits = $this->waits($now); $night = $this->nightText($now);
         if (!$waits && $night === '') return false;
-        $held = $this->app->heldNotices()->takeAs(self::TYPE);
+        $held = $this->app->heldNotices()->takeAs('agent');
         $text = implode(' ', array_filter([$night, $held ? $this->t($held === 1 ? '1 notice of the night is in the bell.' : '{n} notices of the night are in the bell.', ['n' => $held]) : '']));
         $this->app->notifier()->notify($this->t(match (true) { !$waits => 'Your morning point: nothing waits for you', $waits === 1 => 'Your morning point: 1 thing waits for you', default => 'Your morning point: {n} things wait for you' }, ['n' => $waits]),
-            $text ?: $this->t('Open it to answer on the spot.'), type: self::TYPE, url: '#projects');
+            $text ?: $this->t('Open it to answer on the spot.'), type: 'agent', url: '#projects');
         return true;
     }
 
