@@ -310,10 +310,11 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.293.0): the server's voices are the new Siwis, Gilles, UPMC and Alba (`FleetServices::VOICES`), all usable on a server that is
   sold. Left: which one is the first choice (still Siwis, not heard by Fred yet); the engine follows the image's Python (3.13), so an
   image on another Python needs its wheels; not run on an ARM server; `onnxruntime` stays at 1.28.0, later ones report to Microsoft.
-- Wake word, 18/12 measures (synthetic « Talia », 10.7 h of real audio held out): with 23,000 more positives, 82 %
-  caught but 175 false wakes/h at 0.5; at most 1/h only at 25 % caught. The small MLP on openWakeWord's features does
-  not reach the bar from synthetic voices alone; next: the CI run with 2 M real windows, then real « Talia » recordings
-  of Fred's voice (a few dozen) or a larger model (openWakeWord's own trainer, with PyTorch).
+- Wake word (1.296.0, 1.298.0): a new trainer (`tools/wakeword/`, what it taught us in `android/README.md`). 24 % caught on 18/12 at 1.8 false
+  wakes an hour; 81 % on 27/12 at 0.56 (French readers 0.4), trained aside in stages; the workflow goes on from these weights
+  (`start.npz`), measures again and decides whether a model is published. Left: words close to it (« Dalia », « Italia ») wake it about one time in six; the figures are a little kind,
+  since recipes were compared on the voices and the hours that measure them, and no real voice has. Next, if it is needed:
+  a check of the word by the phone's own recogniser (Android 13), then a few dozen « Talia » of the owner's voice.
 - Done (1.231.0): the admin page's Services tab turns on Ollama, whisper.cpp, Piper, Collabora and TimesFM (`FleetServices`).
   Left: a single server made with `install.sh` has no such page (its options stay the way); Signal still needs its
   registration by command; a person's device does not switch to the server's voice by itself.
@@ -469,7 +470,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done: J6-1's code (1.164.0): the wake word « Talia » in the Android app: openWakeWord's pipeline on ONNX Runtime
   (`WakeDetector`, checked equal to openWakeWord's Python), a foreground service while the user has it on
   (`WakeService`), the switch on Talia's screen, the models served by the assistant (`TaliaWake`, `/api/talia/wake`,
-  `talixio talia-wake`), trained from synthetic voices by `tools/wakeword/train.py` and the workflow *talia wake word*
+  `talixio talia-wake`), trained by `tools/wakeword/train.py` and the workflow *talia wake word*
   (published only at 80 % caught and at most one false wake per hour of speech).
 - Left from J6-1: the PRD's targets (9/10 at 2 m, under one false wake a day) measured on Fred's phone; a « false wake »
   button that counts; a model trained with real recordings of the user's voice (none is used today); the battery over a
@@ -604,7 +605,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   chat (`CodeSessionAsk`, `CodeSessions`, tools `team_session_*`). Left: the sessions opened again after a restart of their machine; several machines for sessions, and the load between
   them; a list with buttons on Pilotage → Agents.
 - Done: the Google account Gemini codes with, connected in « AI sign-ins », Claude's renewed there too, and a task given to Gemini by a
-  sentence (1.296.0, agent-network 0.90.0, `CodeSignIns`). Left: a real trial against Claude Code; what is left of the Google plan's
+  sentence (1.299.0, agent-network 0.90.0, `CodeSignIns`). Left: a real trial against Claude Code; what is left of the Google plan's
   quota; Claude's very first sign-in from here; an objective followed with Gemini, whose sessions do not stay open.
 - Done: the team's git tokens, given in « Git access » with the password and passed on without being written here (1.277.0, agent-network
   0.77.0, `CodeTokens`). Left: signing in to GitHub and GitLab instead of a token (short-lived ones); GitLab's fine-grained tokens, to try.

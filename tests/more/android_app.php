@@ -65,6 +65,21 @@ $held = fn(string $tag) => str_contains($tag, 'android:exported="false"') || str
 check('android: its services are the wake word, the meeting, the look at what waits and the tile, none open to other apps',
     count($found[0]) === 4 && !array_diff(['WakeService', 'MeetingService', 'Watch', 'SpeakTile'], array_keys($services)) && count(array_filter($services, $held)) === 4);
 check('android: the wake word only uses the microphone', str_contains($services['WakeService'] ?? '', 'android:foregroundServiceType="microphone"'));
+// 1.296.0: a model is published only when it holds the bar, French speech counted; learnt from voices that may be used in what is sold
+$train = $read('.github/workflows/talia-wakeword.yml');
+check('talia wake: below 80 % caught or over one false wake an hour, French readers included, nothing is published',
+    str_contains($train, 'if not (caught >= 0.8 and r["false_wakes_per_hour"] <= 1.0 and r["false_wakes_per_hour_french"] <= 1.0):') && strpos($train, 'sys.exit("Below the bar') < strpos($train, 'gh release upload'));
+[$fetches, $writes] = explode("\n  publish:\n", $train) + ['', ''];
+check('talia wake: what runs fetched code can only read; the job that can write runs none of it, nor the repository\'s',
+    substr_count($train, 'contents: write') === 1 && str_contains($writes, 'contents: write') && !str_contains($fetches, 'GH_TOKEN')
+    && !preg_match('/pip |venv|checkout@|tools\//', $writes));
+check('talia wake: what is fetched is pinned', str_contains($train, '--only-binary=:all: --require-hashes -r tools/wakeword/requirements.txt')
+    && !preg_match('/^(?!#)(?!\S+==\S+ --hash=sha256:[0-9a-f]{64}$).+$/m', $read('tools/wakeword/requirements.txt'))
+    && !str_contains($read('tools/wakeword/fetch_speech.py') . $read('tools/wakeword/fetch_negatives.py'), 'resolve/main'));
+preg_match('/^THRESHOLDS = \(([^)]+)\)/m', $read('tools/wakeword/train.py'), $m);
+$kept = new ReflectionMethod(Talixio\TaliaWake::class, 'threshold');
+check('talia wake: the server keeps every threshold the training can choose', $m && array_filter(array_map('floatval', explode(',', $m[1])), fn(float $t) => $kept->invoke(null, $t) !== $t) === []);
+check('talia wake: neither the voice under AGPL nor those that ramble', !preg_match('/fr_FR-(tom|gilles|mls)/', $train));
 preg_match_all('/<receiver\b[^>]*>/', $manifest, $receivers);
 check('android: the widget is the only receiver, not exported', count($receivers[0]) === 1 && str_contains($receivers[0][0], 'android:name=".Widget"') && str_contains($receivers[0][0], 'android:exported="false"'));
 // over the lock screen, one rule: whatever the screen, only the light
@@ -97,9 +112,19 @@ $keys = [];
 foreach (['jks', 'keystore'] as $e) foreach (['', 'app/', 'core/'] as $d) $keys = array_merge($keys, glob("$root/android/$d*.$e") ?: []);
 check('android: no signing key in the repository (the owner signs in CI)', !$keys && !preg_match('/storePassword\s*=\s*"/', $gradle), implode(', ', $keys));
 
+// 1.297.0: a package fetched by a build cannot replace what is published: the build can only read, and the job that can write runs none of it
+foreach (glob("$root/.github/workflows/*.yml") ?: [] as $f) {
+    $jobs = preg_split('/^  (?=[\w-]+:$)/m', explode("\njobs:\n", (string)file_get_contents($f))[1] ?? '');
+    $top = explode("\njobs:\n", (string)file_get_contents($f))[0];
+    $loose = array_filter($jobs, fn($j) => str_contains($j, 'contents: write') && preg_match('/checkout@|setup-\w+@|\bpip |\bgradle |\bnpm |\bcomposer |secrets\./', $j));
+    check('ci: ' . basename($f) . ' builds without the right to write, and publishes without building', !str_contains($top, 'contents: write') && !preg_match('/^\s*permissions:\s*write-all/m', (string)file_get_contents($f)) && str_contains($top, "\npermissions:") && !$loose);
+}
+
 // 1.131.0: a test build before the owner's key exists, beside the signed app; the workflow falls back to it, never a key in the repository
 $wf = $read('.github/workflows/android-release.yml');
 check('android: the test build has its own id and version, so it installs beside the signed app', str_contains($gradle, 'applicationIdSuffix = ".test"') && str_contains($gradle, 'versionNameSuffix = "-test"'));
 check('android: without the secrets, the release workflow makes a test pre-release, never a signed one', str_contains($wf, 'assembleDebug') && str_contains($wf, '--prerelease') && str_contains($wf, 'talia-$v-test')
     && !preg_match('/-----BEGIN|keystore.*=\s*[A-Za-z0-9+\/]{40,}/', $wf));
+check('android: the owner\'s key is never where fetched code runs', preg_match_all('/secrets\.TALIA_/', $wf) === 4
+    && !preg_grep('/gradle --|checkout@/', array_filter(preg_split('/^  (?=\w+:$)/m', $wf) ?: [], fn($j) => str_contains($j, 'secrets.TALIA_'))));
 check('android: the CI runs the app\'s own tests', str_contains($read('.github/workflows/tests.yml'), ':core:test :app:testDebugUnitTest'));

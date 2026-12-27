@@ -3,7 +3,7 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.296.0 (2026-12-27)
+## 1.299.0 (2026-12-27)
 - **Connect your Google account, and Gemini codes for you.** Agents → *AI sign-ins* → *Connect Google*: a Google page opens, you sign in, and you
   paste the code it shows. Nothing to do in a terminal. Then say « have Gemini add the total on demo »: your agent team gives the task to Google's own
   program, on your plan, with the same branch and the same checks as Claude Code. It works alone; its result comes in Agents (agent team 0.90.0).
@@ -12,6 +12,21 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   more. Never a client's.
 - Your agent team looks for these sign-ins in all that a session sends out, and lets nothing leave when one is in it. Better connect a Google account that
   holds nothing else you care about.
+
+## 1.298.0 (2026-12-27)
+- **The wake word « Talia » is heard better in noise.** Its training hears twice as many « Talia », more of them in noisy places. Tried once
+  aside, it catches 81 % of the synthetic voices it never heard, with about one false wake every two hours of sound. The bar does not move: the
+  model reaches your phone only if the official training holds it too.
+
+## 1.297.0 (2026-12-27)
+- **Talia's downloads are better guarded.** The app for the phone and the program for the PC are built by one machine that cannot publish, and
+  published by another that builds nothing: a trapped component could no longer replace what your assistant fetches.
+
+## 1.296.0 (2026-12-27)
+- **The wake word « Talia » learns better.** Its training heard synthetic voices that did not say the word properly; they are out, and hours of
+  real people reading in French and English now teach it what is not « Talia ». A model reaches your phone only once it hears at least four
+  « Talia » out of five, with at most one false wake per hour of sound; until then the switch says that there is none.
+- **On a locked phone**, what Talia was still listening to is dropped when the screen goes off.
 
 ## 1.295.0 (2026-12-26)
 - **Talia's Android app records your meetings, screen off.** Touch the two people at the top, tell the room, put the phone down: the words show as they

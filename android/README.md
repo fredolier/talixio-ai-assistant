@@ -101,5 +101,18 @@ by their sha256 in the app's files. On the word, the service releases the microp
 (straight with *Display over other apps*, otherwise through a full-screen notice); it listens again when Talia is back to rest (`WakeService.resume`). Only `arm64-v8a` is built (ONNX Runtime's
 native library); it is compressed in the APK so that the server's re-signing keeps it valid.
 
-The model is trained by `tools/wakeword/train.py` (synthetic voices: espeak-ng, and Piper's when present) in the
-workflow *talia wake word*, which publishes it on the pre-release `talia-wake` only when it holds the bar.
+The model is trained by `tools/wakeword/train.py` in the workflow *talia wake word*, which publishes it on the pre-release `talia-wake` only
+when it holds the bar. It learns « Talia » from about a thousand synthetic voices (Piper's, given the French sounds) against 44 h of real audio
+and 78 h of people reading aloud in French and English. What the training taught us, to check before changing it:
+
+- **listen to what a voice says, or at least measure it**: two of Piper's French voices ramble for several seconds on a single word. More than a
+  third of the examples said something else than « Talia », and no model could learn from them (`clips.SHORTEST_WORD`, `LONGEST_WORD`);
+- **the place must never tell the word**: when every « Talia » came with an echo and noise, one said in a quiet room was missed
+  (`sound.QUIET`); the words around it are mostly real people's, as in what it is told from;
+- **what a home hears is speech**: without real French readers, French speech woke it three times as often;
+- **look at which « Talia » are missed**: at 70 % caught, it was 88 % near the phone in a quiet place and 59 % in noise. A wider network alone
+  changed nothing; twice the examples, more of them in noise, and learning the word up to 0.8 s after its end, did (`clips.HEARD_AFTER`,
+  `clips.TRAINING_QUIET`). The measures keep their own places (`sound.QUIET`): change them, and the figures no longer compare;
+- **it goes on from `tools/wakeword/start.npz`**, not from nothing: these weights caught 81 % when a run from nothing, with the recipe before,
+  stopped at 62 % after five rounds. They were made by the same code on the same sources, in stages; the voices of the measures come from
+  `--seed` and from the list of voices: change either, and a voice they learnt would measure them. Start from nothing then.

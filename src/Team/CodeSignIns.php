@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * The sign-ins my agent team's code sessions run on (1.296.0, agent-network 0.90.0, decision 113): Google for Gemini, Claude for
+ * The sign-ins my agent team's code sessions run on (1.299.0, agent-network 0.90.0, decision 113): Google for Gemini, Claude for
  * Claude Code. The team gives the page to open, the person gives back its code, and the sign-in stays on the sessions
  * machine. Nothing here stores, logs or shows a code; the model has no tool for it.
  */

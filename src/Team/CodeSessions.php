@@ -155,7 +155,7 @@ final class CodeSessions
     }
 
     /**
-     * Gives a task to Gemini (1.296.0, agent-network 0.90.0): the team refuses a repository that is not public, unless its settings allow it.
+     * Gives a task to Gemini (1.299.0, agent-network 0.90.0): the team refuses a repository that is not public, unless its settings allow it.
      * @return array{say:string, links:list<string>}
      */
     public function gemini(string $project, string $name, string $task): array
