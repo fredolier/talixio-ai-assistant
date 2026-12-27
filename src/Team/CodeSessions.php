@@ -122,7 +122,7 @@ final class CodeSessions
     /**
      * Opens a session. $another: beside the one already there. $done: what must be true for its task to be finished, and the
      * assistant follows it until then (1.288.0, Goals). An error of the person's words is an InvalidArgumentException.
-     * @return array{say:string, links:list<string>}
+     * @return array{say:string, links:list<string>, id:string}
      */
     public function open(string $project, string $name = '', string $branch = '', string $task = '', bool $another = false, string $done = ''): array
     {
@@ -142,16 +142,16 @@ final class CodeSessions
             $links = array_values(array_filter(array_column(array_filter($this->running(), fn($r) => $r['id'] === $s['id']), 'address')));
             if ($objective) {
                 $goals->follow('fleet:' . $s['id'], $objective['title'], $objective['done'], $task);
-                return ['say' => $this->t('The session {name} on {project} was already open: I gave it the objective, and I follow it until it is reached.', $who), 'links' => $links];
+                return ['say' => $this->t('The session {name} on {project} was already open: I gave it the objective, and I follow it until it is reached.', $who), 'links' => $links, 'id' => (string)$s['id']];
             }
-            return ['say' => $this->t('The session {name} on {project} is already open. For one more, say « another session on {project} ».', $who), 'links' => $links];
+            return ['say' => $this->t('The session {name} on {project} is already open. For one more, say « another session on {project} ».', $who), 'links' => $links, 'id' => (string)$s['id']];
         }
         $this->app->store->set(self::OPENING, json_encode([...$this->opening(), $who + ['id' => (string)$s['id'], 'at' => time()]], JSON_UNESCAPED_UNICODE));
         if ($objective) {
             $goals->opening($objective, (string)$s['id'], $project);
-            return ['say' => $this->t('I open the session {name} on {project} and follow it until it is reached. You will find it in Projects, and I come to you only for a decision that is yours.', $who), 'links' => []];
+            return ['say' => $this->t('I open the session {name} on {project} and follow it until it is reached. You will find it in Projects, and I come to you only for a decision that is yours.', $who), 'links' => [], 'id' => (string)$s['id']];
         }
-        return ['say' => $this->t('I open the session {name} on {project}, on its own branch. You will find it in the Claude app, tab Code; I send you its link in about half a minute.', $who), 'links' => []];
+        return ['say' => $this->t('I open the session {name} on {project}, on its own branch. You will find it in the Claude app, tab Code; I send you its link in about half a minute.', $who), 'links' => [], 'id' => (string)$s['id']];
     }
 
     /**
