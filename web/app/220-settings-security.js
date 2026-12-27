@@ -139,7 +139,7 @@ $('#pair-start').onclick = async () => {
   };
   waiting(secondsLeft()); tick(); pairing.timer = setInterval(tick, 2000);
 };
-$('#pair-cancel').onclick = () => { pairStop(); $('#pair-box').hidden = true; $('#pair-qr').innerHTML = ''; $('#pair-start').textContent = t('Connect a phone'); };
+$('#pair-cancel').onclick = () => { pairStop(); $('#pair-box').hidden = true; $('#pair-qr').innerHTML = ''; $('#pair-start').textContent = t('Connect a phone or a PC'); };
 window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#settings')) $('#pair-cancel').click(); });
 
 // ---- passkeys (1.108.0): the fingerprint or face instead of the password; created here, used on the sign-in page ----

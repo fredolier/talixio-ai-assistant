@@ -18,7 +18,7 @@ The first time, your server fetches the file: a few seconds, then the download s
 4. Open Talia and connect it, once (below).
 
 ### Connecting the phone
-- **With a PC**: open the assistant there, *Settings* → *Security* → *Connect a phone*. In Talia, touch *Scan the code* and aim at
+- **With a PC**: open the assistant there, *Settings* → *Security* → *Connect a phone or a PC*. In Talia, touch *Scan the code* and aim at
   the screen.
 - **On the phone alone**: on the download page, touch *Connect Talia on this phone*. Talia shows the address and asks before connecting.
 - **Without the camera**: in Talia, *Type the address by hand*, then the six-sign code written under the QR code.

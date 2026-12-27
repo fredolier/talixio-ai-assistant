@@ -16,6 +16,7 @@ window.I18N.fr = {
   "Leave its window open, and say « Talia ».": "Laissez sa fenêtre ouverte, et dites « Talia ».",
   "This page did not open?": "Cette page ne s’est pas ouverte ?",
   "Connect by hand": "Connecter à la main",
+  "Connect a phone or a PC": "Connecter un téléphone ou un PC",
   "Connect Talia on this PC? Accept only if you have just started talia-pc here: it will answer in your name, like this browser.": "Connecter Talia sur ce PC ? Acceptez seulement si vous venez de lancer talia-pc ici : il parlera à votre assistant en votre nom, comme ce navigateur.",
   "In a terminal, in the folder where talia-pc.exe is, run this command (it works once, for 2 minutes). Then run": "Dans un terminal, dans le dossier où se trouve talia-pc.exe, lancez cette commande (elle sert une fois, pendant 2 minutes). Lancez ensuite",
   "Your server is preparing it: a few seconds.": "Votre serveur le prépare : quelques secondes.",

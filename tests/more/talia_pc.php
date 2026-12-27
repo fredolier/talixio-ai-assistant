@@ -39,6 +39,11 @@ $devs = $web('/api/devices')['devices'] ?? [];
 check('talia pc: it shows among the devices (and can be signed out there)', count($devs) >= 2 && (bool)array_filter($devs, fn($x) => ($x['via'] ?? '') === 'pair'), json_encode($devs));
 [$code, $out] = $pc(['--say', 'bonjour Talia']);
 check('talia pc: one spoken turn: the answer comes back and its time is shown', $code === 0 && str_contains($out, '« bonjour Talia »') && str_contains($out, 'answered in'), $out);
+// 1.309.0: a terminal that is no Windows console (MobaXterm) takes cp1252: « → » or an emoji stopped the program
+$old = proc_open(['python3', '-I', '-c', 'import runpy, sys; sys.stdout.reconfigure(encoding="cp1252", errors="strict"); sys.argv = ["talia-pc", "--say", "vers → 🎤"]; runpy.run_path("' . dirname(__DIR__, 2) . '/desktop/talia_pc.py", run_name="__main__")'],
+    [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $op, null, ['APPDATA' => "$d/pc", 'PATH' => getenv('PATH'), 'HOME' => "$d/pc"]);
+$out = stream_get_contents($op[1]) . stream_get_contents($op[2]);
+check('talia pc: what the terminal cannot show is replaced, and the program goes on', proc_close($old) === 0 && str_contains($out, 'vers ? ?') && str_contains($out, 'answered in'), $out);
 [$code, $out] = $pc(['pair', $base, $code1]);
 check('talia pc: a used code is refused', $code !== 0 && str_contains($out, 'already used'), $out);
 

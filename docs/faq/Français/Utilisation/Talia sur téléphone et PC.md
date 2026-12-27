@@ -20,7 +20,7 @@ La première fois, votre serveur va chercher le fichier : quelques secondes, pui
 4. Ouvrez Talia et reliez-la, une seule fois (ci-dessous).
 
 ### Relier le téléphone
-- **Avec un PC** : ouvrez-y l'assistant, *Réglages* → *Sécurité* → *Connecter un téléphone*. Dans Talia, touchez *Scanner le code* et
+- **Avec un PC** : ouvrez-y l'assistant, *Réglages* → *Sécurité* → *Connecter un téléphone ou un PC*. Dans Talia, touchez *Scanner le code* et
   visez l'écran.
 - **Avec le téléphone seul** : sur la page de téléchargement, touchez *Connecter Talia sur ce téléphone*. Talia montre l'adresse et demande
   avant de se relier.

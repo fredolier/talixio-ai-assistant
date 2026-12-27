@@ -13,7 +13,7 @@
   *Déconnecter les autres appareils* le fait pour tous sauf celui que vous utilisez. Se déconnecter depuis un appareil le
   retire de la liste.
 - **Connecter un téléphone sans taper le mot de passe :**
-  1. Sur un appareil déjà connecté (votre ordinateur), ouvrez **Appareils** → **Connecter un téléphone**. Un QR code
+  1. Sur un appareil déjà connecté (votre ordinateur), ouvrez **Appareils** → **Connecter un téléphone ou un PC**. Un QR code
      s’affiche.
   2. Scannez-le avec l’appareil photo du téléphone et ouvrez le lien.
   3. Sur le téléphone, touchez **Connecter cet appareil**. Il est connecté, et l’installation de l’application lui est
