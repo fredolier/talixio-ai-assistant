@@ -79,6 +79,35 @@ talixio-cli only accepts actions on its own machine (127.0.0.1): run the assista
 through an SSH tunnel. Every plan and every action is written to talixio-cli's journal
 (`/var/lib/talixio-cli/actions.jsonl`) and to its audit log.
 
+## Adding a machine to the backups
+Say or write **« add web1 to the backups »** (« ajoute web1 à la sauvegarde »). The name does not have to be exact: a name
+badly heard is matched with your machines, and the one found is always said back.
+1. **What would be saved, said aloud**: the size, the hour, the databases copied whole and, above all, **what is not
+   copied whole** (a PostgreSQL database, for instance). Nothing has changed yet.
+2. **« oui »**: the backup agent is installed on the machine, which gets an encrypted place of its own on the backup
+   server, and its first copy starts.
+3. **The proof**: a notification says how that first copy ended: succeeded, incomplete, or failed and why. Without an
+   answer after a day, it says that too.
+
+It only adds: a machine already saved is left alone, and nothing is ever deleted or restored this way. When the machine
+does not answer, or does not reach the backup server, the assistant says so and changes nothing.
+
+Setting it up, once, by whoever runs the machines: the right to add a machine stays **on the backup server**, which adds at
+most a few a day; neither the assistant nor the console holds it. See `docs/backup-protect.md` in talixio-debian
+(talixio-cli 1.49 or later).
+
+## Why a backup failed
+Ask Talia, or write: **« why did web1's backup fail? »**, « how are my backups? ». The answer starts with the cause: a backup
+disk that is not mounted, no room left, a server that was not reached, a busy machine. Then it says which machines are
+concerned and what to do. Ask it of a Proxmox host: it answers for the machines it copies.
+
+**You do not have to ask.** The assistant looks every half hour and tells you, once, when a copy failed, when a backup disk
+is not mounted, when a copy is too old or when room is about to run out. It says it again after three days if nothing
+changed, and tells you when all is back to normal. It explains; it does not repair.
+
+It takes talixio-monit 1.20 or newer on the collector and on the Proxmox hosts. The backups of the Talixio Backup server
+are read too when the address for actions is set.
+
 ## The infrastructure pilot (My agent team)
 With **Infrastructure pilot** on (Settings → Connected accounts → Infrastructure), a machine that turns critical also
 becomes a mission for your agent team: its `infra/watcher` role (pack `infra` on the master, read only) reads the

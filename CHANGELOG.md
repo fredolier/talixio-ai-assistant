@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.307.0 (2026-12-27)
+- **« Why did web1's backup fail? »**, typed or said to Talia (« pourquoi la sauvegarde de web1 a échoué ? »). The answer starts with the cause, in plain words: a
+  backup disk that is not mounted, no room left, a server that was not reached. Then the machines concerned, and what to do.
+- **You are told without asking** when a copy failed or is found damaged, a backup disk is not mounted, a copy is too old or the backup storage is almost full: once,
+  again after three days if nothing changed, and when all is back to normal.
+- It takes talixio-monit 1.20 on the collector and the Proxmox hosts; before that, the assistant says what is missing.
+
+## 1.306.0 (2026-12-27)
+- **« Add web1 to the backups »**, typed or said to Talia. The assistant finds the machine even when its name was badly heard, and says what
+  would be saved: the size, the hour, the databases copied whole, and what is *not* copied whole. Say « oui »: the machine is added and its
+  first copy starts. A notification then tells you how that copy ended.
+- It only adds: a machine already saved is left alone, nothing is deleted or restored. When it cannot, it says why and changes nothing.
+- The right to add a machine stays on the backup server: neither the assistant nor the console holds it. It has to be set up once
+  (talixio-cli 1.49, *Your machines* in the FAQ).
+- A machine left out of a plan now says why, instead of only « unreachable ».
+
 ## 1.305.0 (2026-12-27)
 - **What the assistant cannot do yet is no longer lost.** When you ask for something it has no way to do, it says so, does the nearest part it can, and
   notes your request. The list is in Projects, « What I cannot do yet ». Choose a repository in *Settings → Connected accounts → My agent team*, and

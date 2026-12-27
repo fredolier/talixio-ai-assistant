@@ -1459,6 +1459,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   fleet with its own approvers; the fleets in a form instead of JSON; a daily « état du parc » per fleet.
   Done (1.215.0): « quelles CVE critiques ? » and « mets à jour le groupe … » said aloud (D-12), the update simulated
   then approved by « oui ». Left: « redémarre … » aloud; reading the plan out loud beyond its count.
+  Done (1.306.0): « ajoute web1 à la sauvegarde » (`BackupProtect`, talixio-cli `backup-protect`): simulated aloud, one « oui », then the end of
+  the first copy told. Left: PostgreSQL, and in Docker anything but MariaDB and MySQL (said, not copied whole); a new machine declared by voice; the same
+  sentence shape for « restaure … », which must never be only a « oui ».
+  Done (1.307.0): « pourquoi la sauvegarde de web1 a échoué ? » and the notice without asking (`BackupFaults`, `BackupWatch`, talixio-monit 1.20).
+  Left: mending it from here (mount the disk, run the copy again), which talixio-cli has no action for yet; a machine called by its
+  inventory name when it reports under another; UrBackup's copies.
 - Signing in (`docs/design/connexion.md`): decided 2026-12-12, one sign-in for all spaces, all three steps, in the order
   C (done in 1.100.0), A (done in 1.102.0), B. Still open: path mode or subdomains on Frédéric's server; which phone
   browser.
