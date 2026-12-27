@@ -39,6 +39,7 @@ if (is_file($protectLog . '.protect') && $auth === 'Bearer operator-token-012345
     }
     if (preg_match('#^/api/v1/actions/[a-f0-9]{8}([a-f0-9]{8})/execute$#', $uri, $m)) { $give(['plan' => $m[1], 'failed' => 0, 'hosts' => [$plans[$m[1]] => $set['outcome']]]); return; }
     if ($uri === '/api/v1/backup/overview?fresh=1' && isset($set['overview'])) { $give($set['overview']); return; }
+    if ($uri === '/api/v1/backup/overview' && isset($set['overview_read'])) { $give($set['overview_read']); return; }
     http_response_code(502); echo '{"success":false,"error":{"message":"talixio-backup did not answer"}}'; return;
 }
 // D-8: the talixio-cli actions API (operator token), on the same fake server
@@ -65,6 +66,13 @@ if (str_starts_with((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/
 }
 if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer reader-token-0123456789') { http_response_code(401); echo '{"success":false}'; return; }
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+// 1.307.0: how the backups went: the test writes <log>.backups: {"problems": …, "backups": …}, or {"down": true}
+if (is_file($protectLog . '.backups') && preg_match('#^/api/v1/fleet/(problems|backups)$#', $path, $m)) {
+    $set = json_decode((string)file_get_contents($protectLog . '.backups'), true);
+    if (!empty($set['down'])) { http_response_code(502); return; }
+    echo json_encode(['success' => true, 'data' => $set[$m[1]]]);
+    return;
+}
 $hosts = [
     ['id' => 1, 'hostname' => 'pve3-caddy', 'group' => 'pve3-admin', 'status' => 'WARNING', 'seconds_since_report' => 300],
     ['id' => 2, 'hostname' => 'pihole-102', 'group' => 'pve1-production', 'status' => 'OK', 'seconds_since_report' => 200],

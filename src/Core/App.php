@@ -348,6 +348,7 @@ final class App
     public function figures(): Figures { return new Figures($this); }
     public function infra(): InfraTools { return new InfraTools($this->tools, $this); }
     public function backupProtect(): BackupProtect { return new BackupProtect($this); }
+    public function backupWatch(): BackupWatch { return new BackupWatch($this); }
     public function dashboard(): Dashboard { return new Dashboard($this); }
     public function mcp(): Mcp { return new Mcp($this); }
     public function siteApis(): SiteApis { return new SiteApis($this); }

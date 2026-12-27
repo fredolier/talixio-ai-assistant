@@ -46,9 +46,7 @@ final class BackupProtect
      */
     public static function parse(string $text): ?array
     {
-        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));
-        $t = (string)preg_replace('/^(?:(?:talia|tiens|dis|ok|please|s\'il te plaît|est-ce que)[\s,]+)*(?:(?:tu peux|peux-tu|peux tu|pourrais-tu|can you|could you)\s+)?/u', '', $t);
-        $t = (string)preg_replace('/[\s,]+(?:s\'il te plaît|stp|please|merci)$/u', '', $t);
+        $t = self::plain($text);
         $fleet = '';
         if (preg_match('/^(.*?) (?:du|sur le|dans le) parc ([a-z0-9][a-z0-9_-]{0,31})$/u', $t, $m)) [, $t, $fleet] = $m;
         $machine = '(?:(?:la machine|le serveur|le conteneur|la vm|the machine|the server|the container|machine|server) )';
@@ -57,9 +55,22 @@ final class BackupProtect
             && !preg_match("/^(?:sauvegarde[rz]?|protège[rz]?|protéger|back up|protect) $machine$name$/u", $t, $m)
             && !preg_match("/^(?:add|put|include) $machine?$name (?:to|in|into) (?:the |my )?backups?$/u", $t, $m)) return null;
         $said = trim($m[1]);
+        return self::notAMachine($said) ? null : ['machine' => $said, 'fleet' => $fleet];
+    }
+
+    /** What was asked, without the way it was asked: small letters, no « Talia, », « tu peux », « s'il te plaît » nor final « ? ». */
+    public static function plain(string $text): string
+    {
+        $t = trim((string)preg_replace('/[\s?.!]+$/u', '', str_replace('’', "'", mb_strtolower(trim($text)))));
+        $t = (string)preg_replace('/^(?:(?:talia|tiens|dis|ok|please|s\'il te plaît|est-ce que)[\s,]+)*(?:(?:tu peux|peux-tu|peux tu|pourrais-tu|can you|could you)\s+)?/u', '', $t);
+        return (string)preg_replace('/[\s,]+(?:s\'il te plaît|stp|please|merci)$/u', '', $t);
+    }
+
+    /** « ce fichier », « tout », « le dossier Clients »: named beside a backup, and no machine. */
+    public static function notAMachine(string $said): bool
+    {
         $first = '(?:(?:le|la|les|the) )?';
-        if (preg_match('/^' . self::NOT_MACHINES . '(?:\s|$)/u', $said) || preg_match("/^$first" . self::THINGS . '(?:\s|$)/u', $said)) return null;
-        return ['machine' => $said, 'fleet' => $fleet];
+        return preg_match('/^' . self::NOT_MACHINES . '(?:\s|$)/u', $said) || preg_match("/^$first" . self::THINGS . '(?:\s|$)/u', $said);
     }
 
     /** The machine found, what would be saved said aloud, and one approval request that « oui » carries out. Nothing runs before it. */

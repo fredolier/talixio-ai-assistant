@@ -12,6 +12,7 @@ final class Worker
     private int $lastHeld = 0;
     private int $lastInfraTeam = 0;
     private int $lastFirstCopies = 0;
+    private int $lastBackupWatch = 0;
     private int $lastBatch = 0;
     private int $lastFed = 0;
     private int $lastEmail = 0;
@@ -142,6 +143,10 @@ final class Worker
         if (!$paused && $now - $this->lastFirstCopies >= BackupProtect::FOLLOW_EVERY) { // 1.306.0: a machine added to the backups: how its first copy ends
             $this->lastFirstCopies = $now;
             $this->guard('first copies', fn() => $app->backupProtect()->follow($now));
+        }
+        if (!$paused && $now - $this->lastBackupWatch >= BackupWatch::EVERY) { // 1.307.0: a machine's backup that failed, told without being asked
+            $this->lastBackupWatch = $now;
+            $this->guard('backup watch', fn() => $app->backupWatch()->tick($now));
         }
         if (!$paused && $now - $this->lastInfraTeam >= InfraTeam::FOLLOW_EVERY && $app->team()->configured()) { // 1.209.0 (J5-1): the infrastructure pilot's reports
             $this->lastInfraTeam = $now;

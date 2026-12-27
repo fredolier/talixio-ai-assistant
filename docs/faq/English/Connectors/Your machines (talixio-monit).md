@@ -96,6 +96,18 @@ Setting it up, once, by whoever runs the machines: the right to add a machine st
 most a few a day; neither the assistant nor the console holds it. See `docs/backup-protect.md` in talixio-debian
 (talixio-cli 1.49 or later).
 
+## Why a backup failed
+Ask Talia, or write: **« why did web1's backup fail? »**, « how are my backups? ». The answer starts with the cause: a backup
+disk that is not mounted, no room left, a server that was not reached, a busy machine. Then it says which machines are
+concerned and what to do. Ask it of a Proxmox host: it answers for the machines it copies.
+
+**You do not have to ask.** The assistant looks every half hour and tells you, once, when a copy failed, when a backup disk
+is not mounted, when a copy is too old or when room is about to run out. It says it again after three days if nothing
+changed, and tells you when all is back to normal. It explains; it does not repair.
+
+It takes talixio-monit 1.20 or newer on the collector and on the Proxmox hosts. The backups of the Talixio Backup server
+are read too when the address for actions is set.
+
 ## The infrastructure pilot (My agent team)
 With **Infrastructure pilot** on (Settings → Connected accounts → Infrastructure), a machine that turns critical also
 becomes a mission for your agent team: its `infra/watcher` role (pack `infra` on the master, read only) reads the

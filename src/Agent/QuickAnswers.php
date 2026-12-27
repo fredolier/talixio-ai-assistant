@@ -35,7 +35,7 @@ final class QuickAnswers
     {
         return $this->later() ?? $this->tellAgent() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
             ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
-            ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates() ?? $this->addToBackups()
+            ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates() ?? $this->addToBackups() ?? $this->whyNoBackup()
             ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
             ?? $this->gotMyMessage() ?? $this->taliaVersion() ?? $this->cannotYet() ?? $this->agents() ?? $this->typedYes() ?? $this->capture();
     }
@@ -323,6 +323,14 @@ final class QuickAnswers
         if (!$this->attended() || ($ask = BackupProtect::parse($this->plain)) === null || !$this->app->infra()->fleets()) return null;
         $this->heard();
         return $this->say($this->app->backupProtect()->spoken($ask, $this->mayName()), ['infra' => true]);
+    }
+
+    /** 1.307.0: « pourquoi la sauvegarde de web1 a échoué ? », « mes sauvegardes vont bien ? ». Without a collector to read, the model answers. */
+    private function whyNoBackup(): ?string
+    {
+        if (!$this->attended() || ($machine = BackupWatch::parse($this->plain)) === null || !$this->app->infra()->collecting()) return null;
+        $this->heard();
+        return $this->say($this->app->backupWatch()->spoken($machine, $this->mayName()), ['infra' => true]);
     }
 
     // ---------- the objectives ----------

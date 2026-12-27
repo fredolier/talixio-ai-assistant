@@ -99,6 +99,19 @@ Mise en place, une fois, par la personne qui gère les machines : le droit d'ajo
 sauvegarde**, qui en ajoute au plus quelques-unes par jour ; ni l'assistant ni la console ne le détiennent. Voir
 `docs/backup-protect.md` dans talixio-debian (talixio-cli 1.49 ou plus récent).
 
+## Savoir pourquoi une sauvegarde a échoué
+Demandez à Talia, ou écrivez : **« pourquoi la sauvegarde de web1 a échoué ? »**, « mes sauvegardes vont bien ? ». La réponse
+commence par la cause : un disque de sauvegarde qui n'est pas monté, plus de place, un serveur injoignable, une machine
+occupée. Elle dit ensuite quelles machines sont touchées et quoi faire. Demandez-le d'un hôte Proxmox : il répond pour
+les machines qu'il copie.
+
+**Vous n'avez pas à demander.** L'assistant regarde toutes les demi-heures et vous prévient, une fois, quand une copie a
+échoué, quand un disque de sauvegarde n'est pas monté, quand une copie est trop ancienne ou quand la place va manquer. Il
+le redit après trois jours si rien n'a changé, et vous dit quand tout est rentré dans l'ordre. Il explique, il ne répare pas.
+
+Il faut talixio-monit 1.20 ou plus récent sur le collecteur et sur les hôtes Proxmox. Les sauvegardes du serveur
+Talixio Backup sont lues en plus quand l'adresse des actions est réglée.
+
 ## Le pilote infra (Mon équipe d'agents)
 Avec **Pilote infra** activé (Réglages → Comptes connectés → Infrastructure), une machine qui passe en critique devient
 aussi une mission pour votre équipe d'agents : son rôle `infra/watcher` (paquet `infra` sur le maître, en lecture seule)

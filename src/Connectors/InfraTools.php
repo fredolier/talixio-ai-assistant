@@ -27,9 +27,10 @@ final class InfraTools
             . '(the security ones first: each is a fix for known vulnerabilities), failed services, whether it must reboot, its last backup and how many packages it has. '
             . 'Read only: it changes nothing on the machines.',
             ['host' => ['type' => 'string', 'description' => 'optional: a machine name from the list'],
-             'only' => ['type' => 'string', 'enum' => ['problems'], 'description' => 'optional: only the machines that are not ok or did not report for a day'],
+             'only' => ['type' => 'string', 'enum' => ['problems', 'backups'], 'description' => 'optional: problems, only the machines that are not ok or did not report for a day; backups, what is wrong with the backups and why (a failed copy, a backup disk that is not mounted, a copy too old)'],
              'fleet' => $this->fleetParam()], [],
-            fn(array $a) => $this->state(trim((string)($a['host'] ?? '')), (string)($a['only'] ?? '') === 'problems', self::fleetArg($a)));
+            fn(array $a) => ($a['only'] ?? '') === 'backups' && $this->configured() ? $this->app->backupWatch()->spoken(trim((string)($a['host'] ?? '')), true, self::fleetArg($a))
+                : $this->state(trim((string)($a['host'] ?? '')), (string)($a['only'] ?? '') === 'problems', self::fleetArg($a)));
         $this->tools->register('infra_cve', "Known vulnerabilities (CVEs) on the user's machines, computed by their collector from each machine's packages and the Debian security tracker. "
             . 'Without a host: the totals and, per machine, its high and medium ones. With a host: all of them, each with the package, the installed version and the version '
             . 'that fixes it (or « no fix yet »). Read only: installing the fix is an update the user does.',
@@ -196,6 +197,18 @@ final class InfraTools
     public function acting(string $only = ''): array
     {
         return array_keys(array_filter($this->fleets(), fn($f, $name) => $f['cli_url'] !== '' && $f['cli_token'] !== '' && ($only === '' || $only === (string)$name), ARRAY_FILTER_USE_BOTH));
+    }
+
+    /** The fleets whose collector can be read, one of them when it is named. @return list<string> */
+    public function collecting(string $only = ''): array
+    {
+        return array_values(array_filter(array_map('strval', array_keys($this->readable())), fn($name) => $only === '' || $only === $name));
+    }
+
+    /** Something read from a fleet's collector; its `data`. An InvalidArgumentException: this collector does not have it. */
+    public function collected(string $fleet, string $path): array
+    {
+        return $this->get($this->readable()[$fleet] ?? throw new \RuntimeException("The collector is not connected for fleet $fleet."), $path);
     }
 
     /** Something read from a fleet's talixio-cli; its `data`. A RuntimeException says why not. */
