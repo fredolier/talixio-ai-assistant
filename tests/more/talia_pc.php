@@ -34,5 +34,5 @@ check('talia pc: it is named in the list of devices', str_contains($pc('PcAccoun
 [$builds, $writes] = explode("\n  publish:\n", $workflow) + ['', ''];
 check('talia pc: what runs fetched code can only read; the job that can write runs none of it', substr_count($workflow, 'contents: write') === 1 && str_contains($writes, 'contents: write')
     && !str_contains($builds, 'GH_TOKEN') && !preg_match('/gradle|checkout@/', $writes));
-check('talia pc: the installer\'s maker is pinned, and what is published was installed and used first', preg_match('/INNO_SHA256: [0-9a-f]{64}\n/', $workflow) && str_contains($builds, 'sha256sum -c -')
-    && strpos($builds, 'InstalledTest') < strpos($builds, 'name: talia-pc' . "\n"));
+check('talia pc: the build fetches no program by hand, and what is published was installed and used first', !preg_match('/curl|wget|Invoke-WebRequest/', $workflow)
+    && str_contains($builds, 'InstalledTest') && strpos($builds, 'InstalledTest') < strpos($builds, 'name: talia-pc' . "\n"));

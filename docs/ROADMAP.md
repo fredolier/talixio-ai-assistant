@@ -360,7 +360,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.313.0, `desktop/`, Fred expected the phone's screens and not a terminal): Talia for Windows, a real application on the phone's own
   screens and turn (`android/screens`), with its installer, its place near the clock, the bubble and the start with Windows; `talia_pc.py` is gone.
   Left: meetings (no AAC encoder on the JVM: pieces of WAV, or Windows' own encoder), the update by itself (today a download from the assistant),
-  a signature (Windows warns at the first opening), the voice of the server, and a try with a real microphone and a real « Talia » on a PC.
+  a signature (Windows warns at the first opening), a licence of Inno Setup before selling (asked of companies, not required), the voice of the server, and a try with a real microphone and a real « Talia » on a PC.
 - Next, `TaliaPc` (review of 1.309.0): one lock around `download` and `refresh` (together they can cut a new program at the old size); the sha256
   of `info()` is the built program's, not the served one's (the address is added at its end).
 - Done (1.266.0, `android/`, Fred expected a real app and not a page): step 1 « Speak » of Talia's own Android app, in Kotlin and Compose:
