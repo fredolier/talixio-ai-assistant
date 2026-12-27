@@ -8,7 +8,7 @@ assistant, reached through its API. No page of the assistant is shown inside.
 | `core/` | Plain Kotlin, no Android: the pairing, the API, the answer cut into cards, the end of speech. The watch will share it. |
 | `app/TaliaModel.kt` | What is on the screen and the turn: listen, transcribe, ask, speak, wait. |
 | `app/Session.kt` | The assistant's address, its session and the person's choices, in the app's own files. |
-| `app/Ear.kt`, `Voice.kt`, `Tones.kt` | The microphone, the phone's voice, the small sounds and vibrations. |
+| `app/Ear.kt`, `Headset.kt`, `Voice.kt`, `Tones.kt` | The microphone, a Bluetooth headset's, the phone's voice, the small sounds and vibrations. |
 | `app/Notices.kt`, `WakeService.kt` | The permanent notification; the wake word. |
 | `core/Sound.kt`, `Meeting.kt`, `app/Encoder.kt`, `MeetingService.kt` | A meeting: written on the phone as AAC, sent piece by piece, then its summary. |
 | `app/Watch.kt`, `Quick.kt` | What waits, looked at every quarter of an hour; the side button, the tile, the widget. |
@@ -48,6 +48,12 @@ The side button, the wake word and the permanent notification open the app over 
 locked, `MainActivity` shows `ui/Covered` whatever the screen (the light and the app's own words), no card can be decided, and a sentence is
 sent to the assistant only once unlocked (`TaliaModel.cover`, `unlocked`). Only stopping, and ending a meeting, work at once. What waits for the
 unlocking is dropped when the code is refused, when the app leaves the screen, or after 30 seconds; nothing said to a locked phone is kept offline.
+
+**The headset's button** (1.299.0). Android passes a long press on as `VOICE_COMMAND` (Bluetooth) or `VOICE_SEARCH_HANDS_FREE` (screen dark or
+phone locked): the app opens over the lock screen, the screen lit for the turn, since Android gives the microphone only to what is visible.
+`Headset` takes the Bluetooth microphone for one sentence. Behind the lock screen, `KeyguardManager.isDeviceLocked` can be false (a trusted
+headset, a screen just gone dark, no code): whoever holds the phone only has to slide. Then, for a turn the headset called and only for it, the
+answer is said (`TaliaModel.hidden`); the screen stays covered and no card can be touched.
 
 ## Building
 

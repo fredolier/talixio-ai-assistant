@@ -55,6 +55,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     val session = Session(app).also { it.adoptEarlier() }
     private val voice = Voice(app)
     private val ear = Ear()
+    private val headset = Headset(app)
     private val tones = Tones(app)
     private val keyguard = app.getSystemService(KeyguardManager::class.java)
     private val network = app.getSystemService(ConnectivityManager::class.java)
@@ -102,6 +103,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     /** What the microphone was asked for. */
     private var onceHeard: () -> Unit = ::listen
     private var turn: Job? = null
+    /** This turn was called by the headset's button: heard and answered there, the phone in a pocket. */
+    @Volatile var byHeadset = false; private set
     private var last = ""
     /** The kept sentence being sent, until the assistant is asked: given up before that, it is kept again. */
     private var leaving: ByteArray? = null
@@ -120,7 +123,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     private fun text(@StringRes id: Int, vararg with: Any) = getApplication<Application>().getString(id, *with)
     private fun now() = System.currentTimeMillis() / 1000
-    private fun play(tone: Tone) { if (session.sounds && !MeetingService.recording) tones.play(tone) } // nothing is heard in a meeting
+    private fun play(tone: Tone, headset: Boolean = false) { if (session.sounds && !MeetingService.recording) tones.play(tone, headset) } // nothing is heard in a meeting
     private suspend fun <T> away(call: () -> T): T = withContext(Dispatchers.IO) { call() }
 
     /** Is the phone locked? Asked before each way in shows anything; uncovers by itself once unlocked. */
@@ -134,6 +137,12 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         return true
     }
     private var uncovering: Job? = null
+
+    /**
+     * Must what is private wait? On a locked phone, yes; but behind the lock screen Android can hold the phone for unlocked (a trusted
+     * headset, or a screen just gone dark): whoever holds it only has to slide. Then the headset is answered; the screen stays covered.
+     */
+    private fun hidden() = keyguard.isKeyguardLocked && !(byHeadset && !keyguard.isDeviceLocked)
 
     /** What was said to a locked phone, still heard or already waiting for the unlocking, is dropped: whoever asked it has gone, or could not unlock. The next to unlock asked nothing. */
     fun giveUp() {
@@ -241,19 +250,19 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     // ---- a turn ----
 
     /** The light, or the headset's button. */
-    fun touch() {
+    fun touch(headset: Boolean = false) {
         if (!session.paired) return
         when (light) {
             Light.LISTENING -> ear.finish()
             Light.THINKING, Light.SPEAKING -> halt()
-            else -> listen()
+            else -> listen(headset)
         }
     }
 
-    fun listen() {
+    fun listen(headset: Boolean = false) {
         if (!session.paired) return
         screen = Screen.HOME
-        withMicrophone { begin { oneSentence() } }
+        withMicrophone { begin(headset) { oneSentence() } }
     }
 
     private fun withMicrophone(work: () -> Unit) {
@@ -268,8 +277,8 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     /** One of the examples under the light: said by a touch, answered aloud. */
     fun say(words: String) = begin { ask(words) }
 
-    private fun begin(work: suspend () -> Unit) {
-        turn?.cancel(); leaving = null
+    private fun begin(headset: Boolean = false, work: suspend () -> Unit) {
+        turn?.cancel(); leaving = null; byHeadset = headset
         voice.stop()
         WakeService.pause(getApplication())
         turn = viewModelScope.launch {
@@ -297,13 +306,21 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     private fun fail(why: String) { play(Tone.FAILED); rest(why); light = Light.FAILED }
 
     private suspend fun oneSentence() {
-        play(Tone.LISTENING)
-        light = Light.LISTENING; hint = ""; heard = ""
-        val sound = ear.listen { level = it }
-        level = 0f
+        hint = ""; heard = ""
+        val sound = listenOnce(Tone.LISTENING)
         if (sound == null) { rest(); return }
         if (!online) { keep(sound); return }
         hear(sound)
+    }
+
+    /** One sentence, by the headset's microphone when its button called. [tone]: said once the microphone is ready. */
+    private suspend fun listenOnce(tone: Tone?): ByteArray? {
+        light = Light.LISTENING
+        val there = byHeadset && !MeetingService.recording && headset.open()
+        try {
+            if (tone != null || there) play(tone ?: Tone.LISTENING, there) // opening the headset took a while: when to speak is said again
+            return ear.listen(if (there) headset.microphone else null) { level = it }
+        } finally { level = 0f; if (there) headset.close() }
     }
 
     /** Not from a locked phone: it would leave later in the owner's name, whoever said it. */
@@ -333,9 +350,9 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         val word = if (spoken) SpokenWords.of(words) else SpokenWords.Word.NONE
         if (word != SpokenWords.Word.NONE) leaving = null
         when (word) {
-            SpokenWords.Word.STOP -> { val said = away { session.api.stop() }; held = null; tell(if (cover()) text(R.string.stopped) else said.ifEmpty { text(R.string.stopped) }) }
+            SpokenWords.Word.STOP -> { val said = away { session.api.stop() }; held = null; tell(if (hidden()) text(R.string.stopped) else said.ifEmpty { text(R.string.stopped) }) }
             SpokenWords.Word.SILENCE -> rest(text(R.string.quiet))
-            SpokenWords.Word.REPEAT -> { unlocked(); tell(last.ifEmpty { text(R.string.nothing_to_repeat) }) }
+            SpokenWords.Word.REPEAT -> { unlocked(::hidden); tell(last.ifEmpty { text(R.string.nothing_to_repeat) }) }
             SpokenWords.Word.MEETING -> { rest(); unlocked(); light = Light.REST; screen = Screen.MEETING }
             SpokenWords.Word.MEETING_OVER -> if (MeetingService.recording) { endMeeting(); rest(); unlocked(); light = Light.REST; screen = Screen.MEETING } else tell(text(R.string.no_meeting))
             SpokenWords.Word.DRIVE_ON -> { driving = true; tell(text(R.string.driving_on)) }
@@ -348,16 +365,16 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
     private suspend fun tell(words: String) {
         shown = Shown(heard, words)
         light = Light.SPEAKING
-        if (session.aloud && !MeetingService.recording && voice.say(words)) voice.said()
+        if ((session.aloud || byHeadset) && !MeetingService.recording && voice.say(words)) voice.said()
         rest()
     }
 
     private suspend fun answer(words: String, spoken: Boolean) {
-        unlocked() // a sentence can decide or do something: from a locked phone, anyone could say it
+        unlocked(::hidden) // a sentence can decide or do something: from a locked phone, anyone could say it
         leaving = null
         light = Light.THINKING; shown = null; held = null; hint = ""
         val feeder = SentenceFeeder()
-        val aloud = session.aloud && spoken && !MeetingService.recording
+        val aloud = (session.aloud || byHeadset) && spoken && !MeetingService.recording
         var private = false // locked at some point of the answer: all of it waits
         val job = kotlin.coroutines.coroutineContext.job
         fun speak(part: String) { if (part.isNotEmpty() && voice.say(part)) light = Light.SPEAKING }
@@ -368,7 +385,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
                     job.ensureActive()
                     val part = feeder.feed(piece)
                     // before the phone is unlocked, what is private is neither said nor shown
-                    if (keyguard.isKeyguardLocked) private = true
+                    if (hidden()) private = true
                     if (aloud && !private) speak(part) else feeder.forget(part)
                 }
             }
@@ -378,7 +395,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
         } finally { slow.cancel() }
         hint = ""
         if (reply.text.isBlank()) { fail(text(R.string.no_answer)); return }
-        unlocked()
+        unlocked(::hidden)
         last = Speech.spoken(reply.text)
         shown = Shown(words, last, Answer.shown(reply.text), reply)
         if (aloud) speak(feeder.finish(reply.text))
@@ -396,16 +413,15 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
 
     /** Listens for the answer; nothing said: the card stays, waiting for a touch. */
     private suspend fun followUp() {
-        light = Light.LISTENING
-        val sound = ear.listen { level = it }
-        level = 0f
+        val sound = listenOnce(null)
         if (sound != null) { hear(sound); return }
         rest()
         if (shown?.card.waits()) light = Light.WAITING
     }
 
-    private suspend fun unlocked() {
-        if (!cover()) return
+    /** Waits for the unlocking; [closed]: what counts as locked, the lock screen itself for what is shown. */
+    private suspend fun unlocked(closed: () -> Boolean = ::cover) {
+        if (!closed()) return
         locked = true; light = Light.WAITING; hint = text(R.string.unlock)
         val asked = SystemClock.elapsedRealtime()
         play(Tone.YOUR_TURN)
@@ -414,7 +430,7 @@ class TaliaModel(app: Application) : AndroidViewModel(app) {
             // before looking at the lock: the phone may have slept for an hour in between
             if (SystemClock.elapsedRealtime() - asked > UNLOCK_MS) giveUp()
             kotlin.coroutines.coroutineContext.job.ensureActive()
-        } while (cover())
+        } while (closed())
         locked = false; hint = ""
     }
 

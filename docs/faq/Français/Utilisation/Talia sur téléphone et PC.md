@@ -54,6 +54,11 @@ Dans les réglages de Talia, *Toujours sous la main* :
   jamais lesquelles.
 - **Le bouton latéral** : *Choisir*, puis Talia comme *appli d'assistant numérique*. Un appui long l'appelle alors. Les noms changent selon
   le téléphone.
+- **Le bouton du casque** (1.299.0) : un appui long l'appelle, même écran éteint. Elle écoute par le micro du casque et répond dans le casque.
+  La première fois, Android peut demander quelle appli ouvrir : choisissez Talia, puis *Toujours*. Certains casques réservent l'appui long à
+  autre chose : cela se règle dans l'appli du casque. Sur un téléphone verrouillé, votre question attend que vous le déverrouilliez. Pour avoir
+  la réponse sans cela, faites du casque un appareil de confiance dans les réglages de sécurité d'Android (*Déverrouillage prolongé* ou
+  *Smart Lock*) : tant qu'il est connecté, quiconque tient le téléphone peut aussi l'ouvrir.
 - **Dans les réglages rapides** : un bouton *Parler à Talia*, en haut de l'écran.
 - **Sur l'écran d'accueil** : la lumière pour parler, et le nombre de choses qui vous attendent.
 
