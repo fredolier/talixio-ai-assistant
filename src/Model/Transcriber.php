@@ -11,6 +11,24 @@ final class Transcriber
     /** $cfg: another transcription setup than the space's (the Talia trial compares two, 1.114.0). */
     public function __construct(private App $app, private ?Config $cfg = null) {}
 
+    /** The languages a person can say they speak (TALIXIO_SPOKEN_LANG), as the services name them; « detect » leaves it to the service. */
+    public const SPOKEN = ['auto' => 'Automatic', 'detect' => 'Recognised each time', 'fr' => 'Français', 'en' => 'English', 'de' => 'Deutsch', 'es' => 'Español', 'it' => 'Italiano', 'nl' => 'Nederlands', 'pt' => 'Português'];
+
+    /** The language given to the service; '' = it recognises it. */
+    private string $lang = '';
+
+    /**
+     * 1.311.1: for the person's own words (Talia, dictation). A single word is too short for a service to recognise its
+     * language: « Allô » came back in Russian. Not for a meeting or a file, which may be in any language.
+     */
+    public function spoken(): self
+    {
+        $set = $this->app->cfg->spokenLang;
+        $t = clone $this;
+        $t->lang = match ($set) { 'auto' => I18n::lang($this->app) === 'fr' ? 'fr' : '', 'detect' => '', default => $set };
+        return $t;
+    }
+
     private function cfg(): Config { return $this->cfg ?? $this->app->voiceCfg(); }
 
     public function enabled(): bool { return $this->cfg()->transcribe !== 'off'; }
@@ -26,7 +44,8 @@ final class Transcriber
             $tried = [$this->label($this->cfg())];
             foreach ($this->fallbacks() as $alt) {
                 try {
-                    $text = (new self($this->app, $alt))->raw($file, $meeting);
+                    $other = new self($this->app, $alt); $other->lang = $this->lang;
+                    $text = $other->raw($file, $meeting);
                     Log::info('transcription: ' . $tried[0] . ' busy (' . mb_substr($first->getMessage(), 0, 120) . '), done by ' . $this->label($alt));
                     return self::correct($text, $lex);
                 } catch (\Throwable $e) { $tried[] = $this->label($alt); Log::info('transcription: fallback ' . $this->label($alt) . ' failed: ' . mb_substr($e->getMessage(), 0, 160)); }
@@ -210,7 +229,7 @@ final class Transcriber
     private function prompt(bool $meeting): string
     {
         $names = self::names(self::lexicon($this->cfg()->transcribeLexicon));
-        return $this->instructions($meeting) . ($names ? "\nThese proper names may be said; spell them exactly so: " . implode(', ', $names) . '.' : '')
+        return $this->instructions($meeting) . ($this->lang !== '' ? "\nThe person speaks this language (ISO 639-1): {$this->lang}." : '') . ($names ? "\nThese proper names may be said; spell them exactly so: " . implode(', ', $names) . '.' : '')
             . ($meeting && $this->context !== '' ? "\n\nThis recording continues a meeting. Its transcript so far ends like this (keep the same label for the same voice, and a name once it was said):\n" . $this->context : '');
     }
 
@@ -290,10 +309,15 @@ final class Transcriber
     }
 
     /**
-     * The names as the service takes them (1.112.0): OpenAI's `prompt`, Mistral's `context_bias`; none for the other
-     * European providers, whose support is not known. [] when there are no names.
+     * What helps the service: the language spoken, when known (`language`, the same everywhere), and the names as it takes
+     * them (1.112.0): OpenAI's `prompt`, Mistral's `context_bias`; none for the other European providers, whose support is not known.
      */
     private function hint(string $service): array
+    {
+        return ($this->lang !== '' ? ['language' => $this->lang] : []) + $this->nameHint($service);
+    }
+
+    private function nameHint(string $service): array
     {
         $names = self::names(self::lexicon($this->cfg()->transcribeLexicon));
         if (!$names) return [];
@@ -304,7 +328,7 @@ final class Transcriber
         };
     }
 
-    /** The OpenAI audio API, also spoken by the European providers. $hint: the names (hint()); refused, asked again without. */
+    /** The OpenAI audio API, also spoken by the European providers. $hint: the language and the names (hint()); refused, asked again without the names, then without both. */
     private function openai(string $path, string $base, string $key, string $model, string $name, array $hint = []): string
     {
         if (filesize($path) > 25_000_000) throw new \RuntimeException("recording too large for $name transcription (25 MB max); use Gemini or local transcription");
@@ -313,9 +337,11 @@ final class Transcriber
             CURLOPT_HTTPHEADER => $key !== '' ? ['Authorization: Bearer ' . $key] : [],
             CURLOPT_POSTFIELDS => ['model' => $model, 'file' => new \CURLFile($path)] + $extra], (int)filesize($path));
         [$code, $out] = $send($hint);
-        if ($hint && $code >= 400 && $code < 500 && $code !== 401 && $code !== 413 && $code !== 429) {
-            Log::warn("transcription: $name refused the names ($code), asked again without them");
-            [$code, $out] = $send([]);
+        $language = array_intersect_key($hint, ['language' => 1]);
+        foreach ($language === $hint ? [[]] : ($language ? [$language, []] : [[]]) as $less) {
+            if (!$hint || $code < 400 || $code >= 500 || in_array($code, [401, 413, 429], true)) break;
+            Log::warn("transcription: $name refused a hint ($code), asked again with " . (implode(', ', array_keys($less)) ?: 'none'));
+            [$code, $out] = $send($less);
         }
         $text = json_decode($out, true)['text'] ?? null;
         if ($code >= 400 || $text === null) throw new \RuntimeException("$name transcription failed ($code): " . mb_substr($out, 0, 200), $code);
@@ -368,7 +394,7 @@ final class Transcriber
             if ($code !== 0 || !is_file($wav)) throw new \RuntimeException('local transcription: ffmpeg could not read the audio: ' . mb_substr(implode(' ', $o), 0, 200));
             $threads = self::cores();
             $names = self::names(self::lexicon($this->cfg()->transcribeLexicon));
-            $cmd = 'nice -n 10 ' . escapeshellarg($bin) . ' -m ' . escapeshellarg($model) . ' -f ' . escapeshellarg($wav) . " -l auto -t $threads -np -oj -of " . escapeshellarg($tmp)
+            $cmd = 'nice -n 10 ' . escapeshellarg($bin) . ' -m ' . escapeshellarg($model) . ' -f ' . escapeshellarg($wav) . " -l " . escapeshellarg($this->lang ?: 'auto') . " -t $threads -np -oj -of " . escapeshellarg($tmp)
                 . ($names ? ' --prompt ' . escapeshellarg(implode(', ', $names) . '.') : '') . ' 2>&1';
             $o = []; exec($cmd, $o, $code);
             $json = json_decode((string)@file_get_contents("$tmp.json"), true);

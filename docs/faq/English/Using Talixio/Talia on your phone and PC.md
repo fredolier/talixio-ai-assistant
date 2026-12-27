@@ -75,7 +75,8 @@ as on the phone. (1.305.0)
 1. Touch *Download talia-pc.exe*.
 2. Open the file. If Windows says it protected your PC: *More info*, then *Run anyway*.
 3. The first time, your assistant opens in the browser and asks whether to connect this PC: accept. There is nothing to type.
-4. Leave its window open: it listens for « Talia » and answers aloud.
+4. Leave its window open: it listens for « Talia » and answers aloud. When your assistant has no wake word model
+   yet, press Enter, then ask your question at once.
 
 If the browser does not open, the address to copy is written in the window. You can also touch *Connect by hand* on Talia's
 screen, and run the command it shows in a terminal, in the program's folder (it works once, for 2 minutes).

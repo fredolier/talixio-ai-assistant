@@ -84,7 +84,8 @@ aussi, sur l'ordinateur comme sur le téléphone. (1.305.0)
 2. Ouvrez le fichier. Si Windows dit avoir protégé votre PC : *Informations complémentaires*, puis *Exécuter quand même*.
 3. La première fois, votre assistant s'ouvre dans le navigateur et demande s'il faut connecter ce PC : acceptez. Il n'y a rien à
    taper.
-4. Laissez sa fenêtre ouverte : il écoute « Talia » et répond à voix haute.
+4. Laissez sa fenêtre ouverte : il écoute « Talia » et répond à voix haute. Si votre assistant n'a pas encore de modèle de mot
+   d'éveil, appuyez sur Entrée, puis posez directement votre question.
 
 Si le navigateur ne s'ouvre pas, l'adresse à copier est écrite dans la fenêtre. Vous pouvez aussi toucher *Connecter à la main* sur
 l'écran de Talia, et lancer la commande affichée dans un terminal, dans le dossier du programme (elle sert une fois, pendant 2 minutes).

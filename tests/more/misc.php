@@ -781,6 +781,15 @@ check('transcriber names: Mistral gets them as its context bias', $out === 'Tali
 $routes(['POST /eu/v1/audio/transcriptions' => [422, ['detail' => 'context_bias not allowed']]]);
 $e1 = $err(fn() => $tr->transcribe($beep, false));
 check('transcriber names: refused, asked again once without them', count($calls()) === 2 && !str_contains($calls()[1]['body'] ?? '', 'context_bias') && str_contains($e1, 'failed (422)'), $e1);
+// 1.311.1: the language spoken, for the person's own words only
+$ta->cfg->spokenLang = 'fr';
+$routes(['POST /eu/v1/audio/transcriptions' => [422, ['detail' => 'not allowed']]]);
+$err(fn() => $tr->spoken()->transcribe($beep, false));
+$sent = array_map(fn($c) => [str_contains($c['body'] ?? '', 'language'), str_contains($c['body'] ?? '', 'context_bias')], $calls());
+check('transcriber language: refused, asked again without the names, then without both', $sent === [[true, true], [true, false], [false, false]], json_encode($sent));
+$routes(['POST /eu/v1/audio/transcriptions' => [200, ['text' => 'x']]]);
+$tr->transcribe($beep, false);
+check('transcriber language: a file or a meeting keeps its own', !str_contains($calls()[0]['body'] ?? '', 'language'));
 $hint = (new \ReflectionMethod(Transcriber::class, 'hint'))->invoke($tr, 'openai');
 check('transcriber names: OpenAI gets them in its prompt', $hint === ['prompt' => 'Proper names: Talia, Talixio.'], json_encode($hint));
 $tc->transcribeLexicon = ''; $tc->sovereign = 'scaleway';
@@ -792,7 +801,8 @@ $out = $tr->transcribe($beep, true);
 $gb = json_decode($calls()[0]['body'] ?? '', true) ?: [];
 $tc->transcribeLexicon = 'Talia = Thalia; Talixio';
 $routes(['POST /gem/v1beta/models/gemini-2.5-flash:generateContent' => [200, ['candidates' => [['content' => ['parts' => [['text' => 'x']]]]]]]]);
-$tr->transcribe($beep, true);
+$tr->spoken()->transcribe($beep, true);
+check('transcriber language: Gemini is told it', str_contains($calls()[0]['body'] ?? '', '(ISO 639-1): fr.'));
 check('transcriber names: Gemini is told how to spell them', str_contains($calls()[0]['body'] ?? '', 'spell them exactly so: Talia, Talixio.'), $calls()[0]['body'] ?? '');
 $tc->transcribeLexicon = '';
 check('transcriber: Gemini with Flash 2.5 thinks not at all and counts the usage', $out === '[00:00] Alex: hi' && ($gb['generationConfig']['thinkingConfig']['thinkingBudget'] ?? null) === 0
@@ -849,7 +859,8 @@ check('transcriber: an upload that fails is an error', str_contains($err(fn() =>
 $wb = "$d/wbin"; @mkdir($wb);
 file_put_contents("$wb/whisper-cli", <<<'SH'
 #!/bin/sh
-of=""; while [ $# -gt 0 ]; do [ "$1" = "-of" ] && of="$2"; shift; done
+of=""; while [ $# -gt 0 ]; do [ "$1" = "-of" ] && of="$2"; [ "$1" = "-l" ] && lang="$2"; shift; done
+[ "$FAKE_WHISPER" = lang ] && { printf '{"transcription":[{"text":"%s","offsets":{"from":0}}]}' "$lang" > "$of.json"; exit 0; }
 case "$FAKE_WHISPER" in
   oom) exit 137 ;;
   fail) echo "boom"; exit 3 ;;
@@ -877,6 +888,8 @@ check('transcriber: local with audio ffmpeg cannot read is an error', str_contai
 $out = $tr->transcribe($beep, true);
 check('transcriber: local meeting transcript has times, skips noise', $out === "[00:00] Hello\n[01:05] Alex here", $out);
 check('transcriber: local voice note is one line', $tr->transcribe($beep, false) === 'Hello Alex here');
+$setEnv(['FAKE_WHISPER' => 'lang']);
+check('transcriber language: whisper.cpp gets it, else recognises it', $tr->spoken()->transcribe($beep, false) === 'fr' && $tr->transcribe($beep, false) === 'auto');
 $setEnv(['FAKE_WHISPER' => 'quiet']);
 check('transcriber: only noise is "nothing was heard"', str_contains($err(fn() => $tr->transcribe($beep, false)), 'nothing was heard'));
 $setEnv(['FAKE_WHISPER' => 'oom']);

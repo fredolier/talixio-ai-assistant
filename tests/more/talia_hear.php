@@ -9,7 +9,7 @@ file_put_contents("$fake/router.php", <<<'PHP'
 <?php
 $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 header('Content-Type: application/json');
-if (str_ends_with($p, '/audio/transcriptions')) { file_put_contents(__DIR__ . '/got.txt', ($_FILES['file']['name'] ?? '') . ' ' . ($_POST['model'] ?? '')); echo json_encode(['text' => ' Thalia, statut ? ']); return; }
+if (str_ends_with($p, '/audio/transcriptions')) { file_put_contents(__DIR__ . '/got.txt', ($_FILES['file']['name'] ?? '') . ' ' . ($_POST['model'] ?? '')); file_put_contents(__DIR__ . '/lang.txt', $_POST['language'] ?? 'none'); echo json_encode(['text' => ' Thalia, statut ? ']); return; }
 http_response_code(404); echo '{}';
 PHP);
 $fport = free_port();
@@ -36,6 +36,17 @@ $r = $hear($audio, 'talia-1.webm');
 check('talia hear: one request, the words heard, names corrected', $r['_code'] === 200 && ($r['text'] ?? '') === 'Talia, statut ?', $r['_raw']);
 check('talia hear: the short clip goes as it is, with the model chosen (turbo)', str_ends_with(trim((string)@file_get_contents("$fake/got.txt")), 'whisper-large-v3-turbo') && str_contains((string)@file_get_contents("$fake/got.txt"), '.webm'));
 check('talia hear: nothing kept on the server', (glob("$w/files/*") ?: []) === $files && !glob(sys_get_temp_dir() . '/talixio-hear-*'));
+// 1.311.1: « Allô » came back in Russian, its language guessed by the service: the person's is given
+$given = fn() => (string)@file_get_contents("$fake/lang.txt");
+$set = fn(array $c) => $web('/api/settings', ['changes' => $c]);
+$set(['TALIXIO_LANG' => 'fr']); $hear($audio, 'talia-3.webm');
+check('talia hear: the interface in French, the words are heard as French', $given() === 'fr', $given());
+$set(['TALIXIO_LANG' => 'en']); $hear($audio, 'talia-4.webm');
+check('talia hear: in another language, the service recognises it', $given() === 'none', $given());
+$set(['TALIXIO_SPOKEN_LANG' => 'es']); $hear($audio, 'talia-5.webm');
+check('talia hear: the language chosen in the settings wins', $given() === 'es', $given());
+$set(['TALIXIO_LANG' => 'fr', 'TALIXIO_SPOKEN_LANG' => 'detect']); $hear($audio, 'talia-6.webm');
+check('talia hear: or it is recognised each time', $given() === 'none', $given());
 $txt = "$w/x.txt"; file_put_contents($txt, 'hello');
 check('talia hear: not audio, refused', $hear($txt, 'x.txt')['_code'] === 400);
 check('talia hear: without a session, refused', $hear($audio, 'talia-2.webm', 'nobody')['_code'] === 401);

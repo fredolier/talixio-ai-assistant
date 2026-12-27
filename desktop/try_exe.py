@@ -5,6 +5,7 @@ in a console of its own. The assistant is a small stand-in; the voice goes to a 
 """
 from __future__ import annotations
 
+import ctypes
 import http.server
 import json
 import os
@@ -82,6 +83,13 @@ def main(exe: str) -> None:
     expect("a turn into a pipe, characters it cannot hold included, up to the voice", code == 0 and "Orl" in out and "Traceback" not in out and spoken_to_file(), out)
     p = subprocess.Popen([exe, "--say", ANSWER], env=env, creationflags=subprocess.CREATE_NEW_CONSOLE)
     expect("the same in a console of its own, up to the voice", p.wait(LIMIT) == 0 and spoken_to_file())
+    console = ctypes.windll.kernel32
+    was = console.GetConsoleOutputCP()
+    console.SetConsoleOutputCP(850)  # a French Windows; MobaXterm reads what a program writes in the console's code page
+    p = subprocess.run([exe, "--say", ANSWER], env={**env, "TERM": "xterm"}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=LIMIT, check=False)
+    out = p.stdout.decode(talia_pc.console_encoding())
+    console.SetConsoleOutputCP(was)
+    expect("in a terminal like MobaXterm, the accents are whole and the rest is spelled out", "C'est prêt -> l'été à Orléans >" in out and spoken_to_file(), out)
     downloads = os.path.join(folder, "downloads")  # a site can drop a « powershell.exe » beside the program: never that one
     os.mkdir(downloads)
     shutil.copy(exe, downloads)

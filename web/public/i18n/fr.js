@@ -1,6 +1,9 @@
 window.I18N = window.I18N || {};
 /* French interface: English text (as it appears on screen) → French. {placeholders} match any value. See i18n.js. */
 window.I18N.fr = {
+  "Language I speak": "Langue que je parle",
+  "Recognised each time": "Reconnue à chaque fois",
+  "For what you say to Talia and dictate. Automatic: French when the interface is in French, otherwise recognised each time. Meetings and recordings keep the language spoken in them.": "Pour ce que vous dites à Talia et ce que vous dictez. Automatique : le français si l’interface est en français, sinon reconnue à chaque fois. Les réunions et les enregistrements gardent la langue qui y est parlée.",
   "How long a sign-in lasts": "Durée d’une connexion",
   "Sign in again after": "Se reconnecter après",
   "Counted from the sign-in, on every device. Shorter is safer on a computer others can reach.": "Compté depuis la connexion, sur chaque appareil. Une durée courte est plus sûre sur un ordinateur que d’autres peuvent utiliser.",
