@@ -66,7 +66,8 @@ If your assistant moved, or you use another one:
 
 Talia keeps an address only when an assistant answers there. No need to uninstall.
 
-When there is a new version, the app offers it in its settings.
+When there is a new version, the app offers it in its settings. « Do I have the latest version of Talia? » answers too, on the computer
+as on the phone. (1.305.0)
 
 *Install the app* (Settings → Essentials) is something else: it puts the assistant itself on your home screen.
 

@@ -37,7 +37,7 @@ final class QuickAnswers
             ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
             ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates() ?? $this->addToBackups()
             ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
-            ?? $this->agents() ?? $this->typedYes() ?? $this->capture();
+            ?? $this->gotMyMessage() ?? $this->taliaVersion() ?? $this->cannotYet() ?? $this->agents() ?? $this->typedYes() ?? $this->capture();
     }
 
     /**
@@ -181,6 +181,33 @@ final class QuickAnswers
     {
         $r = $this->attended() && $this->mayName() ? (new MissionTalk($this->app, $this->space))->where($this->plain, $this->spoken, $this->channel) : null;
         return $r === null ? null : $this->told($r);
+    }
+
+    /** 1.305.0: « est-ce que <projet> a bien reçu mon message ? » */
+    private function gotMyMessage(): ?string
+    {
+        $r = $this->attended() && $this->mayName() ? (new MissionTalk($this->app, $this->space))->got($this->plain) : null;
+        return $r === null ? null : $this->told($r);
+    }
+
+    /** 1.305.0: « ai-je la bonne version de Talia ? » */
+    private function taliaVersion(): ?string
+    {
+        if (!$this->attended() || !TaliaApp::asksVersion($this->plain)) return null;
+        $this->heard();
+        return $this->say($this->app->taliaApp()->versionText());
+    }
+
+    /** 1.305.0: « qu'est-ce que tu ne sais pas encore faire ? », « apprends à le faire »: that word opens the session, where one may be opened by it. */
+    private function cannotYet(): ?string
+    {
+        if (!$this->attended() || !$this->internal() || Privacy::$untrusted || ($ask = Gaps::parse($this->plain)) === null) return null;
+        if ($ask === 'list') { $this->heard(); $r = $this->app->gaps()->text(); return $this->say($r['say'], $r['meta']); }
+        $asked = $this->app->gaps()->lastAsked($this->space); // before this one is kept
+        $may = !$this->app->locked && (!$this->spoken || $this->app->voiceRules()->classOf('team_session_open', ['done' => '1']) === 'A');
+        $this->heard();
+        try { return $this->say($this->app->gaps()->learn($asked, $this->space, $may)); }
+        catch (\InvalidArgumentException $e) { return $this->say(I18n::t($this->app, 'Noted. ') . $e->getMessage()); }
     }
 
     private function told(array $r): string

@@ -27,6 +27,8 @@ final class MissionTalk
     /** Several agents, whatever they are called. */
     private const THEM = "(?:(?:tous |toutes )?(?:les|mes|nos) |all (?:the |my )?|the |my )?(?:différentes? |différents? |autres )?(?:agents?|sessions?|projets?|missions?|équipes?|projects?|teams?)(?: en cours| ouvertes?| de code)?";
     /** Words that can only mean the agents, even when none is at work. */
+    /** The words of « Let it go on alone… » (web/app/400-agents-sessions.js), written once in the dictionary. */
+    private const ALONE = 'Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine.';
     private const AGENTS = '/\b(?:agents?|sessions?|missions?|équipes?|teams?)\b/iu';
     private const KIND = "(?:(?:l'agent|la session|le projet|la mission|the agent|the session|the project|agent|session|projet|project)\\s+(?:de\\s+|du\\s+|d'|sur\\s+|on\\s+|of\\s+)?)?";
 
@@ -56,6 +58,23 @@ final class MissionTalk
     {
         $verb = '(?:(?:réponds|répond|repond|réponse|dis|demande|transmets)(?:\s+(?:à|a|au|aux|pour))|(?:answer|reply to|tell|ask))';
         return preg_match('/^' . CodeSessionAsk::ASIDE . CodeSessionAsk::POLITE . $verb . '\s+(.+)$/isu', trim(str_replace('’', "'", $text)), $m) ? $m[1] : null;
+    }
+
+    /** « fais avancer Anki toute seule jusqu'à l'étape 5 » → [« Anki », « l'étape 5 »], the stop empty when none is said (1.305.0). @return array{string, string}|null */
+    private static function letsAlone(string $text): ?array
+    {
+        $verb = '(?:(?:fais|laisse)(?:[- ]moi)? (?:avancer|continuer|travailler)|let)'; $alone = '(?:tou(?:t|te|s|tes) seule?s?|seule?s?|en autonomie|de façon autonome|(?:go on|work|carry on|continue) (?:alone|by itself|on its own))';
+        return preg_match('/^' . CodeSessionAsk::ASIDE . CodeSessionAsk::POLITE . "$verb\\s+(.+?)\\s+$alone(?:\\s+(?:jusqu'(?:à|a|au|aux)|until)\\s*(.+))?$/iu", CodeSessionAsk::plain($text), $m) ? [$m[1], trim($m[2] ?? '')] : null;
+    }
+
+    /** « est-ce que Anki a bien reçu mon message ? » → « Anki »: null for anything else. */
+    private static function asksGot(string $text): ?string
+    {
+        $t = CodeSessionAsk::plain($text); $mine = '(?:mon (?:dernier )?message|ma (?:dernière )?réponse|my (?:last )?(?:message|answer|reply))'; $aside = '/^' . CodeSessionAsk::ASIDE;
+        foreach (["(?:est-ce que\\s+)?(.+?)\\s+(?:a|ont)(?:-t-(?:il|elle|on|ils|elles))?\\s+(?:bien\\s+|déjà\\s+)?(?:reçu|recu|eu|lu|vu)\\s+$mine", "(?:as-tu|tu as|est-ce que tu as)\\s+(?:bien\\s+)?(?:transmis|envoyé|passé|donné)\\s+$mine\\s+(?:à|a|au|aux)\\s+(.+)",
+            "(?:did|has)\\s+(.+?)\\s+(?:get|got|received?|read|seen?)\\s+$mine"] as $form)
+            if (preg_match("$aside$form$/iu", $t, $m)) return $m[1];
+        return null;
     }
 
     // ---------- where everything stands ----------
@@ -128,14 +147,36 @@ final class MissionTalk
             . implode('', array_map(fn($k, $v) => "\n  - $k) " . MissionSources::line($v, self::OPTION), array_keys($options), $options));
     }
 
+    /** Whether an agent was handed the person's last message (1.305.0). @return array{say:string, meta:array}|null */
+    public function got(string $text): ?array
+    {
+        if (($one = self::asksGot($text)) === null) return null;
+        $of = fn(array $m) => $m['kind'] === 'session' ? $m['key'] : $m['open'];
+        [$found, $rest] = $this->named($one, array_values(array_filter($this->missions(), fn($m) => in_array($m['kind'], ['session', 'goal'], true) && $of($m) !== '')));
+        if (!$found || $rest !== '') return null;
+        $lines = [];
+        foreach (array_slice($found, 0, self::HEARD) as $m) {
+            $w = $this->app->agentHub()->lastWord($of($m));
+            $lines[] = $this->t(match (true) {
+                $w === null => '{project}: I have no message from you to it. What you write in the Claude app goes to it without me.',
+                $w['delivered'] === null => '{project}: not yet, it reads it at the end of what it is doing: « {text} ».',
+                $w['delivered'] < 0 => '{project}: no, it had stopped before reading it: « {text} ».',
+                default => '{project}: yes, it was handed over on {when}: « {text} ».',
+            }, ['project' => count($found) > 1 ? self::flat($m['title']) : self::flat($m['project'] ?: $m['title']), 'text' => MissionSources::line(self::flat($w['text'] ?? ''), self::OPTION), 'when' => date('d/m H:i', max(0, (int)($w['delivered'] ?? 0)))]);
+        }
+        return ['say' => implode("\n", $lines), 'meta' => count($found) > 1 ? self::QUOTED : []];
+    }
+
     // ---------- an answer ----------
 
     /** Sends what the person tells an agent they name; meta.locked: heard behind the lock screen, not sent. @return array{say:string, meta:array}|null */
     public function tell(string $text, bool $spoken, string $channel): ?array
     {
-        if (($told = self::tells($text)) === null) return null;
+        $alone = self::letsAlone($text);
+        if (($told = $alone[0] ?? self::tells($text)) === null) return null;
         [$found, $words, $sure] = $this->named($told, array_values(array_filter($this->missions(), self::hears(...))));
-        if (!$found) return null;
+        if (!$found || ($alone && $words !== '')) return null;
+        if ($alone) $words = $this->t(self::ALONE, ['stop' => $alone[1] !== '' ? $alone[1] : $this->t('the end of your plan')]);
         // of one project, the one that waits; a title is what a machine reported, it never wins over the project of that name
         $to = ($sure ? array_values(array_filter($found, fn($m) => $m['state'] === 'wait')) : []) ?: $found;
         if (count($to) > 1) return ['say' => $this->t('Several could hear it: {list}. Say it again with the project and the title of the one you mean.', ['list' => implode(', ', array_map(self::full(...), array_slice($to, 0, self::HEARD)))]), 'meta' => self::QUOTED];

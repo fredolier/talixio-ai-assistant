@@ -272,6 +272,7 @@ final class App
     public function heldNotices(): HeldNotices { return $this->heldNotices ??= new HeldNotices($this); } // 1.289.0: what waits to be grouped, or for the morning
     private ?HeldNotices $heldNotices = null;
     public function morningPoint(): MorningPoint { return new MorningPoint($this); } // 1.302.0: once a morning, what waits and what was done alone
+    public function gaps(): Gaps { return new Gaps($this); } // 1.305.0: what was asked and could not be done, and its improvement
     public function missionNews(): MissionNews { return new MissionNews($this); } // 1.285.0: its conversation speaks first
     public function taliaGoals(): TaliaGoals { return new TaliaGoals($this); }
     public function taliaMeeting(): TaliaMeeting { return new TaliaMeeting($this); }

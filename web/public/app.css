@@ -1964,6 +1964,7 @@ div.pl-dict textarea { padding-right: 46px; }
 .ab-perm{display:flex;flex-direction:column;gap:var(--sp-2);background:color-mix(in srgb,var(--destructive) 8%,var(--card));border:1px solid color-mix(in srgb,var(--destructive) 30%,var(--border));border-radius:var(--r);padding:var(--sp-2) var(--sp-3)}
 .ab-sug,.ab-judge{display:flex;flex-direction:column;gap:var(--sp-2);background:color-mix(in srgb,var(--brand) 10%,var(--card));border-radius:var(--r);padding:var(--sp-2) var(--sp-3)}
 .ab-compose{display:flex;gap:var(--sp-2);align-items:flex-end}
+.ab-alone{margin-top:var(--sp-1)}
 .ab-relay-note{margin:6px 2px 0;font-size:var(--fs-1);line-height:1.35}
 .ab-compose textarea{flex:1;font:inherit;font-size:var(--fs-3);min-width:0;resize:none;max-height:200px;border-radius:var(--r);padding:var(--sp-2) var(--sp-3)}
 .ab-card.ab-failed{box-shadow:inset 3px 0 0 var(--destructive)}
@@ -5139,6 +5140,11 @@ a.acct-row:hover b{color:var(--brand)}
 .pj-night-at{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .pj-night-said{display:flex;gap:var(--sp-2);font-weight:var(--fw-medium)}
 .pj-night-said svg{flex:none}
+.pj-gaps{background:none;border:1px solid var(--border)}
+.pj-gaps .pj-night-list li{grid-template-columns:minmax(0,1fr) auto}
+.pj-gaps .pj-night-list p{color:var(--muted-foreground)}
+.pj-gap-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--sp-2)}
+@container (max-width:600px){.pj-gaps .pj-night-list li{grid-template-columns:minmax(0,1fr)}.pj-gap-acts{justify-content:flex-start}}
 .pj-night-also{font-size:var(--fs-3);line-height:var(--lh-3)}
 
 /* one mission */

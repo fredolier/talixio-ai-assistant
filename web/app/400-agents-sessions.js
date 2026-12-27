@@ -134,7 +134,7 @@ async function abOpen(id, quiet) {
     box.dataset.id = id;
     box.innerHTML = `<div class="ab-d-top"></div><div class="ab-thread"></div><div class="ab-dock"><button type="button" class="btn small ab-down" data-abact="down" hidden></button><div class="ab-busy" hidden></div><div class="ab-dock-top"></div>${over ? `<p class="muted small">${esc(s.state === 'stopped' ? t('This session was stopped.') : t('This session has ended.'))}</p>${s.agent === 'claude-code' && (s.state === 'ended' || s.job) ? `<div class="ab-reopen"><button type="button" class="btn small btn-primary" data-abact="reopen">${esc(t('Resume and re-read'))}</button>
         <span class="muted small">${esc(t('The assistant reads where it stopped and proposes what to do next. Your answer continues this same session on its machine (the listener must run there).'))}</span></div>` : ''}${abFleetGo(s)}`
-      : `<div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small btn-primary" data-abact="send">${esc(t('Send'))}</button></div>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}${s.agent === 'fleet' ? '<p class="ab-relay-note muted small"></p>' : ''}`}</div>`;
+      : `<div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small btn-primary" data-abact="send">${esc(t('Send'))}</button></div><button type="button" class="btn btn-quiet small ab-alone" data-abact="alone">${esc(t('Let it go on alone…'))}</button>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}${s.agent === 'fleet' ? '<p class="ab-relay-note muted small"></p>' : ''}`}</div>`;
   }
   const pct = x => Math.round(x.confidence * 100) + '%';
   const trial = d.suggestion ? abTrial(d.suggestion.sources) : null;
@@ -159,6 +159,13 @@ async function abOpen(id, quiet) {
   abDrawThread(box, abRows(d.events, s), fresh || !quiet);
   abRender();
   if (!quiet && s.column === 'need' && s.state === 'waiting') post(`api/agents/s/${encodeURIComponent(id)}/seen`, {}).catch(() => {});
+}
+/** 1.304.0: the words that let a session go far, put in the reply box with where it stops selected: you change that, then send. */
+function abAlone(ta) {
+  const stop = t('the end of your plan'), text = t('Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine.', { stop });
+  const kept = ta.value.trim(), at = (kept ? kept.length + 1 : 0) + text.indexOf(stop);
+  ta.value = kept ? `${kept}\n${text}` : text; ta.dispatchEvent(new Event('input', { bubbles: true }));
+  ta.focus(); ta.setSelectionRange(at, at + stop.length);
 }
 /** 1.160.0: a Fleet session's project (its folder /fleet/<project>) and the branch it pushed, read from its last message. */
 function abFleetBranch(s) {

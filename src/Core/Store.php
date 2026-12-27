@@ -141,6 +141,9 @@ final class Store
         // 1.279.0: what the person decided about a mission, whoever carries it out: the project it belongs to, when they read its result
         $this->db->exec("CREATE TABLE IF NOT EXISTS mission_marks(id TEXT PRIMARY KEY, project TEXT NOT NULL DEFAULT '', read INTEGER NOT NULL DEFAULT 0)");
         $this->addColumn('mission_marks', 'aside', 'INTEGER NOT NULL DEFAULT 0'); // 1.282.0: when it was taken off the list
+        // 1.305.0: what the assistant was asked and could not do (Gaps)
+        $this->db->exec("CREATE TABLE IF NOT EXISTS gaps(id INTEGER PRIMARY KEY, created INTEGER NOT NULL, updated INTEGER NOT NULL, asked TEXT NOT NULL, missing TEXT NOT NULL, times INTEGER NOT NULL DEFAULT 1,
+            clean INTEGER NOT NULL DEFAULT 0, secret INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'noted', session TEXT NOT NULL DEFAULT '', why TEXT NOT NULL DEFAULT '', space INTEGER NOT NULL DEFAULT 0)");
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_space ON messages(space, id)');
         $this->automationRuns();
         $this->addColumn('summaries', 'level', 'INTEGER NOT NULL DEFAULT 1'); // 1 stretch, 2 week, 3 month

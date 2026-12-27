@@ -378,6 +378,10 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   montre la même chose, avec **Envoyer cette réponse** ou **La modifier d'abord**. Une tâche terminée est laissée telle
   quelle, sans notification. Ce que vous répondez est comparé à sa proposition : il apprend ainsi votre façon de
   décider. Décochez l'interrupteur pour arrêter cette lecture (plus aucun appel au modèle).
+- **Laisser une session avancer seule** (1.304.0) : sous la zone de réponse, **Laisser avancer…** écrit les mots pour vous : avance jusqu'à la fin de ton
+  plan, garde tes questions pour la fin sauf si l'une d'elles bloque tout, fais ce que tu recommandes pour le reste. Le point d'arrêt est sélectionné :
+  tapez ou dictez-en un autre (« la fin de l'étape 5 »), puis **Envoyer**. Un arrêt lointain marche mieux quand le projet a un plan écrit. Cela n'ouvre
+  aucun droit : ce qui vous est demandé aujourd'hui l'est toujours. Pour que l'assistant lise chaque tour et relance la session, donnez-lui plutôt un objectif dans **Projets**.
 - **D'où vient une réponse proposée** (1.278.0) : sous *Vient de :*, la réponse montre sur quoi elle s'appuie (une de vos
   priorités, une règle, une de vos réponses passées, ce que vous avez demandé à la session…). **Oublier** retire cette source pour
   tous vos agents, et les réponses en attente qui s'appuyaient dessus sont refaites. **Votre dernier mot l'emporte :** dites à

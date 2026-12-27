@@ -29,6 +29,12 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   (`HeldNotices::takeAs`): one ring, not two; security and the system's still ring. « Alone » = since 19:00 the evening before: missions
   ended well, the assistant's own answers (`predictions` sent), merges. The page shows it until noon (`484-morning.js`), never in a project's conversation.
 
+- **What I cannot do yet** (1.305.0): `gaps.md`; folded under where everything stands (`483-gaps.js`).
+
+- **Work is given whole** (1.304.0, `Goals::ALONE`). Seen on real sessions: the one told how far to go, and to keep its questions for the end, worked for hours;
+  those sent one step at a time waited between each. So the proposed answer, the resumed objective and the opened session say the same words. They change
+  how an agent asks, never what it may do. *Let it go on alone…* (`abAlone`) only writes them in the reply box: the person sends.
+
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
   least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the

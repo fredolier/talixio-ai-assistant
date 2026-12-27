@@ -1327,6 +1327,13 @@ final class AgentHub
         return (bool)$this->app->store->q("SELECT 1 FROM agent_commands WHERE session = ? AND delivered IS NULL AND kind = 'reply' LIMIT 1", [$id])->fetchColumn();
     }
 
+    /** The person's last message to a session, and whether it was handed over: delivered is a time, null while it waits, -1 when it never will be. @return array{ts:int, text:string, delivered:?int}|null */
+    public function lastWord(string $id): ?array
+    {
+        $c = $this->app->store->q("SELECT ts, text, delivered FROM agent_commands WHERE session = ? AND kind = 'reply' AND by = 'you' ORDER BY id DESC LIMIT 1", [$id])->fetch();
+        return $c ? ['ts' => (int)$c['ts'], 'text' => (string)$c['text'], 'delivered' => $c['delivered'] === null ? null : (int)$c['delivered']] : null;
+    }
+
     /** The board's own word to a session (an objective's next run): it teaches nothing. $once: not when an answer already waits. False when nothing was sent. */
     public function say(array $s, string $text, bool $once): bool
     {

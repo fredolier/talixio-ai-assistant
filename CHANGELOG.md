@@ -12,6 +12,25 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   (talixio-cli 1.49, *Your machines* in the FAQ).
 - A machine left out of a plan now says why, instead of only « unreachable ».
 
+## 1.305.0 (2026-12-27)
+- **What the assistant cannot do yet is no longer lost.** When you ask for something it has no way to do, it says so, does the nearest part it can, and
+  notes your request. The list is in Projects, « What I cannot do yet ». Choose a repository in *Settings → Connected accounts → My agent team*, and
+  one touch has a session of your agent team prepare the improvement, as a draft to review. It can also start by itself, if you turn that on:
+  one at a time, five a week at most.
+- **« Learn to do it »** right after a request notes it and starts the preparation. « What can't you do yet? » reads the list.
+- **« Did the web shop get my message? »**: yes with the time, not yet, or no because it had stopped.
+- **« Let the web shop go on alone until step 5 »** sends that session what the button of 1.304.0 writes, without a touch.
+- **« Do I have the latest version of Talia? »** compares the app on your phone with the one your assistant offers.
+- **Paste an error, a log or a screenshot** and ask what to do: the answer is what went wrong, one next step, and an offer to have the project fixed.
+  What is in the log never acts by itself.
+
+## 1.304.0 (2026-12-27)
+- **« Let it go on alone… », under the reply box of a session.** One press writes the words that let an agent go far: how far, questions kept for the end
+  unless one stops all the work, what it recommends for the rest. Where it stops is selected: change it, then send.
+- **The assistant's proposals no longer hold an agent back.** When a task is not finished, it proposes all that is left, up to the next real boundary of the
+  project's plan, instead of one small step followed by a wait. What asks for you is unchanged.
+- An objective, and a session opened by talking, start with the same words.
+
 ## 1.303.0 (2026-12-27)
 - **Connect your Google account, and Gemini codes for you.** Agents → *AI sign-ins* → *Connect Google*: a Google page opens, you sign in, and you
   paste the code it shows. Nothing to do in a terminal. Then say « have Gemini add the total on demo »: your agent team gives the task to Google's own

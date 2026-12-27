@@ -74,7 +74,8 @@ Si votre assistant a déménagé, ou si vous en utilisez un autre :
 
 Talia ne garde une adresse que si un assistant y répond. Pas besoin de désinstaller.
 
-Quand une nouvelle version existe, l'appli la propose dans ses réglages.
+Quand une nouvelle version existe, l'appli la propose dans ses réglages. « Ai-je la bonne version de Talia ? » vous répond
+aussi, sur l'ordinateur comme sur le téléphone. (1.305.0)
 
 *Installer l'application* (Réglages → Essentiel) est autre chose : cela met l'assistant lui-même sur votre écran d'accueil.
 

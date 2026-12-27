@@ -4,6 +4,10 @@
 Réglages → *Lancer les vérifications* (ou `sudo talixio doctor`, sous Docker
 `docker exec talixio-<vous> talixio doctor`) : chaque ligne en rouge dit ce qui ne va pas.
 
+## Vous avez une erreur sous les yeux
+Collez le message ou le journal dans la conversation, ou joignez une capture avec « comment faire ? ». L'assistant dit ce qui a échoué, un seul prochain
+geste, et propose de faire corriger le projet s'il s'agit de code. Cela vaut aussi pour le journal d'un job GitLab. (1.305.0)
+
 ## L'assistant est lent
 Réglages → *Vitesse*, à côté de *Lancer les vérifications* : le temps que prend sur ce serveur une recherche en mémoire, une
 page ou le premier mot d'une réponse, avec les chiffres de la version précédente et un verdict (rapide, lent, trop lent).
