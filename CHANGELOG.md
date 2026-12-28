@@ -4,7 +4,7 @@ The version number is in `VERSION`; the app shows it at the bottom of the menu, 
 and with `talixio version`. Each delivery raises it and adds a line here.
 
 ## 1.323.0 (2026-12-28)
-- **Accept a merge with one touch, from Talia or the app.** When an agent of your team finished a piece of work and its checks passed, « Accept the merge of … »
+- **Accept a merge with one touch, from Talia or the app.** When an agent of your team finished a piece of work and its checks passed, « Accept a merge into … »
   waits in « For you », with its title and its page. Your yes merges that very work, once. Said aloud, it still takes a touch.
 - **Your yes never reaches further than what you saw**: if the agent went on since, nothing is merged and you are asked again. Your agent team looks at everything
   once more before it merges, and a notice says how it went.

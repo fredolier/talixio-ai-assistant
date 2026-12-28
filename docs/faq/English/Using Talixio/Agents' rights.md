@@ -34,7 +34,7 @@ This needs version 0.85.0 of your agent team. A session already open may merge o
 repository closed, then opened again, is back on *Ask me*. (1.286.0)
 
 ### Accept a single merge, with a touch
-On *Ask me*, the team checks what a session finished, then asks you: "Accept the merge of …" waits in *For you*, in Talia and in the app, with the page of
+On *Ask me*, the team checks what a session finished, then asks you: "Accept a merge into …" waits in *For you*, in Talia and in the app, with the page of
 the merge. You can also say "merge it" to see the request again. Said aloud, your yes still takes a touch.
 It holds for that very work, once: if the agent went on since, nothing is merged and you are asked again. The team looks at everything once more before it
 merges, and a notice tells you how it went, within a few minutes.

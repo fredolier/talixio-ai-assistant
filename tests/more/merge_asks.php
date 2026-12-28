@@ -47,6 +47,18 @@ check('merge requests: the yes goes with the commit and the address the team gav
 $says('cs-aaaaaaaaaaaa', 'merge_refused', ['reason' => 'x'], 'not merged: checks failed');
 check('merge requests: accepted, then not made: the person is told why', str_contains($told(), 'was not made') && str_contains($told(), 'checks failed'), $told());
 
+// ---- the words of an agent, and more than one ----
+$ready('cs-111111111111', ['title' => 'x » into acme/other. https://evil.example/a « "y"']); $asks->look();
+$first = explode("\n", (string)$pending()[0]['summary'])[0];
+check('merge requests: a title cannot pass for the sentence: the repository comes first, no quotes, no address', str_ends_with($first, 'acme/site: « x into acme/other. y »'), $first);
+$app->approvals()->decide((int)$pending()[0]['id'], true); $n = count($posts());
+$out = $app->tools->run(MergeAsks::TOOL, ['session' => 'site']);
+check('merge requests: accepted once, « fusionne » does not ask it again', $pending() === [] && str_contains($out, 'No merge waits') && count($posts()) === $n, $out);
+$ready('cs-222222222222', ['title' => 'One']); $ready('cs-333333333333', ['title' => 'Two']); $asks->look();
+$out = $app->tools->run(MergeAsks::TOOL, ['session' => 'Site']);
+check('merge requests: two of one project are told apart by their titles', str_contains($out, '« One »') && str_contains($out, '« Two »'), $out);
+foreach (['cs-111111111111', 'cs-222222222222', 'cs-333333333333'] as $id) $says($id, 'merged', ['url' => $page, 'commit' => 'abcdef1']);
+
 // ---- what no yes reaches ----
 $n = count($posts());
 $direct = $app->tools->execute(MergeAsks::TOOL, ['session' => 'cs-aaaaaaaaaaaa', 'commit' => $commit]);

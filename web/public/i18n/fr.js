@@ -6795,7 +6795,7 @@ window.I18N.fr = {
   "No repository is open to its sessions.": "Aucun dépôt n'est ouvert à ses sessions.",
   "An agent says it merged its work": "Un agent dit avoir fusionné son travail",
   "{session}, into {branch}. Its address is not one of your agent team's repositories: check it there.": "{session}, dans {branch}. L'adresse donnée n'est pas celle d'un dépôt de votre flotte d'agents : vérifiez sur place.",
-  "Accept the merge of « {title} » into {repository}": "Accepter la fusion de « {title} » dans {repository}",
+  "Accept a merge into {repository}: « {title} »": "Accepter une fusion dans {repository} : « {title} »",
   "This title is the agent's own.": "Ce titre est celui de l'agent.",
   "Its checks passed. If this repository publishes or installs something after a merge, that starts too.": "Ses contrôles ont réussi. Si ce dépôt publie ou installe quelque chose après une fusion, cela part aussi.",
   "Merge the work on {repository} yourself, on its page: it changes checks, rules, access or a deployment, or could not be checked in full.": "Fusionnez vous-même le travail sur {repository}, sur sa page : il change des contrôles, des règles, des accès ou un déploiement, ou n'a pas pu être vérifié en entier.",

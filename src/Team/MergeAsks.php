@@ -39,7 +39,7 @@ final class MergeAsks
         $commit = $text('ready', 64);
         if (!$left && ($type !== 'merge_ready' || !preg_match('/^[0-9a-f]{40}$/D', $commit))) return;
         $all = array_diff_key($this->kept(self::HEARD), [$id => 1]);
-        $all[$id] = ['left' => $left, 'commit' => $left ? '' : $commit, 'url' => $text('url', 500), 'title' => trim((string)preg_replace('/\s+/u', ' ', $text('title', 200))), 'label' => AgentNetwork::clean($label, 100),
+        $all[$id] = ['left' => $left, 'commit' => $left ? '' : $commit, 'url' => $text('url', 500), 'title' => self::title($text('title', 200)), 'label' => AgentNetwork::clean($label, 100),
             'project' => AgentHub::projectOf((string)$session['cwd']), 'at' => time(), 'next' => 0];
         $this->keep(self::HEARD, $all);
     }
@@ -83,7 +83,7 @@ final class MergeAsks
     public function summary(array $a): string
     {
         $one = $this->waiting($a);
-        return $this->t('Accept the merge of « {title} » into {repository}', ['title' => mb_substr($one['title'] ?: $one['label'], 0, 120), 'repository' => $one['path']])
+        return $this->t('Accept a merge into {repository}: « {title} »', ['title' => mb_substr($one['title'] ?: $one['label'], 0, 120), 'repository' => $one['path']])
             . ($one['title'] !== '' ? "\n" . $this->t('This title is the agent\'s own.') : '')
             . "\n" . $this->t('Its checks passed. If this repository publishes or installs something after a merge, that starts too.')
             . ($one['url'] !== '' ? "\n" . $one['url'] : '');
@@ -92,10 +92,10 @@ final class MergeAsks
     /** The one merge that waits under these words (a session's id, its name, its repository), so that asking for it again is the same request. */
     public function named(string $said): array
     {
-        $all = $this->kept(self::ASKED);
+        $all = array_filter($this->kept(self::ASKED), fn($one) => !($one['yes'] ?? false)); // accepted already: with the team
         if (!$all) throw new \InvalidArgumentException($this->t('No merge waits for you.'));
         $fits = isset($all[$said]) ? [$said] : array_values(array_filter(array_keys($all), fn($id) => array_intersect(CodeSessions::closest($said, [$all[$id]['label'], $all[$id]['project']]), [$all[$id]['label'], $all[$id]['project']]) !== []));
-        if (count($fits) !== 1) throw new \InvalidArgumentException($this->t('These merges wait for you: {list}. Say which.', ['list' => implode(', ', array_column($all, 'label'))]));
+        if (count($fits) !== 1) throw new \InvalidArgumentException($this->t('These merges wait for you: {list}. Say which.', ['list' => implode(', ', array_map(fn($one) => $one['label'] . ($one['title'] !== '' ? " « {$one['title']} »" : ''), $all))]));
         return ['session' => (string)$fits[0], 'commit' => $all[$fits[0]]['commit']];
     }
 
@@ -126,6 +126,12 @@ final class MergeAsks
     {
         $this->keep(self::ASKED, array_diff_key($this->kept(self::ASKED), [$id => 1]));
         foreach ($this->app->approvals()->pending() as $p) if ($p['tool'] === self::TOOL && (json_decode((string)$p['args'], true)['session'] ?? '') === $id) $this->app->approvals()->expire((int)$p['id']);
+    }
+
+    /** An agent's title, which cannot pass for the rest of the sentence: no quotes, no address. */
+    private static function title(string $said): string
+    {
+        return trim((string)preg_replace(['~\b[a-z][a-z0-9+.-]*://\S*|\bwww\.\S*~iu', '/[«»"“”„]/u', '/\s+/u'], ['', '', ' '], $said));
     }
 
     private function kept(string $key): array { return json_decode((string)$this->app->store->get($key), true) ?: []; }

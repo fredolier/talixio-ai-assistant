@@ -35,7 +35,7 @@ Il faut la version 0.85.0 de votre flotte d'agents. Une session déjà ouverte n
 tout de suite. Un dépôt fermé puis rouvert revient sur *Me demander*. (1.286.0)
 
 ### Accepter une seule fusion, d'un toucher
-Sur *Me demander*, la flotte vérifie ce qu'une session a fini, puis vous pose la question : « Accepter la fusion de … » vous attend dans *Pour vous*,
+Sur *Me demander*, la flotte vérifie ce qu'une session a fini, puis vous pose la question : « Accepter une fusion dans … » vous attend dans *Pour vous*,
 dans Talia comme dans l'application, avec la page de la fusion. Vous pouvez aussi dire « fusionne » pour revoir la demande. Dit à voix haute, votre oui demande encore un toucher.
 Il vaut pour ce travail-là, une fois : si l'agent a continué depuis, rien n'est fusionné et la question revient. La flotte revérifie tout avant de fusionner, et
 une notification vous dit ce qu'il en est, en quelques minutes.

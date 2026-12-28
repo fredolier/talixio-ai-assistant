@@ -40,7 +40,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   the apps meanwhile; what is left to the person without a question is asked (`PlainAsk::LEFT`). Not measured with a real model.
 - Known: such a message that also reports a deletion already made has no choices of its own when the plain words do not name it, only « ask it to say it simply »: kept, since the code cannot tell done from to do.
 - Done (1.323.0, agent-network 0.104.0): one merge accepted by a touch, for a repository where merging is off (`MergeAsks`). The person chose that a change of the rules, the rights or the
-  secrets stays at the forge: it comes as a gesture with its link. Left: a try with a real team; a session closed meanwhile takes no yes; a no is not told to the session.
+  secrets stays at the forge: it comes as a gesture with its link. Left: a try with a real team; a session closed meanwhile takes no yes; a no is not told to the session;
+  the board takes the word of any paired machine for a session of the team (`agent` in the hook): it could show a wrong title, never merge something else, since the team checks the commit.
 - Left on Talia's speed: she waits behind a scheduled task or a report (`agent.lock`, one turn at a time), now measured (`queue`); a message reaches the Android app at its next look, a quarter of an hour or more.
 - Left: a deletion in a list far above the question, when the reading gives no point: `PlainAsk::asked` should keep the numbered and bulleted lines of the message.
 - Left on mockups: drawing on the picture to show what to change; the version before beside the new one. A page (HTML) opens in the assistant, never inside a question.
