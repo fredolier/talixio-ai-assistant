@@ -7,8 +7,9 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **A question shows what there is to decide.** « Do you approve the whole list? » came without the list. Its points are now under the question, in
   everyday words, and *See what there is to decide* opens the agent's own message and the files it sent: in *To handle*, *Projects*, Talia, and her apps for Android and Windows.
 - **A question starts with its context**, in two short sentences: where the work stands, and why the agent asks now. Read aloud and in the notification too.
-- A session of your agent team that asks you to approve something it neither wrote nor sent is asked for it first, once. If it is still
-  missing, you get the question with its message. This approves nothing.
+- A session of your agent team that asks you to approve something it neither wrote nor sent is asked for it first, once a day. If it is still
+  missing, you get the question with its message. This approves nothing, and what is missing is never approved by the assistant alone.
+- What deletes, pays or publishes is named in the question itself, never only in its list, and such a choice is not marked as recommended.
 - The questions written for you are asked for with careful spelling. Not tried with a real model yet.
 - To have it on your phone and your PC, update the apps too.
 

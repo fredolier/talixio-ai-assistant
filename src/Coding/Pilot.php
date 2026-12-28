@@ -476,7 +476,9 @@ final class Pilot
         $settled = !$sendable && $kind === 'answer' && ($j['settle'] ?? false) === true && $this->settles($s, $row, $level, $answer, $now);
         if ($settled) [$sendable, $answer, $asks] = [true, I18n::t($this->app, PlainAsk::SETTLE), []];
         // 1.316.0: « do you approve the whole list? » and the list is nowhere here: its session is asked for it, once, before the person is
-        $claimed = $kind === 'answer' && ($j['missing'] ?? false) === true && $this->claims($s, $row, $now);
+        $missing = $kind === 'answer' && ($j['missing'] ?? false) === true;
+        if ($missing && $sendable) [$sendable, $settled, $why] = [false, false, 'what there is to approve is not in its message']; // approved by nobody who has not seen it
+        $claimed = $missing && $this->claims($s, $row, $now);
         if ($claimed) [$sendable, $settled, $answer, $asks] = [true, false, I18n::t($this->app, PlainAsk::SHOW), []];
         if ($sendable) {
             try { $hub->command($row['id'], 'reply', $answer, 'assistant', ['level' => $level, 'topic' => $topic]); }
@@ -650,12 +652,11 @@ final class Pilot
 
     /**
      * May its session be asked to send what it wants decided? Whatever the subject: this decides nothing. Not when it sent something,
-     * nor twice in a row: the person then gets the question, with the agent's own message.
+     * nor twice in a day: the person then gets the question, with the agent's own message.
      */
     private function claims(array $s, array $row, int $now): bool
     {
-        $last = array_filter($s['predictions'], fn($p) => $p['agent'] === $row['id']);
-        return $s['settle'] && in_array($row['agent'], Goals::FOLLOWS, true) && empty(end($last)['claimed']) && !$this->app->agentFiles()->toLookAt((string)$row['id']) && $this->goesBack($s, $row, $now);
+        return $s['settle'] && in_array($row['agent'], Goals::FOLLOWS, true) && !array_filter($s['predictions'], fn($p) => !empty($p['claimed']) && $p['agent'] === $row['id'] && $now - (int)$p['ts'] < 86400) && !$this->app->agentFiles()->toLookAt((string)$row['id']) && $this->goesBack($s, $row, $now);
     }
 
     /** What the assistant sent by itself to this session and nobody judged yet (the board asks: was it right?). */

@@ -40,7 +40,7 @@ final class PlainAsk
         '/\b(?:contrats?|contracts?)\b/iu' => '/\b(?:contrat|contract)/iu',
     ];
     /** Keeping things as they are, and nothing else in the sentence; a word of deletion in it, and it is not that. */
-    private const KEEPS = '/^(?:non, )?(?:garder|laisser|conserver|ne (?:rien|pas)|keep|leave|do not|don\'t)\b(?!.*(?:,|;|\bet\b|\band\b|\bpuis\b|\bthen\b|\bmais\b|\bbut\b))/iu';
+    private const KEEPS = '/^(?:(?:oui|yes), (?=(?:les? |la )?(?:garder|conserver|keep)\b)(?:les? |la )?|non, )?(?:garder|laisser|conserver|ne (?:rien|pas)|keep|leave|do not|don\'t)\b(?!.*(?:,|;|\bet\b|\band\b|\bpuis\b|\bthen\b|\bmais\b|\bbut\b))/iu';
 
     public function __construct(private App $app) {}
 
@@ -125,12 +125,12 @@ final class PlainAsk
         return $asked;
     }
 
-    /** May this choice be marked as advised: never when it does what the person always decides. */
-    private static function advisable(string $say): bool { return !Pilot::sensitive($say) || (preg_match(self::KEEPS, $say) && !preg_match(array_key_first(self::GRAVE), $say)); }
+    /** May this choice be marked as advised: never when it does what the person always decides, by its words, its question's or a point of its list. */
+    private static function advisable(string $say, array $ask): bool { return !Pilot::sensitive(implode("\n", [$say, $ask['ask'], ...$ask['points'] ?? []])) || (preg_match(self::KEEPS, $say) && !preg_match(array_key_first(self::GRAVE), $say)); }
 
     /**
      * The model's `asks`, kept whole or not at all: a question dropped would be answered without being seen.
-     * @return list<array{ask: string, options: list<array{say: string, of: string, best?: bool}>, many?: bool, shows?: list<array>, points?: list<string>}>
+     * @return list<array{ask: string, options: list<array{say: string, of: string, best?: bool}>, many?: bool, shows?: list<array>, points?: list<string>, unlisted?: bool}>
      * @param array<string, array> $files what the session sent for the person to look at (AgentFiles::toLookAt)
      */
     public static function read(mixed $list, array $s, string $before = '', array $files = []): array
@@ -148,9 +148,9 @@ final class PlainAsk
             if ($ask === '' || mb_strlen($ask) > self::MAX_ASK || count($options) === 1 || count($options) > count(self::LETTERS)) return [];
             $shows = array_values(array_intersect_key($files, array_flip(array_filter(is_array($x['shows'] ?? null) ? $x['shows'] : [], is_string(...)))));
             if ($shows) $options = []; // each one has its own answer
-            $points = self::points($x['points'] ?? null);
-            $out[] = ['ask' => $ask, 'options' => $options] + ($shows ? ['shows' => $shows] : []) + (($x['many'] ?? false) === true && $options ? ['many' => true] : []) + ($points ? ['points' => $points] : []);
-            $words .= "\n$ask\n" . implode("\n", [...array_column($options, 'say'), ...$points]);
+            $points = self::points($x['points'] ?? null); $unlisted = !$points && !empty($x['points']);
+            $out[] = ['ask' => $ask, 'options' => $options] + ($shows ? ['shows' => $shows] : []) + (($x['many'] ?? false) === true && $options ? ['many' => true] : []) + ($points ? ['points' => $points] : []) + ($unlisted ? ['unlisted' => true] : []);
+            $words .= "\n$ask\n" . implode("\n", array_column($options, 'say')); // never the points: they are not read aloud, so what cannot be undone is named in the question
         }
         return array_sum(array_map(fn($a) => count($a['shows'] ?? []), $out)) > self::MAX_SHOWS || self::technical($words) || self::hides(self::asked($s, $before), $words) ? [] : $out;
     }
@@ -173,13 +173,13 @@ final class PlainAsk
 
     /**
      * What this waiting session asks now. own: these are the agent's words, plain enough to be shown as they are. points: the list it is
-     * about; see: its message says more than the card, and material() gives it; context: where the work stands and why it asks (1.316.0).
-     * @return array{ask: string, options: array<string,string>, recommended: ?string, step: int, of: int, own: bool, form: ?list<array>, points: list<string>, see: bool, context: string}
+     * about; see: its message says more than the card, and material() gives it; context: where the work stands and why it asks; unlisted: it is about a list the card could not show (1.316.0).
+     * @return array{ask: string, options: array<string,string>, recommended: ?string, step: int, of: int, own: bool, form: ?list<array>, points: list<string>, see: bool, context: string, unlisted: bool}
      */
     public function card(array $s): array
     {
         $c = $this->worded($s);
-        return $c + ['points' => [], 'context' => '', 'see' => !str_contains($c['ask'], trim((string)$s['last_message'])) && $this->asks($s)];
+        return $c + ['points' => [], 'context' => '', 'unlisted' => false, 'see' => !str_contains($c['ask'], trim((string)$s['last_message'])) && $this->asks($s)];
     }
 
     /** What there is to decide, as the agent wrote and sent it, for the button of the card; null when this session waits for nothing. @return ?array{text: string, before: string, files: list<array>} */
@@ -202,7 +202,7 @@ final class PlainAsk
             $i = min(count($p['said'] ?? []), count($asks) - 1); $n = count($asks); $options = [];
             foreach ($asks[$i]['options'] as $k => $o) $options[self::key($i, $k, $n)] = $o['say'];
             $rest = $i === 0 && !empty($p['rest']) ? ' ' . I18n::t($this->app, '(It settles the technical points itself.)') : ''; // what goes with the answer is said before it
-            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => $options && self::advisable(reset($options)) ? (string)array_key_first($options) : null, 'step' => $i + 1, 'of' => $n, 'own' => false, 'form' => $this->form(array_slice($asks, $i), $rest), 'points' => $asks[$i]['points'] ?? [], 'context' => $i === 0 ? $this->context($p) : ''];
+            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => $options && self::advisable(reset($options), $asks[$i]) ? (string)array_key_first($options) : null, 'step' => $i + 1, 'of' => $n, 'own' => false, 'form' => $this->form(array_slice($asks, $i), $rest), 'points' => $asks[$i]['points'] ?? [], 'context' => $i === 0 ? $this->context($p) : '', 'unlisted' => !empty($asks[$i]['unlisted'])];
         }
         $msg = (string)$s['last_message']; $options = TaliaQuestions::options($msg);
         $summary = $this->context($p ?? []);
@@ -288,7 +288,7 @@ final class PlainAsk
         if (count($asks) < 2 && empty($asks[0]['many']) && empty($asks[0]['shows'])) return null;
         $files = $this->app->agentFiles();
         return array_map(fn($a, $i) => ['ask' => $a['ask'] . ($i ? '' : $rest), 'many' => !empty($a['many']), 'options' => array_combine(array_slice(self::LETTERS, 0, count($a['options'])), array_column($a['options'], 'say')),
-            'recommended' => array_values(array_map(fn($k) => self::LETTERS[$k], array_filter(self::best($a), fn($k) => self::advisable($a['options'][$k]['say'])))),
+            'recommended' => array_values(array_map(fn($k) => self::LETTERS[$k], array_filter(self::best($a), fn($k) => self::advisable($a['options'][$k]['say'], $a)))),
             'points' => $a['points'] ?? [], 'shows' => array_values(array_filter(array_map($files->look(...), $a['shows'] ?? [])))], $asks, array_keys($asks));
     }
 
