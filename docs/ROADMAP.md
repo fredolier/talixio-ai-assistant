@@ -52,6 +52,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   (a model call each time); the news read aloud by Talia.
 - Done (1.305.0, `docs/design/gaps.md`): what was asked and cannot be done is noted, and a session prepares the improvement; « did it get my
   message? »; Talia's version on the phone; a pasted error or log.
+- Done (1.318.0): an improvement prepared in several repositories; the choice asked in Projects.
+- Left there: never tried with a real model or a real session; a « never merge » given when a session is opened, kept by the agent team itself (today the
+  assistant does not ask, and the session is told not to); installing the pieces in the right order once merged.
 - Left there: telling the person that something they once asked for is now possible, after the update that brings it; the model decides alone when to
   note, how often it forgets has not been measured; a phone's version is that of the last phone seen, not of each one.
 - Done (1.301.0): steering by a sentence, typed or said (`MissionTalk`), and *Speak* on the page.

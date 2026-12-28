@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.318.0 (2026-12-28)
+- **An improvement can go through several repositories.** What you ask may need the assistant and your agent team to change together. The first session
+  works in the first repository you chose; when it finds that another must change too, a session opens there, with what is needed. Projects shows each one.
+- **Choosing the repositories is asked where it matters**: in Projects, « What I cannot do yet » unfolds and lists those of your agent team, to tick. Or write
+  « prepare the improvements in my-assistant and fleet ». Before, it was a field to find in the settings, with a single name.
+- A session that stopped short can be tried again, there only. You still look at each improvement before it is merged.
+
 ## 1.317.0 (2026-12-28)
 - **Your agent team has its page: Agents → My team.** The first card says which version runs, which one is ready, and has **Update now**. It was in
   *To handle*, on a tab nobody looked for. Below: what is for you to decide, its agents, its missions; the rest is folded, one line each.

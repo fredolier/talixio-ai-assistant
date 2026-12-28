@@ -198,16 +198,20 @@ final class QuickAnswers
         return $this->say($this->app->taliaApp()->versionText());
     }
 
-    /** 1.305.0: « qu'est-ce que tu ne sais pas encore faire ? », « apprends à le faire »: that word opens the session, where one may be opened by it. */
+    /** 1.305.0: « qu'est-ce que tu ne sais pas encore faire ? », « apprends à le faire », « prépare les améliorations dans … »: that word opens the session, where one may be opened by it. */
     private function cannotYet(): ?string
     {
-        if (!$this->attended() || !$this->internal() || Privacy::$untrusted || ($ask = Gaps::parse($this->plain)) === null) return null;
-        if ($ask === 'list') { $this->heard(); $r = $this->app->gaps()->text(); return $this->say($r['say'], $r['meta']); }
-        $asked = $this->app->gaps()->lastAsked($this->space); // before this one is kept
+        if (!$this->attended() || !$this->internal() || Privacy::$untrusted) return null;
+        $ask = Gaps::parse($this->plain); $where = Gaps::parseWhere($this->plain); $gaps = $this->app->gaps();
+        if ($ask === null && $where === null) return null;
+        if ($ask === 'list') { $this->heard(); $r = $gaps->text(); return $this->say($r['say'], $r['meta']); }
+        $asked = $gaps->lastAsked($this->space); // before this one is kept
         $may = !$this->app->locked && (!$this->spoken || $this->app->voiceRules()->classOf('team_session_open', ['done' => '1']) === 'A');
         $this->heard();
-        try { return $this->say($this->app->gaps()->learn($asked, $this->space, $may)); }
-        catch (\InvalidArgumentException $e) { return $this->say(I18n::t($this->app, 'Noted. ') . $e->getMessage()); }
+        try {
+            if ($where === null) return $this->say($gaps->learn($asked, $this->space, $may));
+            return $this->say($may ? $gaps->choose($where) : I18n::t($this->app, 'Choose it in Projects, « What I cannot do yet », or write it to me: I do not change it by voice.'));
+        } catch (\InvalidArgumentException $e) { return $this->say(($where === null ? I18n::t($this->app, 'Noted. ') : '') . $e->getMessage()); }
     }
 
     private function told(array $r): string

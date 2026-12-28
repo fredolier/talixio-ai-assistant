@@ -243,8 +243,8 @@ $c = $goals->check($gid, 'https://demo.example/')['goal']; $posted = count($post
 check('installed: its session looks there, and is told to change nothing', str_contains($pending($sid), 'https://demo.example/') && str_contains($pending($sid), 'Change nothing') && $stages($c['id']) === '');
 $hub->wait('fleet', $sid, 'reply', (int)$hub->get("fleet:$sid")['seq'], 'fleet'); $says($sid, 'Seen: the export is there.'); $goals->tick(true);
 check('installed: what it saw ends it: nothing to review nor to merge', $goals->get($c['id'])['state'] === 'done' && count($posts()) === $posted && $pending($sid) === '');
-[$sid, $g] = $begin('gap'); $app->store->q("INSERT INTO gaps(created, updated, asked, missing, state, session) VALUES(1, 1, 'x', 'y', 'preparing', ?)", [$sid]);
-$says(substr((string)$g['reviewer'], 6), 'VERDICT: OK'); $goals->tick(true); $app->store->q('DELETE FROM gaps');
+[$sid, $g] = $begin('gap'); $app->store->q("INSERT INTO gap_work(gap, repository, session, at) VALUES(1, 'demo', ?, 1)", [$sid]);
+$says(substr((string)$g['reviewer'], 6), 'VERDICT: OK'); $goals->tick(true); $app->store->q('DELETE FROM gap_work');
 check('merge: an improvement of the assistant itself (1.305.0) waits for the person, even where merging is allowed', $goals->get((int)$g['id'])['state'] === 'done' && $pending($sid) === '');
 [$sid, $gid] = $reviewed('refused'); $merged($sid, 'merge_refused', [], 'the check « tests » failed');
 check('merge: refused, it ends and says why', $goals->get($gid)['state'] === 'done' && str_contains($note(), 'the check « tests » failed') && $stages($gid) === 'done,done,bad');
