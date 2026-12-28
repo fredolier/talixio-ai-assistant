@@ -1,14 +1,15 @@
 # Agents
 
 **Agents** (menu, *Delegate*; on a phone, in *More*) holds what your agents run on. What they are doing is followed in **Projects**.
-Since 1.287.0 it takes the place of *Pilotage*, with three pages:
-- **Sessions and machines**: the coding sessions, your machines, your repositories, the developments of your agent team.
+Since 1.287.0 it takes the place of *Pilotage*, with four pages:
+- **Sessions**: the coding sessions, your machines, your repositories, the developments of your agent team.
+- **My team**: your agent team, its version and its update, once one is connected. See *My agent team*.
 - **Rights**: what the agents may do alone. See *Agents' rights*.
 - **Roles**: the specialised assistants the director works with.
 
 Where the rest went: the objectives and the missions are in **Projects**; the counts of the knowledge base are in **Files**.
 
-## Sessions and machines
+## Sessions
 This page is a live board of the coding agents working on your machines (Claude Code today). Each session
 reports to it **by itself**, through a small hook script: what you typed in it, its last message **word for word**,
 the permissions it asks for, when it ends. No model relays or rewrites anything, and the times shown are the real ones.

@@ -48,7 +48,7 @@ function homeWaiting() {
 function homeAgents() {
   const out = (HM.ag?.sessions || []).filter(s => s.column === 'working').map(s => ({ name: abTitle(s), doing: plClip(s.doing || s.last_message, 140), at: s.updated, where: s.machine, open: () => inboxOpenAgent(s.id) }));
   for (const j of HM.d?.jobs || []) out.push({ name: j.title, queued: j.status === 'queued', doing: '', at: j.started || j.created, where: t('Mission'), open: () => pjGo('job-' + j.id) });
-  for (const a of HM.team?.agents || []) if (a.status === 'working') out.push({ name: a.name, doing: a.role, at: Date.now() / 1000 - (a.silent_s || 0), where: t('My agent team'), open: () => { location.hash = '#inbox'; setTimeout(() => $('#inbox-tab-team')?.click(), 0); } });
+  for (const a of HM.team?.agents || []) if (a.status === 'working') out.push({ name: a.name, doing: a.role, at: Date.now() / 1000 - (a.silent_s || 0), where: t('My agent team'), open: () => { location.hash = '#agents/team'; } });
   return out;
 }
 /** Draws a part of the page, only if what it shows changed. */

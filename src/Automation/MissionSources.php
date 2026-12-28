@@ -163,7 +163,7 @@ final class MissionSources
         return array_values(array_map(fn($o) => $this->mission('team', $o['id'], (string)($o['objective'] ?? ''), ($o['phase'] ?? '') === 'approval' ? 'needs_you' : (string)(empty($o['told']) ? 'running' : ($o['state'] ?? 'achieved')),
             ['space' => (int)($o['space'] ?? 0), 'started' => (int)$o['created'], 'ended' => empty($o['told']) || ($o['phase'] ?? '') === 'approval' ? 0 : (int)($o['ended'] ?? $o['created']), 'at' => (int)($o['ended'] ?? $o['created']),
                 'note' => ($o['phase'] ?? '') === 'approval' ? $this->t('A team is proposed. Once you approve it, the work starts by itself.') : '', 'documents' => $this->files($o['id']),
-                'agent' => $this->t('My agent team'), 'link' => '#inbox', 'can' => ['stop' => empty($o['told'])]]), $list));
+                'agent' => $this->t('My agent team'), 'link' => '#agents/team', 'can' => ['stop' => empty($o['told'])]]), $list));
     }
 
     /** The visibility objective: its publications are its steps. It has no end. */

@@ -28,7 +28,7 @@ Depuis la 1.88.0, c'est la seule : il n'y a plus d'autre interface à choisir, n
 La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit où en sont les choses d'un coup d'œil :
 
 - **En attente de vous** : les trois demandes les plus anciennes, que vous validez ou refusez sur place, et le nombre des autres.
-- **Vos agents en direct** : tous les agents au travail (sessions de code, missions de l'assistant, mon équipe d'agents)
+- **Vos agents en direct** : tous les agents au travail (sessions de code, missions de l'assistant, ma flotte d'agents)
   et ce qu'ils font. Touchez-en un pour l'ouvrir. La page se relit toutes les 20 secondes.
 - **Votre journée** : les tâches en retard, les rendez-vous et les tâches du jour. Un rond coche la tâche ; *Annuler* la remet.
 - **Les chiffres du jour** : tâches faites, agents au travail, part du forfait Claude, dépense du jour, fichiers modifiés
@@ -192,9 +192,9 @@ La page *Aujourd'hui*, en tête du menu (dans *Plus* sur un téléphone), dit o�
 ## Agents
 Depuis la 1.287.0, **Agents** remplace *Pilotage* (voir *Agents*).
 
-- **Une seule barre :** le titre et les trois pages côte à côte : **Sessions et machines**, **Droits**, **Rôles**. La page affichée est
+- **Une seule barre :** le titre et les pages côte à côte : **Sessions**, **Ma flotte**, **Droits**, **Rôles**. La page affichée est
   soulignée.
-- **Sessions et machines :** la barre d'outils garde **Nouvelle session**, **Objectifs** et **Connecter une machine** ;
+- **Sessions :** la barre d'outils garde **Nouvelle session**, **Objectifs** et **Connecter une machine** ;
   **Autonomie**, **Ce que je sais**, **Me notifier** et **Autorisations** se trouvent dans le menu de réglages,
   derrière le bouton à curseurs à droite (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche
   (vous attendent, au travail, calmes), et celle que vous ouvrez s'affiche à côté de la liste ;

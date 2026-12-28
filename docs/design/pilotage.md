@@ -2,14 +2,16 @@
 
 ## Since 1.287.0
 **Projects** is where what the agents do is followed and steered (`projects.md`). What they run on is **Agents**, one entry of
-*Delegate*, three pages under one bar (`.ag-top`, the page shown marked by `agMark`):
+*Delegate*, four pages under one bar (`.ag-top`, the page shown marked by `agMark`):
 
 | Address | View | Loader |
 |---|---|---|
 | `#agents` | `#view-agents`, `[data-ppanel=agents]`: the board, then the developments of the agent team | `loadAgentsPage` → `pilotAgents`, `pilotDevelopments` |
+| `#agents/team` (1.317.0) | `#view-agents`, `[data-ppanel=team]`: my agent team, its tab shown once connected | `loadAgentsPage` → `teamPage` (`406-agent-team.js`), `teamUpdateLoad` |
 | `#rules` | `#view-rules` (`agent-rules.md`) | `loadRules` |
 | `#agents/roles` | `#view-agents`, `[data-ppanel=roles]` | `loadAgentsPage` → `pilotRoles` |
 
+- `#inbox/team` is sent on to `#agents/team`. *To handle* keeps what waits only: the team's commands, and a line for the files it asks to read.
 - `#pilotage` is sent on to `#agents` by `route()`: notices already sent and bookmarks.
 - Gone: the Objectives tab (its three lists are in Projects; the directives' priority and workers in `#jobs`) and the Knowledge base
   tab, with `GET /api/library/kb` (Files shows the same).

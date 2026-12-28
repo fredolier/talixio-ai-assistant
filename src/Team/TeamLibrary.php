@@ -13,7 +13,7 @@ namespace Talixio;
  * - Every read is counted for the person (Settings shows the last one), and a wrong token is refused in constant time.
  *
  * 1.200.0 (PRD J3-4, the assistant's read gate for Fleet): besides that one token, a table of grants made by the person
- * (To handle → My agent team): one token per agent or role of the team, each with its own folders and its mode: « read »
+ * (Agents → My team): one token per agent or role of the team, each with its own folders and its mode: « read »
  * (served at once) or « ask » (each file the agent has not read yet waits for the person's yes, which holds 7 days). Each
  * request is journaled (who, what, how many results, served, refused or waiting) and a grant is revoked in one click.
  * The Internal-only rule holds for every grant: a Confidential or Secret space stays out even when a grant names it.
@@ -126,7 +126,7 @@ final class TeamLibrary
         $id = $this->journal($g, 'file', $path, $file, 0, 'pending');
         try {
             $this->app->notifier()->notify(I18n::t($this->app, 'My agent team asks to read a file'),
-                I18n::t($this->app, '{agent} asks to read {path}. Answer in To handle → My agent team.', ['agent' => $g['name'], 'path' => $path]), type: 'approval');
+                I18n::t($this->app, '{agent} asks to read {path}. Answer in Agents → My team.', ['agent' => $g['name'], 'path' => $path]), type: 'approval', url: '#agents/team');
         } catch (\Throwable $e) { Log::info('team library: notice failed: ' . $e->getMessage()); }
         return [202, ['pending' => $id, 'message' => 'asked the person: ask again after their answer']];
     }
@@ -141,7 +141,7 @@ final class TeamLibrary
         return $id;
     }
 
-    // ---------- the person's side (To handle → My agent team) ----------
+    // ---------- the person's side (Agents → My team) ----------
 
     /** A new grant: its token is returned once, only its hash is kept. */
     public function grant(string $name, string $folders, string $mode): array

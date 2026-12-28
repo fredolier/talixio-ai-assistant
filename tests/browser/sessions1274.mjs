@@ -32,7 +32,7 @@ export default async ({ browser, base, check, root, data }) => {
 await p.waitForSelector(`[data-ab="${ID}"]`, { timeout: 8000 }); await idle(p);
 
     const card = await p.innerText(`[data-ab="${ID}"]`);
-    check('sessions 1.274: the card says for how long it works, and the team once', /au travail depuis 4 min/.test(card) && /équipe d'agents/.test(card) && !/fleet/.test(card), card);
+    check('sessions 1.274: the card says for how long it works, and the team once', /au travail depuis 4 min/.test(card) && /flotte d'agents/.test(card) && !/fleet/.test(card), card);
     check('sessions 1.274: a session long over is folded, and unfolds', await p.isHidden(`[data-ab="${OLD}"]`) && await p.isVisible('#ab-cols .ab-old summary'));
     await snap('liste');
     await p.click('#ab-cols .ab-old summary'); await refresh(); php(`$h->touch();`); await refresh();

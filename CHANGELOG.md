@@ -3,10 +3,19 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.316.1 (2026-12-28)
+## 1.317.1 (2026-12-28)
 - **Talia for Windows hears you again when she also listens for her name.** On some PCs she could not use the microphone as soon as you clicked
   her light: her own wait for « Talia » still held it. She now lets it go first, and takes the microphone by the way that worked before.
 - **She says why the microphone does not open**: none found, not allowed by Windows, or kept by another program, with a button to the right page of Windows' settings.
+
+## 1.317.0 (2026-12-28)
+- **Your agent team has its page: Agents → My team.** The first card says which version runs, which one is ready, and has **Update now**. It was in
+  *To handle*, on a tab nobody looked for. Below: what is for you to decide, its agents, its missions; the rest is folded, one line each.
+- The update is also reached from *Settings → System → Updates*, from Search (Ctrl K), and from a line above the board of sessions. The tab
+  carries a number when a version is out.
+- *To handle* only holds what waits for you. Its tab for the team shows when the team asks something.
+- In French the interface now says « ma flotte d'agents » everywhere, the word people use.
+- *Connect a machine* no longer opens by itself over the page on a phone, nor for who already has an agent team.
 
 ## 1.316.0 (2026-12-28)
 - **A question shows what there is to decide.** « Do you approve the whole list? » came without the list. Its points are now under the question, in

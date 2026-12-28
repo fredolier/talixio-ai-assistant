@@ -312,7 +312,7 @@ async function abRefresh() {
     } }
   abCosts(d.costs);
   abTeam();
-  if (!AB.sessions.length && !AB.offered && AB.pane !== 'ab-setup') { AB.offered = true; abTool('ab-setup', abSetupLoad); }
+  abOffer();
   abRender();
   if (AB.sel && AB.pane === 'ab-detail') abOpen(AB.sel, true);
   else if (AB.pane === 'ab-empty' || !AB.pane) abPane(AB.pane || 'ab-empty');
@@ -335,40 +335,36 @@ function abCosts(c) {
     </tbody></table></div>`;
 }
 /**
- * 1.208.0 (PRD J3-2): my agent team on the board, once it is connected (Settings → My agent team): its agents with their
- * state, today's tokens, the missions open and what waits for you, read at most once a minute. Answering stays in
- * Inbox → My agent team, where each command is shown in full.
+ * 1.208.0 (PRD J3-2), 1.317.0: my agent team, once connected (Settings → My agent team): its tab, with a mark when it wants
+ * something, and one line above the board that opens its page. The version comes from 491-team-update.js.
  */
-const AB_TEAM_STATE = { working: 'Working', idle: 'Idle', starting: 'Starting', suspended: 'Suspended', disconnected: 'Not answering', stopped: 'Stopped' };
 function abTeam(now) {
   if (!now && Date.now() - (AB.teamAt || 0) < 60000) return;
   AB.teamAt = Date.now();
-  api('api/team/overview').then(abTeamRender).catch(e => abTeamRender({ configured: true, error: e.message }));
+  api('api/team/overview').then(d => { abTeamRender(d); if (d.configured && !d.error) teamUpdateLoad(); }).catch(e => abTeamRender({ configured: true, error: e.message }));
+}
+/** Nothing on the board yet: how to connect a machine is offered once. Not to who has an agent team, nor on a phone, where it covers the page. */
+function abOffer() {
+  if (AB.sessions.length || AB.offered || AB.rev < 0 || AB.pane === 'ab-setup' || !AB.team || AB.team.configured || !abVisible() || pjPhone.matches) return;
+  AB.offered = true; abTool('ab-setup', abSetupLoad);
 }
 function abTeamRender(d) {
   const box = $('#ab-team'); if (!box) return;
+  if (d) { AB.team = d; abOffer(); } else d = AB.team || { configured: false };
+  for (const el of document.querySelectorAll('.ag-team-tab')) el.hidden = !d.configured && location.hash !== '#agents/team';
   box.hidden = $('#ab-repos-btn').hidden = $('#ab-signs-btn').hidden = !d.configured; if (box.hidden) return;
-  const nf = x => Number(x).toLocaleString(LOCALE), ags = d.agents || [];
+  const nf = x => Number(x).toLocaleString(LOCALE), next = teamUpdateNews();
+  for (const el of document.querySelectorAll('.ag-team-news')) { const n = (d.waiting || 0) + (next ? 1 : 0); el.hidden = !n; el.textContent = n || ''; }
   const bits = d.error ? [t('not reachable')] : [
-    pN('1 agent', '{n} agents', ags.length + (d.more || 0)),
+    pN('1 agent', '{n} agents', (d.agents || []).length + (d.more || 0)),
     d.working ? pN('1 working', '{n} working', d.working) : '',
     d.gone ? pN('1 not answering', '{n} not answering', d.gone) : '',
     d.tokens_today != null ? t('{n} tokens today', { n: nf(d.tokens_today) }) : '',
     d.missions_open ? pN('1 mission open', '{n} missions open', d.missions_open) : '',
     d.waiting ? pN('1 waits for you', '{n} wait for you', d.waiting) : ''].filter(Boolean);
-  $('#ab-team-sum').textContent = t('My agent team') + ' · ' + bits.join(' · ');
+  $('#ab-team-sum').textContent = bits.join(' · ');
+  $('#ab-team-news').textContent = next ? t('Version {v} to install', { v: next }) : ''; $('#ab-team-news').hidden = !next;
   box.classList.toggle('warn', !!(d.error || d.waiting || d.gone));
-  const silent = s => s >= 3600 ? t('silent {n} h', { n: Math.floor(s / 3600) }) : s >= 120 ? t('silent {n} min', { n: Math.floor(s / 60) }) : '';
-  $('#ab-team-body').innerHTML = (d.error ? `<p class="muted small no-i18n" role="status">${esc(d.error)}</p>` : '')
-    + (ags.length ? `<ul class="ab-team-list">${ags.map(a => `<li style="--depth:${Math.min(6, a.depth)}"><span class="ab-team-dot s-${esc(a.status)}" aria-hidden="true"></span>
-      <b class="no-i18n">${esc(a.name)}</b> <span class="muted small no-i18n">${esc(a.role)}</span>
-      <span class="small">${esc(t(AB_TEAM_STATE[a.status] || a.status))}</span>
-      <span class="muted small">${esc([t('{n} tokens', { n: nf(a.tokens) }), silent(a.silent_s), a.errors ? pN('1 error', '{n} errors', a.errors) : ''].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`
-      : d.error ? '' : `<p class="muted small">${esc(t('The master has no agent running.'))}</p>`)
-    + (d.more ? `<p class="muted small">${esc(t('And {n} more.', { n: d.more }))}</p>` : '')
-    + `<button type="button" class="btn btn-quiet small" data-ab-team-open>${esc(t('Open my agent team'))}</button>`;
-  const b = box.querySelector('[data-ab-team-open]');
-  b.onclick = () => { location.hash = '#inbox'; setTimeout(() => $('#inbox-tab-team')?.click(), 0); };
 }
 async function abSetupLoad() {
   try { const r = await api('api/agents/setup'); $('#ab-snippet').textContent = JSON.stringify(r.settings, null, 2); await abTokens(); } catch (e) { toast(e.message); }

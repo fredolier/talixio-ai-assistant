@@ -1,15 +1,16 @@
-// Agents: its pages (sessions and machines, rights, roles), the agents' autonomy.
+// Agents: its pages (sessions, my team, rights, roles), the agents' autonomy.
 
 // ---- Agents (1.287.0, docs/design/pilotage.md): what the agents run on; what they do is followed in Projects ----
-/** The bar of the three pages says which one is shown: #agents, #agents/roles, #rules. */
+/** The bar of the four pages says which one is shown: #agents, #agents/team, #agents/roles, #rules. */
 function agMark(page) {
   for (const a of document.querySelectorAll('.ag-tabs a')) if (a.dataset.ag === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  abTeam();
 }
 async function loadAgentsPage() {
-  const page = location.hash.split('/')[1] === 'roles' ? 'roles' : 'agents';
+  const sub = location.hash.split('/')[1], page = ['roles', 'team'].includes(sub) ? sub : 'agents';
   agMark(page);
   for (const p of document.querySelectorAll('#view-agents .pilot-panel')) p.hidden = p.dataset.ppanel !== page;
-  await (page === 'roles' ? pilotRoles() : pilotAgents());
+  await (page === 'roles' ? pilotRoles() : page === 'team' ? teamPage() : pilotAgents());
 }
 function pilotAgo(ts) {
   if (!ts) return t('never');

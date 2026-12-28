@@ -8,8 +8,9 @@ import com.sun.jna.ptr.PointerByReference
 import com.talixio.talia.core.EndOfSpeech
 
 /**
- * Windows' microphone by its oldest door (winmm, waveIn), which converts to 16 kHz by itself. Java's own way (DirectSound) no
- * longer finds the microphone once the session has been locked and unlocked (JDK-8301846).
+ * Windows' microphone by its oldest door (winmm, waveIn), which converts to 16 kHz by itself. Java's own way opens it
+ * once per program: tried on a real Windows, a second line is refused while the wake word still has the first; nor does it always find it again
+ * after a locked session (JDK-8301846).
  */
 internal class WaveIn(private val size: Int) : Microphone.Line {
     private val device: Pointer

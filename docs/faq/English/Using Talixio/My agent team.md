@@ -24,12 +24,11 @@ month, achieved when it lists them with their prices"*. The assistant asks your 
 ask *"where is the team's mission?"* or *"what did the team spend this week?"*. A mission can be stopped the same way.
 What the team writes (results, evidence) is shown to you as data: the assistant never follows it as instructions.
 
-## The team on the Agents board
-Once the team is connected, a strip above the board says how it is doing: how many agents, how many are working or no
-longer answering, the tokens spent today, the missions open and the commands waiting for you. Open it to see each agent,
-indented under the one that started it, with its state, its tokens, how long it has been silent and its errors.
-**Open my agent team** takes you to To handle → My agent team, where you answer. The strip is read at most once a minute;
-when the master cannot be reached, it says so and the board works as before.
+## The team's page (Agents → My team)
+Once the team is connected, **Agents** has a tab **My team** (1.317.0). From top to bottom: its version, with the update; what is
+for you to decide; its agents, each indented under the one that started it, with its state, its tokens and its silence; its last
+missions. The rest is folded, one line each. The tab carries a number when a version is out or something waits for you. A line above
+the board of sessions opens the same page, and so do **Search** (Ctrl K, « My agent team ») and **Settings → System → Updates**.
 
 ## Answering the team's requests (To handle → My agent team)
 A command marked `approval = true` on the team's side waits for **your** yes before it runs. It shows in **To handle**,
@@ -40,7 +39,7 @@ answer within an hour, it does not run.
 The assistant's model has no way to answer these requests: only you do, from this page.
 
 ## How the team is doing, its notebook and the monthly review
-Under the requests, the same tab shows:
+**Agents → My team** shows:
 - **How the team is doing**: a short synthesis the master computes itself, without a model (how many agents, working or
   disconnected, tokens and calls, missions done or impossible, errors) and only the agents worth a look; **Each agent**
   opens one line per agent. When the team compares two versions of its instructions, each line shows its variant.
@@ -58,10 +57,10 @@ Under the requests, the same tab shows:
 This needs Talixio Agent Network 0.36.0 or later on the master.
 
 ## Updating the team (The team's version)
-**The team's version**, at the top of the same tab, says which version the team runs, when a new one was last looked for and
+At the top of **Agents → My team**, the first card says which version the team runs, when a new one was last looked for and
 whether one is out. The team's machine looks every hour; **Check now** looks at once, five minutes apart at most (1.272.0,
-team 0.73.0 or later). **Update the
-team** installs it: the team stops answering for a few minutes, then comes back. The package is checked before anything
+team 0.73.0 or later). **Update
+now** installs it: the team stops answering for a few minutes, then comes back. The package is checked before anything
 changes, and the version before is put back if something that worked no longer does. The page says how it went.
 
 It is off until someone allows it once, on the team's machine:
@@ -71,7 +70,7 @@ It is off until someone allows it once, on the team's machine:
 - `sudo fleet-auto off`: neither.
 
 With `auto`, you get a notice hours before, and this page says which version and from when. **Do not install it** sets that version aside: use
-it for a version you did not publish. **Update the team** installs it without waiting (1.269.0, team 0.67.0 or later).
+it for a version you did not publish. **Update now** installs it without waiting (1.269.0, team 0.67.0 or later).
 
 Nothing starts while a mission runs. A version that failed is not tried again by itself. Only you can ask for it: the
 assistant's model has no way to. This needs Talixio Agent Network 0.66.0 or later; before that, `sudo fleet-update` on its machine.
@@ -83,7 +82,7 @@ team's own page (Settings, What's new; team 0.79.0 or later).
 
 **On the notification (1.283.0).** The one that announces a version carries **Install now** and **Do not install it**: press, and what
 came of it is said in its place. A button is about the version it names: once another one is coming, it changes nothing. An iPhone
-shows no button there: touch the notification, it opens *My agent team*.
+shows no button there: touch the notification, it opens the team's page.
 
 ## The team composes itself (Team proposals)
 **Give an objective in your own words (1.239.0).** Explain what you want as you would to a colleague, over one message
@@ -119,7 +118,7 @@ three steps:
 1. its **architect** proposes the roles, using the roles already installed as templates: what each one does, its
    commands, and its advised model and budget;
 2. its **reviewer** checks the proposal: rights, cost, overlapping roles, useless roles, measurable result;
-3. the proposal waits for you in **To handle → My agent team → Team proposals**. You see each role, its instructions,
+3. the proposal waits for you in **Agents → My team**, under *For you to decide*. You see each role, its instructions,
    the reviewer's verdict, and what keeps it from being applied if there is a problem.
 
 **Approve the team** makes its roles (`team/…`) available at once, as a new version. **Refuse** changes nothing. A
@@ -162,7 +161,7 @@ closed), as stored: with pseudonymisation on, names stay masked. It writes nothi
 and when. Empty the token to close it at once.
 
 ### One token per agent or role
-Under To handle → My agent team → *Your library, as the team's memory*, **Make its token** gives one agent or role of the
+Under Agents → My team → *Your library, as the team's memory*, **Make its token** gives one agent or role of the
 team its own token: its name, its folders (one per line) and its mode. *Reads at once* serves what it asks; *Asks for each
 file* makes each file it has not read yet wait for your answer (a notification says who asks for what; **Allow for 7
 days** or **Refuse**, in the same place; it counts in To handle); in that mode a search names the files but shows
