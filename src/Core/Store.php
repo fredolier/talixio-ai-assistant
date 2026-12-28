@@ -144,6 +144,10 @@ final class Store
         // 1.305.0: what the assistant was asked and could not do (Gaps)
         $this->db->exec("CREATE TABLE IF NOT EXISTS gaps(id INTEGER PRIMARY KEY, created INTEGER NOT NULL, updated INTEGER NOT NULL, asked TEXT NOT NULL, missing TEXT NOT NULL, times INTEGER NOT NULL DEFAULT 1,
             clean INTEGER NOT NULL DEFAULT 0, secret INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'noted', session TEXT NOT NULL DEFAULT '', why TEXT NOT NULL DEFAULT '', space INTEGER NOT NULL DEFAULT 0)");
+        // 1.318.0: the sessions that prepare one, by repository; gaps.session (1.305.0) held the only one
+        $this->db->exec('CREATE TABLE IF NOT EXISTS gap_work(id INTEGER PRIMARY KEY, gap INTEGER NOT NULL, repository TEXT NOT NULL, session TEXT NOT NULL, at INTEGER NOT NULL,
+            origin TEXT NOT NULL DEFAULT \'\', needs TEXT NOT NULL DEFAULT \'\')'); // origin: the repository whose session asked for this one, and what it needs
+        $this->db->exec("INSERT INTO gap_work(gap, repository, session, at) SELECT id, '', session, updated FROM gaps WHERE session != '' AND id NOT IN (SELECT gap FROM gap_work)");
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_space ON messages(space, id)');
         $this->automationRuns();
         $this->addColumn('summaries', 'level', 'INTEGER NOT NULL DEFAULT 1'); // 1 stretch, 2 week, 3 month

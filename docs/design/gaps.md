@@ -8,8 +8,14 @@ The person should not have to ask elsewhere for what their assistant lacks. A re
 - **« Clean »**: noted by the person's hand, with no one else's words read in the turn, at the Internal level. Only a clean request can start
   by itself. The others are shown with what was missing, and wait for a touch.
 - **Preparing** (`Gaps::prepare`) opens a session of the agent team on the repository the person chose, with an objective when they can be followed. Its
-  task fences the request, forbids widening a right, and forbids any of the person's words, names or machines in what it writes: the
+  task labels the request as the person's words or data, forbids widening a right, and forbids any of the person's words, names or machines in what it writes: the
   repository may be public. A session merges, installs and deploys no more than any other: its rules are the agent team's.
+- **Several repositories** (1.318.0). The person chooses them once, in Projects or by a typed sentence (`choose`, whole names only). The session of the first
+  one is told of the others; an `ALSO <repository>: …` line in its answer opens one there (`Gaps::spread`), once for a want, only among those chosen, never for
+  a confidential or dropped one. That line is an agent's word: it goes on one line, labelled as data. The touch on « Prepare it » covers these sessions.
+  `gap_work` keeps every session, so that none of them merges by itself, even once replaced.
+  A want is read again before each opening: taken off meanwhile, nothing more leaves. With « by itself » on, these sessions count in the five a week.
+  A session that stopped short and is still open is given its objective again; otherwise a new one gets the whole task, with what the first one said.
 - **By itself** is off by default (`TALIXIO_IMPROVE_AUTO`): one at a time, five a week, six hours after a session that would not open. One whose session
   failed or was stopped is not tried again alone.
 - **By a sentence** (`Gaps::parse`): « learn to do it » after a request. Typed, it opens the session: the words are the approval. Said aloud, only

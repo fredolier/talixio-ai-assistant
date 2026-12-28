@@ -29,8 +29,8 @@ foreach (['TALIXIO_FEATURES_WITHHELD', 'TALIXIO_IMPROVE_REPOSITORY', 'TALIXIO_IM
 $app = App::fromEnv(); $c = $app->cfg; $c->notify = []; $st = $app->store; $gaps = $app->gaps();
 $posts = fn() => array_values(array_filter(array_map(fn($l) => json_decode($l, true), array_filter(explode("\n", (string)file_get_contents($log)))), fn($r) => $r['method'] === 'POST'));
 file_put_contents("$log.sessions", json_encode(['sessions' => [], 'projects' => [['name' => 'demo', 'rules' => ['companion', 'pr=draft']], ['name' => 'closed', 'rules' => []]]]));
-$say = function (string $t, bool $aloud = false, int $space = 0, string $channel = 'web') use ($app): string { Privacy::$untrusted = false; return $app->agent()->chat($channel, ($aloud ? Agent::SPOKEN . ' ' : '') . $t, space: $space); };
-$tool = function (string $missing, bool $untrusted = false) use ($app): string { Privacy::$untrusted = $untrusted; $r = $app->tools->run('gap_note', ['missing' => $missing]); Privacy::$untrusted = false; return $r; };
+$say = function (string $t, bool $aloud = false, int $space = 0, string $channel = 'web') use (&$app): string { Privacy::$untrusted = false; return $app->agent()->chat($channel, ($aloud ? Agent::SPOKEN . ' ' : '') . $t, space: $space); };
+$tool = function (string $missing, bool $untrusted = false) use (&$app): string { Privacy::$untrusted = $untrusted; $r = $app->tools->run('gap_note', ['missing' => $missing]); Privacy::$untrusted = false; return $r; };
 
 // ---- noted ----
 check('gaps: the tool only writes in its own list: no approval, offered every time', in_array('gap_note', array_column($app->tools->focus('printer')->schemas(), 'name'), true) && in_array('gap_note', Tools::READS, true));
@@ -50,23 +50,23 @@ check('gaps: read by a sentence', str_contains($r, '2 things') && str_contains($
 // ---- prepared ----
 $first = $all[0]['id']; $refused = function (callable $f): string { try { $f(); return ''; } catch (InvalidArgumentException $e) { return $e->getMessage(); } };
 check('gaps: no repository chosen, no session', str_contains($refused(fn() => $gaps->act($first, 'prepare')), 'Choose first') && !$gaps->tick() && $posts() === []);
-$c->improveRepository = 'closed'; $r = $refused(fn() => $gaps->act($first, 'prepare'));
+$c->improveRepositories = ['closed']; $r = $refused(fn() => $gaps->act($first, 'prepare'));
 check('gaps: a repository not open to the team is refused, and it stays noted', $r !== '' && $posts() === [] && $gaps->get($first)['state'] === 'noted', $r);
-$c->improveRepository = 'demo';
+$c->improveRepositories = ['demo'];
 check('gaps: nothing starts by itself unless turned on', !$gaps->tick() && $posts() === []);
-$c->improveAuto = true; $c->improveRepository = 'closed';
+$c->improveAuto = true; $c->improveRepositories = ['closed'];
 check('gaps: a session that would not open is said, and tried again hours later only', !$gaps->tick() && $gaps->get($first)['why'] !== '' && (int)$st->get('gaps.failed', '0') > 0);
-$c->improveRepository = 'demo'; check('gaps: not before', !$gaps->tick(time() + 3600));
+$c->improveRepositories = ['demo']; check('gaps: not before', !$gaps->tick(time() + 3600));
 $ok = $gaps->tick(time() + 7 * 3600); $body = json_decode($posts()[0]['body'] ?? '{}', true);
 check('gaps: by itself, the clean one, on the repository chosen', $ok && count($posts()) === 1 && $body['project'] === 'demo' && $body['name'] === "improve-$first" && str_contains($body['task'], 'Imprime la page') && str_contains($body['task'], 'may be public') && $gaps->get($first)['state'] === 'preparing', json_encode($body));
 check('gaps: one at a time, twice is refused', !$gaps->tick(time() + 8 * 3600) && str_contains($refused(fn() => $gaps->act($first, 'prepare')), 'already'));
-$goal = function (string $state) use ($st, $first): void { $s = $st->q('SELECT session FROM gaps WHERE id = ?', [$first])->fetchColumn(); $st->q('DELETE FROM agent_goals WHERE session = ?', ["fleet:$s"]);
+$goal = function (string $state) use ($st, $first): void { $s = $st->q('SELECT session FROM gap_work WHERE gap = ? ORDER BY id DESC', [$first])->fetchColumn(); $st->q('DELETE FROM agent_goals WHERE session = ?', ["fleet:$s"]);
     $st->q("INSERT INTO agent_goals(machine, cwd, title, prompt, checks, state, runs, result, ask, session, created, updated) VALUES('', '', 'x', 'p', '[]', ?, 1, '[]', '', ?, 1, 1)", [$state, "fleet:$s"]); };
-$goal('done'); check('gaps: its objective reached, it is ready to look at', $gaps->get($first)['state'] === 'ready' && str_starts_with($gaps->get($first)['mission'], 'goal-'));
+$goal('done'); check('gaps: its objective reached, it is ready to look at', $gaps->get($first)['state'] === 'ready' && str_starts_with($gaps->get($first)['works'][0]['mission'], 'goal-'));
 check('gaps: the one that is not clean never starts by itself', !$gaps->tick(time() + 9 * 3600) && count($posts()) === 1);
 $goal('failed'); check('gaps: a failed one is noted again, for the person to say', $gaps->get($first)['state'] === 'noted' && !$gaps->tick(time() + 9 * 3600));
 $goal('done');
-$st->q('DELETE FROM agent_goals'); $st->q('UPDATE gaps SET updated = ? WHERE id = ?', [time() - 90000, $first]);
+$st->q('DELETE FROM agent_goals'); $st->q('UPDATE gap_work SET at = ? WHERE gap = ?', [time() - 90000, $first]);
 check('gaps: without an objective, its work is to be looked at after a day', $gaps->get($first)['state'] === 'ready');
 $st->set('gaps.started', json_encode(array_fill(0, 5, time()))); $say('Range mon garage'); $tool('a robot with arms');
 check('gaps: five a week', !$gaps->tick(time() + 10 * 3600)); $st->set('gaps.started', '[]');
@@ -101,7 +101,62 @@ check('gaps: the session does not ask for its merge', str_contains($posts()[$n][
 $c->improveAuto = true; $st->set('gaps.failed', '0'); $st->set('gaps.started', '[]');
 for ($i = 0; $i < 31; $i++) $st->q("INSERT INTO gaps(created, updated, asked, missing, times, clean) VALUES(1, ?, ?, 'x', 9, 1)", [time(), "wish $i"]);
 check('gaps: one being prepared is seen behind a long list', count($gaps->all()) === 30 && !in_array('preparing', array_column($gaps->all(), 'state'), true) && !$gaps->tick());
-putenv('TALIXIO_FEATURES_WITHHELD=team'); check('gaps: without an agent team, only noted', $gaps->repository() === '' && !$gaps->auto()); putenv('TALIXIO_FEATURES_WITHHELD');
+$c->improveAuto = false;
+
+// ---- several repositories (1.318.0) ----
+file_put_contents("$log.sessions", json_encode(['sessions' => [], 'projects' => [['name' => 'my-assistant', 'rules' => ['companion']], ['name' => 'fleet', 'rules' => ['companion']], ['name' => 'infra', 'rules' => ['companion']], ['name' => 'closed', 'rules' => []]]]));
+$app = App::fromEnv(); $c = $app->cfg; $c->notify = []; $st = $app->store; $gaps = $app->gaps(); $app->channel = 'web'; $st->q("UPDATE gaps SET state = 'dropped'");
+check('gaps: what can be chosen, the assistant\'s own proposed', $gaps->choices()['choices'] === [['name' => 'my-assistant', 'chosen' => true], ['name' => 'fleet', 'chosen' => false], ['name' => 'infra', 'chosen' => false]], json_encode($gaps->choices()));
+foreach (['prépare les améliorations dans my-assistant et fleet' => ['my-assistant', 'fleet'], 'Talia, prépare mes améliorations' => null, 'prepare the improvements in a, b and c' => ['a', 'b', 'c'], 'prépare les améliorations du contrat' => null] as $said => $want) check("gaps: where, « $said »", Gaps::parseWhere($said) === $want, json_encode(Gaps::parseWhere($said)));
+$c->improveRepositories = [];
+$r = $say('prépare les améliorations dans my-assistant et fleet', true); check('gaps: not chosen by voice', $c->improveRepositories === [], $r);
+$r = $say('prépare les améliorations dans my-assistant et closed'); check('gaps: a closed one is refused, nothing is changed', $c->improveRepositories === [], $r);
+$r = $say('prépare les améliorations dans my-assistant et flet'); check('gaps: a name nearly right is not guessed', $c->improveRepositories === [] && str_contains($r, 'whole name'), $r);
+$r = $say('prépare les améliorations dans my-assistant et fleet'); check('gaps: chosen by a sentence, and kept', $c->improveRepositories === ['my-assistant', 'fleet'] && App::fromEnv()->cfg->improveRepositories === ['my-assistant', 'fleet'], $r);
+$n = count($posts()); $say('Répare mon service depuis sa copie'); $say('apprends à le faire'); $body = json_decode($posts()[$n]['body'], true);
+$w = $st->q('SELECT * FROM gap_work ORDER BY id DESC LIMIT 1')->fetch(); $id = (int)$w['gap'];
+check('gaps: the first repository first, told of the others', $body['project'] === 'my-assistant' && str_contains($body['task'], 'which you do not change: fleet') && !str_contains($body['task'], 'infra') && $w['repository'] === 'my-assistant');
+$speaks = function (string $session, string $text) use ($st): void { $st->q("INSERT INTO agent_sessions(id, agent, machine, cwd, state, question, last_message, started, updated, seen, seq) VALUES(?, 'fleet', 'fleet', '/x', 'waiting', '', ?, 1, 1, 0, 1) ON CONFLICT(id) DO UPDATE SET last_message = excluded.last_message", ["fleet:$session", $text]); };
+$gaps->spread(); check('gaps: nothing said, nothing opened', count($posts()) === $n + 1);
+$speaks($w['session'], "ALSO infra: open a door\nALSO my-assistant: again\nALSO ../fleet: x\nIt is also needed in fleet: yes");
+$gaps->spread(); check('gaps: a session cannot name a repository the person did not choose, nor its own again', count($posts()) === $n + 1);
+$speaks($w['session'], "Done here.\n**ALSO fleet:** restore a copy apart, called by `restore`\nALSO infra: keys");
+$gaps->spread(); $gaps->spread(); $body = json_decode($posts()[$n + 1]['body'] ?? '{}', true);
+check('gaps: one opens where it says, once, with what is needed', count($posts()) === $n + 2 && $body['project'] === 'fleet' && str_contains($body['task'], 'restore a copy apart') && str_contains($body['task'], 'Répare mon service') && str_contains($body['task'], 'never ask for its merge'), json_encode($body));
+$g = $gaps->get($id); check('gaps: both are shown, and neither merges by itself', array_column($g['works'], 'repository') === ['my-assistant', 'fleet'] && $g['state'] === 'preparing' && $gaps->prepares('fleet:' . $g['works'][0]['session']) && $gaps->prepares('fleet:' . $g['works'][1]['session']));
+$end = function (string $session, string $state) use ($st): void { $st->q('DELETE FROM agent_goals WHERE session = ?', ["fleet:$session"]); $st->q("INSERT INTO agent_goals(machine, cwd, title, prompt, checks, state, runs, result, ask, session, created, updated) VALUES('', '', 'x', 'p', '[]', ?, 1, '[]', '', ?, 1, 1)", [$state, "fleet:$session"]); };
+$end($g['works'][0]['session'], 'done'); check('gaps: ready only when all are', $gaps->get($id)['state'] === 'preparing');
+$end($g['works'][1]['session'], 'failed'); check('gaps: one stopped short, the other is ready and it says so', $gaps->get($id)['state'] === 'ready' && $gaps->get($id)['works'][1]['state'] === 'failed');
+$speaks($g['works'][1]['session'], 'x'); $n = count($posts()); $r = $gaps->act($id, 'prepare'); check('gaps: tried again only where it stopped, in its session while that is open', count($posts()) === $n && str_contains($r, 'fleet is still open') && array_column($gaps->get($id)['works'], 'state') === ['ready', 'preparing'] && $gaps->prepares('fleet:' . $g['works'][1]['session']), $r);
+// replayed from the review of 1.318.0
+$many = ['my-assistant', 'fleet', 'infra', 'demo2', 'demo3', 'demo4']; file_put_contents("$log.sessions", json_encode(['sessions' => [], 'projects' => array_map(fn($n) => ['name' => $n, 'rules' => ['companion']], [...$many, 'closed-too'])]));
+$app = App::fromEnv(); $c = $app->cfg; $c->notify = []; $st = $app->store; $gaps = $app->gaps(); $app->channel = 'web'; $c->improveRepositories = $many;
+$fresh = function (string $asked) use (&$app, &$say, &$st): array { $st->q("UPDATE gaps SET state = 'dropped'"); $say($asked); $say('apprends à le faire'); return $st->q('SELECT * FROM gap_work ORDER BY id DESC LIMIT 1')->fetch(); };
+$w = $fresh('Une demande retirée en route'); $speaks($w['session'], "ALSO fleet: a\nALSO infra: b"); $n = count($posts());
+$st->db->exec("CREATE TRIGGER off AFTER INSERT ON gap_work BEGIN UPDATE gaps SET state = 'dropped', asked = '' WHERE id = NEW.gap; END"); $gaps->spread(); $st->db->exec('DROP TRIGGER off');
+check('gaps: taken off while a session opens, its words go no further and it stays off', count($posts()) === $n + 1 && $gaps->get((int)$w['gap'])['state'] === 'dropped' && $gaps->prepares('fleet:' . $gaps->get((int)$w['gap'])['works'][1]['session']));
+$w = $fresh('Une demande partout'); $speaks($w['session'], implode("\n", array_map(fn($r) => "ALSO $r: a", $many)));
+$c->improveAuto = true; $st->set('gaps.started', json_encode([time(), time(), time()])); $n = count($posts()); $gaps->spread(); $gaps->spread();
+check('gaps: by itself, those opened elsewhere count in the five a week', count($posts()) === $n + 2 && count(json_decode($st->get('gaps.started'), true)) === 5); $c->improveAuto = false;
+$w = $fresh(str_repeat('mot ', 370)); $speaks($w['session'], "ALSO fleet: restore\u{2028}a copy\r apart"); $gaps->spread(); $g = $gaps->get((int)$w['gap']); $two = $g['works'][1]['session'];
+check('gaps: what is needed stays on one line', $g['works'][1]['from'] === ['repository' => 'my-assistant', 'needs' => 'restore a copy apart'], json_encode($g['works'][1]));
+$end($w['session'], 'done'); $end($two, 'failed'); $speaks($two, 'x'); $n = count($posts()); $r = $gaps->act($g['id'], 'prepare');
+check('gaps: a long one, still open, goes on in its session', count($posts()) === $n && str_contains($r, 'goes on') && $gaps->get($g['id'])['state'] === 'preparing', $r);
+$end($two, 'failed'); $st->q("UPDATE agent_sessions SET state = 'ended' WHERE id = ?", ["fleet:$two"]); $all = json_decode(file_get_contents("$log.sessions"), true); foreach ($all['sessions'] as &$x) $x['state'] = 'ended'; unset($x); file_put_contents("$log.sessions", json_encode($all));
+$gaps->act($g['id'], 'prepare'); check('gaps: closed, a new one is told again what is needed', count($posts()) === $n + 1 && str_contains($posts()[$n]['body'], 'restore a copy apart'));
+$kept = $c->improveRepositories; foreach (['Prépare les améliorations sur mon site web', 'prépare les améliorations dans le contrat Martin'] as $x) { $r = $say($x); check("gaps: « $x » is for the model", !str_contains($r, 'repositor') && $c->improveRepositories === $kept, $r); }
+putenv('TALIXIO_FEATURES_WITHHELD=team'); $r = $say('prépare les améliorations dans fleet'); check('gaps: nor is anything chosen without a team', $c->improveRepositories === $kept, $r); putenv('TALIXIO_FEATURES_WITHHELD');
+file_put_contents("$log.sessions", json_encode(['sessions' => [], 'projects' => [['name' => 'my-assistant', 'rules' => ['companion']], ['name' => 'fleet', 'rules' => ['companion']], ['name' => 'closed', 'rules' => []]]]));
+$app = App::fromEnv(); $c = $app->cfg; $c->notify = []; $st = $app->store; $gaps = $app->gaps(); $app->channel = 'web'; $st->q("UPDATE gaps SET state = 'dropped' WHERE id != ?", [$id]);
+$c->improveRepositories = ['my-assistant', 'closed']; $say('Encore autre chose de neuf'); $say('apprends à le faire'); $w = $st->q('SELECT * FROM gap_work ORDER BY id DESC LIMIT 1')->fetch();
+$speaks($w['session'], 'ALSO closed: a thing'); $n = count($posts()); $gaps->spread(); $gaps->spread(); $g = $gaps->get((int)$w['gap']);
+check('gaps: one that will not open is said once, for the person to try again', count($posts()) === $n && $g['works'][1]['state'] === 'failed' && str_starts_with($g['why'], 'closed: '), json_encode($g));
+$c->improveRepositories = ['my-assistant', 'fleet']; $gaps->act((int)$w['gap'], 'drop'); $speaks($w['session'], 'ALSO fleet: a thing'); check('gaps: taken off, it opens nothing more', $gaps->spread() === 0);
+$gaps->choose([]); check('gaps: none chosen: only noted', $gaps->repositories() === [] && str_contains($refused(fn() => $gaps->act($id, 'prepare')) . $gaps->note('new', 'Une chose neuve encore')['state'], 'noted'));
+$st->q("INSERT INTO gaps(created, updated, asked, missing, state, session) VALUES(1, 1, 'old', 'x', 'preparing', 'cs-old')"); $old = (int)$st->db->lastInsertId(); $st->db->exec('PRAGMA user_version = 1'); $again = App::fromEnv()->gaps();
+check('gaps: one from 1.305.0 keeps its session', $again->get($old)['works'][0]['session'] === 'cs-old' && $again->prepares('fleet:cs-old'));
+$c->improveRepositories = ['my-assistant'];
+putenv('TALIXIO_FEATURES_WITHHELD=team'); check('gaps: without an agent team, only noted', $gaps->repositories() === [] && !$gaps->auto()); putenv('TALIXIO_FEATURES_WITHHELD');
 
 // ---- did it get my message, let it go on alone ----
 $now = time(); $page = (int)$app->spaces()->projects()['id'];

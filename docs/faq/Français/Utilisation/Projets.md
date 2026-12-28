@@ -56,8 +56,10 @@ Projets. (1.302.0)
 ## Ce que je ne sais pas encore faire
 Quand l'assistant n'a aucun moyen de faire ce que vous demandez, il le dit, fait ce qu'il peut, et note votre demande. (1.305.0)
 - La liste est repliée sous l'état de vos missions. « Qu'est-ce que tu ne sais pas encore faire ? » la lit.
-- *Préparer* ouvre une session de votre flotte d'agents, qui prépare l'amélioration en brouillon, à relire. Choisissez d'abord le dépôt dans
-  *Réglages → Comptes connectés → Ma flotte d'agents*, « Dépôt des améliorations ».
+- La première fois, elle vous demande **où préparer les améliorations** : cochez le dépôt de l'assistant, et ceux dont il dépend, comme celui de votre
+  flotte d'agents. Ou écrivez « prépare les améliorations dans mon-assistant et ma-flotte ». *Changer* y revient. (1.318.0)
+- *Préparer* ouvre une session de votre flotte d'agents, qui prépare l'amélioration en brouillon, à relire. Si un autre des dépôts choisis doit changer
+  aussi, une session s'y ouvre. Chaque dépôt est affiché avec son état ; *Réessayer* relance celle qui s'est arrêtée avant la fin.
 - **« Apprends à le faire »**, juste après une demande, la note et lance la préparation. À la voix, elle est seulement notée tant que vous n'avez pas
   permis d'ouvrir une session à la voix.
 - « Préparer les améliorations sans me demander » les lance sans vous : une à la fois, cinq par semaine au plus, sur votre forfait. Jamais une demande

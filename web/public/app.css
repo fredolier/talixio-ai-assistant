@@ -5214,6 +5214,13 @@ a.acct-row:hover b{color:var(--brand)}
 .pj-gaps{background:none;border:1px solid var(--border)}
 .pj-gaps .pj-night-list li{grid-template-columns:minmax(0,1fr) auto}
 .pj-gaps .pj-night-list p{color:var(--muted-foreground)}
+.pj-gaps .pj-gap-works li{padding:0;border:0;display:block;font-size:var(--fs-2)}
+.pj-gap-where fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.pj-gap-where legend{padding:0;margin-bottom:var(--sp-2)}
+.pj-gap-where label{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-2);color:var(--foreground);overflow-wrap:anywhere}
+.pj-gap-where label input{flex:none;width:auto}
+.pj-gap-where label span{flex:1;min-width:0}
+.pj-gap-where button{margin-top:var(--sp-3)}
 .pj-gap-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--sp-2)}
 @container (max-width:600px){.pj-gaps .pj-night-list li{grid-template-columns:minmax(0,1fr)}.pj-gap-acts{justify-content:flex-start}}
 .pj-night-also{font-size:var(--fs-3);line-height:var(--lh-3)}

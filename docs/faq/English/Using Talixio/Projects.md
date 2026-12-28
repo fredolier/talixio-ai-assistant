@@ -53,8 +53,10 @@ At 8:00, one notification says how many things wait for you and what your agents
 ## What I cannot do yet
 When the assistant has no way to do what you ask, it says so, does what it can, and notes your request. (1.305.0)
 - The list is folded under where your missions stand. « What can't you do yet? » reads it.
-- *Prepare it* opens a session of your agent team, which prepares the improvement as a draft to review. Choose the repository first in *Settings →
-  Connected accounts → My agent team*, "Repository of the improvements".
+- The first time, it asks **where to prepare the improvements**: tick the assistant's own repository, and those it relies on, such as your agent
+  team's. Or write « prepare the improvements in my-assistant and my-team ». *Change* comes back to it. (1.318.0)
+- *Prepare it* opens a session of your agent team, which prepares the improvement as a draft to review. If another of the chosen repositories must change
+  too, a session opens there. Each repository is shown with where it stands; *Try again* starts the one that stopped short again.
 - **« Learn to do it »**, right after a request, notes it and starts the preparation. By voice, it is only noted until you allow opening a session by
   voice.
 - "Prepare the improvements by itself" starts them without you: one at a time, five a week at most, on your plan. Never a request noted while
