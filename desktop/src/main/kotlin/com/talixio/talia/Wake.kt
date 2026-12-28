@@ -40,7 +40,7 @@ class Wake(private val folder: File, private val api: () -> AssistantApi?, priva
             Microphone(WakeDetector.CHUNK).use { mic ->
                 state = State.LISTENING
                 while (on && !paused && !closed) {
-                    if (!mic.read()) throw Microphone.Missing(IOException("the microphone stopped"))
+                    if (!mic.read()) throw Microphone.Missing(Microphone.Why.UNKNOWN, "it stopped")
                     if (word.heard(mic.piece)) { paused = true; heard() }
                 }
             }
