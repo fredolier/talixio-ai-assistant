@@ -8,6 +8,7 @@ compiled here as they are. This folder holds what is the PC's own.
 | `Main.kt` | The window, the icon near the clock, the bubble; `--hidden`, `--quit`, `--check <file>`. |
 | `PcModel.kt` | The PC's side of the turn (`Talk`): the wake word, the connection, what waits. |
 | `PcAccount.kt`, `Folder.kt` | The address, the session and the choices: `%APPDATA%\\Talia\\talia.json`. |
+| `Given.kt` | Files and pictures pasted, dropped or chosen. |
 | `Connection.kt` | « Connect this PC »: the assistant's page brings a one-use code back to 127.0.0.1. |
 | `Microphone.kt`, `WaveIn.kt`, `Consent.kt`, `Wake.kt`, `WindowsVoice.kt`, `Sounds.kt` | Windows' microphone and voice, the word « Talia ». |
 | `ui/` | The window's layouts, the first start, the settings, the bubble. `Pc.kt`: what the shared screens ask of their device. |

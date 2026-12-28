@@ -1,8 +1,9 @@
 package com.talixio.talia.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,27 +23,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.talixio.talia.Light
@@ -71,7 +77,7 @@ fun TaliaWindow(m: PcModel) = BoxWithConstraints(Modifier.fillMaxSize().backgrou
         Screen.ADDRESS -> Middle { WhichAddress(m) }
         Screen.LINKED, Screen.ACCESS -> Middle { Linked(m) }
         Screen.SETTINGS -> Middle { Settings(m) }
-        else -> if (wide) Wide(m) else Narrow(m)
+        else -> Box(Modifier.fillMaxSize().drops(m)) { if (wide) Wide(m) else Narrow(m) }
     }
 }
 
@@ -172,21 +178,30 @@ private fun Status(m: PcModel, modifier: Modifier) = Row(modifier, Arrangement.s
     Say(text, style = Type.tiny, color = Ink.quiet, lines = 1)
 }
 
-/** Always there: at work, writing is often easier than speaking. */
+val KeyEvent.pastes get() = type == KeyEventType.KeyDown && (key == Key.V && isCtrlPressed || key == Key.Insert && isShiftPressed)
+
+/** Always there: at work, writing is often easier than speaking. Enter sends, Shift + Enter starts a line; a picture or a file is pasted, dropped or chosen. */
 @Composable
-private fun Writing(m: PcModel) {
-    var text by remember { mutableStateOf("") }
-    val send = { if (text.isNotBlank()) { m.write(text); text = "" } }
-    val label = stringResource(R.string.write)
-    Row(Modifier.fillMaxWidth().height(WRITING).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        BasicTextField(text, { text = it }, Modifier.weight(1f).semantics { contentDescription = label }, textStyle = Type.body.copy(color = Ink.text), singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onAny = { send() }), cursorBrush = SolidColor(Ink.brand)) { inner ->
-            Box(Modifier.height(48.dp).border(1.dp, Ink.edge, CircleShape).padding(horizontal = 20.dp), Alignment.CenterStart) { if (text.isEmpty()) Say(stringResource(R.string.write_hint), color = Ink.quiet); inner() }
-        }
+private fun Writing(m: PcModel) = Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
+    DraftFiles(m.draft)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        IconPress(Draw.CLIP, stringResource(R.string.attach), m::chooseFiles)
+        DraftField(m.draft, 48.dp, RoundedCornerShape(24.dp), Modifier.weight(1f).onPreviewKeyEvent { e ->
+            when {
+                e.type != KeyEventType.KeyDown -> false
+                e.key == Key.Enter || e.key == Key.NumPadEnter -> { if (e.isShiftPressed) m.draft.newLine() else m.send(); true }
+                else -> e.pastes && m.paste()
+            }
+        })
         val name = stringResource(R.string.send)
-        Box(Modifier.size(48.dp).clip(CircleShape).background(Ink.calm).alpha(if (text.isBlank()) .5f else 1f).clickable(text.isNotBlank(), role = Role.Button, onClick = send).semantics { contentDescription = name }, Alignment.Center) { Icon(SEND, color = Ink.text) }
+        Box(Modifier.size(48.dp).clip(CircleShape).background(Ink.calm).alpha(if (m.draft.ready) 1f else .5f).clickable(m.draft.ready, role = Role.Button, onClick = m::send).semantics { contentDescription = name }, Alignment.Center) { Icon(SEND, color = Ink.text) }
     }
 }
+
+/** Files dropped anywhere on the conversation. */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun Modifier.drops(m: PcModel) = dragAndDropTarget({ true }, remember(m) { object : DragAndDropTarget { override fun onDrop(event: DragAndDropEvent) = m.give(event.awtTransferable) } })
 
 @Composable
 private fun Foot(m: PcModel, light: Boolean = true) = Box(Modifier.fillMaxWidth().height(DOCK), Alignment.Center) { Dock(m); if (light) LightPress(m, DOCKED) }

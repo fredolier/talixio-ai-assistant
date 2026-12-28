@@ -25,6 +25,25 @@ class AssistantApiTest {
         assertTrue(q.text.contains("filename=\"talia.wav\""))
     }
 
+    @Test fun `a file goes whole, and its name cannot add a line to the form`() {
+        a.on("/api/files", """{"file":{"id":12}}""")
+        val bytes = ByteArray(300_000) { it.toByte() }
+        assertEquals(12, api.upload("été \"1\"\r\nX: y.png", "image/png\r\nX: y", bytes))
+        val q = a.asked.single()
+        val head = q.text.substringBefore("\r\n\r\n").lines()
+        assertEquals(listOf("Content-Disposition: form-data; name=\"file\"; filename=\"été _1___X: y.png\"", "Content-Type: application/octet-stream"), head.drop(1))
+        val from = head.joinToString("\r\n").toByteArray().size + 4
+        assertTrue(bytes.contentEquals(q.body.copyOfRange(from, from + bytes.size)))
+        a.on("/api/files", """{"error":"File too large."}""", 400)
+        assertEquals("File too large.", assertFailsWith<Refused> { api.upload("a", "", bytes) }.message)
+    }
+
+    @Test fun `the files go with the message, and only then`() {
+        a.on("/api/chat", """{"messages":[]}""")
+        api.chat("q", false, false, files = listOf(3, 4)) {}; api.chat("q", false, false) {}
+        assertEquals(listOf("[3,4]", ""), a.asked.map { org.json.JSONObject(it.text).optString("files") })
+    }
+
     @Test fun `an answer comes as it is written, then whole`() {
         stream("text" to """{"text":"Un. "}""", "tool" to """{"name":"x"}""", "text" to """{"text":"Deux."}""",
             "done" to """{"messages":[{"role":"user","content":"q"},{"role":"assistant","content":"Un. Deux.","meta":{"confirm":7}},{"role":"tool"}]}""")

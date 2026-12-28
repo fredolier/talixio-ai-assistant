@@ -76,6 +76,14 @@
     <string name="stop_talia">Arrêter Talia</string>
     <string name="write">Écrire au lieu de parler</string>
     <string name="write_hint">Ta question</string>
+    <string name="attach">Joindre un fichier</string>
+    <string name="remove_file">Retirer %1$s</string>
+    <string name="reading_file">Je lis le fichier…</string>
+    <string name="sending_files">J\'envoie tes fichiers…</string>
+    <string name="files_kept">Je n\'ai pas pu envoyer tes fichiers. Ton message est gardé là où tu l\'as écrit : envoie-le à nouveau.</string>
+    <string name="file_too_large">Trop lourd : 50 Mo au plus par message. Pour plus, passe par la bibliothèque de ton assistant.</string>
+    <string name="file_unreadable">Je n\'arrive pas à lire ce fichier. Essaie de le choisir avec le trombone.</string>
+    <string name="pasted_picture">Image</string>
     <string name="stopped">D\'accord, j\'arrête.</string>
     <string name="quiet">Je me tais. Rien n\'est annulé.</string>
     <string name="nothing_to_repeat">Je n\'ai encore rien dit.</string>

@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.324.0 (2026-12-28)
+- **You can paste a text of several lines to Talia**, on the phone and on the PC: it keeps its lines. Before, the field held a single one. The answer you
+  write yourself to an agent's question takes several lines too.
+- **You can give her pictures and files**: paste them in the field, or touch the paperclip. On the PC you can also drop them on her window. Each one shows
+  above the field, with a cross to take it away, and nothing leaves before you send. Up to 50 MB in one message.
+- On the PC, Enter sends and Shift + Enter starts a line. On the phone, Enter starts a line and *Send* sends.
+- What you are writing stays when you close the field, and comes back with its files when they could not be sent. Update the apps to have all this.
+
 ## 1.322.0 (2026-12-28)
 - **The model inventory of a server can be set by the tool that manages the server** (talixio-debian), instead of by hand on the admin page: it gives
   the address and the key, which it never shows. The assistants restart only when something changed.
