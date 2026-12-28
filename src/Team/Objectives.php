@@ -70,7 +70,7 @@ final class Objectives
         if ($this->app->team()->configured()) {
             try { $waiting = array_values(array_filter($this->app->team()->teams()['proposals'] ?? [], fn($p) => $p['state'] === 'proposed')); } catch (\Throwable) { $waiting = []; }
             foreach (array_slice($waiting, 0, 4) as $p)
-                $out[] = I18n::t($this->app, 'Waiting for you: team proposal {n}, « {objective} » (To handle → My agent team).', ['n' => $p['id'], 'objective' => mb_substr($p['objective'], 0, 120)]);
+                $out[] = I18n::t($this->app, 'Waiting for you: team proposal {n}, « {objective} » (Agents → My team).', ['n' => $p['id'], 'objective' => mb_substr($p['objective'], 0, 120)]);
         }
         $dec = $this->decisionsOf($name, 8);
         $out[] = $dec ? I18n::t($this->app, 'Decisions:') : I18n::t($this->app, 'No decision noted yet.');

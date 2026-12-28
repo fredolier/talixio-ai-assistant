@@ -411,12 +411,12 @@ final class AgentNetwork
         $n = 0;
         if ($u['planned_at'] > 0 && $u['planned'] !== '' && $this->first('team.update.planned', "{$u['planned']}@{$u['planned_at']}")) {
             $this->app->notifier()->notify(I18n::t($this->app, 'Your agent team will move to version {v}', ['v' => $u['planned']]),
-                I18n::t($this->app, 'From {time}, once nothing runs. If you did not publish this version, stop it: To handle → My agent team.', ['time' => date('d/m H:i', $u['planned_at'])]), type: 'security',
-                url: '#inbox/team', buttons: TeamUpdateAsk::buttons($this->app, $u['planned']));
+                I18n::t($this->app, 'From {time}, once nothing runs. If you did not publish this version, stop it: Agents → My team.', ['time' => date('d/m H:i', $u['planned_at'])]), type: 'security',
+                url: '#agents/team', buttons: TeamUpdateAsk::buttons($this->app, $u['planned']));
             $n++;
         }
         if ($failed && ($this->first('team.update.failed', "{$last['to']}:{$last['state']}") || ($over && $asked > 0))) {
-            $this->app->notifier()->notify(I18n::t($this->app, 'The update of your agent team did not go through'), I18n::t($this->app, 'What happened is in To handle → My agent team.'), type: 'system');
+            $this->app->notifier()->notify(I18n::t($this->app, 'The update of your agent team did not go through'), I18n::t($this->app, 'What happened is in Agents → My team.'), type: 'system', url: '#agents/team');
             $n++;
         }
         if ($over && $last['state'] === 'updated' && $this->first('team.update.done', "{$last['to']}:{$last['at']}")) {
@@ -649,7 +649,7 @@ final class AgentNetwork
             . "1. Read the installed roles and the open proposals with team_view.\n"
             . "2. Create one agent of the role staffing/architect; give it the objective, what the person adds, and the roles it needs from team_view (in full: it does not read them otherwise). It files a proposal with propose_team.\n"
             . "3. When the journal says the proposal is filed, create one agent of the role staffing/reviewer and give it that proposal in full (team_view with its number). It reviews it with review_team.\n"
-            . "4. Report the proposal's number, its roles in one line each, the reviewer's verdict and its main point. Create no agent of a team role and do not start the work: the person approves the team first (To handle → My agent team).";
+            . "4. Report the proposal's number, its roles in one line each, the reviewer's verdict and its main point. Create no agent of a team role and do not start the work: the person approves the team first (Agents → My team).";
         return $this->start($text, 'A team proposal is filed and reviewed, and its number, roles and verdict are reported; or why it could not be.');
     }
 

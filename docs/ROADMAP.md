@@ -14,6 +14,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 
 ## Backlog: not built yet
 
+### The interface, reviewed page by page (`docs/design/ui-audit.md`)
+- Done (1.317.0): the agent team's own page, its update in sight; one subject reviewed every two days, with `tests/browser/shots.mjs`.
+- Left: the list at the end of that document, kept there.
+
 ### Decisions that teach (`docs/design/director-knowledge.md` §4.2)
 - Done (1.300.0): one answer at L4 or above gives a rule on trial, one confirmation makes it count, and L4 may then be answered alone.
 - Left: the rules given to the sessions themselves (their hook, the agent team), so that they do not even ask; reading the question apart from the

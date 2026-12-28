@@ -40,7 +40,7 @@ final class TeamMissions
 
     /**
      * 1.239.0: a team asked for from the chat (team_compose), with the work to give it once the person approves it. The person
-     * gave one objective in free words; they approve the team once (To handle → My agent team), and the work starts by
+     * gave one objective in free words; they approve the team once (Agents → My team), and the work starts by
      * itself: before, a composed team waited for someone to come back and give it its missions, and nobody was told the
      * proposal was ready.
      */
@@ -94,7 +94,7 @@ final class TeamMissions
                 $n = self::proposalOf((string)$m['result'], $teams, (int)$o['created']);
                 if ($n > 0) {
                     $o['phase'] = 'approval'; $o['proposal'] = $n;
-                    $text = I18n::t($this->app, 'Approve it on To handle → My agent team: the work then starts by itself.') . "\n« " . mb_substr($o['then'], 0, 300) . " »"
+                    $text = I18n::t($this->app, 'Approve it on Agents → My team: the work then starts by itself.') . "\n« " . mb_substr($o['then'], 0, 300) . " »"
                         . ((string)$m['result'] !== '' ? "\n\n" . mb_substr(trim((string)$m['result']), 0, 600) : '');
                     try { $this->app->notifier()->notify(I18n::t($this->app, 'Team proposal {n} is ready', ['n' => $n]), $text, level: 'internal', type: 'approval'); $told++; }
                     catch (\Throwable $e) { Log::info('team missions: notice failed: ' . $e->getMessage()); }

@@ -1,4 +1,4 @@
-// 1.268.0: To handle → My agent team → The team's version: off, a newer one, the button, the master away while it installs, the result.
+// 1.268.0: Agents → My team, its first card: off, a newer one, the button, the master away while it installs, the result.
 import { idle } from './flows.mjs';
 
 export default async ({ page, check }) => {
@@ -7,6 +7,7 @@ export default async ({ page, check }) => {
   const json = (r, body, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   const at = { version: '0.66.0', supported: true, configured: true, mode: 'button', available: '0.67.0', asked: false, check_error: '', checked_at: 1766600000, can_check: null, last: null };
   await page.route('**/api/team', r => json(r, { configured: true, approvals: [], missions: [], library: null }));
+  await page.route('**/api/team/overview', r => json(r, { configured: true, agents: [] }));
   await page.route('**/api/team/{audit,grants,teams}', r => json(r, { error: 'not here' }, 502));
   await page.route('**/api/team/update', r => {
     if (r.request().method() === 'POST') { asked++; return json(r, { asked: true }); }
@@ -16,8 +17,8 @@ export default async ({ page, check }) => {
   await page.route('**/api/team/update/check', r => { looks++; return json(r, { checking: true }); });
   const again = async a => { answer = a; await page.evaluate(() => teamUpdateLoad(true)); await idle(page); return page.textContent('#team-update'); };
   try {
-    await page.evaluate(() => { location.hash = '#inbox'; }); await idle(page);
-    await page.click('#inbox-tab-team'); await page.waitForSelector('#team-update p');
+    await page.evaluate(() => { location.hash = '#agents/team'; }); await idle(page);
+    await page.waitForSelector('#team-update p');
     check('team update: an older team is updated by hand, said', /0\.66\.0/.test(await page.textContent('#team-update')) && !(await page.$('#team-update-go')));
     check('team update: off until allowed on its machine, no button', /fleet-auto button/.test(await again({ ...at, mode: 'off', available: '' })) && !(await page.$('#team-update-go')));
     const text = await again({ ...at, last: { state: 'failed', from: '0.65.0', to: '0.66.0', at: 1, detail: '<b>no answer</b>' } });
@@ -25,23 +26,34 @@ export default async ({ page, check }) => {
 
     // 1.269.0: announced a day before, and stopped
     const soon = await again({ ...at, mode: 'auto', planned_at: 1766700000 });
-    check('team update: a version announced says from when, and can be stopped', /2025/.test(soon) && await page.isVisible('#team-update-hold'), soon);
+    check('team update: a version announced says from when, and can be stopped', / (Dec|déc)/.test(soon) && await page.isVisible('#team-update-hold'), soon);
     const older = await again({ ...at, mode: 'auto', available: '0.68.0', planned: '0.67.0', planned_at: 1766700000 });
     check('team update: the version that is coming is named when it is not the latest', /0\.68\.0/.test(older) && /0\.67\.0/.test(older), older);
     await page.click('#team-update-hold'); await idle(page);
     check('team update: stopped once, still installable by hand', held === 1 && !(await page.$('#team-update-hold')) && await page.isVisible('#team-update-go'));
 
+    // 1.317.0: the version is said on the tab, above the board and in the search; To handle has no tab for a team that asks nothing
+    await again(at);
+    check('team page: the tab carries a mark for a version to install', await page.textContent('#view-agents .ag-team-news') === '1' && await page.isVisible('#view-agents .ag-team-tab'));
+    await page.evaluate(() => { location.hash = '#agents'; }); await idle(page);
+    check('team page: a line above the board names the version and opens the page', /0\.67\.0/.test(await page.textContent('#ab-team')) && await page.getAttribute('#ab-team', 'href') === '#agents/team');
+    await page.evaluate(() => { location.hash = '#settings/system'; }); await idle(page); await page.evaluate(() => loadUpdate()); await idle(page);
+    check('team page: Settings, Updates says it too', /0\.67\.0/.test(await page.textContent('#update-team')) && await page.getAttribute('#update-team a', 'href') === '#agents/team');
+    await page.evaluate(() => { location.hash = '#inbox'; }); await idle(page);
+    check('team page: nothing asked, no tab in To handle', await page.isHidden('#inbox-tab-team'));
+    await page.evaluate(() => { location.hash = '#agents/team'; }); await idle(page);
+
     // 1.272.0: first on the page; the last look always said, and one now when the team can be asked
-    check('team update: the version comes first on the page', await page.evaluate(() => $('#team-more .team-h').id) === 'team-h-version');
+    check('team update: the version comes first on the page', await page.evaluate(() => document.querySelector('#ppanel-team > *').id) === 'team-version');
     const known = await again({ ...at, available: '' });
-    check('team update: nothing new: the version and the last look are said, no button for an older team', /0\.66\.0/.test(known) && /2025/.test(known) && !(await page.$('#team-update-check')), known);
+    check('team update: nothing new: the version and the last look are said, no button for an older team', /0\.66\.0/.test(known) && / (Dec|déc)/.test(known) && !(await page.$('#team-update-check')), known);
     await again({ ...at, available: '', can_check: false });
     check('team update: looked just now, not again yet', await page.isDisabled('#team-update-check'));
     await again({ ...at, available: '', can_check: true });
     await page.click('#team-update-check'); await idle(page);
-    check('team update: a look asked for once, said while it lasts', looks === 1 && await page.isDisabled('#team-update-check') && !/2025/.test(await page.textContent('#team-update')));
+    check('team update: a look asked for once, said while it lasts', looks === 1 && await page.isDisabled('#team-update-check') && !/ (Dec|déc)/.test(await page.textContent('#team-update')));
     const found = await again({ ...at, checked_at: 1766700000, can_check: false });
-    check('team update: what it found', /0\.67\.0/.test(found) && /2025/.test(found) && await page.isVisible('#team-update-go'), found);
+    check('team update: what it found', /0\.67\.0/.test(found) && / (Dec|déc)/.test(found) && await page.isVisible('#team-update-go'), found);
     await page.evaluate(() => { TU.look = { was: 1766700000, until: 0 }; teamUpdateFollow(); });
     check('team update: a look that never comes back is not waited for', await page.evaluate(() => TU.look === null));
 
@@ -58,7 +70,7 @@ export default async ({ page, check }) => {
     // 1.283.0: the notification that announces a version: its two buttons, in the service worker itself, and the page it opens
     await page.evaluate(() => { IX.tab = 'all'; location.hash = '#chat'; }); await idle(page);
     await page.evaluate(() => { location.hash = '#inbox/team'; }); await idle(page);
-    check('team update: the notification opens the team, not the whole list', await page.getAttribute('#inbox-tab-team', 'aria-selected') === 'true');
+    check('team update: the notification opens the team, not the whole list', await page.evaluate(() => location.hash) === '#agents/team' && await page.isVisible('#team-update'));
     const source = await page.evaluate(() => fetch('sw.js').then(r => r.text())); // run here: the page's own policy refuses a script made from text
     const on = {}, shown = [], sent = [], opened = [], waits = [], here = new URL(page.url());
     const self = { registration: { scope: here.origin + '/', showNotification: async (title, o) => { shown.push({ title, ...o }); } }, location: here, navigator: {}, addEventListener: (k, f) => { on[k] = f; },
@@ -82,7 +94,7 @@ export default async ({ page, check }) => {
     check('team update: signed out or offline, the notification says that nothing was done', out.body === 'Nothing was done.' && off.body === 'Nothing was done.');
     check('team update: the notification itself opens the page', opened.length === 1 && opened[0].endsWith('/#inbox/team'));
   } finally {
-    await page.unroute('**/api/team/update/check'); await page.unroute('**/api/team/update/hold'); await page.unroute('**/api/team/update'); await page.unroute('**/api/team/{audit,grants,teams}'); await page.unroute('**/api/team');
-    await page.evaluate(() => { TU.info = null; IX.team = false; IX.tab = 'all'; location.hash = '#chat'; }); await idle(page);
+    await page.unroute('**/api/team/update/check'); await page.unroute('**/api/team/update/hold'); await page.unroute('**/api/team/update'); await page.unroute('**/api/team/{audit,grants,teams}'); await page.unroute('**/api/team/overview'); await page.unroute('**/api/team');
+    await page.evaluate(() => { TU.info = null; IX.team = false; AB.team = null; AB.teamAt = 0; AT.overview = null; AT.at = 0; location.hash = '#chat'; }); await idle(page);
   }
 };

@@ -57,7 +57,7 @@ async function loadUpdate() {
   try { d = await api('api/update'); }
   catch { if (state.updating) setTimeout(loadUpdate, 3000); return; } // the app restarts during an update
   const box = $('#update'); box.hidden = false; sectionTabs('system');
-  if (!d.installed) { box.innerHTML = `<div class="row between"><h3>Updates</h3><span class="version">${esc(t('Version {v}', { v: d.version?.label || '?' }))}</span></div><p class="muted small">Updates from the app work on an installation made with <code>git clone</code> + <code>install.sh</code>.</p>`; return; }
+  if (!d.installed) { box.innerHTML = `<div class="row between"><h3>Updates</h3><span class="version">${esc(t('Version {v}', { v: d.version?.label || '?' }))}</span></div><p class="muted small">Updates from the app work on an installation made with <code>git clone</code> + <code>install.sh</code>.</p>`; teamUpdateLook(); return; }
   const v = d.version || {}, st = d.status || {};
   const busy = ['updating', 'checking'].includes(st.state);
   setInfo('update', st.state === 'available');
@@ -73,6 +73,7 @@ async function loadUpdate() {
       <button class="btn" data-u="check" type="button" ${busy ? 'disabled' : ''}>${busy ? (st.state === 'checking' ? 'Checking…' : 'Updating…') : 'Check now'}</button>
       ${st.can_rollback && !busy ? '<button class="btn btn-quiet" data-u="rollback" type="button">Restore previous version</button>' : ''}
     </div>`;
+  teamUpdateLook();
   box.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => {
     if (b.dataset.u !== 'check' && b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = b.dataset.u === 'update' ? 'Confirm: back up and update' : 'Confirm restore'; return; }
     try {

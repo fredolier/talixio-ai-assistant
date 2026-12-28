@@ -71,6 +71,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `403-git-tokens.js` | The same page: the git tokens of the team, given and never shown |
 | `404-agents-sources.js` | The agent board: what a proposed answer comes from, to forget or to keep |
 | `405-agents-thread.js` | The agent board: a session's conversation, what it is doing, staying at its end |
+| `406-agent-team.js` | Agents → My team: what it asks, its agents, its missions, the rest folded |
 | `410-pilotage-roles.js` | Agents: the roles |
 | `412-developments.js` | Agents: the developments given to my agent team, who codes each |
 | `420-talia.js` | Talia: tones, voices, its state, its thread |
@@ -89,7 +90,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `488-automation-form.js` | An automation made from a sentence, or changed: its form |
 | `489-agent-rules.js` | Agents' rights: every rule imposed on the agents, and the choice |
 | `490-inbox.js` | To handle: approvals, questions, notifications, mail |
-| `491-team-update.js` | To handle → My agent team: its version and its update |
+| `491-team-update.js` | Agents → My team: its version and its update, said in Settings → Updates too |
 | `492-projects.js` | Projects: the conversation that steers every agent, the list, where everything stands |
 | `493-projects-mission.js` | Projects: one mission in full, the table |
 | `494-demo.js` | The demonstration of a profession: made, opened, taken away |
