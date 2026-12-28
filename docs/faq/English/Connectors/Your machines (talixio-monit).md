@@ -70,6 +70,10 @@ pve3-caddy ». It goes in two steps:
    plan), and a plan expires after an hour. This approval is always asked, even if you allowed other
    actions to run without asking.
 
+Updating a **backup server** locks the backups it keeps. To open them again, talixio-cli (1.60.0 or later) reads the
+backup password on each machine and gives it to the server. The plan and the request for your approval name these
+machines, and say which backups stay locked and why.
+
 Setting it up, on the machine that runs talixio-cli:
 1. Make a token with the **operator** role in talixio-cli's tokens file (limit it to some machines with
    `hosts:` if you want).
