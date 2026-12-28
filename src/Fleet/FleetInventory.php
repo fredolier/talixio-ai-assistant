@@ -13,7 +13,8 @@ namespace Talixio;
 final class FleetInventory
 {
     public const DEFAULTS = ['inventory_url' => '', 'inventory_key' => '', 'inventory_ip' => ''];
-    private const URL = '#^https://([a-z0-9.-]+)(:[0-9]{1,5})?$#D';
+    private const URL = '#^https://([a-z0-9.-]+)(?::([1-9][0-9]{0,4}))?$#D';
+    private const LAST_PORT = 65535;
     private const KEY = '/^[\x21-\x7e]{8,200}$/D';
 
     /** The settings with what the admin page sent. @throws \InvalidArgumentException */
@@ -22,7 +23,7 @@ final class FleetInventory
         $old = $set += self::DEFAULTS;
         if (isset($d['inventory_url'])) {
             $url = strtolower(rtrim(trim((string)$d['inventory_url']), '/'));
-            if ($url !== '' && (!preg_match(self::URL, $url, $m) || !Fleet::validHost($m[1]))) throw new \InvalidArgumentException('The inventory\'s address looks like https://inventory.example.com, with nothing after the name.');
+            if ($url !== '' && (!preg_match(self::URL, $url, $m) || !Fleet::validHost($m[1]) || (int)($m[2] ?? 443) > self::LAST_PORT)) throw new \InvalidArgumentException('The inventory\'s address looks like https://inventory.example.com, with nothing after the name.');
             $set['inventory_url'] = $url;
             if ($url !== $old['inventory_url']) $set['inventory_key'] = '';
             if ($url === '') $set['inventory_ip'] = '';

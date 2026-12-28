@@ -27,13 +27,15 @@ check('server inventory: its name is known under the private address', $now['Hos
 check('server inventory: the container is made again', $now['Labels']['talixio.spec'] !== $before['Labels']['talixio.spec']);
 check('server inventory: the key is never shown', Fleet::publicSettings($set)['inventory_key'] === true && !str_contains((string)json_encode(Fleet::publicSettings($set)), 'tix_readonly'));
 
-foreach (['http://inventory.example.com', 'https://inventory.example.com/path', 'https://user:pw@inventory.example.com', "https://inventory.example.com\nX=1", 'https://192.0.2.10'] as $bad)
+foreach (['http://inventory.example.com', 'https://inventory.example.com/path', 'https://user:pw@inventory.example.com', "https://inventory.example.com\nX=1", 'https://192.0.2.10', 'https://inventory.example.com:99999', 'https://inventory.example.com:0'] as $bad)
     check('server inventory: refused as an address: ' . json_encode($bad), $throws(fn() => $f->setSettings(['inventory_url' => $bad])) !== '');
 check('server inventory: a private address is an IP', $throws(fn() => $f->setSettings(['inventory_ip' => 'host-gateway'])) !== '' && $throws(fn() => $f->setSettings(['inventory_ip' => '192.0.2.10,evil.example:192.0.2.1'])) !== '');
 check('server inventory: a key is one line', $throws(fn() => $f->setSettings(['inventory_key' => "tix_a\nTALIXIO_X=1"])) !== '');
 
 $set = $f->setSettings(['inventory_url' => 'https://inventory.example.com', 'inventory_ip' => '']);
 check('server inventory: the same address keeps its key; the private address can be removed', $set['inventory_key'] === 'tix_readonly' && !isset($spec()['HostConfig']['ExtraHosts']));
+$set = $f->setSettings(['inventory_url' => 'https://inventory.example.com:65535', 'inventory_ip' => '192.0.2.10']);
+check('server inventory: with a port, the name alone is given to Docker', $spec()['HostConfig']['ExtraHosts'] === ['inventory.example.com:192.0.2.10']);
 $set = $f->setSettings(['inventory_url' => 'https://other.example.com']);
 check('server inventory: another address does not get the key of the one before', $set['inventory_key'] === '');
 $f->setSettings(['inventory_url' => '', 'inventory_ip' => '192.0.2.10']);
