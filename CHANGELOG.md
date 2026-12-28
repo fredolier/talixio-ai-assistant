@@ -11,6 +11,15 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - On the PC, Enter sends and Shift + Enter starts a line. On the phone, Enter starts a line and *Send* sends.
 - What you are writing stays when you close the field, and comes back with its files when they could not be sent. Update the apps to have all this.
 
+## 1.323.0 (2026-12-28)
+- **Accept a merge with one touch, from Talia or the app.** When an agent of your team finished a piece of work and its checks passed, « Accept a merge into … »
+  waits in « For you », with its title and its page. Your yes merges that very work, once. Said aloud, it still takes a touch.
+- **Your yes never reaches further than what you saw**: if the agent went on since, nothing is merged and you are asked again. Your agent team looks at everything
+  once more before it merges, and a notice says how it went.
+- **What changes the checks, the agents' rules, a deployment or a secret is not asked that way**, nor anything on a client's repository: you find it as a gesture
+  only you make, with its link.
+- Needs version 0.104.0 of your agent team. An agent's session already open asks once it is opened again, which happens at night. Not tried with a real team yet.
+
 ## 1.322.0 (2026-12-28)
 - **The model inventory of a server can be set by the tool that manages the server** (talixio-debian), instead of by hand on the admin page: it gives
   the address and the key, which it never shows. The assistants restart only when something changed.

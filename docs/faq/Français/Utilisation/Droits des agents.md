@@ -34,12 +34,20 @@ laissez ceux-là sur *Me demander*. Une notification vous dit chaque fusion, et 
 Il faut la version 0.85.0 de votre flotte d'agents. Une session déjà ouverte ne peut fusionner qu'une fois rouverte ; l'éteindre vaut
 tout de suite. Un dépôt fermé puis rouvert revient sur *Me demander*. (1.286.0)
 
+### Accepter une seule fusion, d'un toucher
+Sur *Me demander*, la flotte vérifie ce qu'une session a fini, puis vous pose la question : « Accepter une fusion dans … » vous attend dans *Pour vous*,
+dans Talia comme dans l'application, avec la page de la fusion. Vous pouvez aussi dire « fusionne » pour revoir la demande. Dit à voix haute, votre oui demande encore un toucher.
+Il vaut pour ce travail-là, une fois : si l'agent a continué depuis, rien n'est fusionné et la question revient. La flotte revérifie tout avant de fusionner, et
+une notification vous dit ce qu'il en est, en quelques minutes.
+Ce qui change les contrôles, les règles des agents, un déploiement ou un secret ne se demande pas ainsi : vous le trouvez au même endroit, avec un lien, à
+fusionner vous-même sur GitHub ou GitLab. Il faut la version 0.104.0 de votre flotte d'agents. (1.323.0)
+
 ## En le demandant
 Écrivez ou dites « revois les règles de mes agents » : l'assistant dit ce qui vous sollicite le plus et propose. Il ne change rien avant
 votre oui, sur une demande qui énumère chaque changement. *Les revoir ensemble*, sur la page, ouvre cette conversation.
 
 ## Ce qui reste à vous
-La branche principale, les déploiements, les fusions (sauf par votre flotte d'agents là où vous les avez permises), les suppressions, les installations, l'argent au-delà du budget fixé, les réglages des
+La branche principale, les déploiements, les fusions (sauf par votre flotte d'agents là où vous les avez permises ou acceptées), les suppressions, les installations, l'argent au-delà du budget fixé, les réglages des
 agents. Aucun réglage ni aucune phrase ne change cela. Si votre organisation veut que chaque action soit validée, sa règle l'emporte, et la ligne le dit.
 
 ## Revenir en arrière

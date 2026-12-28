@@ -93,6 +93,7 @@ final class Worker
         $store = $app->store;
         $this->guard('jobs', fn() => $app->jobs()->dispatch());
         $this->guard('approvals', fn() => $app->approvals()->release());
+        $this->guard('merge requests', fn() => $app->mergeAsks()->look()); // 1.323.0
         $this->guard('gestures', fn() => $app->gestures()->remind());
         if ($now - $this->lastQuotas >= 60) { $this->lastQuotas = $now; $this->guard('quotas', fn() => $app->quotas()->check()); $this->guard('AI allowance', fn() => $app->aiGauge()->check()); } // adds up the month: once a minute is enough
         if (!Transfer::paused($store)) $this->guard('watchers', fn() => $app->watchers()->tick($now)); // 1.135.0 (J3-8): pages, certificates, dates; no model
