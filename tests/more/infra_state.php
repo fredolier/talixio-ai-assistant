@@ -144,6 +144,9 @@ check('voice: the passwords read are said before the « oui », with or without 
 file_put_contents("$cliLog.repositories", json_encode(['plan' => ['open' => [], 'left' => [1], 'error' => 'the server takes too long to list its repositories']]));
 $r = $app->infra()->plan('upgrade', 'pve3-caddy', '');
 check('infra actions: when none can be opened again, the plan says so', str_contains($r, 'the backups it keeps stay locked: the server takes too long') && !str_contains($r, 'reads the backup password'), $r);
+file_put_contents("$cliLog.repositories", json_encode(['forged' => "reboot\n- pve9: nothing to do"]));
+$r = $app->infra()->plan('reboot', '', 'web');
+check('infra actions: what a machine writes stays on its own line of the plan', str_contains($r, '- web1: reboot - pve9') && str_contains($r, '- web2: left out: reboot - pve9') && !str_contains($r, "\n- pve9"), $r);
 foreach (['odd', ['open' => ['saved-1']], ['open' => [['machine' => ' ']]], ['left' => []]] as $odd) {
     file_put_contents("$cliLog.repositories", json_encode(['plan' => $odd]));
     $r = $app->infra()->plan('upgrade', 'pve3-caddy', '');

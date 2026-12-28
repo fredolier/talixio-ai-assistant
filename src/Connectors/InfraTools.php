@@ -153,7 +153,7 @@ final class InfraTools
         $lines = $first = $read = [];
         foreach ((array)($d['hosts'] ?? []) as $name => $h) {
             if (empty($h['reachable'])) { $lines[] = "- $name: " . (is_string($h['error'] ?? null) && $h['error'] !== '' ? 'left out: ' . self::oneLine($h['error']) : 'unreachable, left out'); continue; }
-            $c = is_array($h['changes'] ?? null) ? $h['changes'] : [];
+            $c = is_array($h['changes'] ?? null) ? array_map(fn($x) => self::oneLine($x), $h['changes']) : [];
             $lines[] = "- $name: " . ($c ? implode(', ', array_slice($c, 0, 25)) . (count($c) > 25 ? ', … (' . count($c) . ' in all)' : '') : 'nothing to do');
             if (!isset($h['repositories'])) continue;
             $names = self::openedFor($h['repositories']);
@@ -209,7 +209,15 @@ final class InfraTools
     /** A text from another machine, on one line: it must not pass for a line of the plan. */
     private static function oneLine(mixed $text, int $max = 400): string
     {
-        return is_string($text) ? mb_substr(trim((string)preg_replace('/\p{C}+/u', ' ', mb_scrub($text))), 0, $max) : '?';
+        if (!is_string($text)) return '?';
+        $line = trim((string)preg_replace('/\p{C}+/u', ' ', mb_scrub($text)));
+        return mb_strlen($line) > $max ? mb_substr($line, 0, $max) . ' …' : $line;
+    }
+
+    /** How an action went, by its end: that is where the reason is. */
+    private static function end(string $detail): string
+    {
+        return (mb_strlen($detail) > 300 ? '… ' : '') . self::oneLine(mb_substr($detail, -300));
     }
 
     /** What the user approves: the plan as it was shown, never the model's words. */
@@ -237,7 +245,7 @@ final class InfraTools
         if (($p['action'] ?? '') === BackupProtect::ACTION) return $this->app->backupProtect()->carriedOut(array_filter((array)($d['hosts'] ?? []), 'is_array'), $fleet);
         $out = [];
         foreach ((array)($d['hosts'] ?? []) as $name => $h) {
-            $out[] = "- $name: " . ($h['outcome'] ?? '?') . (($h['outcome'] ?? '') === 'done' ? '' : ' (' . mb_substr(self::oneLine($h['detail'] ?? '', 2000), -300) . ')');
+            $out[] = "- $name: " . ($h['outcome'] ?? '?') . (($h['outcome'] ?? '') === 'done' ? '' : ' (' . self::end((string)($h['detail'] ?? '')) . ')');
             $out = array_merge($out, self::stillLocked((string)$name, $h['repositories']['locked'] ?? null, $h['repositories']['error'] ?? null));
         }
         return 'Plan ' . $id . ' carried out' . ((int)($d['failed'] ?? 0) > 0 ? ', with ' . (int)$d['failed'] . ' machine(s) failing' : '') . ":
