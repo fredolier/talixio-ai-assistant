@@ -94,13 +94,15 @@ export default async ({ browser, root, check: ok }) => {
   const text = (p, s) => p.evaluate(s => document.querySelector(s)?.innerText || '', s), last = () => JSON.stringify(asked.at(-1)), settle = p => p.waitForTimeout(350);
   const snap = async (p, n) => { if (shots) await p.screenshot({ path: `${shots}/${n}.png` }); };
   const yes = async p => { await p.waitForSelector('#dlg[open]'); await p.click('#dlg-ok'); await settle(p); };
-  const PAGES = ['people', 'person/camille', 'assistant/camille', 'person/hugo', 'person/jeanne', 'person/marc', 'client/favre', 'server', 'services', 'updates', 'activity', 'settings', 'packs', 'settings/addresses', 'settings/ai', 'settings/mail', 'settings/new', 'settings/google', 'settings/incoming', 'security', 'store'];
+  const PAGES = ['people', 'person/camille', 'assistant/camille', 'person/hugo', 'person/jeanne', 'person/marc', 'client/favre', 'server', 'services', 'updates', 'activity', 'settings', 'packs', 'settings/addresses', 'settings/ai', 'settings/inventory', 'settings/mail', 'settings/new', 'settings/google', 'settings/incoming', 'security', 'store'];
   try {
     const pc = await open({ width: 1280, height: 900 });
     const list = await text(pc, '#list'), lines = await pc.$$eval('#list .adm-row b', e => e.map(x => x.textContent));
     check('one line per person: two assistants opened by one sign-in are one person', lines.filter(x => x === 'Camille Roy').length === 1 && /2 assistants/.test(list) && lines.length === 6, lines.join());
     check('what needs a look comes first', lines[0] === 'Hugo Lenoir' && /À regarder/i.test(list) && /Ne répond plus/.test(list), list.slice(0, 200));
 
+    await go(pc, 'settings/inventory'); await pc.fill('#st-inv-url', 'https://inventory.example.com'); await pc.fill('#st-inv-ip', '192.0.2.10'); await pc.click('#page [type=submit]'); await settle(pc);
+    check('the model inventory: sent as set, an empty key keeps the one there', last() === '["/settings",{"inventory_url":"https://inventory.example.com","inventory_ip":"192.0.2.10"}]', last()); await snap(pc, 'inventory');
     await go(pc, 'person/hugo'); check('the one button of someone whose assistant does not answer: restart it', (await text(pc, '#page > .btn.large')) === 'Relancer', await text(pc, '#page > .btn.large'));
     await pc.click('#page > .btn.large'); await settle(pc); check('… it is restarted, and the page says all is well', last() === '["/instances/hugo/restart",{"lang":"fr"}]' || asked.at(-1)[0] === '/instances/hugo/restart' && /Tout va bien/.test(await text(pc, '#page')), last());
     check('what the contract sets is shown, not offered to change', !await pc.$('#page [data-set=trade]') && /contrat/i.test(await text(pc, '#page')));

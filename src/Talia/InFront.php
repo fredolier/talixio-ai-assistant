@@ -66,8 +66,8 @@ final class InFront
     /** What the model is told of it, '' when the sentence is about something else. An agent wrote it: the turn is then untrusted (the caller's). */
     public function forModel(string $text): string
     {
-        $m = $this->refers($text) ? $this->open() : null;
-        $m ??= preg_match('/\b(?:messages?|agents?|sessions?)\b/iu', $text) || self::names($text) !== null ? $this->named(self::names($text) ?? $text, strict: self::names($text) !== null) : null;
+        $m = $this->refers($text) ? $this->open() : null; $name = self::names($text);
+        $m ??= $name !== null || preg_match('/\b(?:messages?|agents?|sessions?)\b/iu', $text) ? $this->named($name ?? $text, strict: $name !== null) : null;
         $s = $m ? $this->app->agentHub()->get($m['key']) : null;
         if (!$s) return '';
         $card = $this->app->taliaQuestions()->card($s);

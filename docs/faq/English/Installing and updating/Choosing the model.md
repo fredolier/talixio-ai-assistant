@@ -109,6 +109,11 @@ The top of the Models tab lists these models. There you can take another of the 
 it still answers. An embedding model is never replaced by itself, because the library would have to be indexed again. On AKI.IO only
 models processed in Germany are proposed. If the inventory cannot be reached, its last answer stays in use.
 
+On a server with several people, the administrator sets the inventory once for everybody (since 1.320.0): administration page →
+Settings → *Models that stop*. The address and the key are then shown in each person's Settings as set by the administrator, and
+cannot be changed there. If the inventory's name does not answer from the server, because both are behind the same public
+address, the administrator adds its private address.
+
 Since 1.275.0 the assistant also tells the inventory which public libraries it is made of (their names and versions, nothing of
 yours). The inventory's page *À mettre à jour* then shows those with a known security flaw, and the version that fixes each. You
 have nothing to do: the fix comes with an update of the assistant.

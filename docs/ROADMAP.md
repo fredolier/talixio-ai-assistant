@@ -723,6 +723,8 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   from the others; the embedding model is only marked as stopping (a new one means indexing the library again).
 - Done (1.275.0): the inventory knows which models are in use and what the assistant is made of (`src/Core/Components.php`), for the
   published flaws of its libraries. Left: PHP, the web server and Claude Code, which come from the machine or the image, are not in that list.
+- Done (1.320.0): the inventory set once on the admin page for every assistant (`src/Fleet/FleetInventory.php`), with its private address.
+  Left: the assistants of one server share one key, so the inventory shows the models in use of the last one that asked.
   AKI.IO ids come from its API docs: whether the older names without `-tl5` still answer is to confirm on a real key.
   Other stops seen by the inventory and not handled here (dates disputed between sources): Gemini 2.5, gpt-5.1, the
   Mistral `-latest` aliases, voxtral-mini-latest.
