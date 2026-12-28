@@ -27,28 +27,38 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: a virtual microphone
-        shell: pwsh
-        working-directory: ${{ runner.temp }}
+      - name: The tests, then the application
         run: |
-          curl.exe -fsSL --retry 3 -o cable.zip https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack43.zip
-          Expand-Archive cable.zip cable
-          (Get-FileHash cable.zip).Hash
-          $c = (Get-AuthenticodeSignature (Get-ChildItem cable/*.cat | Select-Object -First 1)).SignerCertificate
-          $c.Subject
-          $s = New-Object System.Security.Cryptography.X509Certificates.X509Store 'TrustedPublisher','LocalMachine'; $s.Open('ReadWrite'); $s.Add($c); $s.Close()
-          Start-Process cable/VBCABLE_Setup_x64.exe -ArgumentList '-i','-h' -Wait
-          foreach ($r in 'HKLM:','HKCU:') { $k = "$r\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
-            foreach ($q in $k, "$k\NonPackaged") { New-Item $q -Force | Out-Null; Set-ItemProperty $q Value Allow } }
-          Get-Service camsvc, audiosrv, AudioEndpointBuilder | Format-Table Name, Status
-          Restart-Service camsvc -Force -ErrorAction Continue
-          Set-Service audiosrv -StartupType Automatic; Restart-Service audiosrv -Force; Start-Sleep 8
-          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
-      - name: trial
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          for n in 1 2 3; do gradle --no-daemon :testClasses && break; [ $n = 3 ] && exit 1; sleep $((n * 60)); done
+          gradle --no-daemon :test :createDistributable # :core has its own tests, for the phone (tests.yml)
+      - name: The installer
         run: |
-          export JAVA_HOME="$JAVA_HOME_21_X64" MIC_TRIAL=1
-          timeout 600 gradle --no-daemon :test --tests '*MicTrial' || true
-          cat build/mic.txt
+          # Inno Setup 6 comes with GitHub's Windows image
+          MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DNumber=$(cat ../VERSION)" "/DFrom=build\\compose\\binaries\\main\\app\\Talia" "/Obuild\\installer" installer.iss
+          ls -l build/installer
+      - name: Installed and used for real
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          gradle --no-daemon :test --tests '*InstalledTest' "-Dtalia.installer=$(cygpath -m "$PWD/build/installer/talia-pc.exe")" "-Dtalia.shots=$(cygpath -m "$PWD/build/shots")"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: talia-pc-screens
+          path: desktop/build/shots
+      - name: Its description
+        run: |
+          cd build/installer
+          v="$(cat ../../../VERSION)"
+          printf '{"version":"%s","sha256":"%s","exe":"talia-pc.exe","commit":"%s"}\n' "$v" "$(sha256sum talia-pc.exe | cut -d' ' -f1)" "$GITHUB_SHA" > talia-pc.json
+          cat talia-pc.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: talia-pc
+          if-no-files-found: error
+          path: |
+            desktop/build/installer/talia-pc.exe
+            desktop/build/installer/talia-pc.json
 
   publish:
     needs: build
