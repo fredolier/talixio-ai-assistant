@@ -8,7 +8,7 @@ Chaque règle dit ce qu'elle couvre, qui l'a posée (*Votre choix*, *Réglage de
 fois un agent vous a sollicité à cause d'elle en 30 jours. **Ce qui vous sollicite le plus** mène tout droit aux règles à revoir.
 
 ## Moins de questions techniques
-Avec une équipe d'agents, **Points techniques qui peuvent être défaits** est allumé au départ : la session reçoit la consigne de faire ce qu'elle recommande et de le noter. L'argent, les accès,
+Avec une flotte d'agents, **Points techniques qui peuvent être défaits** est allumé au départ : la session reçoit la consigne de faire ce qu'elle recommande et de le noter. L'argent, les accès,
 la production, une suppression, une maquette à approuver ou ce qui est irréversible vous revient toujours. (1.308.0)
 
 Pour aller plus loin :
@@ -24,14 +24,14 @@ Mettez **Enregistrer son travail et envoyer sa branche** sur *Sans demander*. `g
 nommée dans la commande, comme `claude/fix-menu`, passent alors sans question. La branche principale, un envoi forcé, une étiquette de
 version, une fusion ou un déploiement vous sont toujours demandés.
 
-Une session de votre équipe d'agents n'en a pas besoin : l'équipe envoie sa branche après chaque réponse.
+Une session de votre flotte d'agents n'en a pas besoin : la flotte envoie sa branche après chaque réponse.
 
-## Laisser votre équipe d'agents fusionner
-**Fusionner leur travail** énumère les dépôts de votre équipe d'agents, avec un choix pour chacun, *Me demander* au départ. Sur *Sans demander*,
-l'équipe fusionne ce qu'une session a fini, seulement si tous les contrôles sont verts, et jamais ce qui touche aux contrôles, aux règles des
+## Laisser votre flotte d'agents fusionner
+**Fusionner leur travail** énumère les dépôts de votre flotte d'agents, avec un choix pour chacun, *Me demander* au départ. Sur *Sans demander*,
+la flotte fusionne ce qu'une session a fini, seulement si tous les contrôles sont verts, et jamais ce qui touche aux contrôles, aux règles des
 agents ou à un secret. Le dépôt d'un client n'a pas ce choix. Si une fusion publie ou installe quelque chose dans ce dépôt, cela part sans vous :
 laissez ceux-là sur *Me demander*. Une notification vous dit chaque fusion, et les dernières sont affichées là avec leur pull request, où une fusion s'annule.
-Il faut la version 0.85.0 de votre équipe d'agents. Une session déjà ouverte ne peut fusionner qu'une fois rouverte ; l'éteindre vaut
+Il faut la version 0.85.0 de votre flotte d'agents. Une session déjà ouverte ne peut fusionner qu'une fois rouverte ; l'éteindre vaut
 tout de suite. Un dépôt fermé puis rouvert revient sur *Me demander*. (1.286.0)
 
 ## En le demandant
@@ -39,7 +39,7 @@ tout de suite. Un dépôt fermé puis rouvert revient sur *Me demander*. (1.286.
 votre oui, sur une demande qui énumère chaque changement. *Les revoir ensemble*, sur la page, ouvre cette conversation.
 
 ## Ce qui reste à vous
-La branche principale, les déploiements, les fusions (sauf par votre équipe d'agents là où vous les avez permises), les suppressions, les installations, l'argent au-delà du budget fixé, les réglages des
+La branche principale, les déploiements, les fusions (sauf par votre flotte d'agents là où vous les avez permises), les suppressions, les installations, l'argent au-delà du budget fixé, les réglages des
 agents. Aucun réglage ni aucune phrase ne change cela. Si votre organisation veut que chaque action soit validée, sa règle l'emporte, et la ligne le dit.
 
 ## Revenir en arrière

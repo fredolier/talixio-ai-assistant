@@ -73,7 +73,7 @@ export default async ctx => {
       const phone = w === 390;
       await page.setViewportSize({ width: w, height: phone ? 844 : 900 });
       await page.goto(`${base}/?pl=${w}#pilotage`); await page.waitForSelector('#view-agents:not([hidden]) .ab-card', { timeout: 10000 }); await idle(page);
-      const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-agents .ag-tabs a')].map(b => ({ k: b.dataset.ag, label: b.firstElementChild.textContent.trim(), h: b.getBoundingClientRect().height, on: b.getAttribute('aria-current') })));
+      const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-agents .ag-tabs a:not([hidden])')].map(b => ({ k: b.dataset.ag, label: b.firstElementChild.textContent.trim(), h: b.getBoundingClientRect().height, on: b.getAttribute('aria-current') })));
       check(`agents ${w}: the former address leads to the board, one of three pages, ${phone ? 44 : 40} px high`,
         await page.evaluate(() => location.hash) === '#agents' && tabs.map(x => x.k + (x.on ? '*' : '')).join() === 'agents*,rules,roles' && tabs.every(x => x.h >= (phone ? 43.5 : 39.5)), JSON.stringify(tabs));
       // the tabs' row is a scroller in the page's grid: a panel taller than the window must not squeeze it (seen in the flows' mobile check)

@@ -1,6 +1,6 @@
 # Dépenser dans un budget
 
-La règle : l'assistant et Mon équipe d'agents peuvent dépenser de l'argent pour l'entreprise **dans un budget mensuel
+La règle : l'assistant et Ma flotte d'agents peuvent dépenser de l'argent pour l'entreprise **dans un budget mensuel
 que vous fixez**, sans demander ; **au-delà, vous approuvez chaque dépense**. Impôts, cotisations sociales et
 déclarations ne sont jamais des dépenses : ils restent les vôtres.
 

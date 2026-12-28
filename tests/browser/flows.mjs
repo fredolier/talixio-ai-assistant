@@ -776,7 +776,7 @@ const flows = {
     check('keyboard: the arrow moves to the next item', next !== first[2] && await page.evaluate(() => document.activeElement?.closest('#account-menu') !== null), next);
     await page.keyboard.press('Escape'); await idle(page);
     await go(page, 'agents');
-    const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-agents .ag-tabs a')].map(a => a.getAttribute('href') + (a.getAttribute('aria-current') ? '*' : '')).join(' '));
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('#view-agents .ag-tabs a:not([hidden])')].map(a => a.getAttribute('href') + (a.getAttribute('aria-current') ? '*' : '')).join(' '));
     check('keyboard: the three pages of Agents are links, the one shown is said', tabs === '#agents* #rules #agents/roles', tabs);
   },
   async previewTracking({ browser, base, check }) {
@@ -1758,8 +1758,8 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await go(page, 'agents');
     check('mobile: the tabs of Agents stay visible (all three, row not collapsed)',
       await page.evaluate(() => document.querySelector('#view-agents .ag-tabs').getBoundingClientRect().height > 20
-        && [...document.querySelectorAll('#view-agents .ptab')].every(b => b.getBoundingClientRect().height > 20))
-      && (await page.$$('#view-agents .ag-tabs .ptab')).length === 3);
+        && [...document.querySelectorAll('#view-agents .ag-tabs .ptab:not([hidden])')].every(b => b.getBoundingClientRect().height > 20))
+      && (await page.$$('#view-agents .ag-tabs .ptab:not([hidden])')).length === 3);
     // a tool, then the session under it, left open by the flows before: each covers the screen until it is shut
     for (let i = 0; i < 2 && await page.$('#ab.ab-open'); i++) { await page.locator('#ab-pane :is(.ab-close, .ab-pane-close):visible').first().click(); await idle(page); }
     await page.click('#view-agents .ptab[data-ag=roles]');

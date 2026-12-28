@@ -5,6 +5,7 @@ function route() {
   const fm = location.hash.match(/^#file\/(\d+)(?:\/p(\d+))?$/); // a document link from a mail
   if (fm) { openCited(+fm[1], +fm[2] || 0); return; }
   if (/^#chat\/_projects\b/.test(location.hash)) history.replaceState(null, '', '#projects'); // a notice's address
+  if (location.hash === '#inbox/team') history.replaceState(null, '', '#agents/team'); // its address before 1.317.0: notices
   if (/^#pilotage\b/.test(location.hash)) history.replaceState(null, '', '#agents'); // its address before 1.287.0: notices, bookmarks
   const h = location.hash.slice(1) === 'channels' ? 'settings' : location.hash.slice(1).split('/')[0];
   const v = (h in VIEWS) ? h : 'chat';

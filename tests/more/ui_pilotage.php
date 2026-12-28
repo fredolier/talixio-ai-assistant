@@ -81,14 +81,14 @@ check('ui pilotage: the board is a list | session grid, and a role\'s detail sit
 check('ui pilotage: the selected role is lit in the brand\'s soft colour', (bool)preg_match('/\.pnode(\.sel|\[aria-pressed=true\])[^{]*\{[^}]*background:var\(--brand-soft\)/', $css));
 
 // ---------- the markup and its hooks stay ----------
-$ids = ['view-agents', 'ppanel-agents', 'ppanel-roles', 'ab', 'ab-sub', 'ab-new-btn', 'ab-goal-btn', 'ab-connect', 'ab-auto-btn', 'ab-know-btn', 'ab-notify', 'ab-perms', 'ab-main', 'ab-cols', 'ab-pane',
+$ids = ['view-agents', 'ppanel-agents', 'ppanel-roles', 'ppanel-team', 'team-update', 'team-page', 'ab', 'ab-sub', 'ab-new-btn', 'ab-goal-btn', 'ab-connect', 'ab-auto-btn', 'ab-know-btn', 'ab-notify', 'ab-perms', 'ab-main', 'ab-cols', 'ab-pane',
     'ab-empty', 'ab-detail', 'ab-new', 'ab-goal', 'ab-setup', 'ab-auto', 'pl-auto', 'ab-know', 'pdev', 'pilot-roles'];
 $gone = array_values(array_filter($ids, fn($id) => substr_count($html, "id=\"$id\"") !== 1));
 check('ui pilotage: every id of Agents is in app.html, once', $gone === [], json_encode($gone));
 $view = preg_match('~<section id="view-agents".*?\n    </section>~s', $html, $m) ? $m[0] : '';
 preg_match_all('/data-ag="(\w+)"/', $view, $order);
-check('ui pilotage: three pages, each a link, and the board\'s seven controls (pilotNext moves them at run time)',
-    implode(',', $order[1]) === 'agents,rules,roles' && !preg_match('/ab-set-(btn|menu)/', $view)
+check('ui pilotage: four pages, each a link, and the board\'s seven controls (pilotNext moves them at run time)',
+    implode(',', $order[1]) === 'agents,team,rules,roles' && !preg_match('/ab-set-(btn|menu)/', $view)
     && (bool)preg_match('~<div class="ab-tools">\s*<button[^>]*id="ab-new-btn".*id="ab-goal-btn".*id="ab-connect".*id="ab-auto-btn".*id="ab-know-btn".*id="ab-notify".*id="ab-perms".*?</div>~s', $view));
 check('ui pilotage: nothing leads to the menu that went but its former address, sent on by the route', !str_contains($html, '#pilotage')
     && substr_count($js, '#pilotage') === 1 && str_contains($js, "/^#pilotage\\b/.test(location.hash)") && !preg_match('/"[^"]*Pilotage[^"]*":/', $fr));

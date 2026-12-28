@@ -179,8 +179,8 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
 ## Agents
 Since 1.287.0 **Agents** takes the place of *Pilotage* (see *Agents*).
 
-- **One bar:** the title and the three pages side by side: **Sessions and machines**, **Rights**, **Roles**. The one you are on is underlined.
-- **Sessions and machines:** the toolbar keeps **New session**, **Objectives** and **Connect a machine**; **Autonomy**, **What I know**,
+- **One bar:** the title and the pages side by side: **Sessions**, **My team**, **Rights**, **Roles**. The one you are on is underlined.
+- **Sessions:** the toolbar keeps **New session**, **Objectives** and **Connect a machine**; **Autonomy**, **What I know**,
   **Notify me** and **Permissions** are in the settings menu behind the sliders button on the right (**Escape** or
   a click outside closes it). The sessions are listed on the left (needs you, working, calm), and
   the one you open shows beside the list; on a phone it covers the screen, and the arrow brings you back.

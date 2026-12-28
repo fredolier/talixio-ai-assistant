@@ -4161,29 +4161,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :is(#view-inbox,#view-home,#view-projects) .ix-sub .ask-said{color:var(--foreground);font-size:var(--fs-3);font-weight:var(--fw-medium)}
 /* 1.138.0: a command of my agent team is shown whole: what you approve is what runs */
 :is(#view-inbox,#view-home,#view-projects) .ix-row[data-kind=team] .ix-sub{display:block;overflow:visible}
-/* 1.135.0: how my agent team is doing, its missions, notebook and monthly review, under its requests */
-#view-inbox .team-more{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-4)}
-#view-inbox .team-h{margin:var(--sp-3) 0 0;font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-medium)}
-#view-inbox .team-h .count{color:var(--muted-foreground);font-weight:normal}
-#view-inbox .team-summary{margin:0;padding:var(--sp-2) var(--sp-3);white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--border);border-radius:var(--r-sm);
-  background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1);line-height:var(--lh-1)}
-#view-inbox .team-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-#view-inbox .team-item{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
-#view-inbox .team-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-size:var(--fs-2);line-height:var(--lh-2)}
-#view-inbox .team-text{font-size:var(--fs-2);line-height:var(--lh-2);overflow-wrap:anywhere;white-space:pre-wrap}
-#view-inbox .team-acts{display:flex;justify-content:flex-end;gap:var(--sp-2)}
-#view-inbox .team-table{overflow-x:auto}
-#view-inbox .team-table .num{text-align:right;font-variant-numeric:tabular-nums}
-#view-inbox .team-item .team-cap{color:var(--status-waiting)}
-#view-inbox .team-roles{list-style:none;margin:0;padding:0 0 0 var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);border-left:2px solid var(--border);font-size:var(--fs-2)}
-/* 1.160.0: a code session on the team */
-#view-inbox .team-code{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
-#view-inbox .team-code label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
-#view-inbox .team-code :is(.team-code-brief,.team-acts){grid-column:1/-1}
-#view-inbox .team-grant{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
-#view-inbox .team-grant label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
-#view-inbox .team-grant :is(.team-grant-wide,.team-acts){grid-column:1/-1}
-#view-inbox .team-token{word-break:break-all;user-select:all}
 :is(#view-inbox,#view-home,#view-projects) .ix-row[data-kind=team] .ix-sub pre{margin:var(--sp-1) 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--fs-1);color:var(--foreground)}
 :is(#view-inbox,#view-home,#view-projects) .ix-sub code{padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1)}
 :is(#view-inbox,#view-home,#view-projects) .ix-sub :is(.ab-safe,.ab-risk){font-size:var(--fs-1);font-weight:var(--fw-medium)}
@@ -4270,13 +4247,65 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-agents .ab-costs-body{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
 #view-agents .ab-costs-table{overflow-x:auto}
 #view-agents .ab-costs-table .num{text-align:right;font-variant-numeric:tabular-nums}
-/* 1.208.0 (PRD J3-2): my agent team on the board */
-#view-agents .ab-team{margin:0 0 var(--sp-2);padding:var(--sp-2) var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+/* 1.317.0: my agent team's page (406-agent-team.js): cards in the order of the questions, then what is folded */
+#view-agents .team-panel:not([hidden]){display:flex;flex-direction:column;gap:var(--sp-4);width:100%;max-width:var(--inbox-w);margin:0 auto}
+#view-agents #team-page{display:flex;flex-direction:column;gap:var(--sp-4)}
+#view-agents .team-card{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow-xs)}
+#view-agents .team-card h3{margin:0;font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-semibold);color:var(--foreground)}
+#view-agents .team-card p{margin:0}
+#view-agents .team-card h3 .count{color:var(--muted-foreground);font-weight:normal}
+#view-agents .team-asks{border-color:var(--warning)}
+#view-agents #team-update{display:flex;flex-direction:column;gap:var(--sp-3)}
+#view-agents .tu-row{display:flex;align-items:center;gap:var(--sp-4)}
+#view-agents .tu-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:var(--h-btn-lg);height:var(--h-btn-lg);border-radius:var(--r);background:var(--brand-soft);color:var(--brand)}
+#view-agents .tu-row.ok .tu-ic{color:var(--success)}
+#view-agents .tu-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+#view-agents .tu-main h3{font-size:var(--fs-4);line-height:var(--lh-4)}
+#view-agents .tu-bad{color:var(--destructive)}
+#view-agents .tu-acts{flex:none;display:flex;flex-direction:column;gap:var(--sp-1)}
+#view-agents .tu-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--border)}
+#view-agents .team-h{margin:var(--sp-3) 0 0;font-size:var(--fs-2);line-height:var(--lh-2);font-weight:var(--fw-semibold)}
+#view-agents .team-folds{border:1px solid var(--border);border-radius:var(--r);background:var(--card);overflow:hidden}
+#view-agents .team-fold + .team-fold{border-top:1px solid var(--border)}
+#view-agents .team-fold > summary{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-btn-lg);padding:var(--sp-2) var(--sp-4);cursor:pointer;list-style:none;font-size:var(--fs-3)}
+#view-agents .team-fold > summary::-webkit-details-marker{display:none}
+#view-agents .team-fold > summary:hover{background:var(--accent)}
+#view-agents .team-fold > summary:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:calc(-1 * var(--ring-width))}
+#view-agents .team-fold > summary span{display:flex;flex-direction:column;min-width:0}
+#view-agents .team-fold > summary b{font-weight:var(--fw-medium)}
+#view-agents .team-fold > summary svg{flex:none;color:var(--muted-foreground)}
+#view-agents .team-fold[open] > summary svg{transform:rotate(180deg)}
+#view-agents .team-fold-body{display:flex;flex-direction:column;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-4)}
+#view-agents .team-fold-body p{margin:0}
+#view-agents .ix-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);font-size:var(--fs-1);line-height:var(--lh-1);color:var(--muted-foreground)}
+#view-agents .team-new{border-color:transparent;background:var(--brand-soft);color:var(--foreground)}
+#view-agents .team-summary{margin:0;padding:var(--sp-2) var(--sp-3);white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--border);border-radius:var(--r-sm);
+  background:var(--muted);color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-1);line-height:var(--lh-1)}
+#view-agents .team-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+#view-agents .team-item{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
+#view-agents .team-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-size:var(--fs-2);line-height:var(--lh-2)}
+#view-agents .team-text{font-size:var(--fs-2);line-height:var(--lh-2);overflow-wrap:anywhere;white-space:pre-wrap}
+#view-agents .team-acts{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+#view-agents .team-table{overflow-x:auto}
+#view-agents .team-table .num{text-align:right;font-variant-numeric:tabular-nums}
+#view-agents .team-item .team-cap{color:var(--status-waiting)}
+#view-agents .team-roles{list-style:none;margin:0;padding:0 0 0 var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);border-left:2px solid var(--border);font-size:var(--fs-2)}
+/* 1.160.0: a code session on the team */
+#view-agents .team-code{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
+#view-agents .team-code label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
+#view-agents .team-code :is(.team-code-brief,.team-acts){grid-column:1/-1}
+#view-agents .team-grant{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--border);border-radius:var(--r)}
+#view-agents .team-grant label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-1);color:var(--muted-foreground)}
+#view-agents .team-grant :is(.team-grant-wide,.team-acts){grid-column:1/-1}
+#view-agents .team-token{word-break:break-all;user-select:all}
+/* 1.208.0 (PRD J3-2), 1.317.0: my agent team on the board: one line that opens its page */
+#view-agents .ab-team:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);margin:0 0 var(--sp-2);padding:var(--sp-2) var(--sp-4);border:1px solid var(--border);border-radius:var(--r);background:var(--card);color:var(--foreground);font-size:var(--fs-2);text-decoration:none}
+#view-agents .ab-team:hover{background:var(--accent)}
+#view-agents .ab-team b{font-weight:var(--fw-medium)}
 #view-agents .ab-team.warn{border-color:var(--warning)}
-#view-agents .ab-team summary{cursor:pointer;font-size:var(--fs-2);color:var(--muted-foreground)}
-#view-agents .ab-team-body{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);margin-top:var(--sp-2)}
 #view-agents .ab-team-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1);width:100%}
 #view-agents .ab-team-list li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding-left:calc(var(--depth,0) * var(--sp-4));font-size:var(--fs-2)}
+#view-agents .ab-team-num{margin-left:auto}
 #view-agents .ab-team-dot{width:var(--sp-2);height:var(--sp-2);border-radius:var(--r-pill);background:var(--muted-foreground);flex:none}
 #view-agents .ab-team-dot.s-working{background:var(--success)}
 #view-agents .ab-team-dot:is(.s-suspended,.s-disconnected){background:var(--warning)}
@@ -4358,6 +4387,12 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   :is(#view-agents,#view-rules) .ag-top{flex-direction:column;align-items:stretch;gap:0;min-height:0}
   :is(#view-agents,#view-rules) .ag-top h2{display:flex;align-items:center;min-height:var(--h-topbar-mobile)}
   :is(#view-agents,#view-rules) .ag-tabs{flex:none;border-top:1px solid var(--border)}
+  #view-agents .tu-row{flex-wrap:wrap;gap:var(--sp-3)}
+  #view-agents .tu-main{flex-basis:calc(100% - var(--h-btn-lg) - var(--sp-3))}
+  #view-agents .tu-acts{flex-basis:100%}
+  #view-agents .tu-acts .btn{height:var(--h-btn-lg);justify-content:center}
+  #view-agents .ab-team-num{margin-left:0}
+  #view-agents :is(.team-code,.team-grant){grid-template-columns:1fr}
   :is(#view-agents,#view-rules) .ptab{flex:1 0 auto;justify-content:center;height:var(--h-btn-lg);padding:0 var(--sp-2)}
   #view-agents .ab-head{padding:var(--sp-2) var(--sp-3)}
   #view-agents .ab-tools{width:100%}

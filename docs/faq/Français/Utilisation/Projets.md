@@ -2,7 +2,7 @@
 
 **Projets** (menu, *Déléguer*) est l'endroit où suivre et diriger tout ce que vous confiez à des agents, dans une seule
 conversation : les recherches de l'assistant, les équipes de rôles, les objectifs, les sessions de code sur vos machines et
-les missions de votre équipe d'agents. (1.279.0)
+les missions de votre flotte d'agents. (1.279.0)
 
 ## Les mots
 - Une **mission** est un travail confié à un agent. Un **projet** est un nom qui regroupe plusieurs missions.
@@ -56,8 +56,8 @@ Projets. (1.302.0)
 ## Ce que je ne sais pas encore faire
 Quand l'assistant n'a aucun moyen de faire ce que vous demandez, il le dit, fait ce qu'il peut, et note votre demande. (1.305.0)
 - La liste est repliée sous l'état de vos missions. « Qu'est-ce que tu ne sais pas encore faire ? » la lit.
-- *Préparer* ouvre une session de votre équipe d'agents, qui prépare l'amélioration en brouillon, à relire. Choisissez d'abord le dépôt dans
-  *Réglages → Comptes connectés → Mon équipe d'agents*, « Dépôt des améliorations ».
+- *Préparer* ouvre une session de votre flotte d'agents, qui prépare l'amélioration en brouillon, à relire. Choisissez d'abord le dépôt dans
+  *Réglages → Comptes connectés → Ma flotte d'agents*, « Dépôt des améliorations ».
 - **« Apprends à le faire »**, juste après une demande, la note et lance la préparation. À la voix, elle est seulement notée tant que vous n'avez pas
   permis d'ouvrir une session à la voix.
 - « Préparer les améliorations sans me demander » les lance sans vous : une à la fois, cinq par semaine au plus, sur votre forfait. Jamais une demande
@@ -88,9 +88,9 @@ dossier. (1.290.0) Ensuite :
 - **C'est bon** : elle quitte ce qui vous attend.
 - **Demander une correction** : dites ce qui ne va pas ; le travail repart de là, dans le même projet.
 - **Reprendre** : une mission arrêtée, par son plafond de coût par exemple, repart de ce qu'elle avait.
-- **Donner un objectif**, sur une session que votre équipe d'agents garde ouverte : dites ce qu'il faut pour que ce soit fini. L'assistant lit chacune
+- **Donner un objectif**, sur une session que votre flotte d'agents garde ouverte : dites ce qu'il faut pour que ce soit fini. L'assistant lit chacune
   de ses réponses, règle les questions techniques, l'envoie à l'étape suivante, et ne vient vous voir que pour une décision qui vous revient
-  ou quand c'est atteint. Il juge d'après ce que la session montre, sans lancer de commande lui-même. Avant de le dire fini, une seconde session, qui n'a pas écrit le travail, le relit, et ses remarques repartent une fois à la première (une session de plus sur votre forfait ; à éteindre dans Réglages → Mon équipe d'agents). Là où vous avez autorisé la fusion, son travail est ensuite fusionné tout seul, sauf si la relecture n'a pas pu se faire ou si vous avez demandé autre chose entre-temps ; ce qu'elle répare après des remarques n'est pas relu une seconde fois. Une fusion déjà demandée peut encore se faire après l'arrêt de l'objectif : la session reçoit l'ordre de la reprendre. Une fois que vous l'avez installé, *Vérifier ce qui est installé* envoie la session regarder à l'adresse que vous donnez. Il s'arrête seul au bout d'un jour, de 20 tours ou de 3 réponses identiques ;
+  ou quand c'est atteint. Il juge d'après ce que la session montre, sans lancer de commande lui-même. Avant de le dire fini, une seconde session, qui n'a pas écrit le travail, le relit, et ses remarques repartent une fois à la première (une session de plus sur votre forfait ; à éteindre dans Réglages → Ma flotte d'agents). Là où vous avez autorisé la fusion, son travail est ensuite fusionné tout seul, sauf si la relecture n'a pas pu se faire ou si vous avez demandé autre chose entre-temps ; ce qu'elle répare après des remarques n'est pas relu une seconde fois. Une fusion déjà demandée peut encore se faire après l'arrêt de l'objectif : la session reçoit l'ordre de la reprendre. Une fois que vous l'avez installé, *Vérifier ce qui est installé* envoie la session regarder à l'adresse que vous donnez. Il s'arrête seul au bout d'un jour, de 20 tours ou de 3 réponses identiques ;
   arrêter l'objectif laisse la session ouverte. Aussi en le demandant : « mène l'import CSV de la boutique jusqu'à ce que
   son test passe » ouvre la session et lui donne l'objectif, avec un seul oui.
 - **Arrêter la mission** : demandé deux fois, car une mission ne se met pas en pause.

@@ -1,14 +1,15 @@
 # Agents
 
 **Agents** (menu, *Déléguer* ; sur téléphone, dans *Plus*) réunit ce qui fait tourner vos agents. Ce qu'ils font se suit dans **Projets**.
-Depuis la 1.287.0, il remplace *Pilotage*, en trois pages :
-- **Sessions et machines** : les sessions de code, vos machines, vos dépôts, les développements de votre équipe d'agents.
+Depuis la 1.287.0, il remplace *Pilotage*, en quatre pages :
+- **Sessions** : les sessions de code, vos machines, vos dépôts, les développements de votre flotte d'agents.
+- **Ma flotte** : votre flotte d'agents, sa version et sa mise à jour, une fois branchée. Voir *Ma flotte d'agents*.
 - **Droits** : ce que les agents font seuls. Voir *Droits des agents*.
 - **Rôles** : les assistants spécialisés avec lesquels le directeur travaille.
 
 Où est passé le reste : les objectifs et les missions sont dans **Projets** ; les compteurs de la base de connaissance, dans **Fichiers**.
 
-## Sessions et machines
+## Sessions
 Cette page est un tableau en direct des agents de code qui travaillent sur vos machines (Claude Code pour
 l'instant). Chaque session s'y signale **elle-même**, par un petit script de hook : ce que vous y avez tapé, son dernier
 message **mot pour mot**, les autorisations qu'elle demande, sa fin. Aucun modèle ne relaie ni ne réécrit rien, et les
@@ -22,7 +23,7 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   machine, Autonomie, Ce que je sais ; ✕ le ferme). Sur téléphone, la liste prend l'écran, et ce que vous ouvrez la
   recouvre, avec ‹ pour revenir.
   Les sessions terminées depuis plus d'une heure sont repliées sous une ligne (*3 sessions terminées*), avec la branche
-  laissée par celles de votre équipe d'agents (depuis la 1.274.0).
+  laissée par celles de votre flotte d'agents (depuis la 1.274.0).
 - **Autoriser / Refuser depuis la liste.** Une carte de demande d'autorisation porte ses propres boutons *Autoriser* et
   *Refuser* : inutile d'ouvrir la session.
 - **Cliquez une carte** (ou Entrée dessus) pour lire le fil de la session à droite (vos demandes, ses réponses, mises en
@@ -186,14 +187,14 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   **cette même session** sur sa machine avec `claude -p --resume <session>`, avec tout son historique : inutile d'en
   lancer une nouvelle. L'écouteur de sa machine doit tourner. Une session tapée dans un terminal et arrêtée d'ici n'est
   pas reprise (elle y est peut-être encore ouverte).
-- **Une session de code de votre équipe d'agents vous pose une question** (1.252.0). Une session lancée par votre équipe
-  (voir *Mon équipe d'agents*, *Sessions de code*) qui a besoin d'une décision apparaît dans **À vous** avec *vous pose une
+- **Une session de code de votre flotte d'agents vous pose une question** (1.252.0). Une session lancée par votre flotte
+  (voir *Ma flotte d'agents*, *Sessions de code*) qui a besoin d'une décision apparaît dans **À vous** avec *vous pose une
   question*, et vous recevez une notification, sauf si *Me notifier* est sur *Aucun*. Répondez sur sa carte comme à toute
   session : elle lit votre réponse en quelques secondes et reprend ce qu'elle faisait. Quand l'assistant lit les tours de vos
   agents, il lit celui-ci d'abord : il répond dans les limites réglées dans *Autonomie*, ou propose une réponse. Ses commits
   sont poussés avant qu'elle attende ; sans réponse, elle se termine au bout de 30 minutes (la règle `ask=N` du projet, côté
   équipe, change ce délai) et sa carte propose alors **Lancer une session sur cette branche**. Ce que vous écrivez pendant
-  qu'elle travaille est lu à la fin de son tour, et **Arrêter** l'arrête. Il faut l'équipe en version 0.61.0 (agent-network)
+  qu'elle travaille est lu à la fin de son tour, et **Arrêter** l'arrête. Il faut la flotte en version 0.61.0 (agent-network)
   ou plus, l'image de ses sessions reconstruite, et les réglages du tableau dans son paquet `code`.
 - **Connecter une machine** (bouton en haut) : donnez un nom à la machine, cochez **Installer aussi l'écouteur** si
   vous voulez lancer des sessions d'ici, puis **Obtenir la commande d'installation** et lancez la ligne affichée dans un
@@ -261,8 +262,8 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   rien de l'extérieur et ne joignent aucun serveur. Une page du dossier Agents déplacée ailleurs, ou toute autre page
   HTML, s'affiche toujours sans ses scripts. 25 Mo au plus par fichier. L'assistant voit aussi les
   fichiers dans le fil et peut les lire. Scripts de hook installés avant la 1.47.0 : téléchargez le script à nouveau,
-  sinon `send` est inconnu et rien ne le signale à l'agent. Quand une session de votre équipe d'agents dit avoir envoyé un fichier et
-  qu'aucun n'est arrivé, le fil vous le dit (1.313.0) : le fichier est peut-être seulement dans l'application Claude. Mettez votre équipe
+  sinon `send` est inconnu et rien ne le signale à l'agent. Quand une session de votre flotte d'agents dit avoir envoyé un fichier et
+  qu'aucun n'est arrivé, le fil vous le dit (1.313.0) : le fichier est peut-être seulement dans l'application Claude. Mettez votre flotte
   d'agents à jour (0.95.0 ou plus), puis redemandez le fichier.
 - **Autres agents.** Tout outil capable de lancer une commande quand quelque chose se passe peut se signaler de la même
   façon : envoyez un objet JSON `{"session_id": "…", "hook_event_name": "Stop", "last_assistant_message": "…", "cwd": "…"}`
@@ -319,7 +320,7 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   Une routine peut les lire avec `loose_ends` pour proposer quoi relancer ; rien n'est relancé ni répondu par là.
 - **Le point quotidien de ce qui traîne** (1.172.0) : chaque jour à 09:00 (Réglages → Canaux → Notifications, *Point quotidien
   de ce qui traîne* ; vide le désactive), une notification liste ce qui vient de se mettre à traîner, sans modèle ; la
-  liste compte aussi les missions de l'équipe d'agents encore ouvertes au bout de trois jours. Ce qui a déjà été dit ne
+  liste compte aussi les missions de la flotte d'agents encore ouvertes au bout de trois jours. Ce qui a déjà été dit ne
   revient pas avant une semaine, puis revient marqué *toujours là, après une semaine*. Un jour sans rien de nouveau
   n'envoie rien.
 - **Indicateurs** (1.139.0, Activité → Indicateurs) : ce qu'a donné le travail des agents sur les 7 derniers jours,
@@ -386,7 +387,7 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   Deux phrases courtes disent d'abord où en est le travail et pourquoi l'agent demande (1.316.0). Quand la question porte sur une liste ou un plan, ses points sont écrits dessous, et *Voir ce qui est à décider* ouvre le message de l'agent et les fichiers qu'il a envoyés. Si ce qu'il faut approuver n'a jamais été envoyé, l'assistant le réclame d'abord à la session, une fois par jour. Ce que vous
   écrivez sous le fil part tel quel à l'agent. *Il demande votre avis sur un point technique* veut dire que rien de simple n'a pu être montré : laissez-le faire ce qu'il recommande, ou demandez-lui de le dire simplement.
   Une session qui rend seulement compte est marquée *À lire*, pas comme une question.
-- **Les points techniques se règlent sans vous** (1.308.0) : quand une session de votre équipe d'agents demande quelque chose de technique qui peut être défait, elle reçoit la consigne de
+- **Les points techniques se règlent sans vous** (1.308.0) : quand une session de votre flotte d'agents demande quelque chose de technique qui peut être défait, elle reçoit la consigne de
   faire ce qu'elle recommande et de le noter, cinq fois par jour au plus pour une même session. Vous le retrouvez dans son fil, avec *Était-ce la bonne décision ?* : un *Non* l'arrête. *Droits des agents* l'allume ou l'éteint.
 - **Laisser une session avancer seule** (1.304.0) : sous la zone de réponse, **Laisser avancer…** écrit les mots pour vous : avance jusqu'à la fin de ton
   plan, garde tes questions pour la fin sauf si l'une d'elles bloque tout, fais ce que tu recommandes pour le reste. Le point d'arrêt est sélectionné :
@@ -468,8 +469,8 @@ Un objectif court jusqu'à ce qu'il soit atteint. Tous se suivent dans **Projets
   travaille dans un dossier de projet jusqu'à ce que vos vérifications passent, puis écrit son rapport.
 - **Sans dépôt** (une veille, une conférence, une étude) : dites-le dans Projets ou dans la discussion, le directeur l'organise avec une
   équipe de rôles. Sa priorité et ses agents sont dans *Travaux en arrière-plan*.
-- **Avec mon équipe d'agents**, si elle est connectée : **Nouveaux développements**, sous le tableau, en lance plusieurs à la fois.
-  Voir *Mon équipe d'agents*.
+- **Avec ma flotte d'agents**, si elle est connectée : **Nouveaux développements**, sous le tableau, en lance plusieurs à la fois.
+  Voir *Ma flotte d'agents*.
 
 À la voix ou dans le chat, les deux répondent aux mêmes mots : « où en est l'objectif veille ? », « compte rendu de
 l'objectif conférence », « où en sont mes objectifs ? », « arrête l'objectif veille ». Quand deux objectifs portent ce

@@ -165,7 +165,8 @@
       <div class="ag-top">
         <h2>Agents</h2>
         <nav class="ag-tabs" aria-label="Agents">
-          <a class="ptab" href="#agents" data-ag="agents"><span>Sessions and machines</span><span class="ptab-badge no-i18n ag-need" hidden></span></a>
+          <a class="ptab" href="#agents" data-ag="agents"><span>Sessions</span><span class="ptab-badge no-i18n ag-need" hidden></span></a>
+          <a class="ptab ag-team-tab" href="#agents/team" data-ag="team" hidden><span>My team</span><span class="ptab-badge no-i18n ag-team-news" hidden></span></a>
           <a class="ptab" href="#rules" data-ag="rules"><span>Rights</span></a>
           <a class="ptab" href="#agents/roles" data-ag="roles"><span>Roles</span></a>
         </nav>
@@ -197,7 +198,7 @@
                 </select></label>
             </div>
           </div>
-          <details class="ab-team" id="ab-team" hidden><summary id="ab-team-sum"></summary><div class="ab-team-body" id="ab-team-body"></div></details>
+          <a class="ab-team" id="ab-team" href="#agents/team" hidden><b>My agent team</b><span id="ab-team-sum" class="muted"></span><span id="ab-team-news" class="chip team-new" hidden></span></a>
           <details class="ab-costs" id="ab-costs" hidden><summary id="ab-costs-sum"></summary><div class="ab-costs-body" id="ab-costs-body"></div></details>
           <div class="ab-main" id="ab-main">
             <nav class="ab-cols" id="ab-cols" aria-label="Sessions"></nav>
@@ -329,6 +330,11 @@
           <form id="pdev-form" class="pdev-form" hidden></form>
           <div id="pdev-list" class="pobj-list"></div>
         </div>
+      </div>
+
+      <div class="pilot-panel team-panel" data-ppanel="team" id="ppanel-team" hidden>
+        <section class="team-card team-version" id="team-version" aria-label="The team's version"><div id="team-update"></div></section>
+        <div id="team-page"></div>
       </div>
 
       <div class="pilot-panel" data-ppanel="roles" id="ppanel-roles" hidden>

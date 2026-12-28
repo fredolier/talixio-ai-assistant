@@ -1,4 +1,4 @@
-// The agent team's own version: is there a newer one, install it, how the last update went (To handle → My agent team).
+// The agent team's own version: is there a newer one, install it, how the last update went (Agents → My team).
 /**
  * 1.268.0 (agent-network 0.66.0): the master cannot install anything itself: this asks its machine for the latest published
  * version, which is checked there and undone if something no longer works. Off until the person allowed it on that machine.
@@ -25,31 +25,35 @@ function teamUpdateLoad(force = false) {
 /** Every five seconds while an update or a look is under way and this page is looked at; each minute until one may be asked for. */
 function teamUpdateFollow() {
   clearTimeout(TU.timer);
-  if (!$('#team-update')) return;
+  if (!teamShown()) return;
   if (Date.now() < TU.until || tuLooking(TU.info)) TU.timer = setTimeout(() => teamUpdateLoad(true), 5000);
   else if (TU.look || TU.info?.can_check === false) { TU.look = null; teamUpdateRender(); TU.timer = setTimeout(() => teamUpdateLoad(true), 60000); }
 }
+/** The version there is to install, for the tab, the board's line and Settings; '' when there is none or it was set aside. */
+const teamUpdateNews = () => { const u = TU.info; return u && u.supported && u.mode !== 'off' && !tuBusy(u) && u.last?.state !== 'held' && !u.holding ? u.available : ''; };
 function teamUpdateRender() {
   const box = $('#team-update'), u = TU.info; if (!box || !u) return;
+  if (AB.team) abTeamRender(); // the tab's mark follows
+  teamUpdateSettings();
   const line = (text, cls = 'muted small') => `<p class="${cls}">${esc(text)}</p>`;
-  if (u.error) { box.innerHTML = `<p class="inbox-intro no-i18n" role="status">${esc(u.error)}</p>`; return; }
+  if (u.error) { box.innerHTML = `<p class="muted small no-i18n" role="status">${esc(u.error)}</p>`; return; }
   if (!u.supported) { box.innerHTML = line(t('The team is updated by hand on its machine (sudo fleet-update). From its version 0.66.0 it can be done from here.')); return; }
   if (u.mode === 'off') {
     box.innerHTML = line(t('Version {v}. To update it from here, someone allows it once on its machine: sudo fleet-auto button (you press) or sudo fleet-auto auto (by itself when nothing runs).', { v: u.version }));
     return;
   }
-  const looking = tuLooking(u), time = s => new Date(s * 1000).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
-  const last = u.last, how = last && TU_LAST[last.state], busy = tuBusy(u);
-  box.innerHTML = `${busy ? `<p role="status">${esc(t('Update under way. The team stops answering for a few minutes, then comes back.'))}</p>`
-    : u.available ? `<p>${esc(t('Version {v} is out; the team is on {now}.', { v: u.available, now: u.version }))}</p>` : line(t('Version {v}, the latest one.', { v: u.version }))}
-    ${!busy && how ? `${line(t(how, { from: last.from, to: last.to }))}${last.detail ? `<div class="team-text no-i18n muted">${esc(last.detail)}</div>` : ''}` : ''}
-    ${busy ? '' : `<div class="team-line"><span class="muted small" role="status">${esc(looking ? t('Looking for a new version…') : u.checked_at ? t('Last look for a new version: {time}.', { time: time(u.checked_at) }) : t('No look for a new version yet.'))}</span>
-      ${u.can_check === null ? '' : `<button id="team-update-check" class="btn small" type="button"${looking || !u.can_check ? ' disabled' : ''}>${icon('refresh-cw')}${esc(t('Check now'))}</button>`}</div>`}
-    ${u.check_error && !looking ? line(t('The latest version could not be looked up at the last try.')) : ''}
-    ${!busy && u.planned_at ? `<p><strong>${esc(u.planned && u.planned !== u.available ? t('Version {v} will be installed by itself from {time}, once nothing runs.', { v: u.planned, time: time(u.planned_at) }) : t('It will be installed by itself from {time}, once nothing runs.', { time: time(u.planned_at) }))}</strong> ${esc(t('If you did not publish this version, stop it.'))}</p>`
-      : u.mode === 'auto' ? line(t('It also updates by itself, the night after announcing the version here.')) : ''}
-    ${!busy && u.available ? `<div class="team-acts"><button id="team-update-go" class="btn small btn-primary" type="button">${esc(t('Update the team'))}</button>
-      ${u.planned_at && !u.holding ? `<button id="team-update-hold" class="btn small" type="button">${esc(t('Do not install it'))}</button>` : ''}</div>` : ''}`;
+  const looking = tuLooking(u), time = s => new Date(s * 1000).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const last = u.last, how = last && TU_LAST[last.state], busy = tuBusy(u), next = !busy && u.available, trouble = !busy && last && ['failed', 'interrupted'].includes(last.state);
+  const [ic, title] = busy ? ['loader-circle', t('Update under way')] : next ? ['download', t('Version {v} is ready', { v: u.available })] : ['circle-check', t('Your agent team is up to date')];
+  box.innerHTML = `<div class="tu-row ${busy ? 'busy' : next ? 'next' : 'ok'}"><span class="tu-ic" aria-hidden="true">${icon(ic)}</span>
+      <div class="tu-main"><h3>${esc(title)}</h3>
+        ${busy ? `<p role="status">${esc(t('The team stops answering for a few minutes, then comes back.'))}</p>` : `<p>${esc(t('Version in place: {v}', { v: u.version }))}</p>`}
+        ${!busy && u.planned_at ? `<p>${esc(u.planned && u.planned !== u.available ? t('Version {v} will be installed by itself from {time}, once nothing runs.', { v: u.planned, time: time(u.planned_at) }) : t('It will be installed by itself from {time}, once nothing runs.', { time: time(u.planned_at) }))} ${esc(t('If you did not publish this version, stop it.'))}</p>` : ''}
+        ${trouble || !busy && how && last.state !== 'updated' ? `<p class="${trouble ? 'tu-bad' : ''}">${esc(t(how, { from: last.from, to: last.to }))}</p>${last.detail ? `<p class="team-text no-i18n muted small">${esc(last.detail)}</p>` : ''}` : ''}</div>
+      ${next ? `<div class="tu-acts"><button id="team-update-go" class="btn btn-primary" type="button">${icon('download')}${esc(t('Update now'))}</button>
+        ${u.planned_at && !u.holding ? `<button id="team-update-hold" class="btn btn-quiet" type="button">${esc(t('Do not install it'))}</button>` : ''}</div>` : ''}</div>
+    ${busy ? '' : `<p class="tu-foot muted small"><span role="status">${esc(looking ? t('Looking for a new version…') : u.checked_at ? t('Last look for a new version: {time}.', { time: time(u.checked_at) }) : t('No look for a new version yet.'))}${u.check_error && !looking ? ' ' + esc(t('The latest version could not be looked up at the last try.')) : ''}${how && last.state === 'updated' ? ' ' + esc(t(how, { from: last.from, to: last.to })) : ''}</span>
+      ${u.can_check === null ? '' : `<button id="team-update-check" class="btn btn-quiet small" type="button"${looking || !u.can_check ? ' disabled' : ''}>${esc(t('Check now'))}</button>`}</p>`}`;
   const go = $('#team-update-go'), hold = $('#team-update-hold'), check = $('#team-update-check');
   if (check) check.onclick = async () => {
     check.disabled = true;
@@ -66,4 +70,13 @@ function teamUpdateRender() {
     try { await post('api/team/update', {}); TU.until = Date.now() + 120000; teamUpdateLoad(true); }
     catch (e) { toast(e.message); go.disabled = false; }
   };
+}
+/** Asked only once a team is known to be connected: otherwise its answer is an error, said on its own page. */
+function teamUpdateLook() { if (AB.team) { if (AB.team.configured) teamUpdateLoad(); } else abTeam(); }
+/** Settings → System → Updates: the agent team's version is looked for there too. Nothing when no team is connected. */
+function teamUpdateSettings() {
+  const box = $('#update'), u = TU.info; if (!box || box.hidden || !u?.supported) return;
+  let p = $('#update-team'); if (!p) { p = document.createElement('p'); p.id = 'update-team'; p.className = 'row between'; box.append(p); }
+  const next = teamUpdateNews();
+  p.innerHTML = `<span>${esc(t('My agent team'))} · ${esc(t('Version {v}', { v: u.version }))}${next ? ` · ${esc(t('Version {v} is ready', { v: next }))}` : ''}</span><a class="btn small" href="#agents/team">${esc(t(next ? 'Update' : 'Open'))}</a>`;
 }
