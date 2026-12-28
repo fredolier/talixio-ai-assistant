@@ -126,7 +126,7 @@ final class Approvals
         return $this->app->store->q("SELECT * FROM approvals WHERE status='pending' ORDER BY id")->fetchAll();
     }
 
-    /** What it asks no longer holds: nobody is asked any more, and nothing runs (1.322.0). */
+    /** What it asks no longer holds: nobody is asked any more, and nothing runs (1.323.0). */
     public function expire(int $id): void
     {
         $this->app->store->q("UPDATE approvals SET status = 'expired', decided = ? WHERE id = ? AND status = 'pending'", [time(), $id]);

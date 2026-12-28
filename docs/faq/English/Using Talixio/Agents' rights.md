@@ -39,7 +39,7 @@ the merge. You can also say "merge it" to see the request again. Said aloud, you
 It holds for that very work, once: if the agent went on since, nothing is merged and you are asked again. The team looks at everything once more before it
 merges, and a notice tells you how it went, within a few minutes.
 What changes the checks, the agents' rules, a deployment or a secret is not asked that way: you find it in the same place, with a link, to merge yourself on
-GitHub or GitLab. This needs version 0.104.0 of your agent team. (1.322.0)
+GitHub or GitLab. This needs version 0.104.0 of your agent team. (1.323.0)
 
 ## By talking
 Write, or say, "go over the rules of my agents": the assistant tells you what asks you the most and proposes. It changes nothing before

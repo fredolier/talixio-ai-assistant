@@ -40,7 +40,7 @@ dans Talia comme dans l'application, avec la page de la fusion. Vous pouvez auss
 Il vaut pour ce travail-là, une fois : si l'agent a continué depuis, rien n'est fusionné et la question revient. La flotte revérifie tout avant de fusionner, et
 une notification vous dit ce qu'il en est, en quelques minutes.
 Ce qui change les contrôles, les règles des agents, un déploiement ou un secret ne se demande pas ainsi : vous le trouvez au même endroit, avec un lien, à
-fusionner vous-même sur GitHub ou GitLab. Il faut la version 0.104.0 de votre flotte d'agents. (1.322.0)
+fusionner vous-même sur GitHub ou GitLab. Il faut la version 0.104.0 de votre flotte d'agents. (1.323.0)
 
 ## En le demandant
 Écrivez ou dites « revois les règles de mes agents » : l'assistant dit ce qui vous sollicite le plus et propose. Il ne change rien avant

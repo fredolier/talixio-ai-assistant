@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Talixio;
 
 /**
- * One merge, accepted by a touch (1.322.0, agent-network 0.104.0, docs/design/agent-rules.md). Where merging is left to the person,
+ * One merge, accepted by a touch (1.323.0, agent-network 0.104.0, docs/design/agent-rules.md). Where merging is left to the person,
  * the agent team looks at what a session finished, waits for its checks, then says that this very commit may be merged. It becomes a
  * request like any other (Approvals), on every screen. The yes goes back with the commit, and the team looks at everything again.
  * What the team never merges this way (checks, agents' rules, deployment, secrets) becomes a gesture only the person makes, with its link.

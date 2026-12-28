@@ -298,7 +298,7 @@ final class App
     public function claudeCli(): ClaudeCli { return $this->claudeCliOverride ?? new ShellClaudeCli($this->cfg->claudeBin, $this->cfg->dataDir . '/conductor/logs', $this->cfg->claudeToken); }
     public function conductor(): Conductor { return new Conductor($this, $this->claudeCli()); }
     public function pilot(): Pilot { return new Pilot($this); }
-    public function mergeAsks(): MergeAsks { return new MergeAsks($this); } // 1.322.0: one merge, accepted by a touch
+    public function mergeAsks(): MergeAsks { return new MergeAsks($this); } // 1.323.0: one merge, accepted by a touch
     public function merges(): Merges { return new Merges($this); } // 1.286.0: agents that merge their own pull requests
     public function agentRules(): AgentRules { return new AgentRules($this); } // 1.284.0: every rule imposed on the agents, in one list
     public function mind(): Mind { return new Mind($this); }

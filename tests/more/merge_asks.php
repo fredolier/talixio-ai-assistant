@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// 1.322.0: one merge, accepted by a touch: what the agent team checked becomes a request, the yes goes back with the very commit, and
+// 1.323.0: one merge, accepted by a touch: what the agent team checked becomes a request, the yes goes back with the very commit, and
 // what the team never merges alone becomes a gesture with its link.
 require_once __DIR__ . '/../helpers.php';
 use Talixio\{App, MergeAsks, Privacy, Tools};

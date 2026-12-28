@@ -54,7 +54,7 @@ and never merges a change to the checks, the agents' rules or a secret. `GET`/`P
   `warning` is shown as it is: the person stops that session.
 - A repository closed to sessions, or not decided yet, is not listed. A team before 0.85.0: the page says to update it.
 
-## One merge, accepted by a touch (1.322.0, agent-network 0.104.0)
+## One merge, accepted by a touch (1.323.0, agent-network 0.104.0)
 Where merging is on « Ask me », the person had to open the forge. `MergeAsks` asks them here.
 - A session asks its team for the merge as if it were allowed. The team looks at the files and waits for the checks, then sends a `Notification` event
   `merge_ready`: url, title, and `ready`, the commit. The board only writes it down; the worker asks the team which repository it is (`look`).
