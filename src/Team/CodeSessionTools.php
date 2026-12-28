@@ -43,6 +43,11 @@ final class CodeSessionTools
                 $s = $this->app->codeSessions()->session(trim((string)($a['session'] ?? '')));
                 return ['session' => $this->pinned($s['id'], "{$s['name']} on {$s['project']}")] + $a;
             });
+        $this->tools->register(MergeAsks::TOOL, 'Show again the request of a merge that waits for the user: « fusionne », « vas-y, fusionne le travail de X », « accepte la fusion ». Only what my agent team already checked and asked for can be accepted; the user says yes on the request itself.',
+            ['session' => ['type' => 'string', 'description' => 'the session or its project, as the user said it'], 'commit' => ['type' => 'string', 'description' => 'leave it out: it is filled in']], ['session'],
+            fn(array $a) => $this->told(fn() => $this->app->mergeAsks()->accept($a)),
+            fn(array $a) => $this->app->mergeAsks()->summary($a),
+            fn(array $a) => $this->app->mergeAsks()->named(trim((string)($a['session'] ?? ''))));
         $this->tools->register('team_repository_list', 'The git repositories (GitHub, GitLab) my agent team can reach, and whether Claude Code sessions may be opened on each: open, closed, a client\'s, or not decided yet.', [], [],
             fn(array $a) => $this->told(function () {
                 $all = $this->app->codeRepositories()->all();

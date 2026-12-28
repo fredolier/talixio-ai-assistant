@@ -80,8 +80,13 @@ final class Merges
     /** The address, when it is a page of a repository the team reaches; else ''. */
     public function known(string $url): string
     {
-        if (!preg_match('#^https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9_-][\w.-]*)+$#D', $url)) return '';
-        foreach (json_decode((string)$this->app->store->get(self::KNOWN), true) ?: [] as $address) if (str_starts_with($url, preg_replace('/\.git$/D', '', (string)$address) . '/')) return $url;
+        foreach (json_decode((string)$this->app->store->get(self::KNOWN), true) ?: [] as $address) if (self::page($url, (string)$address)) return $url;
         return '';
+    }
+
+    /** Is it the address of a page of this repository? */
+    public static function page(string $url, string $repository): bool
+    {
+        return preg_match('#^https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[A-Za-z0-9_-][\w.-]*)+$#D', $url) && str_starts_with($url, preg_replace('/\.git$/D', '', $repository) . '/');
     }
 }

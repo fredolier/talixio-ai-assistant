@@ -1338,7 +1338,7 @@ final class Tools
     }
 
     /** Never allowed without asking, whatever TALIXIO_AUTO_APPROVE says: installing on the user's machines (talixio-debian D-8). */
-    public const ALWAYS_ASK = ['common_save', 'infra_execute', 'dolibarr_invoice_draft', 'money_spend_over', 'agents_rules_change'];
+    public const ALWAYS_ASK = ['common_save', 'infra_execute', 'dolibarr_invoice_draft', 'money_spend_over', 'agents_rules_change', 'team_merge'];
 
     /** Called by the model. Sensitive tools become approval requests. */
     /** Set by ShieldedProvider while a model runs (pseudonymisation): arguments restored, results masked for it. */
@@ -1415,7 +1415,7 @@ final class Tools
         'kb_move', 'kb_save_note', 'kb_trash', 'mail_send', 'memory_append', 'memory_replace', 'mind_observe', 'peer_ask', 'peer_publish',
         'peer_send', 'role_case_add', 'role_evaluate', 'role_improve', 'role_install', 'role_publish', 'role_record', 'role_save', 'routine_feedback',
         'schedule_job', 'schedule_task', 'script_delete', 'script_run', 'script_save', 'share_create', 'share_revoke', 'shell_run', 'shell_save',
-        'site_api_save', 'skill_delete', 'skill_save', 'spotify_control', 'spotify_play', 'spotify_save', 'team_code_image', 'team_code_session', 'team_compose', 'team_dev_group', 'team_dev_objective', 'team_mission_start', 'team_mission_stop', 'team_project_point', 'team_repository_set', 'team_session_open', 'team_session_stop', 'team_visibility_cancel', 'team_visibility_objective', 'usage_bill'];
+        'site_api_save', 'skill_delete', 'skill_save', 'spotify_control', 'spotify_play', 'spotify_save', 'team_code_image', 'team_code_session', 'team_compose', 'team_dev_group', 'team_dev_objective', 'team_merge', 'team_mission_start', 'team_mission_stop', 'team_project_point', 'team_repository_set', 'team_session_open', 'team_session_stop', 'team_visibility_cancel', 'team_visibility_objective', 'usage_bill'];
 
     /** Tools whose results are written by others: emails, web pages, search results, connectors. */
     public static function untrustedSource(string $name): bool
