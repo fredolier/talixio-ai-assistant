@@ -154,6 +154,8 @@ function taliaConfirm(card, id) {
  * A touch sends the letter to the session as your answer, as on the board. next: what shows the question after this one.
  */
 function taliaOptions(card, q, next = null) {
+  card.insertAdjacentHTML('beforeend', q.form ? askContext(q.context) : askPoints(q.points)); // a form says each question's own points; alone, the context is in what is said
+  if (q.see) card.append(askSee(q.id));
   if (q.form) { card.append(askForm(q.id, q.seq, q.form, next)); return; }
   const opts = Object.entries(q.options || {});
   if (q.kind !== 'question' || !opts.length) return;

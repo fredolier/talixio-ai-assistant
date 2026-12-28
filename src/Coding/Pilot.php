@@ -355,7 +355,7 @@ final class Pilot
     {
         $src ??= $this->boardSources($row);
         // the agent cannot close the markers itself and write past them as if it were the prompt (1.41.2)
-        $msg = str_ireplace(['<<<AGENT', 'AGENT>>>'], ['<<< AGENT', 'AGENT >>>'], mb_substr((string)$row['last_message'], -4000));
+        $msg = str_ireplace(['<<<AGENT', 'AGENT>>>'], ['<<< AGENT', 'AGENT >>>'], mb_substr((string)$row['last_message'], -AgentHub::MAX_TEXT)); // 1.316.0: whole: a list cut there would pass for missing
         $project = Knowledge::projectKey((string)$row['machine'], (string)$row['cwd']);
         $dossier = '';
         try { $dossier = trim((string)($this->app->knowledge()->project($project)['dossier'] ?? '')); } catch (\Throwable) {}
@@ -397,17 +397,20 @@ final class Pilot
             . "ask says what they have to do, the first option is that the agent does everything else and ends with the exact steps they have to follow, the second that it is done already.\n"
             . "The user is not a developer, reads this on a phone and has not seen the code. summary and asks are for them, in the language of the user's task, in everyday words: never the name of a file, a setting, a branch, a commit, "
             . "a pull request, a function or an algorithm, a step's number or an internal code. Say what it changes for them, or for those who use the product.\n"
-            . "summary: two short sentences at most: what the agent did or found.\n"
+            . "Write correctly: check the spelling, the conjugation and the agreements of every word (in French « Approuves-tu », « tu préciseras »).\n"
+            . "summary: two short sentences at most, for someone who comes back to it after a day: what this work is for and where it stands; then, when something is asked, why it comes up now.\n"
             . "asks: what is left for the user to decide, one entry per question, every one the agent still waits on, also those of its message before when it refers to them (never « your six answers » without the six questions); for next, one entry: whether to go on that way; [] when nothing is asked. "
             . "ask: one short question. options: two or three, say: the choice and what it brings; the first is the one you recommend, the same as answer; of: the letter of the agent's own option it stands for, or \"\". When several choices can be taken together, many: true, and best: true on each one you recommend. When a question is about things it sent to look at (mockups, screens, a text), shows: their ids, and no options: the user answers for each one. With anything to look at, every question is in asks, and rest is false. No options when only their own words can answer. "
+            . "points: when the question is about a list, a plan or a set of changes, each of its points in one short sentence of everyday words, all of them, in order (20 at most); else []. The user must be able to answer from what the card shows. "
             . "When it touches a push, a merge, a deletion, a publication, money, an access or private data, cannot be undone or loosens a protection, the words say so and name what is touched, and the choice that changes nothing comes first.\n"
             . "settle: true when all it asks is technical (L1 to L3: how it understood the request, a choice inside the task, a detail of display, doing nothing), can be undone, and nothing above says otherwise: it is then told to do what it recommends, and the user is not asked. "
             . "When only some of its questions are like that, leave those out of asks and set rest: true. Never for what the user alone can know or approve: a mockup, a design or a text waiting for their approval is always asked.\n"
+            . "missing: true when what the user has to approve or choose from (a list, a plan, a text, a mockup) is only named or summed up: neither written in the agent's message nor among what it sent.\n"
             . "Confidence is HONEST: 0.9+ only when a rank 1 or 2 rule, or a clear precedent, covers it; below 0.5 when you are guessing.\n"
             . "sources: the ids in brackets of what led to the answer (P1, R2, U1, T1…), the most decisive first; [] when it is your own judgement. Never call a priority or a rule something you cannot cite.\n"
             . "dropped: each line below the user's latest words that one of them sets aside, with the id of those words; [] when none does.\n"
             . 'Reply with JSON only: {"kind": "answer", "next" or "done", "summary": "…", "answer": "the reply to send to the agent, short, in the language of its message", "level": "L1".."L6", "topic": one of ' . implode(', ', Knowledge::TOPICS) . ', "confidence": 0.0-1.0, "rationale": "one sentence", "sources": ["P1"], "dropped": [{"id": "P1", "by": "U1"}], '
-            . '"asks": [{"ask": "…", "options": [{"say": "…", "of": "A"}, {"say": "…", "of": ""}], "many": false, "shows": []}], "settle": false, "rest": false}';
+            . '"asks": [{"ask": "…", "options": [{"say": "…", "of": "A"}, {"say": "…", "of": ""}], "many": false, "shows": [], "points": []}], "settle": false, "rest": false, "missing": false}';
     }
 
     /** What a session's turn is decided from: the ranked sources, and the task and dossier the prompt shows (cited, never forgotten). */
@@ -472,19 +475,22 @@ final class Pilot
         $rest = ($j['rest'] ?? false) === true; if ($rest && !$this->settles($s, $row, $level === 'L4' ? 'L3' : $level, $answer, $now)) $asks = [];
         $settled = !$sendable && $kind === 'answer' && ($j['settle'] ?? false) === true && $this->settles($s, $row, $level, $answer, $now);
         if ($settled) [$sendable, $answer, $asks] = [true, I18n::t($this->app, PlainAsk::SETTLE), []];
+        // 1.316.0: « do you approve the whole list? » and the list is nowhere here: its session is asked for it, once, before the person is
+        $claimed = $kind === 'answer' && ($j['missing'] ?? false) === true && $this->claims($s, $row, $now);
+        if ($claimed) [$sendable, $settled, $answer, $asks] = [true, false, I18n::t($this->app, PlainAsk::SHOW), []];
         if ($sendable) {
             try { $hub->command($row['id'], 'reply', $answer, 'assistant', ['level' => $level, 'topic' => $topic]); }
             catch (\InvalidArgumentException $e) { $sendable = false; $why = $e->getMessage(); } // stopped or ended meanwhile
         }
-        $this->mutate(function (array $s) use ($key, $row, $name, $level, $topic, $msg, $answer, $confidence, $j, $sendable, $why, $kind, $summary, $sources, $now, $asks, $rest, $settled) {
+        $this->mutate(function (array $s) use ($key, $row, $name, $level, $topic, $msg, $answer, $confidence, $j, $sendable, $why, $kind, $summary, $sources, $now, $asks, $rest, $settled, $claimed) {
             $s['predictions'][$key] = ['id' => $key, 'agent' => $row['id'], 'name' => $name, 'board' => true, 'kind' => $kind, 'summary' => $summary, 'level' => $level, 'topic' => $topic, 'question' => mb_substr($msg, -600), 'answer' => $answer,
                 'confidence' => round($confidence, 2), 'rationale' => mb_substr(trim((string)($j['rationale'] ?? '')), 0, 300), 'sources' => $sources, 'action' => $sendable ? 'sent' : 'proposed', 'why' => $why, 'ts' => $now]
-                + ($asks ? ['asks' => $asks, 'said' => [], 'rest' => $rest] : []) + ($settled ? ['settled' => true] : []);
+                + ($asks ? ['asks' => $asks, 'said' => [], 'rest' => $rest] : []) + ($settled ? ['settled' => true] : []) + ($claimed ? ['claimed' => true] : []);
             if (count($s['predictions']) > self::PRED_CAP) $s['predictions'] = array_slice($s['predictions'], -self::PRED_CAP, null, true);
             return [$s, null];
         });
         if ($sendable) {
-            if ($mode === 'tell' && !$settled) $this->app->notifier()->notify(I18n::t($this->app, 'I answered an agent for you'), "$name: " . mb_substr(trim($msg), -300) . "\n→ " . mb_substr($answer, 0, 300)
+            if ($mode === 'tell' && !$settled && !$claimed) $this->app->notifier()->notify(I18n::t($this->app, 'I answered an agent for you'), "$name: " . mb_substr(trim($msg), -300) . "\n→ " . mb_substr($answer, 0, 300)
                 . ' (' . (int)round($confidence * 100) . '%)' . ($byRule ? "\n" . I18n::t($this->app, 'By your rule:') . ' ' . $sources[0]['text'] : ''), type: 'news');
             return 'sent';
         }
@@ -631,16 +637,32 @@ final class Pilot
      */
     private function settles(array $s, array $row, string $level, string $answer, int $now): bool
     {
-        $before = count(array_filter($s['predictions'], fn($p) => (!empty($p['settled']) || !empty($p['rest'])) && $p['agent'] === $row['id'] && $now - (int)$p['ts'] < 86400));
         return $s['settle'] && !$this->app->plainAsk()->toSee($row) && in_array($row['agent'], Goals::FOLLOWS, true) && in_array($level, self::SELF, true) && !$this->staysYours(PlainAsk::recommends($row, $this->app->plainAsk()->before((string)$row['id'])) . "\n$answer")
-            && $before < self::SETTLES && $this->sentToday($s) < (int)$s['daily_cap'];
+            && $this->goesBack($s, $row, $now);
+    }
+
+    /** A few times a day per session, within the daily cap. */
+    private function goesBack(array $s, array $row, int $now): bool
+    {
+        $before = count(array_filter($s['predictions'], fn($p) => (!empty($p['settled']) || !empty($p['rest']) || !empty($p['claimed'])) && $p['agent'] === $row['id'] && $now - (int)$p['ts'] < 86400));
+        return $before < self::SETTLES && $this->sentToday($s) < (int)$s['daily_cap'];
+    }
+
+    /**
+     * May its session be asked to send what it wants decided? Whatever the subject: this decides nothing. Not when it sent something,
+     * nor twice in a row: the person then gets the question, with the agent's own message.
+     */
+    private function claims(array $s, array $row, int $now): bool
+    {
+        $last = array_filter($s['predictions'], fn($p) => $p['agent'] === $row['id']);
+        return $s['settle'] && in_array($row['agent'], Goals::FOLLOWS, true) && empty(end($last)['claimed']) && !$this->app->agentFiles()->toLookAt((string)$row['id']) && $this->goesBack($s, $row, $now);
     }
 
     /** What the assistant sent by itself to this session and nobody judged yet (the board asks: was it right?). */
     public function boardSent(string $session): array
     {
         $out = [];
-        foreach ($this->state()['predictions'] as $p) if (($p['agent'] ?? '') === $session && !empty($p['board']) && $p['action'] === 'sent' && !isset($p['hit']))
+        foreach ($this->state()['predictions'] as $p) if (($p['agent'] ?? '') === $session && !empty($p['board']) && $p['action'] === 'sent' && !isset($p['hit']) && empty($p['claimed']))
             $out[] = array_intersect_key($p, array_flip(['id', 'level', 'answer', 'confidence', 'rationale', 'ts']));
         return array_slice($out, -5);
     }

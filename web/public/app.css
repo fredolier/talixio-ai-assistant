@@ -4157,7 +4157,8 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 :is(#view-inbox,#view-home,#view-projects) .ix-title:hover{text-decoration:underline}
 :is(#view-inbox,#view-home,#view-projects) .ix-title:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:var(--sp-half);border-radius:var(--r-sm)}
 :is(#view-inbox,#view-home,#view-projects) .ix-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
-:is(#view-inbox,#view-home,#view-projects) .ix-sub:has(details){display:block;overflow:visible}
+:is(#view-inbox,#view-home,#view-projects) .ix-sub:has(details,.ask-said){display:block;overflow:visible}
+:is(#view-inbox,#view-home,#view-projects) .ix-sub .ask-said{color:var(--foreground);font-size:var(--fs-3);font-weight:var(--fw-medium)}
 /* 1.138.0: a command of my agent team is shown whole: what you approve is what runs */
 :is(#view-inbox,#view-home,#view-projects) .ix-row[data-kind=team] .ix-sub{display:block;overflow:visible}
 /* 1.135.0: how my agent team is doing, its missions, notebook and monthly review, under its requests */
@@ -4407,6 +4408,12 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 .ask-full .btn{min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
 .ask-full-pic{flex:1;min-height:0;overflow:auto;background:var(--muted);touch-action:pan-x pan-y pinch-zoom}
 .ask-full-pic img{display:block;max-width:none;margin:0 auto}
+.ask-points{display:grid;gap:var(--sp-1);margin:0;padding-inline-start:var(--sp-5);font-size:var(--fs-3);overflow-wrap:anywhere}
+.ask-context{margin:0 0 var(--sp-1);font-size:var(--fs-2);color:var(--muted-foreground);overflow-wrap:anywhere}
+.btn.ask-see{justify-self:start;align-self:flex-start;position:relative;z-index:1;height:var(--h-btn-lg)}
+.ask-see-body{flex:1;min-height:0;overflow:auto;padding:var(--sp-3) var(--sp-4) var(--sp-6);font-size:var(--fs-3);overflow-wrap:anywhere}
+.ask-see-body section{max-width:75ch;margin:0 auto var(--sp-5)}
+.ask-see-body img{display:block;width:100%}
 .ask-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-2) var(--sp-3)}
 .ask-foot p{flex:1;min-width:0;margin:0}
 .ask-foot .btn{min-height:var(--h-btn-lg)}

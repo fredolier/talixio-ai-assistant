@@ -30,18 +30,19 @@ final class TaliaQuestions
         $project = AgentHub::projectOf((string)$s['cwd']) ?: (string)$s['agent'];
         if ($s['state'] === 'permission') {
             $say = I18n::t($this->app, '{project} asks to run: {what}. Allow it on the board; you can say no.', ['project' => $project, 'what' => mb_substr((string)$s['question'], 0, 160)]);
-            return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'permission', 'ask' => mb_substr((string)$s['question'], 0, 160), 'say' => $say, 'options' => [], 'recommended' => null, 'form' => null];
+            return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'permission', 'ask' => mb_substr((string)$s['question'], 0, 160), 'say' => $say, 'options' => [], 'recommended' => null, 'form' => null, 'points' => [], 'see' => false, 'context' => ''];
         }
-        ['ask' => $question, 'options' => $options, 'recommended' => $rec, 'step' => $step, 'of' => $of, 'form' => $form] = $this->app->plainAsk()->card($s); // 1.308.0: in everyday words, one question at a time
+        ['ask' => $question, 'options' => $options, 'recommended' => $rec, 'step' => $step, 'of' => $of, 'form' => $form, 'points' => $points, 'see' => $see, 'context' => $context] = $this->app->plainAsk()->card($s); // 1.308.0: in everyday words, one question at a time
         if ($of > 1) $question = I18n::t($this->app, 'Question {n} of {of}. {ask}', ['n' => $step, 'of' => $of, 'ask' => $question]);
-        $parts = [I18n::t($this->app, '{project}: {question}', ['project' => $project, 'question' => rtrim($question, ' .')])];
+        $parts = [I18n::t($this->app, '{project}: {question}', ['project' => $project, 'question' => ($context !== '' ? rtrim($context, ' .') . '. ' : '') . rtrim($question, ' .')])];
         // 1.223.0 (lot 3 of docs/design/talia/presence.md): the options are said by their words, never by their letter (« A »
         // is heard as « ah », and letters also name the voice classes); the letters stay on the screen
         $word = fn(string $v) => rtrim(mb_substr($v, 0, 80), ' .');
+        if ($points) $parts[] = I18n::t($this->app, 'The {n} points are on the screen', ['n' => count($points)]); // too long to be listened to
         if ($options) $parts[] = I18n::t($this->app, 'The options: {list}', ['list' => implode('; ', array_map($word, $options))]);
         if ($rec) $parts[] = I18n::t($this->app, 'I would lean towards: {option}', ['option' => $word($options[$rec])]);
         $parts[] = I18n::t($this->app, 'Your answer?');
-        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'ask' => $question, 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec, 'form' => $form];
+        return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'project' => $project, 'kind' => 'question', 'ask' => $question, 'say' => implode('. ', $parts), 'options' => $options, 'recommended' => $rec, 'form' => $form, 'points' => $points, 'see' => $see, 'context' => $context];
     }
 
     /** « A) … », « **B.** … », « - C : … » lines: ['A' => '…', 'B' => '…']; fewer than two is no choice. */

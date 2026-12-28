@@ -291,6 +291,32 @@ check('plain ask: ... are shown apart from the question, after what was done', $
 $line = 'QUESTION: Which colour? A) Blue, calmer (recommended) B) Green, brighter';
 check('plain ask: options on the QUESTION line', TaliaQuestions::options($line) === ['A' => 'Blue, calmer (recommended)', 'B' => 'Green, brighter'] && TaliaQuestions::recommended($line, TaliaQuestions::options($line)) === 'A' && TaliaQuestions::question($line) === 'Which colour?', json_encode([TaliaQuestions::options($line), TaliaQuestions::question($line)]));
 
+// ---- 1.316.0: what there is to decide is on the card, or behind its button ----
+$list = "Seventeen points, in three groups; the whole list is in the scenario's folder.\n\nQUESTION: Do you approve the whole list of `simplify_rules`?"; $q = 'Do you approve the whole list of `simplify_rules`?';
+$whole = [['ask' => 'Approuves-tu toute la liste ?', 'options' => [['say' => 'Toute la liste'], ['say' => 'Aucun point']], 'points' => ['Retirer les vieilles explications', 'Des commandes justes du premier coup']]];
+$p = $turn('list', $list, ['asks' => $whole, 'level' => 'L4', 'missing' => true], $q); $all = $queued('fleet:list');
+check('to decide: a list that is nowhere is asked of its session before the person is', $p['action'] === 'sent' && $p['claimed'] === true && !isset($p['asks']) && count($all) === 1 && $all[0]['text'] === PlainAsk::SHOW, json_encode([$p, $all]));
+check('to decide: ... which approves nothing, and is no answer to judge', str_contains(PlainAsk::SHOW, 'This approves nothing') && $pilot->boardSent('fleet:list') === [] && I18n::tl('fr', PlainAsk::SHOW) !== PlainAsk::SHOW);
+$next('list', $list, ['asks' => $whole, 'level' => 'L4', 'missing' => true]); $c = $plain->card($row('fleet:list'));
+check('to decide: ... once: still missing, the person gets the question, its points and the button', count($queued('fleet:list')) === 1 && $c['ask'] === 'Approuves-tu toute la liste ?' && $c['points'] === $whole[0]['points'] && $c['see'], json_encode($c));
+$todo = array_column(array_filter($app->taliaTodo(), fn($x) => ($x['question']['id'] ?? '') === 'fleet:list'), 'question')[0] ?? []; $b = array_column($hub->board()['sessions'], null, 'id')['fleet:list'];
+check('to decide: Talia and the pages get both; the points are not read aloud', $todo['points'] === $c['points'] && $todo['see'] === true && $b['see'] === true && $b['plain']['points'] === $c['points'] && !str_contains($todo['say'], 'vieilles') && preg_match('/\b2 points\b/', $todo['say']) === 1, json_encode($todo));
+$turn('ctx', 'Two.', ['asks' => array_slice($three, 0, 2), 'level' => 'L4', 'summary' => 'Le site est prêt. Il reste à choisir ce qui se voit.']); $c = $plain->card($row('fleet:ctx')); $said = $app->taliaQuestions()->card($row('fleet:ctx'))['say'];
+check('to decide: where the work stands and why it asks, before the question: card, voice, notification', $c['context'] === 'Le site est prêt. Il reste à choisir ce qui se voit.' && str_starts_with($said, 'ctx: Le site est prêt.') && str_starts_with($plain->line($row('fleet:ctx')), 'Le site est prêt.'), json_encode([$c, $said], JSON_UNESCAPED_UNICODE));
+$plain->answer('fleet:ctx', '1A'); check('to decide: ... once, not with each question', $plain->card($row('fleet:ctx'))['context'] === '');
+$turn('ctx2', 'Two.', ['asks' => array_slice($three, 0, 1), 'level' => 'L4', 'summary' => 'It set `a_b`.']); check('to decide: ... never in a developer\'s words', $plain->card($row('fleet:ctx2'))['context'] === '' && $plain->card($row('fleet:ctx2'))['ask'] === $three[0]['ask']);
+$send('list', 'liste.md', '1. Un point'); $m = $plain->material('fleet:list');
+check('to decide: read whole: the message as it was written, and the files sent', $m['text'] === $list && array_column($m['files'], 'text') === ['1. Un point'], json_encode($m));
+$p = $turn('sent', 'The plan is ready. Do you approve it?', ['asks' => $whole, 'level' => 'L4', 'missing' => true], '', 'claude-code'); check('to decide: a session on someone\'s own machine is not asked', $p['action'] === 'proposed' && !$queued('claude-code:sent'));
+$p = $shown('sent2', 'The plan is ready. Do you approve it?', ['asks' => $see, 'missing' => true], 'plan.png'); check('to decide: nor one that sent something', $p['action'] === 'proposed' && !$queued('fleet:sent2'));
+$pilot->setPolicy(['settle' => false]); $p = $turn('off', $list, ['asks' => $whole, 'level' => 'L4', 'missing' => true], $q); $pilot->setPolicy(['settle' => true]);
+check('to decide: nor when nothing goes back by itself', $p['action'] === 'proposed' && !$queued('fleet:off'));
+check('to decide: nothing to read for a session that is gone or at work', $plain->material('fleet:nobody') === null && $plain->material('fleet:sent2') !== null && ($plain->answer('fleet:sent2', 'ok') !== []) && ($hub->event(['session_id' => 'sent2', 'cwd' => '/fleet/sent2', 'agent' => 'fleet', 'hook_event_name' => 'UserPromptSubmit', 'prompt' => 'x'], 'server') !== []) && $plain->material('fleet:sent2') === null);
+$turn('short', 'Which colour for the button?', ['asks' => []], ''); check('to decide: a question that is all its message has no button', $plain->card($row('fleet:short'))['see'] === false, json_encode($plain->card($row('fleet:short'))));
+foreach (['a technical point' => ['Un menu', 'le `x_y`'], 'too many' => array_fill(0, 21, 'x'), 'one too long' => [str_repeat('x', 201)], 'an empty one' => ['x', ' '], 'not words' => [['x']], 'not a list' => 'x'] as $what => $points)
+    check("to decide: a list kept whole or not at all, the question stays: $what", ($r = PlainAsk::read([['ask' => 'Toute la liste ?', 'options' => $o, 'points' => $points]], $s)) !== [] && !isset($r[0]['points']));
+check('to decide: the prompt asks for the points, says when it is missing, and to write correctly', str_contains(end($asked), 'points: when the question is about a list') && str_contains(end($asked), 'missing: true when') && str_contains(end($asked), 'the conjugation'));
+
 $hub->event(['session_id' => 'long', 'cwd' => '/fleet/long', 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => 'x', 'question' => str_repeat('a', 1001)], 'server');
 check('plain ask: a question cut says so', str_ends_with($row('fleet:long')['question'], '(the rest is in the message)'));
 

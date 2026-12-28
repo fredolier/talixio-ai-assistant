@@ -93,6 +93,7 @@ fun OneTodo(m: Talk, t: Todo) {
         t.card.decision?.let { DecisionCard(it, m.session.address, aloud = false) { yes -> m.settle(t, yes) } }
         t.card.gesture?.let { GestureCard(it) { done -> m.settle(t, done) } }
         val q = t.card.question
+        if (q != null) ToDecide(q, m)
         if (q != null && q.form.isNotEmpty()) FormCard(q, !m.listBusy, m::picture, m.session.address) { m.settle(q, it) }
         else {
             q?.let { QuestionCard(it) { key -> m.settle(t, answer = key) } }

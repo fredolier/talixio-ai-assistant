@@ -1403,9 +1403,10 @@ final class AgentHub
             default => 'quiet',
         };
         $pending ??= (int)$this->app->store->q('SELECT COUNT(*) FROM agent_commands WHERE session = ? AND delivered IS NULL', [$s['id']])->fetchColumn();
+        $card = $s['state'] === 'waiting' && $col === 'need' ? $this->app->plainAsk()->card($s) : null;
         return ['id' => $s['id'], 'seq' => (int)$s['seq'], 'agent' => $s['agent'], 'machine' => $s['machine'], 'cwd' => $s['cwd'], 'project' => basename((string)$s['cwd']),
             'state' => $s['state'], 'column' => $col, 'last_message' => $s['last_message'], 'question' => $s['question'],
-            'asks' => $col === 'need' && $this->app->plainAsk()->asks($s), 'plain' => $s['state'] === 'waiting' && $col === 'need' ? $this->app->plainAsk()->shown($s) : null,
+            'asks' => $col === 'need' && $this->app->plainAsk()->asks($s), 'plain' => $card && !$card['own'] ? $card : null, 'see' => $card['see'] ?? false, // plain: null when the agent's own words are, the pages show those by themselves (abAsk)
             'started' => (int)$s['started'], 'updated' => (int)$s['updated'], 'pending' => $pending,
             'since' => $s['state'] === 'working' ? $this->workingSince($s) : 0, 'doing' => (string)$s['doing'], 'stopping' => (int)$s['stop'] === 1, 'job' => (int)$s['job'],
             'safety' => $s['state'] === 'permission' ? (string)$s['safety'] : '',

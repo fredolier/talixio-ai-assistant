@@ -219,4 +219,9 @@
         <item>C\'est quoi ma journée ?</item>
         <item>Où en sont mes projets ?</item>
     </string-array>
+    <string name="see_to_decide">Voir ce qui est à décider</string>
+    <string name="to_decide">Ce qui est à décider</string>
+    <string name="its_message">Son message</string>
+    <string name="its_message_before">Son message d\'avant</string>
+    <string name="to_decide_unread">Impossible de le lire pour l\'instant. Il a peut-être avancé depuis.</string>
 </resources>

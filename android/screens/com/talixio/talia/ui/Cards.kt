@@ -90,6 +90,7 @@ fun Answered(m: Talk) {
     val r = s.card ?: return
     r.decision?.let { DecisionCard(it, m.session.address) { yes -> m.decide(it.id, yes) } }
     r.confirm?.let { id -> if (r.decision == null) Card { YesNo(stringResource(R.string.confirm), { m.decide(id, true) }) { m.decide(id, false) } } }
+    r.question?.let { ToDecide(it, m, said = true) }
     r.question?.let { if (it.form.isNotEmpty()) FormCard(it, true, m::picture, m.session.address) { all -> m.fill(it, all) } else QuestionCard(it) { key -> m.choose(it, key) } }
     r.gesture?.let { GestureCard(it) { done -> m.close(it.id, done) } }
 }
@@ -157,6 +158,7 @@ fun FormCard(q: Question, free: Boolean, picture: suspend (Int) -> ImageBitmap?,
                     Say("${i + 1} / ${q.form.size}", style = Type.tiny, color = Ink.quiet)
                     Heading(a.ask, style = Type.title)
                 }
+                Points(a.points)
                 if (a.many) Say(stringResource(R.string.tick_all), style = Type.small, color = Ink.quiet)
             }
             if (a.shows.isNotEmpty()) {
