@@ -41,6 +41,23 @@ final class FleetInventory
         return $set;
     }
 
+    /** The settings a file or a command gives, under their short names. @throws \InvalidArgumentException */
+    public static function sent(array $d): array
+    {
+        $out = [];
+        foreach ($d as $k => $v) {
+            if (!in_array($k, ['url', 'key', 'ip'], true) || !is_string($v)) throw new \InvalidArgumentException('the inventory takes url, key and ip, as texts');
+            $out["inventory_$k"] = $v;
+        }
+        return $out ?: throw new \InvalidArgumentException('the inventory takes url, key and ip, as texts');
+    }
+
+    /** What is set, for a command that compares: the key is only said to be there. */
+    public static function shown(array $set): array
+    {
+        return ['url' => $set['inventory_url'] ?? '', 'ip' => $set['inventory_ip'] ?? '', 'key' => ($set['inventory_key'] ?? '') !== ''];
+    }
+
     /** What an assistant's container is told: [its environment, the settings its person cannot change]. */
     public static function env(array $set): array
     {

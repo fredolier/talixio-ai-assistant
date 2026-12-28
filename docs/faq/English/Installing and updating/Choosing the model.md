@@ -112,7 +112,8 @@ models processed in Germany are proposed. If the inventory cannot be reached, it
 On a server with several people, the administrator sets the inventory once for everybody (since 1.320.0): administration page →
 Settings → *Models that stop*. The address and the key are then shown in each person's Settings as set by the administrator, and
 cannot be changed there. If the inventory's name does not answer from the server, because both are behind the same public
-address, the administrator adds its private address.
+address, the administrator adds its private address. When talixio-debian manages the server, it sets all this by itself (since
+1.322.0).
 
 Since 1.275.0 the assistant also tells the inventory which public libraries it is made of (their names and versions, nothing of
 yours). The inventory's page *À mettre à jour* then shows those with a known security flaw, and the version that fixes each. You

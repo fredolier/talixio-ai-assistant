@@ -3,6 +3,10 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.322.0 (2026-12-28)
+- **The model inventory of a server can be set by the tool that manages the server** (talixio-debian), instead of by hand on the admin page: it gives
+  the address and the key, which it never shows. The assistants restart only when something changed.
+
 ## 1.321.0 (2026-12-28)
 - **« What does it want? » is answered about the message in front of you.** Talia did not know which message you had open, and lost an agent's name when the
   voice bent it. She now reads that message back at once, with its choices. In technical words, she explains it. Asking never sends an answer.
