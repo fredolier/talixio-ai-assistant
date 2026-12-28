@@ -66,6 +66,9 @@ final class Approvals
         return $id;
     }
 
+    /** Characters of the detail on Talia's card; what is cut is marked, the app has it whole. */
+    private const CARD_DETAIL = 600;
+
     /** How long a request read back aloud can be approved by a spoken « yes » (1.110.0). */
     public const SPOKEN_WINDOW = 30;
 
@@ -108,7 +111,8 @@ final class Approvals
         if (!$a) return null;
         $lines = explode("\n", (string)$a['summary']);
         $class = $this->app->voiceRules()->classOf((string)$a['tool'], json_decode((string)$a['args'], true) ?: []);
-        return ['id' => $id, 'what' => mb_substr(trim($lines[0]), 0, 200), 'detail' => mb_substr(trim(implode("\n", array_slice($lines, 1))), 0, 600),
+        $detail = trim(implode("\n", array_slice($lines, 1)));
+        return ['id' => $id, 'what' => mb_substr(trim($lines[0]), 0, 200), 'detail' => mb_strlen($detail) > self::CARD_DETAIL ? mb_substr($detail, 0, self::CARD_DETAIL) . ' …' : $detail,
             'how' => strtolower($class), 'hold' => self::HOLD];
     }
 

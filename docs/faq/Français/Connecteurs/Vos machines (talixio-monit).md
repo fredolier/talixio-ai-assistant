@@ -73,6 +73,10 @@ sur pve3-caddy ». Cela se fait en deux temps :
    depuis le plan est laissée de côté (demandez un nouveau plan), et un plan expire au bout d'une heure.
    Cet accord est toujours demandé, même si vous avez autorisé d'autres actions sans demande.
 
+Mettre à jour un **serveur de sauvegarde** verrouille les sauvegardes qu'il garde. Pour les rouvrir, talixio-cli (1.60.0
+ou plus) lit le mot de passe de sauvegarde sur chaque machine et le donne au serveur. Le plan et la demande d'accord
+nomment ces machines, et disent quelles sauvegardes restent verrouillées et pourquoi.
+
 Mise en place, sur la machine où tourne talixio-cli :
 1. Créez un jeton au rôle **operator** dans le fichier des jetons de talixio-cli (limitez-le à certaines
    machines avec `hosts:` si vous voulez).
