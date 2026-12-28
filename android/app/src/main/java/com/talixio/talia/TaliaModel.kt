@@ -6,9 +6,14 @@ import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
+import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +23,8 @@ import androidx.lifecycle.viewModelScope
 import com.talixio.talia.core.Summary
 import com.talixio.talia.core.Todo
 import com.talixio.talia.core.Waits
+import java.io.IOException
+import java.nio.ByteBuffer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -70,14 +77,27 @@ class TaliaModel private constructor(val app: Application, override val session:
     override fun forgotten() { Watch.stop(app); Notices.none(app, Notices.WAITS); Widget.draw(app); summary = null }
     override fun seen(waits: List<Todo>) = Watch.seen(app, waits, here = MainActivity.visible)
     /** Never larger in memory than a phone can draw. */
-    override fun decode(picture: ByteArray) = small(picture)?.asImageBitmap()
-    private fun small(b: ByteArray): Bitmap? {
+    override fun decode(picture: ByteArray) = small(picture, PICTURE_W, PICTURE_H)?.asImageBitmap()
+    /** Turned the way it was taken, where Android does it by itself. */
+    override fun thumbnail(picture: ByteArray) = (if (Build.VERSION.SDK_INT < 28) small(picture, THUMBNAIL, THUMBNAIL) else try {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(picture))) { d, i, _ -> d.setTargetSampleSize(maxOf(1, minOf(i.size.width, i.size.height) / THUMBNAIL)) }
+    } catch (e: IOException) { null })?.asImageBitmap()
+    private fun small(b: ByteArray, w: Int, h: Int): Bitmap? {
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(b, 0, b.size, size)
         var less = 1
-        while (size.outWidth / less > PICTURE_W || size.outHeight / less > PICTURE_H) less *= 2
+        while (size.outWidth / less > w || size.outHeight / less > h) less *= 2
         return BitmapFactory.decodeByteArray(b, 0, b.size, BitmapFactory.Options().apply { inSampleSize = less })
     }
+
+    /** Pasted, come from the keyboard, dropped or chosen: another app holds each, and says its name and its type. */
+    fun attachContent(files: List<Uri>) = attach(files.map { u ->
+        val type = app.contentResolver.getType(u) ?: ""
+        Picked(type, { nameOf(u) ?: listOfNotNull(text(R.string.pasted_picture), MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: type.substringAfter('/').ifEmpty { null }).joinToString(".") }) { app.contentResolver.openInputStream(u) }
+    })
+    private fun nameOf(u: Uri): String? = try {
+        app.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }?.ifEmpty { null }
+    } catch (e: RuntimeException) { null } // that app does not say it, each in its own way: the file is still read
 
     // ---- the lock screen, the headset ----
 
@@ -190,6 +210,7 @@ class TaliaModel private constructor(val app: Application, override val session:
     private companion object {
         const val PICTURE_W = 2_000 // a mockup of a wide screen stays readable once made larger
         const val PICTURE_H = 8_000
+        const val THUMBNAIL = 200
         const val UNLOCK_LOOK_MS = 300L
         const val UNLOCK_MS = 30_000L
     }

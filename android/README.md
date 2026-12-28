@@ -12,6 +12,7 @@ assistant, reached through its API. No page of the assistant is shown inside.
 | `app/Notices.kt`, `WakeService.kt` | The permanent notification; the wake word. |
 | `core/Sound.kt`, `Meeting.kt`, `app/Encoder.kt`, `MeetingService.kt` | A meeting: written on the phone as AAC, sent piece by piece, then its summary. |
 | `app/Watch.kt`, `Quick.kt` | What waits, looked at every quarter of an hour; the side button, the tile, the widget. |
+| `screens/Draft.kt`, `ui/Writing.kt` | The message being written and its files (1.324.0): held on the device until it is sent, then `POST /api/files` and their ids with `/api/chat`. |
 | `screens/` | The screens and the turn (`Talk`) themselves, compiled into the phone's app and into the PC's (`desktop/`). Each side brings what is its own: `TaliaModel` and `Phone.kt` here. |
 | `app/ui/` | The screens that are the phone's only. Colours: `res/values/colors.xml`, those of the dark theme of `web/public/app.css`. |
 

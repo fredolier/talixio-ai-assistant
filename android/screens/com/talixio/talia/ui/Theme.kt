@@ -107,6 +107,8 @@ object Draw {
     const val INBOX = "M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h4.5l1 2h5l1-2H20"
     const val GOALS = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M7.5 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0"
     const val MEETING = "M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21v-1.5a5.5 5.5 0 0 1 5.5-5.5h3a5.5 5.5 0 0 1 5.5 5.5V21M16 3.5a4 4 0 0 1 0 7M18.5 14.4a5.5 5.5 0 0 1 3.5 5.1V21"
+    const val CROSS = "M6 6l12 12M18 6L6 18"
+    const val CLIP = "M21 11.5l-8.6 8.6a5.6 5.6 0 0 1-7.9-7.9l8.6-8.6a3.7 3.7 0 0 1 5.3 5.3l-8.6 8.6a1.9 1.9 0 0 1-2.7-2.7l7.9-7.9"
     const val CHECK = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M8 12l3 3 5-6"
 }
 
@@ -127,8 +129,8 @@ fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
     Column(modifier.fillMaxWidth().clip(Shape.card).background(Ink.card).border(1.dp, Ink.line, Shape.card).padding(20.dp), Arrangement.spacedBy(16.dp), content = content)
 
 @Composable
-fun Field(value: String, label: String, hint: String, options: KeyboardOptions, onGo: () -> Unit, modifier: Modifier = Modifier, onChange: (String) -> Unit) =
-    BasicTextField(value, onChange, modifier.fillMaxWidth().semantics { contentDescription = label }, textStyle = Type.body.copy(color = Ink.text), singleLine = true,
+fun Field(value: String, label: String, hint: String, options: KeyboardOptions, onGo: () -> Unit, modifier: Modifier = Modifier, lines: Int = 1, onChange: (String) -> Unit) =
+    BasicTextField(value, onChange, modifier.fillMaxWidth().semantics { contentDescription = label }, textStyle = Type.body.copy(color = Ink.text), singleLine = lines == 1, maxLines = lines,
         keyboardOptions = options, keyboardActions = KeyboardActions(onAny = { onGo() }), cursorBrush = SolidColor(Ink.brand)) { inner ->
         Row(Modifier.heightIn(min = 56.dp).clip(Shape.card).background(Ink.calm).border(1.dp, Ink.edge, Shape.card).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { if (value.isEmpty()) Say(hint, color = Ink.quiet); inner() }

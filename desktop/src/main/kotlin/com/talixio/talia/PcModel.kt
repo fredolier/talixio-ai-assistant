@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.lifecycle.viewModelScope
 import com.talixio.talia.core.AssistantAddress
@@ -11,15 +13,18 @@ import com.talixio.talia.core.AssistantApi
 import com.talixio.talia.core.Refused
 import com.talixio.talia.core.Todo
 import com.talixio.talia.ui.Words
+import java.awt.datatransfer.Transferable
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.SamplingMode
 
 /** Talia on the PC: her turn (Talk), with Windows' microphone and voice, the wake word, and the connection by the browser. */
-class PcModel(override val session: PcAccount, folder: File, voice: Speaker, private val browse: (String) -> Unit, private val ears: Boolean = true, private val closed: () -> Boolean = Lock::on) : Talk(session, voice) {
+class PcModel(override val session: PcAccount, folder: File, voice: Speaker, private val browse: (String) -> Unit, private val ears: Boolean = true, private val closed: () -> Boolean = Lock::on, private val clipboard: () -> Transferable? = Given::clipboard) : Talk(session, voice) {
     private val ear = Ear()
     private val word = Wake(File(folder, "wake"), { session.takeIf { it.paired }?.api }) { viewModelScope.launch { called() } }
 
@@ -58,6 +63,16 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     override fun atRest() { word.paused = false }
     override fun offer() = session.api.offer(AssistantApi.PC)
     override fun decode(picture: ByteArray): ImageBitmap? = try { Image.makeFromEncoded(picture).toComposeImageBitmap() } catch (e: IllegalArgumentException) { null }
+    override fun thumbnail(picture: ByteArray) = decode(picture)?.let { whole ->
+        val less = maxOf(1, minOf(whole.width, whole.height) / THUMBNAIL)
+        Bitmap().apply { allocN32Pixels(maxOf(1, whole.width / less), maxOf(1, whole.height / less)) }.also { Image.makeFromBitmap(whole.asSkiaBitmap()).scalePixels(it.peekPixels()!!, SamplingMode.MITCHELL, false) }.asComposeImageBitmap()
+    }
+
+    /** Pasted in the field, or dropped on the window: are there files or a picture in it? */
+    fun give(what: Transferable?): Boolean = Given.of(what, text(R.string.pasted_picture)).also(::attach).isNotEmpty()
+    fun paste() = give(clipboard())
+    fun chooseFiles() = attach(Given.chosen(text(R.string.attach)))
+
     override val besideGoals get() = wide
     override suspend fun meeting(over: Boolean) = tell(text(R.string.meeting_phone))
 
@@ -169,6 +184,7 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     override fun back() { soundNote = ""; super.back() }
 
     private companion object {
+        const val THUMBNAIL = 200
         const val SOUND_PAGE = "ms-settings:sound"
         const val ANSWER_MS = 600_000L
         const val LOOK_MS = 20_000L

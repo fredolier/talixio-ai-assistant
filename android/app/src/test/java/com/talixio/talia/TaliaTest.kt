@@ -543,6 +543,60 @@ class TaliaTest {
         assertEquals("nothing is open any more", "", about())
     }
 
+    /** Another app that holds what was copied. */
+    class Gallery : android.content.ContentProvider() {
+        override fun onCreate() = true
+        override fun getType(uri: android.net.Uri) = if (uri.lastPathSegment == "photo") "image/png" else "application/pdf"
+        override fun query(uri: android.net.Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?) =
+            android.database.MatrixCursor(arrayOf(android.provider.OpenableColumns.DISPLAY_NAME)).apply { if (uri.lastPathSegment != "photo") addRow(arrayOf("devis.pdf")) }
+        override fun openFile(uri: android.net.Uri, mode: String): android.os.ParcelFileDescriptor {
+            val f = File(context!!.cacheDir, "given")
+            if (uri.lastPathSegment == "photo") f.outputStream().use { Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(0xff3b82f6.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) } else f.writeText("%PDF")
+            return android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        override fun insert(uri: android.net.Uri, v: android.content.ContentValues?) = null
+        override fun update(uri: android.net.Uri, v: android.content.ContentValues?, s: String?, a: Array<out String>?) = 0
+        override fun delete(uri: android.net.Uri, s: String?, a: Array<out String>?) = 0
+    }
+    private fun paste(what: android.content.ClipData) {
+        scenario.onActivity { app.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(what) }
+        ui.onNode(androidx.compose.ui.test.hasSetTextAction()).performSemanticsAction(SemanticsActions.PasteText); time()
+    }
+    private fun writing() { ui.onNodeWithContentDescription("Écrire au lieu de parler").performSemanticsAction(SemanticsActions.OnClick); time() }
+
+    @Test fun `several lines, a picture and a file are pasted, and go together`() {
+        org.robolectric.Robolectric.buildContentProvider(Gallery::class.java).create("gallery")
+        var n = 6
+        assistant.on("/api/files") { 200 to """{"file":{"id":${++n}}}""" }
+        answers("C'est un carré bleu.")
+        open(paired = true); writing()
+        paste(android.content.ClipData.newPlainText("", "Regarde :\n- la couleur\n- la forme"))
+        assertEquals("Regarde :\n- la couleur\n- la forme", talia.draft.text.text.toString())
+        for (what in listOf("photo", "file")) paste(android.content.ClipData.newUri(app.contentResolver, "", android.net.Uri.parse("content://gallery/$what")))
+        until("both") { talia.draft.files.size == 2 && talia.draft.reading == 0 }; shot("18-coller")
+        assertEquals(listOf("Image.png", "devis.pdf"), talia.draft.files.map { it.name })
+        assertTrue(talia.draft.files[0].picture != null); assertTrue(asked("/api/files").isEmpty())
+        touch("Envoyer")
+        until("answer") { talia.shown != null }; shot("18b-reponse")
+        val q = org.json.JSONObject(asked("/api/chat").single().text)
+        assertEquals("[7,8]", q.getJSONArray("files").toString()); assertEquals("Regarde :\n- la couleur\n- la forme", q.getString("text"))
+        assertTrue(talia.draft.files.isEmpty() && talia.draft.text.text.isEmpty())
+    }
+
+    @Test fun `without a network, the message and its file are kept in the field, and a file of the app's own is not taken`() {
+        org.robolectric.Robolectric.buildContentProvider(Gallery::class.java).create("gallery")
+        open(paired = true); writing()
+        paste(android.content.ClipData.newRawUri("", android.net.Uri.fromFile(File(app.filesDir, "talia.json")))); assertTrue(talia.draft.files.isEmpty())
+        talia.draft.clear()
+        paste(android.content.ClipData.newUri(app.contentResolver, "", android.net.Uri.parse("content://gallery/file")))
+        until("file") { talia.draft.files.size == 1 }
+        assistant.close()
+        touch("Envoyer")
+        until("kept") { talia.light == Light.FAILED }
+        assertEquals("Je n'ai pas pu envoyer tes fichiers. Ton message est gardé là où tu l'as écrit : envoie-le à nouveau.", talia.hint)
+        assertEquals("devis.pdf", talia.draft.files.single().name)
+    }
+
     @Test fun `another thing to touch takes the whole screen, and leaving the message forgets what was said of it`() {
         openQuestion()
         answers("Je relance l'Atelier Morel ?", """{"approval":{"id":7,"what":"Relancer Atelier Morel","detail":"La facture 1042.","how":"b"}}""")

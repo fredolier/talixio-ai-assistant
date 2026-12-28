@@ -76,6 +76,14 @@
     <string name="stop_talia">Stop Talia</string>
     <string name="write">Write instead of speaking</string>
     <string name="write_hint">Your question</string>
+    <string name="attach">Attach a file</string>
+    <string name="remove_file">Remove %1$s</string>
+    <string name="reading_file">I am reading the file…</string>
+    <string name="sending_files">I am sending your files…</string>
+    <string name="files_kept">I could not send your files. Your message is kept where you wrote it: send it again.</string>
+    <string name="file_too_large">Too heavy: 50 MB at most in one message. For more, go through the library of your assistant.</string>
+    <string name="file_unreadable">I cannot read this file. Try choosing it with the paperclip.</string>
+    <string name="pasted_picture">Picture</string>
     <string name="stopped">All right, I stop.</string>
     <string name="quiet">I\'m quiet. Nothing was cancelled.</string>
     <string name="nothing_to_repeat">I haven\'t said anything yet.</string>

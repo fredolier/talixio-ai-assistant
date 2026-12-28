@@ -30,6 +30,11 @@ Un code sert une fois, pendant deux minutes. Après la mise à jour d'une ancien
 
 Autorisez ensuite le micro, puis touchez la lumière pour parler. Le clavier, en haut, permet d'écrire à la place.
 
+### Coller un texte, une image ou un fichier
+(1.324.0) Touchez le clavier en haut, puis gardez le doigt dans le champ et choisissez *Coller*. Un texte garde ses lignes. Une image ou un
+fichier copié s'affiche au-dessus du champ, avec une croix pour le retirer. Le trombone permet d'en choisir dans le téléphone. Rien ne part avant
+*Envoyer* ; ensuite, vos fichiers sont aussi dans la bibliothèque de l'assistant. 50 Mo au plus par message.
+
 ### Ce que fait l'appli
 - Elle dit une réponse courte et montre le reste en cartes. Une décision montre *Oui* et *Non*.
 - Une action acceptée à la voix attend dix secondes : dites « stop » ou touchez *Annuler*.
@@ -92,6 +97,8 @@ aussi, sur l'ordinateur comme sur le téléphone. (1.305.0)
 Vous aviez l'ancien programme, celui du terminal ? Le PC reste relié, il n'y a rien à refaire.
 
 ### S'en servir
+- **Coller** (1.324.0) : Ctrl + V prend un texte de plusieurs lignes, une image, une capture d'écran ou des fichiers. Vous pouvez aussi déposer
+  des fichiers sur la fenêtre, ou cliquer sur le trombone. Entrée envoie, Maj + Entrée va à la ligne.
 - **Parler** : dites « Talia », ou cliquez sur la lumière. Cliquez encore pour finir votre phrase ou pour l'arrêter. Rien ne quitte le PC avant le mot.
   PC verrouillé : elle n'écoute plus et ne répond plus, une réponse en cours s'arrête ; elle reprend quand vous le déverrouillez.
   Ce que vous veniez d'approuver à voix haute et qui n'était pas encore parti est annulé : redemandez-le.

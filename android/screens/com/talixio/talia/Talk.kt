@@ -106,6 +106,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     var covered by mutableStateOf(false); protected set
     /** The version the assistant offers, when it is newer than this app. */
     var update by mutableStateOf(""); protected set
+    /** What is being written, and the files that go with it. */
+    val draft = Draft()
     /** Sentences said without a network: they leave when it is back, while the app is open. */
     val kept = mutableStateListOf<ByteArray>()
 
@@ -139,6 +141,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     protected abstract fun atWork()
     protected abstract fun atRest()
     protected abstract fun decode(picture: ByteArray): ImageBitmap?
+    /** The same, small: beside the message being written. */
+    protected abstract fun thumbnail(picture: ByteArray): ImageBitmap?
     protected abstract fun offer(): AssistantApi.Offer
     /** A meeting is asked for aloud, or its end. */
     protected abstract suspend fun meeting(over: Boolean)
@@ -252,6 +256,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     private fun forget() {
         session.forget()
         todo = null; goals = null
+        draft.clear()
         forgotten()
         clear()
     }
@@ -291,8 +296,47 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         screen = Screen.HOME
     }
 
-    /** Typed instead of said. */
-    fun write(typed: String) { if (typed.isNotBlank()) { facing(); begin { ask(typed.trim(), spoken = false) } } }
+    /** Typed instead of said, with the files that go with it. */
+    fun write(typed: String, files: List<Attached> = emptyList()) {
+        val words = typed.trim()
+        if (words.isEmpty() && files.isEmpty()) return
+        facing()
+        begin { ask(words, spoken = false, files = upload(words, files)) }
+    }
+
+    /** What is in the field leaves. */
+    fun send() { if (draft.ready) draft.take().let { (words, files) -> write(words, files) } }
+
+    /** Pasted, chosen or dropped: goes with the next message, and stays on this device until then. */
+    fun attach(given: List<Picked>) {
+        if (given.isEmpty() || !session.paired) return
+        draft.note = ""; draft.reading++
+        viewModelScope.launch {
+            try {
+                for (p in given) try {
+                    draft.files += away { draft.read(p).let { Attached(p.name(), p.type, it, if (p.type.startsWith("image/")) thumbnail(it) else null) } }
+                } catch (e: Draft.TooLarge) { draft.note = text(R.string.file_too_large) }
+                catch (e: IOException) { draft.note = text(R.string.file_unreadable) }
+                catch (e: SecurityException) { draft.note = text(R.string.file_unreadable) } // the app it comes from no longer allows it
+            } finally { draft.reading-- }
+        }
+    }
+
+    /** The assistant takes the files, then the message is asked; stopped or refused before that, all of it is back in the field. */
+    private suspend fun upload(words: String, files: List<Attached>): List<Attached> {
+        if (files.isEmpty()) return files
+        var there = false
+        try {
+            unlocked(::hidden)
+            heard = named(words, files); shown = null; held = null
+            light = Light.THINKING; hint = text(R.string.sending_files)
+            for (f in files) if (f.id == 0) away { f.id = session.api.upload(f.name, f.type, f.bytes) }
+            there = true
+            return files
+        } catch (e: Refused) { throw e } catch (e: IOException) { throw Refused(0, text(R.string.files_kept)) }
+        finally { if (!there && session.paired) draft.giveBack(words, files) }
+    }
+    private fun named(words: String, files: List<Attached>) = words.ifEmpty { files.joinToString { it.name } }
 
     /** One of the examples under the light: said by a touch, answered aloud. */
     fun say(words: String) = begin { ask(words) }
@@ -356,8 +400,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         begin { leaving = sound; hear(sound); leaving = null; if (kept.isNotEmpty() && light == Light.REST) viewModelScope.launch { delay(NEXT_MS); sendKept() } }
     }
 
-    private suspend fun ask(words: String, spoken: Boolean = true) {
-        heard = words
+    private suspend fun ask(words: String, spoken: Boolean = true, files: List<Attached> = emptyList()) {
+        heard = named(words, files)
         val word = if (spoken) SpokenWords.of(words) else SpokenWords.Word.NONE
         if (word != SpokenWords.Word.NONE) leaving = null
         when (word) {
@@ -368,7 +412,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
             SpokenWords.Word.MEETING_OVER -> meeting(over = true)
             SpokenWords.Word.DRIVE_ON -> { driving = true; tell(text(R.string.driving_on)) }
             SpokenWords.Word.DRIVE_OFF -> { driving = false; answer(text(R.string.ask_waiting), true) }
-            SpokenWords.Word.NONE -> answer(words, spoken)
+            SpokenWords.Word.NONE -> answer(words, spoken, files)
         }
     }
 
@@ -381,7 +425,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         rest()
     }
 
-    protected suspend fun answer(words: String, spoken: Boolean) {
+    protected suspend fun answer(words: String, spoken: Boolean, files: List<Attached> = emptyList()) {
         unlocked(::hidden) // a sentence can decide or do something: from a locked phone, anyone could say it
         // whoever wears the headset may be far from the phone: she answers them, but a decision waits for the phone itself
         if (shut() && asked()) unlocked()
@@ -394,7 +438,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         val slow = viewModelScope.launch { delay(SLOW_MS); if (light == Light.THINKING) hint = text(R.string.still_thinking) }
         val reply = try {
             away {
-                session.api.chat(words, driving, session.quick, spoken, meetingId(), shut(), about) { piece ->
+                session.api.chat(words, driving, session.quick, spoken, meetingId(), shut(), about, files.map { it.id }) { piece ->
                     job.ensureActive()
                     val part = feeder.feed(piece)
                     // before the phone is unlocked, what is private is neither said nor shown
@@ -410,7 +454,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         if (reply.text.isBlank()) { fail(text(R.string.no_answer)); return }
         unlocked(::hidden)
         last = Speech.spoken(reply.text)
-        shown = Shown(words, last, Answer.shown(reply.text), reply)
+        shown = Shown(named(words, files), last, Answer.shown(reply.text), reply)
         if (screen == Screen.TODO_ONE && reply.waits() && Todo.key(reply) != about) screen = Screen.HOME // another thing to touch: it needs the room
         Todo.key(reply)?.let { about = it }
         if (spoken && aloud()) speak(feeder.finish(reply.text))

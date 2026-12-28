@@ -124,12 +124,13 @@ fun Beside(m: Talk) {
 }
 private val BESIDE = 300.dp
 
+private const val ANSWER_LINES = 6
 /** An answer that is none of the options. */
 @Composable
 private fun OwnWords(m: Talk, t: Todo) {
     var words by rememberSaveable(t.key) { mutableStateOf("") }
     val send = { if (words.isNotBlank()) m.settle(t, answer = words.trim()) }
-    Field(words, stringResource(R.string.own_words), stringResource(R.string.own_words), KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send), send) { words = it }
+    Field(words, stringResource(R.string.own_words), stringResource(R.string.own_words), KeyboardOptions(KeyboardCapitalization.Sentences), send, lines = ANSWER_LINES) { words = it }
     if (words.isNotBlank()) Press(stringResource(R.string.send), Modifier.fillMaxWidth(), enabled = !m.listBusy, onClick = send)
 }
 
