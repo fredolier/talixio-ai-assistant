@@ -14,6 +14,7 @@ import com.talixio.talia.core.AssistantApi
 import com.talixio.talia.core.Filled
 import com.talixio.talia.core.Goal
 import com.talixio.talia.core.Held
+import com.talixio.talia.core.Material
 import com.talixio.talia.core.Pairing
 import com.talixio.talia.core.Piece
 import com.talixio.talia.core.Question
@@ -484,6 +485,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     fun settle(q: Question, answers: List<Filled>) = fromList(Screen.TODO) { session.api.fill(q, answers); text(R.string.sent_all) }
     /** A picture to look at; null when it cannot be read. */
     suspend fun picture(file: Int): ImageBitmap? = try { away { decode(session.api.file(file)) } } catch (e: Refused) { null } catch (e: IOException) { null }
+    /** What there is to decide; null when it cannot be read, or is no longer waited for. */
+    suspend fun material(q: Question): Material? = try { away { session.api.material(q.session) } } catch (e: Refused) { null } catch (e: IOException) { null }
     fun stopGoal(g: Goal) = fromList(Screen.GOALS) { session.api.stopGoal(g.id) }
 
     private fun fromList(list: Screen, call: () -> String) {

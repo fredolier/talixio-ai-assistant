@@ -92,6 +92,15 @@ class AssistantApiTest {
         assertEquals(listOf<Byte>(1, 2, 3), api.file(9).toList())
     }
 
+    @Test fun `what a question is about, its points, and all of it read apart`() {
+        a.on("/api/talia/todo", """{"items":[{"kind":"question","at":1,"question":{"id":"s","seq":2,"kind":"question","ask":"Approuves-tu la liste ?","options":[],"form":null,"points":["Moins de pages","Un seul menu"],"see":true,"context":"Le plan est prêt."}}]}""")
+        a.on("/api/agents/s/s/material", """{"text":"**17 points**","before":"","files":[{"file":4,"name":"liste","look":"text","text":"1. x","v":"a"}]}""")
+        val q = api.todo().single().card.question!!
+        assertEquals(listOf("Moins de pages", "Un seul menu") to true, q.points to q.see)
+        assertEquals("Le plan est prêt.", q.context)
+        assertEquals(Material(listOf(Show(4, "liste", Show.Look.TEXT, "1. x", "a")), "**17 points**", ""), api.material(q.session))
+    }
+
     @Test fun `an unknown way to approve is the strictest, a permission is not a question`() {
         stream("done" to """{"messages":[{"role":"assistant","content":"x","meta":{"approval":{"id":3,"how":"z"},"question":{"id":"s","kind":"permission","options":{"A":"oui"}}}}]}""")
         val r = api.chat("q", false, false) {}

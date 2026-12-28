@@ -306,6 +306,23 @@ class TaliaTest {
         assertEquals(listOf("true:", "false:Le titre plus grand", "true:", "true:"), (0 until marks.length()).map { marks.getJSONObject(it).let { m -> "${m.getBoolean("ok")}:${m.getString("text")}" } })
     }
 
+    @Test fun `what there is to decide is shown under the question, and read whole behind a button`() {
+        assistant.on("/api/talia/todo", """{"items":[{"kind":"question","at":${System.currentTimeMillis() / 1000 - 600},"question":{"id":"fleet:q","seq":5,"kind":"question","project":"outils","ask":"Approuves-tu toute la liste ?","options":{"A":"Toute la liste","B":"Seulement les suppressions"},"recommended":"A",
+            "form":null,"context":"Le ménage des consignes est prêt. Il attend ton accord avant de changer quoi que ce soit.","points":["Retirer l'histoire des consignes","Des commandes justes du premier coup"],"see":true}}]}""")
+        val whole = """{"text":"## Dix-sept points\n\nLa **liste** entière.","before":"","files":[{"file":93,"name":"liste des simplifications","look":"text","text":"1. Retirer l'histoire","v":"a"}]}"""
+        assistant.on("/api/agents/s/fleet:q/material", whole); assistant.on("/api/agents/s/fleet%3Aq/material", whole)
+        open(paired = true)
+        until("count") { talia.waiting == 1 }
+        talia.openList(Screen.TODO); time()
+        talia.open(talia.todo!![0]); time(); shot("17f-a-decider")
+        ui.onNodeWithText("•  Retirer l'histoire des consignes").assertExists()
+        ui.onNodeWithText("Le ménage des consignes est prêt.", substring = true).assertExists()
+        touch("Voir ce qui est à décider")
+        until("read") { asked("/api/agents/s/fleet:q/material").isNotEmpty() }; time(); shot("17g-ce-qui-est-a-decider")
+        ui.onNodeWithText("liste des simplifications").assertExists(); ui.onNodeWithText("La liste entière.").assertExists()
+        touch("Retour"); ui.onNodeWithText("Dix-sept points").assertDoesNotExist()
+    }
+
     @Test fun `a refusal keeps the thing open, in the assistant's words`() {
         assistant.on("/api/talia/todo", waiting)
         assistant.on("/api/approvals/7/reject", """{"error":"Cette demande a déjà été traitée."}""", 409)

@@ -372,7 +372,7 @@ final class App
         foreach ($q->pending() as $s) {
             $c = $q->card($s);
             $items[] = ['kind' => 'question', 'at' => (int)$s['updated'], 'question' => ['id' => $c['id'], 'kind' => $c['kind'], 'project' => $c['project'], 'ask' => $c['ask'], 'say' => $c['say'],
-                'options' => $c['options'], 'recommended' => $c['recommended'], 'seq' => $c['seq'], 'form' => $c['form']]];
+                'options' => $c['options'], 'recommended' => $c['recommended'], 'seq' => $c['seq'], 'form' => $c['form'], 'points' => $c['points'], 'see' => $c['see'], 'context' => $c['context']]];
         }
         foreach ($this->gestures()->waiting(true) as $g) $items[] = ['kind' => 'gesture', 'at' => (int)($g['created'] ?? $g['due'] ?? 0), 'gesture' => $g];
         usort($items, fn($x, $y) => $x['at'] <=> $y['at']);

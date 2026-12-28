@@ -86,6 +86,8 @@ class AssistantApi(val address: String, private val cookie: String, private val 
         })
         json(post("api/agents/s/${encoded(q.session)}/form", JSONObject().put("seq", q.seq).put("answers", all)))
     }
+    /** What a session's question is about, read whole. */
+    fun material(session: String): Material = material(json(get("api/agents/s/${encoded(session)}/material")))
     /** A file of the library, as it is. */
     fun file(id: Int): ByteArray = body(get("api/files/$id"))
     fun close(gesture: Int, done: Boolean) { json(post("api/gestures/$gesture/" + if (done) "done" else "drop", JSONObject())) }

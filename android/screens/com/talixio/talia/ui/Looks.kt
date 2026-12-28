@@ -85,7 +85,7 @@ private fun What(s: Show, mark: Mark, onMark: (Mark) -> Unit) {
 
 /** null while it is read; read again when the same file was sent anew. */
 @Composable
-private fun read(s: Show, picture: suspend (Int) -> ImageBitmap?) = produceState<Result<ImageBitmap?>?>(null, s.file, s.content) { value = null; value = Result.success(picture(s.file)) }
+internal fun read(s: Show, picture: suspend (Int) -> ImageBitmap?) = produceState<Result<ImageBitmap?>?>(null, s.file, s.content) { value = null; value = Result.success(picture(s.file)) }
 
 @Composable
 private fun Picture(s: Show, picture: suspend (Int) -> ImageBitmap?, onOpen: () -> Unit) {

@@ -24,6 +24,7 @@ function askFormNew(id, seq, qs) {
   f.innerHTML = qs.map((q, i) => {
     const opts = Object.entries(q.options), label = opts.length ? t('A detail? (optional)') : t('Your answer');
     return `<fieldset class="ask-q"><legend>${qs.length > 1 ? `<span class="ask-n no-i18n">${i + 1}/${qs.length}</span> ` : ''}<span class="no-i18n">${esc(q.ask)}</span></legend>
+      ${askPoints(q.points)}
       ${q.many ? `<p class="muted small">${esc(t('Tick all that you want.'))}</p>` : ''}
       ${opts.map(([k, v]) => choice(q, i, k, v)).join('')}${opts.length && !q.many ? choice(q, i, '', t('Something else')) : ''}
       ${q.shows?.length ? askShows(q.shows, `ask${n}-${i}`) : askSay(label, opts.length ? 1 : 2)}</fieldset>`;

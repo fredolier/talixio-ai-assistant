@@ -56,6 +56,11 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   never answered alone by a level nor by an objective. `toSee` closes the same doors as soon as a file was sent since their last words, whatever the words: a screenshot sent as a proof costs a question too many.
   For an objective (`toSeeFirst`), a file sent by a message that asks nothing is that proof; anything else gives `met: false`, and `GoalMerge` asks no merge. A confirmed rule counts only when its text speaks
   of what is looked at. Changed since: the card only offers to see it again, for the voice too. The same name keeps its file number, so its hash is in the address (`v`): a page left open would show the older one.
+- **What there is to decide is on the card** (1.316.0, `web/app/387-ask-see.js`, `ToDecide.kt`). A reworded question dropped the message it came from: « do you approve the whole list? », and no list. `points` is the
+  model's: the list in everyday words, whole or not at all. `see` is the code's: the message says more than the card, and `PlainAsk::material` gives it with the files sent, read when the button is touched. `context` is the reading's summary, which a reworded question also dropped: asked by the owner on the same day (« it lacks the context »). When the model says
+  that what is to approve is nowhere (`missing`), `Pilot::claims` has the session send it (`SHOW`, a fixed text that approves nothing), whatever the level: once a day, not when it sent a file, within the limits
+  of what goes back by itself. The person then gets the question in any case, and what is missing is never approved alone. The points are not read aloud, so they never count as having named a deletion (`hides`), and one
+  that does it takes the advice away (`advisable`).
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
   least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the

@@ -52,8 +52,8 @@ function abAsk(msg) {
 /** 1.308.0: what a session asks, for a reader who has not seen the code: the server's plain words, one question at a time, when the agent's are not. */
 function abPlainAsk(s) {
   const p = s.plain; if (!p) return abAsk(s.last_message);
-  if (p.form) return { ask: t(p.form.length === 1 ? 'One question for you.' : '{n} questions for you.', { n: p.form.length }), opts: [], best: '', plain: true, form: p.form };
-  return { ask: (p.of > 1 ? t('Question {n} of {of}. {ask}', { n: p.step, of: p.of, ask: p.ask }) : p.ask), opts: Object.entries(p.options), best: p.recommended || '', plain: true };
+  if (p.form) return { ask: t(p.form.length === 1 ? 'One question for you.' : '{n} questions for you.', { n: p.form.length }), opts: [], best: '', plain: true, points: [], context: p.context, form: p.form };
+  return { ask: (p.of > 1 ? t('Question {n} of {of}. {ask}', { n: p.step, of: p.of, ask: p.ask }) : p.ask), opts: Object.entries(p.options), best: p.recommended || '', plain: true, points: p.points, context: p.context };
 }
 function plRenderAuto() {
   const box = $('#pl-auto'), a = PL.auto; if (!box) return;

@@ -217,4 +217,9 @@
         <item>What\'s my day?</item>
         <item>Where are my projects?</item>
     </string-array>
+    <string name="see_to_decide">See what there is to decide</string>
+    <string name="to_decide">What there is to decide</string>
+    <string name="its_message">Its message</string>
+    <string name="its_message_before">Its message before</string>
+    <string name="to_decide_unread">This cannot be read now. It may have moved on since.</string>
 </resources>

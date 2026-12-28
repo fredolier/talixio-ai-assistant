@@ -344,11 +344,14 @@ function inboxRow(it) {
     li.innerHTML = row('bot', '#inbox', t('Run {program}', { program: prog }), sub, meta, btn('refuse', t('Refuse')) + btn('approve', t('Approve'), 'btn-primary', 'check'));
   } else if (kind === 'agent') { // a session of the board's « Needs you »: a permission is answered here, a question too, by one of its options or in your words (1.238.0)
     const perm = x.state === 'permission', told = !perm && x.asks === false, q = perm ? null : abPlainAsk(x), draft = IX.say.get(x.id);
-    const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n">${esc(q.ask)}</span>`;
+    const sub = perm ? `<code class="no-i18n">${esc(String(x.question || '').slice(0, 400))}</code> ${abSafety(x)}` : `<span class="no-i18n${q.plain ? ' ask-said' : ''}">${esc(q.ask)}</span>`;
     const meta = ixStatus(told ? '' : 'waiting', perm ? 'hand' : 'bot', perm ? t('Asks for permission') : told ? t('To read: it asks nothing') : t('Waits for your answer'))
       + (abMeta(x) ? `<span class="no-i18n">${esc(abMeta(x))}</span>` : '') + `<span>${esc(pilotAgo(x.updated))}</span>`;
     li.innerHTML = row('bot', '#agents', abTitle(x), sub, meta, perm ? btn('open', t('Open'), 'btn-quiet') + btn('deny', t('Deny')) + btn('allow', t('Allow'), 'btn-primary', 'check')
       : btn('open', t('Open'), 'btn-quiet') + btn('write', t(q.opts.length || q.form ? 'Another answer' : 'Reply'), q.opts.length || q.form || told ? '' : 'btn-primary', 'message-square') + (told ? btn('seen', t('Mark as read'), 'btn-primary', 'check') : ''));
+    if (q?.context) li.querySelector('.ix-sub').insertAdjacentHTML('beforebegin', askContext(q.context));
+    if (q?.points?.length) li.querySelector('.ix-meta').insertAdjacentHTML('beforebegin', askPoints(q.points));
+    if (x.see) li.querySelector('.ix-meta').before(askSee(x.id));
     if (q?.opts.length) li.querySelector('.ix-meta').insertAdjacentHTML('beforebegin', `<div class="ix-opts" role="group" aria-label="${esc(t('Answer with one of its options:'))}">${q.opts.map(([k, v]) =>
       `<button type="button" class="btn${k === q.best ? ' best' : ''}" data-say="${esc(q.plain ? k : k + ') ' + v)}"><b class="no-i18n">${esc(k.slice(-1))}</b><span class="no-i18n">${esc(v)}</span>${k === q.best ? `<em>${esc(t('recommended'))}</em>` : ''}</button>`).join('')}</div>`);
     if (q?.form) li.querySelector('.ix-acts').before(askForm(x.id, x.seq, q.form, r => { toast(abHeard(r)); AB.rev = -1; inboxAgain(); }));

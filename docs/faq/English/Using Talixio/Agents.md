@@ -352,7 +352,8 @@ The board updates by itself every few seconds while you look at it.
   proposal, so it learns how you decide. Untick the switch to stop the reading (no model call then).
 - **Its questions are written for you** (1.308.0). You read one short question in everyday words, what each choice brings, and the recommended one first, here,
   in *To handle*, in *Projects*, in Talia and in the notification. Several questions are one small form (1.310.0): tick, write or dictate, then *Send my answers*. What is recommended is already ticked, never what you always decide. Aloud, they come one after the other.
-  Mockups and texts the agent sent are in the question (1.311.0): touch a picture to see it full screen, then *It suits me* or *To change* with a remark; a short text is read in place, anything else opens with *Open in the assistant*. The assistant never approves them for you. What you write under
+  Mockups and texts the agent sent are in the question (1.311.0): touch a picture to see it full screen, then *It suits me* or *To change* with a remark; a short text is read in place, anything else opens with *Open in the assistant*. The assistant never approves them for you.
+  Two short sentences first say where the work stands and why the agent asks (1.316.0). When the question is about a list or a plan, its points are under it, and *See what there is to decide* opens the agent's own message and the files it sent. If what is to approve was never sent, the assistant asks the session for it first, once a day. What you write under
   the thread goes to the agent as it is. *It asks for your opinion on a technical point* means nothing plain could be shown: let it do what it recommends, or ask it to say it simply.
   A session that only reports is marked *To read*, not as a question.
 - **Technical points settle without you** (1.308.0): when a session of your agent team asks something technical that can be undone, it is told to do what it
