@@ -17,11 +17,11 @@ class MicTrial {
         val f = AudioFormat(16000f, 16, 1, true, false)
         try { AudioSystem.getTargetDataLine(f).use { it.open(f, 51200); it.start(); it.read(ByteArray(2560), 0, 2560); say("java two at once: " + java()); say("winmm beside java: " + mine(false)) } } catch (e: Exception) { say("java first: $e") }
         try { WaveIn(2560).use { a -> a.read(ByteArray(2560)); say("winmm two at once: " + try { WaveIn(2560).use { "opened ${it.read(ByteArray(2560))}" } } catch (e: Exception) { "$e" }); say("java beside winmm: " + java()) } } catch (e: Exception) { say("winmm first: $e") }
+        com.sun.jna.Function.getFunction("ole32", "CoInitializeEx").invokeInt(arrayOf(com.sun.jna.Pointer.NULL, 2))
+        both("with COM")
         val k = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone"
         for (key in listOf("$k\\NonPackaged", k)) { reg(key, "Deny"); Thread.sleep(3000); both("refused $key"); reg(key, "Allow"); Thread.sleep(3000) }
         both("allowed again")
-        com.sun.jna.Function.getFunction("ole32", "CoInitializeEx").invokeInt(arrayOf(com.sun.jna.Pointer.NULL, 2))
-        both("with COM")
         ProcessBuilder("rundll32", "user32.dll,LockWorkStation").start().waitFor(); Thread.sleep(6000)
         both("locked")
     }

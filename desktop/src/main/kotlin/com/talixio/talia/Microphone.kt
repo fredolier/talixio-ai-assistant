@@ -15,14 +15,16 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /** The PC's microphone of the moment, 16 kHz, in pieces of [size] samples. The sound stays in memory. */
-class Microphone(size: Int) : AutoCloseable {
+class Microphone internal constructor(size: Int, open: (Int) -> Line) : AutoCloseable {
+    constructor(size: Int) : this(size, { if (onWindows) WaveIn(it) else JavaLine(it) })
+
     private val bytes = ByteArray(size * 2)
     private val line: Line
     val piece = ShortArray(size)
 
     init {
         if (!ONE.tryAcquire(HANDOVER_MS, TimeUnit.MILLISECONDS)) throw Missing(Why.TAKEN, "by Talia herself")
-        line = try { if (onWindows) WaveIn(bytes.size) else JavaLine(bytes.size) } catch (e: Missing) { ONE.release(); Log.say("microphone: ${e.why} ${e.message}"); throw e }
+        line = try { open(bytes.size) } catch (e: Missing) { ONE.release(); Log.say("microphone: ${e.why} ${e.message}"); throw e }
     }
 
     /** Fills [piece]; false when the microphone gives no more. */
@@ -42,8 +44,8 @@ class Microphone(size: Int) : AutoCloseable {
 
     internal interface Line : AutoCloseable { fun read(into: ByteArray): Boolean }
 
-    /** Why there is none; the words for it: ui/Words. */
-    enum class Why { NONE, REFUSED, TAKEN, UNKNOWN }
+    /** Why there is none, and what is said of it. */
+    enum class Why(val words: Int) { NONE(R.string.no_microphone), REFUSED(R.string.microphone_refused), TAKEN(R.string.microphone_taken), UNKNOWN(R.string.microphone_unknown) }
     class Missing(val why: Why, detail: String) : IOException(detail)
 }
 

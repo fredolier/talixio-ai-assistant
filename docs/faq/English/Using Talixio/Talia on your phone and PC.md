@@ -93,6 +93,7 @@ You had the program before, the one in a terminal? The PC stays connected, there
 - *Open Talia with Windows*: she waits near the clock, without a window.
 - *Tell me when something waits*: a notification, without saying what it is.
 - *Microphone and loudspeaker* → *Try*: she listens to you, then says whether she heard you.
+  When the microphone does not open, she says why (1.316.1): none, not allowed by Windows, or kept by another program.
 - A new version is offered there. Download it and open it: it replaces the one before, and the PC stays connected.
 - *Disconnect this PC*, or change the assistant. From elsewhere: the assistant's *Settings* → *Security*, remove « Talia ».
 

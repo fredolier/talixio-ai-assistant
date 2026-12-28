@@ -27,7 +27,11 @@
     <string name="sound_speak">Say something: I listen.</string>
     <string name="sound_ok">I heard you. And you hear me: all is well.</string>
     <string name="sound_nothing">I heard nothing. Look at the microphone chosen in Windows: Settings, System, Sound.</string>
-    <string name="no_microphone">I can\'t use the microphone. Look whether one is plugged in, and allowed: Windows, Settings, Privacy, Microphone.</string>
+    <string name="no_microphone">I find no microphone. Look whether one is plugged in and chosen: Windows, Settings, System, Sound.</string>
+    <string name="microphone_refused">Windows does not let me use the microphone. Allow it for the desktop applications: Settings, Privacy, Microphone.</string>
+    <string name="microphone_taken">Another program keeps the microphone for itself. Close it, a call for instance, and try again.</string>
+    <string name="microphone_unknown">The microphone did not open. Try again; if it goes on, close me by my icon near the clock and open me again.</string>
+    <string name="open_windows_settings">Open Windows\' settings</string>
     <string name="no_voice">Windows has not been able to speak: I write my answers.</string>
     <string name="with_windows">Open Talia with Windows</string>
     <string name="with_windows_why">She waits near the clock, without a window</string>

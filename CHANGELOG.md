@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.316.1 (2026-12-28)
+- **Talia for Windows hears you again when she also listens for her name.** On some PCs she could not use the microphone as soon as you clicked
+  her light: her own wait for « Talia » still held it. She now lets it go first, and takes the microphone by the way that worked before.
+- **She says why the microphone does not open**: none found, not allowed by Windows, or kept by another program, with a button to the right page of Windows' settings.
+
 ## 1.316.0 (2026-12-28)
 - **A question shows what there is to decide.** « Do you approve the whole list? » came without the list. Its points are now under the question, in
   everyday words, and *See what there is to decide* opens the agent's own message and the files it sent: in *To handle*, *Projects*, Talia, and her apps for Android and Windows.

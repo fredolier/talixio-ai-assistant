@@ -9,8 +9,10 @@ import java.net.URI
 import java.nio.file.Files
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
@@ -57,6 +59,28 @@ class PcTest {
     @Test fun `what Windows does not say of its lock counts as locked`() {
         assertFalse(Lock.closed(0 to 1))
         for (said in listOf(null, 0 to 0, 0 to -1, 4 to 1)) assertTrue(Lock.closed(said), "$said") // no answer, locked, unknown, left for another session
+    }
+
+    @Test fun `a PC that refuses its microphone twice gives it to the sentence once the wake word has let it go`() {
+        var open = 0
+        fun once(size: Int): Microphone.Line {
+            if (open > 0) throw Microphone.Missing(Microphone.Why.TAKEN, "twice")
+            open++
+            return object : Microphone.Line { override fun read(into: ByteArray) = into.size == size; override fun close() { open-- } }
+        }
+        val wake = Microphone(1280, ::once)
+        val letsGo = thread { Thread.sleep(200); wake.close() }
+        Microphone(1600, ::once).use { assertTrue(it.read()) }
+        letsGo.join()
+        assertFailsWith<Microphone.Missing> { Microphone(1600) { throw Microphone.Missing(Microphone.Why.NONE, "") } }
+        Microphone(1600, ::once).close() // one that did not open keeps nothing
+        assertEquals(0, open)
+    }
+
+    @Test fun `why there is no microphone`() {
+        assertTrue(Consent.refused(listOf("Allow", null, "Deny", null))); assertFalse(Consent.refused(listOf("Allow", null, "Allow", "Prompt")))
+        assertEquals(Microphone.Why.NONE, WaveIn.why(2, 1)); assertEquals(Microphone.Why.NONE, WaveIn.why(1, 0))
+        assertEquals(Microphone.Why.TAKEN, WaveIn.why(4, 1)); assertEquals(Microphone.Why.UNKNOWN, WaveIn.why(1, 1))
     }
 
     @Test fun `a file that cannot be read is an unconnected PC, not a crash`() {

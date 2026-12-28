@@ -38,7 +38,11 @@ jobs:
           $c.Subject
           $s = New-Object System.Security.Cryptography.X509Certificates.X509Store 'TrustedPublisher','LocalMachine'; $s.Open('ReadWrite'); $s.Add($c); $s.Close()
           Start-Process cable/VBCABLE_Setup_x64.exe -ArgumentList '-i','-h' -Wait
-          Set-Service audiosrv -StartupType Automatic; Start-Service audiosrv; Start-Sleep 5
+          foreach ($r in 'HKLM:','HKCU:') { $k = "$r\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+            foreach ($q in $k, "$k\NonPackaged") { New-Item $q -Force | Out-Null; Set-ItemProperty $q Value Allow } }
+          Get-Service camsvc, audiosrv, AudioEndpointBuilder | Format-Table Name, Status
+          Restart-Service camsvc -Force -ErrorAction Continue
+          Set-Service audiosrv -StartupType Automatic; Restart-Service audiosrv -Force; Start-Sleep 8
           Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
       - name: trial
         run: |

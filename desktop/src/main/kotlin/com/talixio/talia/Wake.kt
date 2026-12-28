@@ -15,6 +15,7 @@ class Wake(private val folder: File, private val api: () -> AssistantApi?, priva
     /** The microphone is Talia's own for a turn. */
     @Volatile var paused = false; set(v) { field = v; wakeUp() }
     @Volatile var state = State.OFF; private set
+    @Volatile var why = Microphone.Why.UNKNOWN; private set
     @Volatile private var closed = false
     private val sleep = Object()
     private val thread = Thread(::run, "wake").apply { isDaemon = true; start() }
@@ -28,7 +29,7 @@ class Wake(private val folder: File, private val api: () -> AssistantApi?, priva
             try {
                 val word = api()?.let { WakeModels.load(it, folder) }
                 if (word == null) state = State.NO_MODEL else word.detector.use { listen(word) }
-            } catch (e: Microphone.Missing) { state = State.NO_MICROPHONE } catch (e: IOException) { state = State.NO_MODEL } catch (e: Exception) { state = State.NO_MODEL; Log.say("wake word: $e") }
+            } catch (e: Microphone.Missing) { why = e.why; state = State.NO_MICROPHONE } catch (e: IOException) { state = State.NO_MODEL } catch (e: Exception) { state = State.NO_MODEL; Log.say("wake word: $e") }
             if (!closed && on && !paused && state != State.LISTENING) rest(RETRY_MS)
         }
     }

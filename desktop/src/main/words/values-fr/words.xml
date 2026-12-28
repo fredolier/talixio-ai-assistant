@@ -26,7 +26,11 @@
     <string name="sound_speak">Dis quelque chose : j\'écoute.</string>
     <string name="sound_ok">Je t\'ai entendu. Et toi, tu m\'entends : tout va bien.</string>
     <string name="sound_nothing">Je n\'ai rien entendu. Regarde le micro choisi dans Windows : Paramètres, Système, Son.</string>
-    <string name="no_microphone">Je n\'arrive pas à utiliser le micro. Regarde s\'il est branché, et autorisé : Windows, Paramètres, Confidentialité, Microphone.</string>
+    <string name="no_microphone">Je ne trouve pas de micro. Regarde s\'il est branché et choisi : Windows, Paramètres, Système, Son.</string>
+    <string name="microphone_refused">Windows ne me laisse pas utiliser le micro. Autorise-le pour les applications de bureau : Paramètres, Confidentialité, Microphone.</string>
+    <string name="microphone_taken">Un autre programme garde le micro pour lui. Ferme-le, un appel par exemple, et réessaie.</string>
+    <string name="microphone_unknown">Le micro ne s\'est pas ouvert. Réessaie ; si cela continue, quitte-moi par mon icône près de l\'heure et rouvre-moi.</string>
+    <string name="open_windows_settings">Ouvrir les réglages de Windows</string>
     <string name="no_voice">Windows n\'a pas réussi à parler : j\'écris mes réponses.</string>
     <string name="with_windows">Ouvrir Talia avec Windows</string>
     <string name="with_windows_why">Elle attend près de l\'heure, sans fenêtre</string>

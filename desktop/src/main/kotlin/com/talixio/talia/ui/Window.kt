@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.talixio.talia.Light
+import com.talixio.talia.Microphone
 import com.talixio.talia.PcModel
 import com.talixio.talia.R
 import com.talixio.talia.Screen
@@ -143,6 +144,7 @@ private fun ColumnScope.Resting(m: PcModel) {
                 m.wake -> R.string.touch_or_say
                 else -> R.string.touch
             }) }, Modifier.padding(horizontal = 32.dp))
+            if (m.light == Light.FAILED && (m.noMicrophone == Microphone.Why.REFUSED || m.noMicrophone == Microphone.Why.NONE)) Press(stringResource(R.string.open_windows_settings), Modifier.padding(top = 16.dp), Look.SECOND, onClick = m::openMicrophoneSettings)
         }
     }
     if (m.online && m.kept.isNotEmpty()) Press(stringResource(R.string.send_kept), Modifier.padding(horizontal = 20.dp).fillMaxWidth(), Look.SECOND, onClick = m::sendKept)
