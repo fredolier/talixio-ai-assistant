@@ -35,6 +35,9 @@ final class Pilot
     /** What is read of the agent's message before the last one. */
     private const BEFORE = 4000;
 
+    /** Words by which the person would commit themselves. */
+    private const PROMISE = "/\\b(?:j'(?:installe|exécute)|je (?:vais|lance|exécute|m'(?:en )?(?:charge|occupe)|le (?:ferai|fais))|je te (?:dis|dirai|donne|donnerai|envoie|enverrai) (?:le résultat|la sortie)|i (?:will|am going to)|i'(?:ll|m going to))\\b/iu";
+
     public function __construct(private App $app) {}
 
     private function file(): string { return $this->app->cfg->dataDir . '/pilot.json'; }
@@ -390,6 +393,8 @@ final class Pilot
             . "next when it asks nothing but the user's task is not finished: the answer is what is left to reach, not the next small step: as far as the end of the task or the next real boundary of the project's own plan. "
             . "done when the task is finished or nothing is worth doing next (the answer may be empty).\n"
             . "An answer that gives work gives it whole, and only inside what the user asked. Say in it: " . Goals::ALONE . " Never ask the agent to wait for a signal, to report in between or to paste outputs, unless the user's own words do.\n"
+            . "answer is read by the agent, so it never says that the user will run, install, check or send something: nobody holds that promise. When what is left can only be done by the user (on their computer, on a site), "
+            . "ask says what they have to do, the first option is that the agent does everything else and ends with the exact steps they have to follow, the second that it is done already.\n"
             . "The user is not a developer, reads this on a phone and has not seen the code. summary and asks are for them, in the language of the user's task, in everyday words: never the name of a file, a setting, a branch, a commit, "
             . "a pull request, a function or an algorithm, a step's number or an internal code. Say what it changes for them, or for those who use the product.\n"
             . "summary: two short sentences at most: what the agent did or found.\n"
@@ -457,6 +462,8 @@ final class Pilot
         // a command or a name the model wrote itself is not « a routine choice »: only what the agent offered may be sent alone (1.41.2)
         preg_match_all('/`([^`]+)`/', $answer, $code);
         foreach ($code[1] as $c) if ($sendable && !str_contains($msg, $c)) [$sendable, $why] = [false, 'the answer holds a command or a name the agent did not offer'];
+        // 1.315.0: « I will run these commands on my PC » sent alone: the agent waits for a gesture nobody was told of
+        if ($sendable && preg_match(self::PROMISE, str_replace('’', "'", $answer))) [$sendable, $why] = [false, 'it promises something only you can do'];
         $name = basename((string)$row['cwd']) ?: (string)$row['agent'];
         if ($row['machine'] !== '') $name .= " ({$row['machine']})";
         $hub = $this->app->agentHub();

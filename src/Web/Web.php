@@ -529,6 +529,7 @@ final class Web
             $path === '/api/projects/morning' && $m === 'GET' => ['morning' => $this->app->morningPoint()->page()], // 1.302.0: what was done alone since the evening
             $path === '/api/projects/gaps' && $m === 'GET' => $this->app->gaps()->page(), // 1.305.0: what I cannot do yet
             (bool)preg_match('#^/api/projects/gaps/(\d+)/(prepare|drop)$#', $path, $mm) && $m === 'POST' => ['say' => $this->app->gaps()->act((int)$mm[1], $mm[2])],
+            $path === '/api/projects/alone' && $m === 'POST' => $this->app->allAlone()->tell((string)($b['stop'] ?? ''), (string)($b['project'] ?? '')), // 1.315.0: every open agent goes on alone
             $path === '/api/projects/room' && $m === 'POST' => ['space' => $this->app->missions()->room((string)($b['project'] ?? ''))], // 1.285.0: the conversation of one project
             $path === '/api/projects/tidy' && $m === 'POST' => isset($b['back']) ? ['say' => $this->app->missions()->back(array_slice(array_filter((array)$b['back'], 'is_string'), 0, 500))] : $this->app->missions()->tidy(null, (string)($b['project'] ?? '')),
             (bool)preg_match('#^/api/projects/missions/([\w.:%-]+)$#', $path, $mm) && $m === 'GET' => $this->app->missions()->one(rawurldecode($mm[1])),

@@ -5176,6 +5176,12 @@ a.acct-row:hover b{color:var(--brand)}
 @container (max-width:600px){.pj-gaps .pj-night-list li{grid-template-columns:minmax(0,1fr)}.pj-gap-acts{justify-content:flex-start}}
 .pj-night-also{font-size:var(--fs-3);line-height:var(--lh-3)}
 
+/* every agent told at once to go on alone */
+.pj-alone summary{width:max-content;max-width:100%;list-style:none}
+.pj-alone summary::-webkit-details-marker{display:none}
+.pj-alone form{margin-top:var(--sp-3)}
+.pj-alone p{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
+
 /* one mission */
 .pj-pane{display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--border);background:var(--background);outline:none}
 .pj-pane>.skeleton{margin:var(--sp-4) var(--sp-4) 0}

@@ -48,7 +48,7 @@ final class Missions
     public function page(): array
     {
         $list = $this->all();
-        return ['missions' => array_map(fn($m) => array_diff_key($m, ['key' => 1, 'seen' => 1, 'parent' => 1]), $list), 'projects' => $this->withRooms($this->projects($list)), 'now' => time()];
+        return ['missions' => array_map(fn($m) => array_diff_key($m, ['key' => 1, 'seen' => 1, 'parent' => 1]) + ['alone' => $this->app->allAlone()->may($m)], $list), 'projects' => $this->withRooms($this->projects($list)), 'now' => time()];
     }
 
     public function one(string $id): array

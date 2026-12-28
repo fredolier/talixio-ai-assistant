@@ -470,7 +470,7 @@ check('web2 shares: no browser host, no address remembered', $app->store->get('p
 $tok = fn(array $s) => substr($s['url'], strrpos($s['url'], '/s/') + 3);
 $visit = fn(string $path, string $method = 'GET', $fields = null, array $h = []) => $w2raw($path, $method, $fields, $h, 'visitor');
 $save('photo.png', $img, '/Shared');
-$binId = $save('data.bin', random_bytes(40), '/Shared', 'application/octet-stream');
+$binId = $save('data.bin', "\x00\x01\xfe\xff" . str_repeat("\x00\x9d", 18), /* not random: about one draw in 60 looks like text to finfo, and opened as such */ '/Shared', 'application/octet-stream');
 $mdS = $save('agenda.md', "# Agenda\n\n- acme\n", '/Shared');
 $txtS = $save('plain.txt', "plain words\n", '/Shared');
 $open = $sh->create(['folder' => '/Shared'], ['message' => "Hello Alex,\nthe files.", 'days' => 5]);

@@ -165,7 +165,7 @@ async function abOpen(id, quiet) {
 }
 /** 1.304.0: the words that let a session go far, put in the reply box with where it stops selected: you change that, then send. */
 function abAlone(ta) {
-  const stop = t('the end of your plan'), text = t('Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine.', { stop });
+  const stop = t('the end of your plan'), text = t('Go on alone until {stop}. Keep your questions for the end, unless one stops all the work. For the rest, do what you recommend and write it down. What cannot be undone stays mine. This answers no question about deleting, sending, paying, merging or going live: ask me those again.', { stop });
   const kept = ta.value.trim(), at = (kept ? kept.length + 1 : 0) + text.indexOf(stop);
   ta.value = kept ? `${kept}\n${text}` : text; ta.dispatchEvent(new Event('input', { bubbles: true }));
   ta.focus(); ta.setSelectionRange(at, at + stop.length);
