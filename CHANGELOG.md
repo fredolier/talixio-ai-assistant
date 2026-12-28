@@ -3,6 +3,15 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.322.0 (2026-12-28)
+- **Accept a merge with one touch, from Talia or the app.** When an agent of your team finished a piece of work and its checks passed, « Accept the merge of … »
+  waits in « For you », with its title and its page. Your yes merges that very work, once. Said aloud, it still takes a touch.
+- **Your yes never reaches further than what you saw**: if the agent went on since, nothing is merged and you are asked again. Your agent team looks at everything
+  once more before it merges, and a notice says how it went.
+- **What changes the checks, the agents' rules, a deployment or a secret is not asked that way**, nor anything on a client's repository: you find it as a gesture
+  only you make, with its link.
+- Needs version 0.104.0 of your agent team. An agent's session already open asks once it is opened again, which happens at night. Not tried with a real team yet.
+
 ## 1.321.0 (2026-12-28)
 - **« What does it want? » is answered about the message in front of you.** Talia did not know which message you had open, and lost an agent's name when the
   voice bent it. She now reads that message back at once, with its choices. In technical words, she explains it. Asking never sends an answer.

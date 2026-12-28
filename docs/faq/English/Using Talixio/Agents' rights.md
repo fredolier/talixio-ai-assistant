@@ -33,12 +33,20 @@ You get a notification for each merge, and the last ones are listed there with t
 This needs version 0.85.0 of your agent team. A session already open may merge only once it is opened again; turning it off holds at once. A
 repository closed, then opened again, is back on *Ask me*. (1.286.0)
 
+### Accept a single merge, with a touch
+On *Ask me*, the team checks what a session finished, then asks you: "Accept the merge of …" waits in *For you*, in Talia and in the app, with the page of
+the merge. You can also say "merge it" to see the request again. Said aloud, your yes still takes a touch.
+It holds for that very work, once: if the agent went on since, nothing is merged and you are asked again. The team looks at everything once more before it
+merges, and a notice tells you how it went, within a few minutes.
+What changes the checks, the agents' rules, a deployment or a secret is not asked that way: you find it in the same place, with a link, to merge yourself on
+GitHub or GitLab. This needs version 0.104.0 of your agent team. (1.322.0)
+
 ## By talking
 Write, or say, "go over the rules of my agents": the assistant tells you what asks you the most and proposes. It changes nothing before
 your yes, on a request that lists each change. *Go over them together*, on the page, opens that conversation.
 
 ## What stays yours
-The main branch, deployments, merges (except by your agent team where you allowed them), deletions, installations, money over the budget you set, the agents' own settings. No setting and no
+The main branch, deployments, merges (except by your agent team where you allowed or accepted them), deletions, installations, money over the budget you set, the agents' own settings. No setting and no
 sentence changes these. If your organisation asks for every action to be approved, its rule wins and the line says so.
 
 ## Going back

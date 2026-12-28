@@ -41,7 +41,7 @@ It changes nothing for a session of the agent team: the team sends the branch it
 
 ## Merging (1.286.0, agent-network 0.85.0)
 One rule for each repository of the agent team, **off** until the person turns it on. The team holds the rule, reads the checks at the forge and
-merges: no model decides it, and the assistant never merges. The team refuses it for a client's repository and what is kept for European models,
+merges: no model decides it, and the assistant never merges by itself. The team refuses it for a client's repository and what is kept for European models,
 and never merges a change to the checks, the agents' rules or a secret. `GET`/`POST /api/sessions/repositories` carry `merge` and `merge_locked`.
 - The page reads these rules apart (`/api/agents/rules/merge`): the team asks each forge first, and the rest must not wait.
 - What was merged or refused arrives as a `Notification` event (`merged`, `merge_refused`, with `merge`: url, commit, branch, reason). It is
@@ -53,6 +53,18 @@ and never merges a change to the checks, the agents' rules or a secret. `GET`/`P
 - The team's repository itself has no such choice: a merge there installs it. When an open session could not be told of a choice, the team's
   `warning` is shown as it is: the person stops that session.
 - A repository closed to sessions, or not decided yet, is not listed. A team before 0.85.0: the page says to update it.
+
+## One merge, accepted by a touch (1.322.0, agent-network 0.104.0)
+Where merging is on « Ask me », the person had to open the forge. `MergeAsks` asks them here.
+- A session asks its team for the merge as if it were allowed. The team looks at the files and waits for the checks, then sends a `Notification` event
+  `merge_ready`: url, title, and `ready`, the commit. The board only writes it down; the worker asks the team which repository it is (`look`).
+- It becomes a request of `Approvals` (tool `team_merge`): the same card in the app, on Android and on the PC. It always asks, whatever is allowed in advance; said
+  aloud, it takes a touch (class B). What the person reads comes from what the team said, never from the words of a call: the model can only show that request again.
+- The yes posts `/api/sessions/merge` with the address the team gave, the session and the commit. The team looks at everything again, and merges that commit or says why not.
+- One request for each session: a later word of it (merged, refused, another commit) takes the earlier request away.
+- « left to the person » (checks, agents' rules, deployment, secrets) and a locked repository become a gesture (`Gestures`), with the page of the merge when it is one of that repository's.
+- The title is the agent's, shown as such. A session that sends a false one still only gets its own commit merged, after the checks.
+- The team away: looked at again every five minutes, for a day.
 
 ## By talking
 `agents_rules` reads the list; `agents_rules_change` changes up to five rules after one yes, on a request that names

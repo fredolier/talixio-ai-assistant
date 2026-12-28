@@ -35,7 +35,7 @@ final class Approvals
             if ($a['status'] !== 'pending') return $a['status'] === 'approved';
             sleep(2);
         }
-        $this->app->store->q("UPDATE approvals SET status='expired', decided=? WHERE id=? AND status='pending'", [time(), $id]);
+        $this->expire($id);
         return false;
     }
 
@@ -124,6 +124,12 @@ final class Approvals
     {
         $this->app->store->q("UPDATE approvals SET status='expired', decided=? WHERE status='pending' AND created < ?", [time(), time() - 7 * 86400]);
         return $this->app->store->q("SELECT * FROM approvals WHERE status='pending' ORDER BY id")->fetchAll();
+    }
+
+    /** What it asks no longer holds: nobody is asked any more, and nothing runs (1.322.0). */
+    public function expire(int $id): void
+    {
+        $this->app->store->q("UPDATE approvals SET status = 'expired', decided = ? WHERE id = ? AND status = 'pending'", [time(), $id]);
     }
 
     /** « oui, mais … » (1.118.0): the request read back is set aside, nothing runs; the model prepares it again. */
