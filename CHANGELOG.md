@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.320.0 (2026-12-28)
+- **The model inventory is set once for the whole server**: admin page → Settings → « Models that stop ». Its address and its key go to every assistant, and
+  people no longer have to enter them in their own settings, nor can they change them there.
+- It also works when the inventory is behind the same public address as the assistants: give its private address beside its name.
+
 ## 1.319.0 (2026-12-28)
 - **« What is left to code in my-project? »** sends your agent team to read the code, without changing anything, and not only the project's own list of
   tasks. The answer starts with what costs you most, with the date when there is one, and says apart what was only read in the documents.

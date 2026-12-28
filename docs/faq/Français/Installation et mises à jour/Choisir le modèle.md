@@ -115,6 +115,11 @@ Le haut de l'onglet Modèles liste ces modèles. Vous pouvez y prendre un autre 
 qu'il répond encore. Un modèle d'embeddings n'est jamais remplacé tout seul, car il faudrait réindexer la bibliothèque. Chez
 AKI.IO, seuls des modèles traités en Allemagne sont proposés. Si l'inventaire est injoignable, sa dernière réponse reste utilisée.
 
+Sur un serveur à plusieurs personnes, l'administrateur règle l'inventaire une fois pour tout le monde (depuis 1.320.0) : page
+d'administration → Réglages → *Modèles qui s'arrêtent*. L'adresse et la clé apparaissent alors dans les Réglages de chacun comme
+réglées par l'administrateur, et ne s'y changent plus. Si le nom de l'inventaire ne répond pas depuis le serveur, parce que les
+deux sont derrière la même adresse publique, l'administrateur ajoute son adresse privée.
+
 Depuis 1.275.0, l'assistant dit aussi à l'inventaire de quelles bibliothèques publiques il est fait (leurs noms et leurs versions,
 rien qui vous appartienne). La page *À mettre à jour* de l'inventaire montre alors celles qui ont une faille de sécurité connue, et
 la version qui la corrige. Vous n'avez rien à faire : la correction arrive avec une mise à jour de l'assistant.
