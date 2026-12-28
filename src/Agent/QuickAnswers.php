@@ -399,7 +399,7 @@ final class QuickAnswers
         if (!$point->knows($said)) return null;
         if ($this->app->locked) return $this->mustUnlock();
         $this->heard();
-        try { return $this->say($point->start($this->app->codeSessions()->project($said), $this->text), ['team_mission' => true]); }
+        try { return $this->say($point->start($said, $this->text), ['team_mission' => true]); }
         catch (\InvalidArgumentException | \RuntimeException $e) { return $this->say($e->getMessage(), ['team_mission' => true]); }
     }
 

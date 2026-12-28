@@ -107,8 +107,8 @@ objectives: where each one stands, what it changes when one drifts, and the deci
 visibility publication that did not go out is taken up too (a corrected text when the cause is in the text). The choice
 « the assistant takes it up with its strongest model » uses your deep tier for these turns only.
 
-**What is left to code in a project (1.319.0).** Write or say « what is left to code in my-project? », with your other questions in the same
-sentence. Your agent team reads the code of that repository without changing anything, and checks what the documents claim. When it has finished, the
+**What is left to code in a project (1.319.0).** Write or say « what is left to code in my-project? ». Add other questions to
+the sentence and the assistant shows you the request first, for your approval. Your agent team reads the code of that repository without changing anything, and checks what the documents claim. When it has finished, the
 assistant tells you what is missing, what costs you most first, what was only read in the documents, and what it advises to start with. The two-page
 report is in the library. Your answer starts the work, nothing starts by itself. It takes one Claude Code session, and one such request at a time per project.
 

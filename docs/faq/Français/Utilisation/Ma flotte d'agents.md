@@ -119,8 +119,8 @@ en un seul message. Une publication de visibilité qui n'est pas partie est repr
 est dans le texte). Le choix « l'assistant prend le relais avec son modèle le plus fort » utilise votre niveau profond pour
 ces tours seulement.
 
-**Ce qui reste à coder dans un projet (1.319.0).** Écrivez ou dites « fais le point de ce qui reste à coder dans mon-projet », avec vos autres
-questions dans la même phrase. Votre flotte lit le code de ce dépôt sans rien changer, et vérifie ce que dit la documentation. Quand elle a fini,
+**Ce qui reste à coder dans un projet (1.319.0).** Écrivez ou dites « fais le point de ce qui reste à coder dans mon-projet ». Si vous
+ajoutez d'autres questions à la phrase, l'assistant vous montre d'abord la demande, pour votre accord. Votre flotte lit le code de ce dépôt sans rien changer, et vérifie ce que dit la documentation. Quand elle a fini,
 l'assistant vous dit ce qui manque, en commençant par ce qui vous coûte le plus, ce qui n'a été lu que dans la documentation, et par quoi il conseille
 de commencer. Le rapport de deux pages est dans la bibliothèque. Votre réponse lance le travail, rien ne part tout seul. Cela prend une session
 Claude Code, et une seule demande de ce genre à la fois par projet.
