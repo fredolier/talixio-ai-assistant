@@ -41,6 +41,24 @@ check('server inventory: another address does not get the key of the one before'
 $f->setSettings(['inventory_url' => '', 'inventory_ip' => '192.0.2.10']);
 check('server inventory: removed, the container is as before', $spec()['Labels']['talixio.spec'] === $before['Labels']['talixio.spec']);
 
+// the same from the server's command line, for talixio-debian
+$ctl = function (array $args, string $in = '') use ($d): array {
+    $p = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/deploy/docker/fleetctl.php', 'inventory', ...$args], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pp, null, ['TALIXIO_STATE_DIR' => "$d/st", 'DOCKER_SOCKET' => "$d/no-docker.sock"]);
+    fwrite($pp[0], $in); fclose($pp[0]); $out = stream_get_contents($pp[1]); $err = stream_get_contents($pp[2]);
+    return [proc_close($p), $out, $err];
+};
+check('server inventory, command: nothing set', $ctl(['--check'])[1] === '{"url":"","ip":"","key":false}' . "\n");
+$r = $ctl([], '{"url":"https://inventory.example.com","key":"tix_command","ip":"192.0.2.10"}');
+check('server inventory, command: set from stdin, the key never answered', $r[0] === 0 && $f->state()['settings']['inventory_key'] === 'tix_command' && !str_contains($r[1] . $r[2] . $ctl(['--check'])[1], 'tix_command'), json_encode($r));
+check('server inventory, command: --check says what is set', $ctl(['--check'])[1] === '{"url":"https://inventory.example.com","ip":"192.0.2.10","key":true}' . "\n");
+$r = $ctl([], '{"url":"https://inventory.example.com","ip":""}');
+check('server inventory, command: without a key, the one there stays', $r[0] === 0 && $f->state()['settings']['inventory_key'] === 'tix_command' && $f->state()['settings']['inventory_ip'] === '');
+foreach (['', '[]', '{"domain":"evil.example"}', '{"url":["x"]}', '{"url":"http://inventory.example.com","key":"tix_command"}'] as $bad) {
+    $before = $f->state()['settings']; $r = $ctl([], $bad);
+    check('server inventory, command: refused, nothing changed: ' . $bad, $r[0] !== 0 && $f->state()['settings'] === $before && !str_contains($r[2], 'tix_command'), json_encode($r));
+}
+$f->setSettings(['inventory_url' => '']);
+
 // in the assistant: the person can send the server's key nowhere else
 $data = "$d/data"; mkdir($data, 0700);
 $vars = ['TALIXIO_DATA_DIR' => $data, 'TALIXIO_INSTANCE' => 'a', 'TALIXIO_INVENTORY_URL' => '', 'TALIXIO_INVENTORY_KEY' => '', 'TALIXIO_ADMIN_LOCKED' => ''];

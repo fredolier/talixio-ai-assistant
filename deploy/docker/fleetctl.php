@@ -5,6 +5,7 @@ declare(strict_types=1);
 //   php fleetctl.php night                the updates installed at night, if the admin asked for them (started by init)
 //   php fleetctl.php colleagues           what the managers of the clients ask for their people (started by init, every ten seconds)
 //   php fleetctl.php mail                 the account the server writes from, JSON on stdin: host, port, security, user, password, from
+//   php fleetctl.php inventory [--check] the model inventory of every assistant, JSON on stdin: url, key, ip; --check: what is set, without the key
 //   php fleetctl.php heal                 add the store volume to an agent made without it, else sync
 //   php fleetctl.php adopt <id> [name]    an existing installation, already copied into the volume talixio-<id>
 //   php fleetctl.php create <id> [name]   a new person (prints the address and first password)
@@ -41,6 +42,11 @@ try {
             $m = json_decode((string)stream_get_contents(STDIN), true);
             if (!is_array($m)) throw new InvalidArgumentException('the mail account is not a JSON object');
             $fleet->setSettings(['mail' => $m]); $fleet->reloadCaddy(); $fleet->sync(); echo "Mail account saved\n"; break;
+        case 'inventory': // for talixio-debian, which makes the key on the inventory's machine: it goes through stdin, and is never answered
+            if ($id === '--check') { echo json_encode(Talixio\FleetInventory::shown($fleet->state()['settings']), JSON_UNESCAPED_SLASHES), "\n"; break; }
+            $m = json_decode((string)stream_get_contents(STDIN), true);
+            if (!is_array($m)) throw new InvalidArgumentException('the inventory is not a JSON object');
+            $fleet->setSettings(Talixio\FleetInventory::sent($m)); $fleet->sync(); echo "Model inventory saved\n"; break;
         case 'night': // the clock of the updates installed at night: one turn every ten minutes, as long as the container lives
             for (;;) {
                 sleep(600);
@@ -68,7 +74,7 @@ try {
             echo json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n"; if (isset($r['error'])) exit(1); // holds the first passwords of new people: for talixio-assistant, which files them
             break;
         case 'list': foreach ($fleet->list() as $i) echo "{$i['id']}\t{$i['state']}\t{$i['url']}\n"; break;
-        default: fwrite(STDERR, "usage: fleetctl.php init|night|colleagues|mail|adopt|create|reload|sync|installed|chosen|choose|deploy|list\n"); exit(2);
+        default: fwrite(STDERR, "usage: fleetctl.php init|night|colleagues|mail|inventory|adopt|create|reload|sync|installed|chosen|choose|deploy|list\n"); exit(2);
     }
 } catch (Throwable $e) {
     if ($cmd === 'deploy') echo json_encode(['changes' => [], 'error' => $e->getMessage()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n"; // said to whoever applies the file, not only in the log
