@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.talixio.talia.Light
 import com.talixio.talia.R
 import com.talixio.talia.Screen
 import com.talixio.talia.Talk
@@ -51,7 +54,7 @@ import com.talixio.talia.core.Todo
 @Composable
 fun Todos(m: Talk, under: Under = Docked) {
     val t = m.oneTodo
-    if (m.screen == Screen.TODO_ONE && t != null) Page(m, t.key, under, m::back) { OneTodo(m, t) }
+    if (m.screen == Screen.TODO_ONE && t != null) Page(m, t.key, under, m::back, { Beside(m) }) { OneTodo(m, t) }
     else Page(m, "todo", under, under.back) { TodoList(m) }
 }
 
@@ -79,7 +82,7 @@ private fun kind(t: Todo) = stringResource(when (t.kind) {
 })
 
 @Composable
-fun OneTodo(m: Talk, t: Todo) {
+fun OneTodo(m: Talk, t: Todo) = key(t.card) { // what is asked changed: nothing ticked for the question before stays
     val web = LocalUriHandler.current
     val several = t.card.question?.form?.size?.takeIf { it > 1 }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -105,6 +108,21 @@ fun OneTodo(m: Talk, t: Todo) {
         }
     }
 }
+
+/** What is said of the thing open on the screen, under it: it stays in front of the person while they speak of it. */
+@Composable
+fun Beside(m: Talk) {
+    val s = m.shown
+    val state = m.hint.ifEmpty { when (m.light) { Light.LISTENING -> stringResource(R.string.listening); Light.THINKING -> stringResource(R.string.thinking); else -> "" } }
+    val heard = s?.heard ?: m.heard
+    if (s == null && state.isEmpty()) return
+    Column(Modifier.fillMaxWidth().heightIn(max = BESIDE).clip(Shape.sheet).background(Ink.sheet).verticalScroll(rememberScrollState()).padding(20.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp)) {
+        if (heard.isNotEmpty()) Say("« $heard »", style = Type.small, color = Ink.quiet)
+        if (s != null) { SelectionContainer { Say(s.said, style = Type.strong) }; if (!m.driving) Pieces(s.pieces, m.session.address) }
+        if (state.isNotEmpty()) Say(state, style = Type.small, color = Ink.quiet)
+    }
+}
+private val BESIDE = 300.dp
 
 /** An answer that is none of the options. */
 @Composable
@@ -170,14 +188,15 @@ fun OneGoal(m: Talk, g: Goal) {
     }
 }
 
-/** A list's screen, above the dock. [id]: another page starts at its top. */
+/** A list's screen, above the dock. [id]: another page starts at its top. [beside]: what stays under it. */
 @Composable
-private fun Page(m: Talk, id: String, under: Under, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-    key(id) {
-        Column(Modifier.fillMaxSize().padding(bottom = under.height).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
+private fun Page(m: Talk, id: String, under: Under, onBack: (() -> Unit)? = null, beside: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().padding(bottom = under.height)) {
+        key(id) { Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp)) {
             if (onBack != null) Box(Modifier.offset(x = (-12).dp)) { IconPress(Draw.BACK, stringResource(R.string.back), onBack) }
             content()
-        }
+        } }
+        beside()
     }
     under.draw(this, m)
 }

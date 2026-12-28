@@ -1579,11 +1579,12 @@ final class Web
         Privacy::$untrusted = true; // what other people said is not an instruction: an action after it asks first
     }
 
-    /** Where the person speaks from: at the wheel (Talia's mode trajet, 1.116.0: nothing shown, answers said only), or behind a phone's lock screen. */
+    /** Where the person speaks from: at the wheel (Talia's mode trajet, 1.116.0: nothing shown, answers said only), or behind a phone's lock screen; and what is open there. */
     private function fromWhere(array $b): void
     {
         $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
         $this->app->locked = !empty($b['locked']);
+        $this->app->about = is_string($b['about'] ?? null) ? $b['about'] : '';
     }
 
     private static function spoken(array $b): string
@@ -1641,7 +1642,7 @@ final class Web
                 (int)($b['space'] ?? 0), (int)($b['editing'] ?? 0));
             $result['timing'] = ['first_ms' => $first === null ? null : (int)round($first * 1000), 'total_ms' => (int)round((microtime(true) - $t0) * 1000)];
             $send('done', $result);
-            SpeedCheck::answered($this->app->store, $first);
+            SpeedCheck::took($this->app->store, 'answers', $first);
         } catch (\Throwable $e) {
             Log::error("web stream: {$e->getMessage()}");
             $send('fail', ['error' => $e->getMessage()]);
@@ -1719,7 +1720,8 @@ final class Web
         try { $text = $this->app->transcriber()->spoken()->transcribe(['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"], false); }
         catch (TranscriptionBusy $e) { @unlink($tmp); Log::info('transcription: ' . $e->getMessage()); $this->fail(503, $e->say($this->app)); } // fail() exits: no finally
         finally { @unlink($tmp); }
-        return ['text' => trim($text), 'ms' => (int)round((microtime(true) - $t0) * 1000)]; // 1.203.0: the transcription alone
+        SpeedCheck::took($this->app->store, 'heard', $s = microtime(true) - $t0);
+        return ['text' => trim($text), 'ms' => (int)round($s * 1000)]; // 1.203.0: the transcription alone
     }
 
     private function upload(): array

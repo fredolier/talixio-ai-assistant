@@ -238,7 +238,7 @@ final class MissionTalk
     // ---------- who is meant ----------
 
     /** What this conversation may speak of: never what is more confidential than itself. */
-    private function missions(): array
+    public function missions(): array
     {
         $p = $this->app->privacy(); $mine = Privacy::rank($p->spaceLevel($this->space));
         return array_values(array_filter($this->app->missions()->all(), fn($m) => !$m['aside'] && Privacy::rank($p->spaceLevel((int)$m['space'])) <= $mine));

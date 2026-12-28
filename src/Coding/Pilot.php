@@ -394,7 +394,7 @@ final class Pilot
             . "done when the task is finished or nothing is worth doing next (the answer may be empty).\n"
             . "An answer that gives work gives it whole, and only inside what the user asked. Say in it: " . Goals::ALONE . " Never ask the agent to wait for a signal, to report in between or to paste outputs, unless the user's own words do.\n"
             . "answer is read by the agent, so it never says that the user will run, install, check or send something: nobody holds that promise. When what is left can only be done by the user (on their computer, on a site), "
-            . "ask says what they have to do, the first option is that the agent does everything else and ends with the exact steps they have to follow, the second that it is done already.\n"
+            . "ask says what they have to do, the first option is that the agent does everything else and ends with the exact steps they have to follow, the second that it is done already. A message that leaves something to the user (« what is left is yours », a request to open or to merge, an access to give) asks for it, even without a question: answer, never done.\n"
             . "The user is not a developer, reads this on a phone and has not seen the code. summary and asks are for them, in the language of the user's task, in everyday words: never the name of a file, a setting, a branch, a commit, "
             . "a pull request, a function or an algorithm, a step's number or an internal code. Say what it changes for them, or for those who use the product.\n"
             . "Write correctly: check the spelling, the conjugation and the agreements of every word (in French « Approuves-tu », « tu préciseras »).\n"

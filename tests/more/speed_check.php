@@ -63,7 +63,7 @@ if (Talixio\Recall::vec($st->path)) { // run with -d sqlite3.extension_dir=<fold
 // ---------- the server measures itself ----------
 $sc = new SpeedCheck($app);
 check('speed check: nothing before the first measure', $sc->last() === null);
-SpeedCheck::answered($st, null); foreach ([1.0, 9.0, 2.0] as $s) SpeedCheck::answered($st, $s);
+SpeedCheck::took($st, 'answers', null); foreach ([1.0, 9.0, 2.0] as $s) SpeedCheck::took($st, 'answers', $s);
 $x = $sc->run(); $by = array_column($x['rows'], null, 'key');
 check('speed check: the machine, the searches, the pages and the answers', !array_diff(['disk', 'processor', 'answer', 'words', 'vectors', 'folders', 'today', 'agents'], array_keys($by)) && !isset($by['model'], $by['masking']), implode(',', array_keys($by)));
 check('speed check: the middle answer, not the longest', (int)$by['answer']['ms'] === 2000 && $x['answers'] === 3 && $by['answer']['state'] === 'ok');
@@ -71,7 +71,11 @@ check('speed check: nothing left in the data folder', glob("$d/.speed-*") === []
 $runs = json_decode($st->get('speed.runs'), true); $runs[0]['version'] = '1.0.0'; $runs[0]['ms']['folders'] = 5000; $st->set('speed.runs', json_encode($runs));
 $x = $sc->run();
 check('speed check: beside the version before', $x['before']['version'] === '1.0.0' && array_column($x['rows'], null, 'key')['folders']['before'] === 5000, json_encode($x['before']));
-for ($i = 0; $i < 60; $i++) SpeedCheck::answered($st, 1.0);
+check('speed check: nothing said of a sentence or a wait that never was', !array_intersect(['heard', 'queue'], array_column($x['rows'], 'key')));
+foreach ([0.4, 6.0, 0.5] as $s) { SpeedCheck::took($st, 'heard', $s); SpeedCheck::took($st, 'queue', $s); }
+$by = array_column($sc->run()['rows'], null, 'key');
+check('speed check: understanding, the middle one; the wait behind other work, the longest', (int)$by['heard']['ms'] === 500 && (int)$by['queue']['ms'] === 6000 && $by['queue']['state'] !== 'ok');
+for ($i = 0; $i < 60; $i++) SpeedCheck::took($st, 'answers', 1.0);
 check('speed check: a short history only', count(json_decode($st->get('speed.answers'), true)) === 50);
 check('speed check: by itself once per version', $sc->due() && !$sc->due());
 $call = web_app($d, ['TALIXIO_WEB_PASSWORD' => 'a-long-password-123']);

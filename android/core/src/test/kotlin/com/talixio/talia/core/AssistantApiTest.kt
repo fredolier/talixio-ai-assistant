@@ -44,6 +44,23 @@ class AssistantApiTest {
         assertTrue(assertFailsWith<Refused> { api.chat("q", false, false) {} }.signedOut)
     }
 
+    @Test fun `what is open on the screen goes with the sentence, and only then`() {
+        a.on("/api/chat", """{"messages":[]}""")
+        api.chat("q", false, false, about = "question:s:1") {}; api.chat("q", false, false) {}
+        assertEquals(listOf("question:s:1", ""), a.asked.map { org.json.JSONObject(it.text).optString("about") })
+    }
+
+    @Test fun `an answer's card says what it is about, as the list does`() {
+        val question = """{"id":"s:1","kind":"question","options":{"A":"oui"}}"""
+        a.on("/api/chat", """{"messages":[{"role":"assistant","content":"x","meta":{"question":$question}}]}""")
+        assertEquals("question:s:1", Todo.key(api.chat("q", false, false) {}))
+        assertEquals("question:s:1", Todo.of(org.json.JSONObject("""{"kind":"question","question":$question}""")).key)
+        assertEquals("approval:3", Todo.key(Reply("", decision = Decision(3, "x", "", Decision.How.TOUCH))))
+        assertEquals("approval:4", Todo.key(Reply("", confirm = 4)))
+        assertEquals("gesture:5", Todo.key(Reply("", gesture = Gesture(5, "Pousser", "pc", "git push", ""))))
+        assertEquals(null, Todo.key(Reply("")))
+    }
+
     @Test fun `an answer in one piece, and none`() {
         a.on("/api/chat", """{"messages":[{"role":"assistant","content":"Oui.","meta":null}]}""")
         assertEquals("Oui.", api.chat("q", false, false) {}.text)

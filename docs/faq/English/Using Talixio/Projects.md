@@ -20,7 +20,7 @@ assistant's research jobs, teams of roles, objectives, coding sessions on your m
 
 ## In the morning
 At 8:00, one notification says how many things wait for you and what your agents did alone since the evening before. It opens Projects. (1.302.0)
-- The **questions** come first, with their answers to touch; permissions are given on the same page, one by one.
+- The **questions** come first, with their answers to touch, and also what an agent leaves to you without asking a question (1.321.0); permissions are given on the same page, one by one.
 - **Since yesterday evening, without you** counts the missions finished, the questions the assistant settled in your place and the merges made.
   *See what was decided* shows each answer given; *Correct* opens the session it went to. This part goes away at noon.
 - The notification holds numbers only, never a title. It takes the place of your agents' notices kept during the night, which stay in the bell.

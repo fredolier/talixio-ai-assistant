@@ -41,6 +41,8 @@ export default async ({ browser, base, check }) => {
     await p.click('#talia-list .talia-decide [data-d=approve]');
     await p.waitForFunction(() => /mail sent/.test(document.querySelector('#talia-list .talia-decide .talia-confirm').textContent), null, { timeout: 5000 });
     check('lists 1.224: approved, the « fait » vibration (one short and firm), only once the server said so', approved === 1 && await p.evaluate(() => window.__buzz.includes('45') && talia.buzzed === 'fait'));
+    const about = await p.evaluate(() => { const all = [...document.querySelectorAll('#talia-list .talia-todo-item')], many = taliaAbout(); all.slice(1).forEach(a => a.remove()); return [many, taliaAbout()]; });
+    check('lists 1.321: the one thing open beside Talia goes with the sentence; among several, none', JSON.stringify(about) === '["","question:claude-code:q"]', JSON.stringify(about));
     await p.keyboard.press('Escape');
     check('lists 1.224: Escape closes the list and gives the focus back to « À toi »', await p.evaluate(() => document.querySelector('#talia-list').hidden && document.activeElement?.id === 'talia-todo'));
 

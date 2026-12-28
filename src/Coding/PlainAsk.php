@@ -20,6 +20,8 @@ final class PlainAsk
     private const LETTERS = ['A', 'B', 'C', 'D'];
     /** What is asked to be looked at: only the person says that it suits them. */
     private const TO_LOOK_AT = '/\b(?:maquettes?|mock-?ups?|wireframes?|storyboards?|(?:valid|approuv|approv|relire|relis|review|look at|regard)\w*.{0,60}\b(?:design|écrans?|screens?|captures?|screenshots?|pages?|textes?|texts?|visuel|drafts?|brouillons?))/iu';
+    /** What is left to the person, said without a question (1.321.0): « ce qui reste te revient », « il te reste à fusionner ». Nothing left is no such thing. */
+    private const LEFT = "/\\b(?:ce qui reste (?:te|vous) revient|(?:te|vous) reviennent|(?:il )?(?:te|vous) reste(?:nt)? (?:à|\\w+ (?:gestes?|choses?))|(?:c'est )?à (?:toi|vous) d(?:e |')(?!abord)|il faut que (?:tu|vous)|(?:tu|vous) (?:dois|devez) |(?:is|are) (?:left )?(?:up to|yours to|for) you\\b|left (?:to|for) you\\b|you (?:still )?(?:need|have) to|only you can)/iu";
     private const CHANGED = 'It was changed or deleted since: look at it again.';
     private const SHOW_AGAIN = 'What you showed me was changed or deleted since: nothing of it is approved. Send it again, then ask me again.';
     private const MOVED = 'This session has moved on since: read what it asks now.';
@@ -229,10 +231,13 @@ final class PlainAsk
         return $this->app->pilot()->boardDecided((string)$s['id'], (int)$s['seq']) !== 'none' && self::looksAsked($s);
     }
 
+    /** Does it ask something that card() can say in everyday words? */
+    public function plain(array $s): bool { return !empty($this->app->pilot()->boardSuggestion((string)$s['id'], (int)$s['seq'])['asks']) || ($this->asks($s) && $this->worded($s)['own']); }
+
     private static function looksAsked(array $s): bool
     {
-        $msg = (string)$s['last_message'];
-        return str_contains(mb_substr($msg, -self::TAIL), '?') || TaliaQuestions::options($msg) !== [];
+        $msg = (string)$s['last_message']; $tail = mb_substr($msg, -self::TAIL);
+        return str_contains($tail, '?') || TaliaQuestions::options($msg) !== [] || preg_match(self::LEFT, str_replace('’', "'", $tail));
     }
 
     /** Nothing plain to show. « As it recommends » only where that decides nothing the person keeps. */

@@ -121,6 +121,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     var byHeadset by mutableStateOf(false); protected set
     private var turns = 0
     private var last = ""
+    /** What is spoken of (Todo.key): the thing open on the screen when Talia was called, and still in the turns that follow. */
+    private var about = ""
     /** The kept sentence being sent, until the assistant is asked: given up before that, it is kept again. */
     protected var leaving: ByteArray? = null
 
@@ -177,7 +179,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         when (screen) {
             Screen.SCAN, Screen.CONFIRM -> screen = home()
             Screen.ADDRESS -> { pairFound = false; screen = home() }
-            Screen.TODO_ONE -> screen = Screen.TODO
+            Screen.TODO_ONE -> { quit(); screen = Screen.TODO }
             Screen.GOAL_ONE -> screen = Screen.GOALS
             Screen.SETTINGS, Screen.TODO, Screen.GOALS, Screen.MEETING -> screen = Screen.HOME
             else -> clear()
@@ -274,12 +276,23 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
 
     fun listen(headset: Boolean = false) {
         if (!session.paired) return
-        screen = Screen.HOME
+        facing()
         withMicrophone { begin(headset) { oneSentence() } }
     }
 
+    /** What is open on the screen goes with the sentence. One thing to decide stays there, answered beside it; anything else gives way to Talia's own screen. */
+    private fun facing() {
+        when (screen) {
+            Screen.TODO_ONE -> { about = oneTodo?.key ?: ""; return }
+            Screen.TODO -> about = todo?.singleOrNull()?.key ?: ""
+            Screen.HOME -> {}
+            else -> about = ""
+        }
+        screen = Screen.HOME
+    }
+
     /** Typed instead of said. */
-    fun write(typed: String) { if (typed.isNotBlank()) begin { ask(typed.trim(), spoken = false) } }
+    fun write(typed: String) { if (typed.isNotBlank()) { facing(); begin { ask(typed.trim(), spoken = false) } } }
 
     /** One of the examples under the light: said by a touch, answered aloud. */
     fun say(words: String) = begin { ask(words) }
@@ -381,7 +394,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         val slow = viewModelScope.launch { delay(SLOW_MS); if (light == Light.THINKING) hint = text(R.string.still_thinking) }
         val reply = try {
             away {
-                session.api.chat(words, driving, session.quick, spoken, meetingId(), shut()) { piece ->
+                session.api.chat(words, driving, session.quick, spoken, meetingId(), shut(), about) { piece ->
                     job.ensureActive()
                     val part = feeder.feed(piece)
                     // before the phone is unlocked, what is private is neither said nor shown
@@ -398,6 +411,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         unlocked(::hidden)
         last = Speech.spoken(reply.text)
         shown = Shown(words, last, Answer.shown(reply.text), reply)
+        if (screen == Screen.TODO_ONE && reply.waits() && Todo.key(reply) != about) screen = Screen.HOME // another thing to touch: it needs the room
+        Todo.key(reply)?.let { about = it }
         if (spoken && aloud()) speak(feeder.finish(reply.text))
         light = Light.SPEAKING
         val next = if (reply.question != null) AssistantApi.Pending(Waits.ANSWER, emptyList())
@@ -423,6 +438,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
 
     private fun hold(h: Held) {
         held = h
+        if (screen == Screen.TODO_ONE) screen = Screen.HOME // where it can be cancelled
         viewModelScope.launch {
             delay((h.until - now()).coerceAtLeast(0) * 1000 + 500)
             if (held?.id != h.id) return@launch
@@ -450,6 +466,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         turn = viewModelScope.launch {
             try {
                 val said = away(call)
+                about = ""
                 shown = Shown(heard, said)
                 if (done) play(Tone.DONE)
                 rest()
@@ -462,6 +479,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     /** The two lists, and the meeting, are private: over the lock screen, they wait for the unlocking. */
     fun openList(list: Screen) {
         turn?.cancel(); voice.stop(); rest()
+        about = ""
         turn = viewModelScope.launch {
             unlocked()
             light = Light.REST
@@ -469,7 +487,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
             read(list)
         }
     }
-    fun open(t: Todo) { oneTodo = t; listNote = ""; screen = Screen.TODO_ONE }
+    fun open(t: Todo) { quit(); oneTodo = t; listNote = ""; screen = Screen.TODO_ONE }
     fun open(g: Goal) { oneGoal = g; listNote = ""; screen = Screen.GOAL_ONE }
 
     /** From the list: decided, answered or closed, then back to what is left. */
@@ -491,6 +509,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
 
     private fun fromList(list: Screen, call: () -> String) {
         if (listBusy || cover()) return
+        if (screen == Screen.TODO_ONE) quit() // a touch answers: what was being said no longer does
         listBusy = true; listNote = ""
         viewModelScope.launch {
             try {
@@ -508,6 +527,11 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         val waits = away { session.api.todo() }
         todo = waits
         seen(waits)
+        val open = oneTodo ?: return
+        if (screen != Screen.TODO_ONE || shown == null || listBusy) return
+        // spoken of on its own page: it shows what is asked now, or gives way to the answer that settled it
+        val now = waits.firstOrNull { it.key == open.key }
+        if (now != null) oneTodo = now else screen = Screen.HOME
     }
     private suspend fun readGoals() { goals = away { session.api.goals() } }
     private suspend fun read(list: Screen) {
@@ -517,7 +541,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     // ---- around ----
 
     /** Back to the empty screen. */
-    fun clear() { if (turn?.isActive == true) halt(); shown = null; heard = ""; hint = ""; if (light != Light.REST) light = Light.REST }
+    fun clear() { quit(); about = "" }
+    private fun quit() { if (turn?.isActive == true) halt(); shown = null; heard = ""; hint = ""; if (light != Light.REST) light = Light.REST }
 
     /** What waits for the person, and a newer version of this app. */
     fun refresh() {
