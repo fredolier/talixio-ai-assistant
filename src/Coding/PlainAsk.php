@@ -125,8 +125,8 @@ final class PlainAsk
         return $asked;
     }
 
-    /** May this choice be marked as advised: never when it does what the person always decides, by its words, its question's or a point of its list. */
-    private static function advisable(string $say, array $ask): bool { return !Pilot::sensitive(implode("\n", [$say, $ask['ask'], ...$ask['points'] ?? []])) || (preg_match(self::KEEPS, $say) && !preg_match(array_key_first(self::GRAVE), $say)); }
+    /** May this choice be marked as advised: never when it does what the person always decides, by its words, its question's or a point of its list; nor on a list the card could not show. */
+    private static function advisable(string $say, array $ask): bool { return empty($ask['unlisted']) && (!Pilot::sensitive(implode("\n", [$say, $ask['ask'], ...$ask['points'] ?? []])) || (preg_match(self::KEEPS, $say) && !preg_match(array_key_first(self::GRAVE), $say))); }
 
     /**
      * The model's `asks`, kept whole or not at all: a question dropped would be answered without being seen.
@@ -136,7 +136,7 @@ final class PlainAsk
     public static function read(mixed $list, array $s, string $before = '', array $files = []): array
     {
         if (!is_array($list) || !$list || count($list) > self::MAX_ASKS) return [];
-        $own = TaliaQuestions::options((string)$s['last_message']); $out = []; $words = '';
+        $own = TaliaQuestions::options((string)$s['last_message']); $out = []; $words = $listed = '';
         foreach (array_values($list) as $x) {
             $ask = is_array($x) ? trim((string)($x['ask'] ?? '')) : '';
             $options = [];
@@ -149,10 +149,11 @@ final class PlainAsk
             $shows = array_values(array_intersect_key($files, array_flip(array_filter(is_array($x['shows'] ?? null) ? $x['shows'] : [], is_string(...)))));
             if ($shows) $options = []; // each one has its own answer
             $points = self::points($x['points'] ?? null); $unlisted = !$points && !empty($x['points']);
+            $listed .= "\n" . implode("\n", array_filter(is_array($x['points'] ?? null) ? $x['points'] : [], is_string(...))); // even a list not shown says what the agent wants to do
             $out[] = ['ask' => $ask, 'options' => $options] + ($shows ? ['shows' => $shows] : []) + (($x['many'] ?? false) === true && $options ? ['many' => true] : []) + ($points ? ['points' => $points] : []) + ($unlisted ? ['unlisted' => true] : []);
             $words .= "\n$ask\n" . implode("\n", array_column($options, 'say')); // never the points: they are not read aloud, so what cannot be undone is named in the question
         }
-        return array_sum(array_map(fn($a) => count($a['shows'] ?? []), $out)) > self::MAX_SHOWS || self::technical($words) || self::hides(self::asked($s, $before), $words) ? [] : $out;
+        return array_sum(array_map(fn($a) => count($a['shows'] ?? []), $out)) > self::MAX_SHOWS || self::technical($words) || self::hides(self::asked($s, $before) . $listed, $words) ? [] : $out;
     }
 
     /** The list a question is about, point by point: whole or not at all, since a part of it would pass for all of it. @return list<string> */

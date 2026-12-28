@@ -473,11 +473,11 @@ final class Pilot
         $asks = PlainAsk::read($j['asks'] ?? null, $row, $this->app->plainAsk()->before((string)$row['id']), $this->app->agentFiles()->toLookAt((string)$row['id']));
         // the questions left out go back with the answers: only where the session might settle them by itself, else they are missing here
         $rest = ($j['rest'] ?? false) === true; if ($rest && !$this->settles($s, $row, $level === 'L4' ? 'L3' : $level, $answer, $now)) $asks = [];
-        $settled = !$sendable && $kind === 'answer' && ($j['settle'] ?? false) === true && $this->settles($s, $row, $level, $answer, $now);
+        $missing = $kind === 'answer' && ($j['missing'] ?? false) === true;
+        if ($missing) [$sendable, $why] = [false, 'what there is to approve is not in its message']; // approved by nobody who has not seen it
+        $settled = !$missing && !$sendable && $kind === 'answer' && ($j['settle'] ?? false) === true && $this->settles($s, $row, $level, $answer, $now);
         if ($settled) [$sendable, $answer, $asks] = [true, I18n::t($this->app, PlainAsk::SETTLE), []];
         // 1.316.0: « do you approve the whole list? » and the list is nowhere here: its session is asked for it, once, before the person is
-        $missing = $kind === 'answer' && ($j['missing'] ?? false) === true;
-        if ($missing && $sendable) [$sendable, $settled, $why] = [false, false, 'what there is to approve is not in its message']; // approved by nobody who has not seen it
         $claimed = $missing && $this->claims($s, $row, $now);
         if ($claimed) [$sendable, $settled, $answer, $asks] = [true, false, I18n::t($this->app, PlainAsk::SHOW), []];
         if ($sendable) {

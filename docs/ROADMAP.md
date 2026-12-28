@@ -32,6 +32,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.311.0): mockups and texts looked at in the question, full screen, « it suits me » or « to change » with a remark for each; a long document opened in the assistant.
 - Done (1.313.0, my agent team 0.95.0): a file said sent and not received is told in the thread (`AgentFiles::announced`, words only: an announcement said another way passes); the same file asked for again shows again.
 - Done (1.316.0): the points of a list under its question, the agent's own message and files behind a button, and what was never sent asked of its session first. Not measured with a real model: whether `missing` and the points are filled in well.
+- Left: a deletion in a list far above the question, when the reading gives no point: `PlainAsk::asked` should keep the numbered and bulleted lines of the message.
 - Left on mockups: drawing on the picture to show what to change; the version before beside the new one. A page (HTML) opens in the assistant, never inside a question.
 - Known: any file sent since the person's last words brings the next question to them, a proof included; to measure on real sessions, then tell the two apart by what the session declares.
 - Left: an objective's question is in plain words but keeps its free answer; not measured on real sessions yet.
