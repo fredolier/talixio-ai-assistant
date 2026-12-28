@@ -35,6 +35,8 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     var wake by mutableStateOf(session.wake); private set
     var waitsBrowser by mutableStateOf(false); private set
     var soundNote by mutableStateOf(""); private set
+    /** Why the last try found no microphone; none once it was heard. */
+    var noMicrophone by mutableStateOf<Microphone.Why?>(null); private set
     private var connection: Connection? = null
     private var told: Set<String>? = null
 
@@ -61,13 +63,24 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
 
     override suspend fun listenOnce(tone: Tone?): ByteArray? {
         light = Light.LISTENING
-        try { return ear.listen({ if (tone != null) play(tone) }) { level = it } }
-        catch (e: Microphone.Missing) { throw Refused(0, text(R.string.no_microphone)) } finally { level = 0f }
+        try { return heard { ear.listen({ if (tone != null) play(tone) }) { level = it } } }
+        catch (e: Microphone.Missing) { throw Refused(0, text(e.why.words)) } finally { level = 0f }
     }
+
+    private suspend fun heard(listen: suspend () -> ByteArray?): ByteArray? = try {
+        val sound = listen()
+        if (sound == null && Consent.refused()) throw Microphone.Missing(Microphone.Why.REFUSED, "silence") // some PCs give silence and no error
+        noMicrophone = null
+        sound
+    } catch (e: Microphone.Missing) { noMicrophone = e.why; throw e }
+
+    /** Windows' page where the microphone is allowed, or chosen. */
+    fun openMicrophoneSettings() = browse(if (noMicrophone == Microphone.Why.REFUSED) Consent.PAGE else SOUND_PAGE)
 
     // ---- the wake word ----
 
     val wakeState get() = word.state
+    val wakeWhy get() = word.why
     fun listenFor(on: Boolean) { wake = on; session.wake = on; listenForWord() }
     private fun listenForWord() { word.on = ears && session.paired && session.wake && !asleep }
 
@@ -147,15 +160,16 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
         soundNote = text(R.string.sound_speak)
         trying = viewModelScope.launch {
             try {
-                val sound = ear.listen({ Sounds.play(Tone.LISTENING) }) { level = it }
+                val sound = heard { ear.listen({ Sounds.play(Tone.LISTENING) }) { level = it } }
                 soundNote = text(if (sound == null) R.string.sound_nothing else R.string.sound_ok)
                 if (sound != null) { Sounds.play(Tone.DONE); if (voice.say(soundNote)) voice.said() else soundNote = text(R.string.no_voice) }
-            } catch (e: Microphone.Missing) { soundNote = text(R.string.no_microphone) } finally { level = 0f; atRest() }
+            } catch (e: Microphone.Missing) { soundNote = text(e.why.words) } finally { level = 0f; atRest() }
         }
     }
     override fun back() { soundNote = ""; super.back() }
 
     private companion object {
+        const val SOUND_PAGE = "ms-settings:sound"
         const val ANSWER_MS = 600_000L
         const val LOOK_MS = 20_000L
         const val LOCK_LOOK_MS = 500L
