@@ -36,7 +36,7 @@ final class QuickAnswers
         return $this->later() ?? $this->tellAgent() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
             ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
             ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates() ?? $this->addToBackups() ?? $this->whyNoBackup()
-            ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
+            ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->projectPoint() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
             ?? $this->gotMyMessage() ?? $this->taliaVersion() ?? $this->cannotYet() ?? $this->agents() ?? $this->typedYes() ?? $this->capture();
     }
 
@@ -389,6 +389,18 @@ final class QuickAnswers
             };
         } catch (\InvalidArgumentException | \RuntimeException $e) { $r = ['say' => $e->getMessage(), 'links' => []]; }
         return $this->say($r['say'] . ($r['links'] ? "\n---\n" . implode("\n", $r['links']) : ''), ['code_session' => true]); // after ---: shown, not read
+    }
+
+    /** 1.319.0: « fais le point de ce qui reste à coder dans X »: the team reads the code; same guards as the sessions above. */
+    private function projectPoint(): ?string
+    {
+        if (!$this->attended() || !$this->internal() || Privacy::$untrusted || ($said = ProjectPoint::parse($this->plain)) === null) return null;
+        $point = $this->app->projectPoint();
+        if (!$point->knows($said)) return null;
+        if ($this->app->locked) return $this->mustUnlock();
+        $this->heard();
+        try { return $this->say($point->start($said, $this->text), ['team_mission' => true]); }
+        catch (\InvalidArgumentException | \RuntimeException $e) { return $this->say($e->getMessage(), ['team_mission' => true]); }
     }
 
     /** 1.281.0: « mets à jour la flotte », « la flotte est-elle à jour ? »: same guards as the sessions above. */

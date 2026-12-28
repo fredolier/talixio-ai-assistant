@@ -34,6 +34,19 @@ final class TeamDevTools
                 return 'Give my agent team ' . count($list) . " developments, in parallel:\n\n"
                     . implode("\n\n", array_map(fn($d, $i) => ($i + 1) . '. ' . self::shown($d, self::SHOWN_IN_GROUP), $list, array_keys($list)));
             });
+        $this->tools->register('team_project_point', 'Have my agent team say what is left to code in one of its code projects (« fais le point de ce qui reste à coder dans X », « où en est vraiment X ? »): '
+            . 'it reads the code without changing anything, checks what the documents claim, orders what is missing by what it costs the user and advises what to start with. The frame of the mission is written '
+            . 'already: use it rather than team_mission_start for such an ask. The user approves first.',
+            ['project' => ['type' => 'string', 'description' => 'a project name from the team\'s code projects'],
+             'asked' => ['type' => 'string', 'description' => 'what the user asked, in their own words, questions included'],
+             'goal' => ['type' => 'string', 'description' => 'optional: what the user wants the project for, and by when, only if they said it']], ['project', 'asked'],
+            function (array $a) {
+                if (($g = $this->tools->outsideRuntime('Have my agent team say what is left to code')) !== null) return $g;
+                try { return $this->app->projectPoint()->start((string)$a['project'], (string)$a['asked'], (string)($a['goal'] ?? '')); }
+                catch (\InvalidArgumentException | \RuntimeException $e) { return 'error: ' . $e->getMessage(); }
+            },
+            fn(array $a) => 'Have my agent team say what is left to code in ' . mb_substr((string)($a['project'] ?? ''), 0, 60) . ', reading only: « ' . AgentNetwork::shown((string)($a['asked'] ?? ''), 600) . ' »'
+                . (trim((string)($a['goal'] ?? '')) !== '' ? "\nWhat for: " . AgentNetwork::shown((string)$a['goal'], 600) : ''));
     }
 
     private const REQUIRED = ['project', 'title', 'objective', 'done_when'];

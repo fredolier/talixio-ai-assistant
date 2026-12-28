@@ -336,6 +336,7 @@ final class App
     public function codeSignIns(): CodeSignIns { return new CodeSignIns($this); } // 1.303.0: the Google and Claude accounts its sessions run on
     public function codeSessions(): CodeSessions { return new CodeSessions($this); } // 1.271.0: the Claude Code sessions the team keeps open
     public function teamFiles(): TeamFiles { return new TeamFiles($this); }
+    public function projectPoint(): ProjectPoint { return new ProjectPoint($this); } // 1.319.0: « fais le point de ce qui reste à coder dans X »
     public function teamMissions(): TeamMissions { return new TeamMissions($this); }
     public function objectives(): Objectives { return new Objectives($this); } // 1.243.0: point, decisions and wake of an objective
     public function teamVisibility(): TeamVisibility { return new TeamVisibility($this); }
