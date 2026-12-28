@@ -61,6 +61,11 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   that what is to approve is nowhere (`missing`), `Pilot::claims` has the session send it (`SHOW`, a fixed text that approves nothing), whatever the level: once a day, not when it sent a file, within the limits
   of what goes back by itself. The person then gets the question in any case, and what is missing is never approved alone. The points are not read aloud, so they never count as having named a deletion (`hides`), and one
   that does it takes the advice away (`advisable`).
+- **« What does it want? » is about what is in front of the person** (1.321.0, `InFront`). Seen on a phone: a message open, « what does it want? », and an assistant that asked which one. The apps send what is open
+  (`about`: `question:<session>` or `approval:<id>`), looked up among what this conversation may speak of, and only while it waits. Read back without a model when its card is in everyday words; otherwise the model gets the
+  whole message as data (the turn is untrusted). A sentence on another subject takes nothing from the screen. A name bent by the transcription is matched for reading only: an answer still needs the name itself, or the question read.
+- **What is left to the person is asked** (1.321.0, `PlainAsk::LEFT`). « What is left is yours: open the request, then merge it » holds no question mark, so it passed for a report. The assistant's reading comes first; these words
+  count only for a turn it has not read. What the message says of a deletion or a payment is weighed as for any question.
 - **An open session gets an objective** (1.288.0, `Goals::follow`). The sessions of the agent team have no listener here, so no command can check:
   the assistant judges from the answer, and says « reached » only when it shows a proof for each part (`Pilot::goalResume`, `met`, at 0.7 at
   least). Without a reading it sends nothing and tells the person. The limits of every objective hold: levels, what always stays theirs, the

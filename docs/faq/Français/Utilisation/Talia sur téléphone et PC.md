@@ -36,6 +36,8 @@ Autorisez ensuite le micro, puis touchez la lumière pour parler. Le clavier, en
 - Dans ses réglages (en haut à droite) : répondre au mot « Talia », lire à voix haute, réécouter toute seule, réponses rapides, sons.
 - **Téléphone verrouillé** : elle écoute, et attend que vous le déverrouilliez avant de montrer, de demander ou de faire quoi que ce soit. Au bout d'une demi-minute, elle oublie ce qui a été dit.
 - *À toi*, en bas à gauche, liste ce qui vous attend. Ouvrez une ligne pour décider, choisir une réponse ou écrire la vôtre.
+- **Un message est ouvert et vous ne le comprenez pas ?** Touchez la lumière et dites « qu'est-ce qu'elle veut ? ». Le message reste à l'écran, la réponse
+  s'affiche dessous. Vous pouvez aussi nommer l'agent, depuis n'importe quel écran : « que veut la boutique ? ». (1.321.0)
 - *Objectifs*, en bas à droite, montre ce que vos agents font avancer et où ils en sont. Ouvrez-en un pour le détail, ou pour l'arrêter.
 - Vos fichiers sont dans l'assistant : réglages, *L'assistant complet*.
 

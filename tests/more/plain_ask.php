@@ -232,6 +232,25 @@ check('plain ask: a report that asks nothing says so', str_contains($plain->card
 $turn('clear', "Which colour?\nA) Blue\nB) Green", ['summary' => 'Which colour for the button?', 'level' => 'L4']); $plain->answer('fleet:clear', 'A');
 check('plain ask: clear words of the agent stay as they are, its letters too', $queued('fleet:clear') === [['by' => 'you', 'text' => 'A']]);
 
+// ---- what is left to the person, said without a question (1.321.0) ----
+$unread = function (string $sid, string $msg) use ($hub, $plain, $row): array {
+    $hub->event(['session_id' => $sid, 'cwd' => "/fleet/$sid", 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => $msg], 'server');
+    return [$plain->asks($row("fleet:$sid")), $plain->card($row("fleet:$sid"))];
+};
+$left = "Tout a fonctionné, `out.txt` est supprimé.\n\nCe qui reste te revient : ouvrir la demande de fusion de `work-branch`, puis la fusionner.";
+[$asks, $card] = $unread('left', $left);
+check('plain ask: what is left to the person is asked, with something to touch', $asks && $card['options'] === ['B' => 'Ask it to say it simply'] && $card['recommended'] === 'B' && $card['see'], json_encode($card));
+check('plain ask: ... and waits in Talia', in_array('fleet:left', array_column($app->taliaQuestions()->pending(), 'id'), true));
+foreach (['Il te reste à la fusionner.', 'C’est à toi d’ouvrir la demande.', 'The merge is left to you.', 'You still need to open it.', 'Il te reste deux gestes.'] as $i => $m) check("plain ask: « $m » asks", $unread("left", "Done.\n\n$m")[0]);
+foreach (['Il ne reste rien à faire.', 'Everything is merged.', 'Il reste trois tests à écrire, je continue.', "C'est à toi d'abord que je le dis."] as $i => $m) check("plain ask: « $m » is a report", !$unread("left", "Done.\n\n$m")[0]);
+$ask = ['level' => 'L5', 'asks' => [['ask' => 'La correction est prête : on la fusionne ?', 'options' => [['say' => 'Pas maintenant', 'of' => ''], ['say' => 'Oui, prépare tout et donne-moi les étapes', 'of' => '']]]]];
+$turn('leftread', $left, $ask);
+check('plain ask: ... but not when they leave out a deletion it speaks of', $plain->card($row('fleet:leftread'))['options'] === ['B' => 'Ask it to say it simply']);
+$turn('leftread', str_replace(', `out.txt` est supprimé', '', $left), $ask);
+$card = $plain->card($row('fleet:leftread'));
+check('plain ask: read by the assistant, it has its choices, and none is advised for a merge', count($card['options']) === 2 && $card['recommended'] === null && $card['ask'] === 'La correction est prête : on la fusionne ?', json_encode($card));
+check('plain ask: the assistant is told that what is left is asked', str_contains(end($asked), 'answer, never done'));
+
 // ---- a report is to read, never a question ----
 $ids = array_column($app->taliaQuestions()->pending(), 'id');
 check('plain ask: a report that asks nothing is not in « For you »', !in_array('fleet:report', $ids, true) && in_array('fleet:grave', $ids, true) && $plain->asks($row('fleet:grave')));

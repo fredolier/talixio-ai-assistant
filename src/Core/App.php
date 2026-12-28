@@ -19,6 +19,8 @@ final class App
     public bool $driving = false;
     /** Said to a phone behind its lock screen (1.299.0): answered, but nothing is decided or changed. It only ever restricts. */
     public bool $locked = false;
+    /** What is open on Talia's screen while the person speaks (1.321.0), as « kind:id » of the list of what waits; '' for nothing. It is only read. */
+    public string $about = '';
     /** The channel of the conversation being answered: approvals it raises are answered by a bare "yes" there only. */
     public string $channel = '';
     public int $routine = 0; // the routine being run (Agent::runTask): what it may do without asking after reading the web (Routines::allows)

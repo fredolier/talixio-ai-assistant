@@ -33,6 +33,8 @@ Then allow the microphone, and touch the light to speak. The keyboard at the top
 - In its settings (top right): answer to the word « Talia », read aloud, listen again by itself, faster answers, sounds.
 - **Phone locked**: she listens, and waits for you to unlock before she shows, asks or does anything. After half a minute, she drops what was said.
 - *For you*, at the bottom left, lists what waits for you. Open one to decide, choose an answer or write your own.
+- **A message is open and you do not understand it?** Touch the light and say « what does it want? ». The message stays on the screen, the answer shows
+  under it. You can also name the agent, from any screen: « what does the web shop want? ». (1.321.0)
 - *Objectives*, at the bottom right, shows what your agents work on and how far they are. Open one for the details, or to stop it.
 - Your files are in the assistant: settings, *The whole assistant*.
 

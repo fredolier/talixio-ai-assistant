@@ -71,7 +71,7 @@ async function taliaTodoList(box) {
   if (!items.length) { box.innerHTML = `<p class="muted">${esc(t('Nothing waits for you.'))}</p>`; return; }
   const again = () => setTimeout(() => { if (!$('#talia-list').hidden && $('#talia-list').dataset.kind === 'todo') taliaTodoList(box).catch(() => {}); }, 1200);
   for (const it of items) {
-    const a = document.createElement('article'); a.className = 'talia-past talia-todo-item'; a.dataset.kind = it.kind;
+    const a = document.createElement('article'); a.className = 'talia-past talia-todo-item'; a.dataset.kind = it.kind; a.dataset.about = `${it.kind}:${it[it.kind].id}`;
     if (it.kind === 'approval') { a.innerHTML = `<p class="talia-past-said small">${esc(t('A request to approve'))}</p>`; taliaDecision(a, it.approval); }
     else if (it.kind === 'question') {
       a.innerHTML = `<p class="talia-past-said small no-i18n">${esc(it.question.project)}</p><p class="no-i18n">${esc(it.question.form ? '' : it.question.say)}</p>`;

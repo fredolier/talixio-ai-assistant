@@ -97,6 +97,7 @@ private fun Wide(m: PcModel) = Row(Modifier.fillMaxSize()) {
                 IconPress(Draw.BACK, stringResource(R.string.back)) { m.go(Screen.HOME) }
                 if (todo != null) OneTodo(m, todo) else if (goal != null) OneGoal(m, goal)
             } else Conversation(m, Modifier.weight(1f))
+            if (todo != null) Beside(m)
             Writing(m)
             if (m.answered || todo != null || goal != null) Box(Modifier.fillMaxWidth().height(DOCK), Alignment.Center) { LightPress(m, DOCKED) } else Spacer(Modifier.height(24.dp))
         }
@@ -175,7 +176,7 @@ private fun Status(m: PcModel, modifier: Modifier) = Row(modifier, Arrangement.s
 @Composable
 private fun Writing(m: PcModel) {
     var text by remember { mutableStateOf("") }
-    val send = { if (text.isNotBlank()) { m.go(Screen.HOME); m.write(text); text = "" } }
+    val send = { if (text.isNotBlank()) { m.write(text); text = "" } }
     val label = stringResource(R.string.write)
     Row(Modifier.fillMaxWidth().height(WRITING).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         BasicTextField(text, { text = it }, Modifier.weight(1f).semantics { contentDescription = label }, textStyle = Type.body.copy(color = Ink.text), singleLine = true,

@@ -178,7 +178,7 @@ final class InfraTools
     }
 
     /**
-     * 1.320.1 (talixio-cli 1.60.0): updating a backup server locks the backups it keeps. To open them again talixio-cli reads
+     * 1.321.1 (talixio-cli 1.60.0): updating a backup server locks the backups it keeps. To open them again talixio-cli reads
      * the password of each on its machine: other machines are reached, so the approval names every one of them.
      * @return ?list<string> null: not a list of machines, so nothing true could be asked
      */

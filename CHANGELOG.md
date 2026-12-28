@@ -3,10 +3,21 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
-## 1.320.1 (2026-12-28)
+## 1.321.1 (2026-12-28)
 - **Updating a backup server: the approval says everything that will be done.** Such an update locks the backups the server keeps; talixio-cli then
   reads the backup password on each machine, to open them again. Your approval now names these machines, and says which backups stay locked and why.
   Said aloud too. It needs talixio-cli 1.60.0; with an older one, nothing changes.
+
+## 1.321.0 (2026-12-28)
+- **« What does it want? » is answered about the message in front of you.** Talia did not know which message you had open, and lost an agent's name when the
+  voice bent it. She now reads that message back at once, with its choices. In technical words, she explains it. Asking never sends an answer.
+- **On your phone and your PC, a message stays on the screen while you speak of it**, with the answer under it. Before, the microphone took you back to
+  Talia's first screen. Update the apps too.
+- **What an agent leaves to you waits in « For you »**, with something to touch, even when it asks no question (« what is left is yours: … »).
+  Before, such a message passed for a report. A merge is still never made from there: you do it, or allow it for a project in *Agents' rights*.
+- **What you answer aloud goes to the message on your screen**, never to another one read before it: when they differ, nothing is sent and she says so.
+- *Settings → Speed* also shows how long Talia takes to understand a sentence, and the longest wait behind other work.
+- Not tried with a real model or on a real phone yet.
 
 ## 1.320.0 (2026-12-28)
 - **The model inventory is set once for the whole server**: admin page → Settings → « Models that stop ». Its address and its key go to every assistant, and
