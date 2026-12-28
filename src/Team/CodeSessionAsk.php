@@ -17,8 +17,8 @@ final class CodeSessionAsk
     /** What may be said of the session, and changes nothing: all of these are Claude Code sessions, on the team, reached from afar. */
     private const KIND = '(?:\s+(?:(?:de\s+)?(?:claude(?:[ -]?code)?|code)|en remote|remote|à distance|distante?|(?:à|avec|with)\s+(?:un|an)\s+agent(?:\s+claude(?:[ -]?code)?)?|(?:via|par|avec|dans|de|through|with|on)\s+' . self::TEAM . '))*';
     /** Where a project's or a session's name stops, in a sentence. */
-    private const THEN = '(?=$|[,;:]|\s+(?:sur|avec|depuis|à partir|nommée?|appelée?|qui|pour|afin|et|en|via|from|on|named|called|to|and|with)\b)';
-    private const NAME = '[«"]?\s*([\p{L}\p{N}][\p{L}\p{N}._-]*(?:\s+[\p{L}\p{N}._-]+){0,3}?)\s*[»"]?';
+    public const THEN = '(?=$|[,;:]|\s+(?:sur|avec|depuis|à partir|nommée?|appelée?|qui|pour|afin|et|en|via|from|on|named|called|to|and|with)\b)';
+    public const NAME = '[«"]?\s*([\p{L}\p{N}][\p{L}\p{N}._-]*(?:\s+[\p{L}\p{N}._-]+){0,3}?)\s*[»"]?';
     private const NAMED = "(?:nommée?|appelée?|qui s'appelle|sous le nom(?: de)?|avec le nom|named|called)";
     private const ANOTHER = '(?:autre|nouvelle|deuxième|seconde|troisième|another|new|second)';
 

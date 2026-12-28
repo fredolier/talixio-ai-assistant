@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.319.0 (2026-12-28)
+- **« What is left to code in my-project? »** sends your agent team to read the code, without changing anything, and not only the project's own list of
+  tasks. The answer starts with what costs you most, with the date when there is one, and says apart what was only read in the documents.
+- **It ends with « what do I start with? »** and one choice advised. Your answer starts the work; nothing starts by itself.
+
 ## 1.318.0 (2026-12-28)
 - **An improvement can go through several repositories.** What you ask may need the assistant and your agent team to change together. The first session
   works in the first repository you chose; when it finds that another must change too, a session opens there, with what is needed. Projects shows each one.
