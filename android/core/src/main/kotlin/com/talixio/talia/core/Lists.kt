@@ -11,7 +11,7 @@ data class Todo(val key: String, val kind: Kind, val title: String, val place: S
         private fun key(d: Decision) = "approval:${d.id}"
         private fun key(session: String) = "question:$session"
         /** What an answer's card is about, as [key]; null when it has none. */
-        fun key(r: Reply): String? = r.question?.let { key(it.session) } ?: r.decision?.let(::key)
+        fun key(r: Reply): String? = r.question?.let { key(it.session) } ?: r.decision?.let(::key) ?: r.confirm?.let { "approval:$it" } ?: r.gesture?.let { "gesture:${it.id}" }
 
         fun of(o: JSONObject): Todo {
             val at = o.optLong("at")

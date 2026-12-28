@@ -169,7 +169,7 @@ async function taliaTurn(r) {
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('erreur', say); return;
   }
   show();
-  if (reply?.meta?.question) talia.about = `question:${reply.meta.question.id}`; else if (reply?.meta?.approval) talia.about = `approval:${reply.meta.approval.id}`;
+  if (reply?.meta?.question) talia.about = `question:${reply.meta.question.id}`; else if (reply?.meta?.approval || reply?.meta?.confirm) talia.about = `approval:${reply.meta.approval?.id ?? reply.meta.confirm}`; else if (reply?.meta?.gesture) talia.about = `gesture:${reply.meta.gesture.id}`;
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer', { text: content });
   if (reply?.meta?.confirm || reply?.meta?.question || reply?.meta?.gesture || reply?.meta?.approval) talia.shown.held = true; // a decision waits: it stays
   if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);

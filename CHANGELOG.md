@@ -10,6 +10,7 @@ and with `talixio version`. Each delivery raises it and adds a line here.
   Talia's first screen. Update the apps too.
 - **What an agent leaves to you waits in « For you »**, with something to touch, even when it asks no question (« what is left is yours: … »).
   Before, such a message passed for a report. A merge is still never made from there: you do it, or allow it for a project in *Agents' rights*.
+- **What you answer aloud goes to the message on your screen**, never to another one read before it: when they differ, nothing is sent and she says so.
 - *Settings → Speed* also shows how long Talia takes to understand a sentence, and the longest wait behind other work.
 - Not tried with a real model or on a real phone yet.
 

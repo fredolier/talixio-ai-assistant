@@ -104,6 +104,7 @@ final class QuickAnswers
         $a = TaliaQuestions::parseAnswer($this->plain) ?? TaliaQuestions::byWord($this->plain, $this->app->taliaQuestions()->card($q)['options']);
         if ($a === null) return null;
         if ($this->app->locked) return $this->mustUnlock();
+        if ($this->elsewhere("question:{$q['id']}")) return $this->notThatOne();
         $this->heard();
         try { $reply = $this->app->taliaQuestions()->answer($q, $a, $this->channel); }
         catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
@@ -120,9 +121,10 @@ final class QuickAnswers
     {
         if (!$this->spoken || $this->channel === 'email' || ($ans = Approvals::parseReply($this->plain)) === null) return null;
         if ($this->app->locked) return $this->mustUnlock();
-        $this->heard();
         [$yes, $said] = $ans;
         $read = $this->app->approvals()->spokenTarget($this->channel);
+        if ($read !== null && $this->elsewhere("approval:$read")) return $this->notThatOne();
+        $this->heard();
         $a = $read !== null ? $this->app->approvals()->get($read) : null;
         if ($read === null) return $this->say(I18n::t($this->app, 'Nothing was read back to you just now, so nothing is approved. Ask me to read the pending request, then answer.'));
         if ($said !== null && $said !== $read) return $this->say(I18n::t($this->app, 'The request read back to you is #{read}, not #{said}: nothing is approved. Answer again.', ['read' => $read, 'said' => $said]));
@@ -145,10 +147,20 @@ final class QuickAnswers
     {
         if (!$this->spoken || ($but = self::parseYesBut($this->plain)) === null || ($read = $this->app->approvals()->spokenTarget($this->channel)) === null) return null;
         if ($this->app->locked) return $this->mustUnlock();
+        if ($this->elsewhere("approval:$read")) return $this->notThatOne();
         if (($a = $this->app->approvals()->revise($read)) !== null)
             $this->revise = "## Answer to request #$read\nThe user answered the request read back to them, « " . explode("\n", (string)$a['summary'])[0]
                 . " », with « yes, but »: $but\nThat request was set aside and nothing was done. Prepare the same action again with these changes (call the tool again: it asks for approval again), and say the change back in one sentence.";
         return null;
+    }
+
+    /** Something else than what was read aloud is open on the screen (1.321.0): the person answers what they see. */
+    private function elsewhere(string $read): bool { return $this->app->about !== '' && $this->app->about !== $read; }
+
+    private function notThatOne(): string
+    {
+        $this->heard();
+        return $this->say(I18n::t($this->app, 'Nothing was sent: what I last read to you is not what is on your screen. Ask me what it wants, then answer.'));
     }
 
     /**

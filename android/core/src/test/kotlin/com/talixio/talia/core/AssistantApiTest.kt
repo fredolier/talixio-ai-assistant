@@ -56,6 +56,8 @@ class AssistantApiTest {
         assertEquals("question:s:1", Todo.key(api.chat("q", false, false) {}))
         assertEquals("question:s:1", Todo.of(org.json.JSONObject("""{"kind":"question","question":$question}""")).key)
         assertEquals("approval:3", Todo.key(Reply("", decision = Decision(3, "x", "", Decision.How.TOUCH))))
+        assertEquals("approval:4", Todo.key(Reply("", confirm = 4)))
+        assertEquals("gesture:5", Todo.key(Reply("", gesture = Gesture(5, "Pousser", "pc", "git push", ""))))
         assertEquals(null, Todo.key(Reply("")))
     }
 
