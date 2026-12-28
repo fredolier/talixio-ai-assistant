@@ -143,6 +143,17 @@ class ScreensTest {
         }
     }
 
+    @Test fun `without a microphone, it is said and Windows' settings are one click away`() {
+        val m = model()
+        screen(m) {
+            sees("2 choses t'attendent")
+            SwingUtilities.invokeAndWait { m.listen() }
+            sees("Je ne trouve pas de micro"); shot("16-sans-micro")
+            onNodeWithText("Ouvrir les réglages de Windows").performClick()
+            assertEquals("ms-settings:sound", opened)
+        }
+    }
+
     @Test fun `without an address, it is asked for once`() {
         val m = model(paired = false)
         screen(m) {

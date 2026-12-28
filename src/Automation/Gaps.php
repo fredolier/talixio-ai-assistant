@@ -122,7 +122,7 @@ final class Gaps
     private function shape(array $g): array
     {
         $works = [];
-        foreach ($this->app->store->q('SELECT repository, session, at FROM gap_work WHERE gap = ? ORDER BY id', [$g['id']])->fetchAll() as $w) $works[$w['repository']] = $this->work($w); // tried again: the last one counts
+        foreach ($this->app->store->q('SELECT repository, session, at, origin, needs FROM gap_work WHERE gap = ? ORDER BY id', [$g['id']])->fetchAll() as $w) $works[$w['repository']] = $this->work($w); // tried again: the last one counts
         $in = array_column($works, 'state');
         $state = match (true) {
             $g['state'] !== 'preparing' => $g['state'],
@@ -143,7 +143,7 @@ final class Gaps
             !$goal => (int)$w['at'] < time() - self::UNFOLLOWED ? 'ready' : 'preparing',
             default => $goal['state'] === 'done' ? 'ready' : 'preparing',
         };
-        return ['repository' => $w['repository'], 'session' => $w['session'], 'state' => $state, 'mission' => $goal ? "goal-{$goal['id']}" : ($w['session'] === '' ? '' : "session-fleet:{$w['session']}")];
+        return ['repository' => $w['repository'], 'session' => $w['session'], 'state' => $state, 'from' => $w['needs'] === '' ? null : ['repository' => $w['origin'], 'needs' => $w['needs']], 'mission' => $goal ? "goal-{$goal['id']}" : ($w['session'] === '' ? '' : "session-fleet:{$w['session']}")];
     }
 
     // ---------- where it is prepared ----------
@@ -160,6 +160,14 @@ final class Gaps
         catch (\RuntimeException $e) { throw new \InvalidArgumentException($e->getMessage()); }
         $chosen = $this->app->cfg->improveRepositories;
         return ['choices' => array_map(fn($n) => ['name' => $n, 'chosen' => $chosen ? in_array($n, $chosen, true) : str_contains($n, 'assistant')], $open)];
+    }
+
+    /** Whether one of these names is surely a repository of the team: else the sentence is about something else. @param list<string> $said */
+    public function names(array $said): bool
+    {
+        if (!$this->app->codeSessions()->available()) return false;
+        foreach ($said as $name) try { if ($this->app->codeSessions()->sure($name)) return true; } catch (\InvalidArgumentException | \RuntimeException) { /* not this one, or the team does not answer */ }
+        return false;
     }
 
     /** The person chooses, on the page or by a sentence. A name that is not surely one of the team's is refused. @param list<string> $said */
@@ -196,24 +204,47 @@ final class Gaps
         if ($g['state'] === 'preparing') throw new \InvalidArgumentException($this->t('It is already being prepared: follow it in Projects.'));
         if (!$all = $this->repositories()) throw new \InvalidArgumentException($this->t('Choose first where improvements are prepared: Projects, « What I cannot do yet ».'));
         if ($this->isSecret($g)) throw new \InvalidArgumentException($this->t('This one was asked in a confidential space: its words do not go to a coding session.'));
-        $again = array_intersect(array_column(array_filter($g['works'], fn($w) => $w['state'] === 'failed'), 'repository'), $all);
-        foreach ($again ?: [$all[0]] as $repository) $said = $this->open($g, $repository);
+        $again = array_filter($g['works'], fn($w) => $w['state'] === 'failed' && in_array($w['repository'], $all, true));
+        foreach ($again ?: [['repository' => $all[0], 'session' => '', 'from' => null]] as $w) {
+            if (!$this->stands($g['id'])) return $this->t('Taken off the list.'); // while the one before was opening
+            $said = $this->resume($g['id'], $w) ?? $this->open($g, $w['repository'], $w['from']);
+        }
         return $said;
     }
+
+    /** Whether a want may still go to a session: opening one takes up to a minute, and the person may have taken it off meanwhile. */
+    private function stands(int $id): bool
+    {
+        $g = $this->get($id);
+        return $g['state'] !== 'dropped' && !$this->isSecret($g);
+    }
+
+    /** The session that stopped short is still open: it has read its task, it is given its objective again. null: open one. */
+    private function resume(int $id, array $w): ?string
+    {
+        $s = $w['session'] === '' ? null : $this->app->agentHub()->get('fleet:' . $w['session']);
+        if (!$s || in_array($s['state'], ['ended', 'stopped'], true) || !$this->app->pilot()->goalReads()) return null;
+        $this->app->agentHub()->goals()->follow("fleet:{$w['session']}", self::BRANCH . "-$id", self::DONE, self::RESUME);
+        $this->keep($id, $w['repository'], $w['session'], $w['from']);
+        return $this->t('Its session on {project} is still open: it goes on from where it stopped.', ['project' => $w['repository']]);
+    }
+
+    private const RESUME = 'Your first message says what was asked and the rules, which all still hold. Go on from where you stopped. Leave the pull request as a draft and never ask for its merge.';
 
     /** @param array{repository:string, needs:string}|null $from the session that says this repository must change too */
     private function open(array $g, string $repository, ?array $from = null): string
     {
         try { $r = $this->app->codeSessions()->open($repository, self::BRANCH . '-' . $g['id'], '', $this->task($g, $repository, $from), false, $this->app->pilot()->goalReads() ? self::DONE : ''); }
         catch (\RuntimeException $e) { throw new \InvalidArgumentException($e->getMessage()); } // the team did not answer: said as it is
-        $this->keep($g['id'], $repository, $r['id']);
+        $this->keep($g['id'], $repository, $r['id'], $from);
         return $r['say'];
     }
 
-    private function keep(int $gap, string $repository, string $session, string $why = ''): void
+    /** The session is kept in any case (prepares()); a want taken off meanwhile stays off. */
+    private function keep(int $gap, string $repository, string $session, ?array $from, string $why = ''): void
     {
-        $this->app->store->q('INSERT INTO gap_work(gap, repository, session, at) VALUES(?, ?, ?, ?)', [$gap, $repository, $session, time()]);
-        $this->app->store->q("UPDATE gaps SET state = 'preparing', why = ?, updated = ? WHERE id = ?", [mb_substr($why, 0, self::MAX_MISSING), time(), $gap]);
+        $this->app->store->q('INSERT INTO gap_work(gap, repository, session, at, origin, needs) VALUES(?, ?, ?, ?, ?, ?)', [$gap, $repository, $session, time(), $from['repository'] ?? '', $from['needs'] ?? '']);
+        $this->app->store->q("UPDATE gaps SET state = 'preparing', why = ?, updated = ? WHERE id = ? AND state != 'dropped'", [mb_substr($why, 0, self::MAX_MISSING), time(), $gap]);
     }
 
     private const DONE = 'This repository does its whole part of what was asked, a test shows it, the repository\'s own tests pass, and a draft pull request says in plain words what changes for the user and what was not tried. '
@@ -241,17 +272,20 @@ final class Gaps
      */
     public function spread(?int $now = null): int
     {
+        $now ??= time();
         $all = $this->repositories(); $n = 0;
         if (count($all) < 2) return 0;
-        foreach ($this->rows("state = 'preparing' AND updated > " . (($now ?? time()) - self::SPREADS)) as $row) {
+        foreach ($this->rows("state = 'preparing' AND updated > " . ($now - self::SPREADS)) as $row) {
             $g = $this->shape($row); $has = array_column($g['works'], 'repository');
             if ($this->isSecret($g)) continue;
             foreach ($g['works'] as $w) foreach (self::also((string)($this->app->agentHub()->get('fleet:' . $w['session'])['last_message'] ?? '')) as $name => $needs) {
                 $name = (string)$name;
                 if (!in_array($name, $all, true) || in_array($name, $has, true)) continue;
-                $has[] = $name; $n++;
-                try { $this->open($g, $name, ['repository' => $w['repository'], 'needs' => $needs]); }
-                catch (\InvalidArgumentException $e) { Log::warn('gaps: ' . $e->getMessage()); $this->keep($g['id'], $name, '', "$name: " . $e->getMessage()); } // kept as failed: the person tries again
+                if ($this->auto() && count($this->started($now)) >= self::A_WEEK) return $n; // it waits: nobody touched anything for this one
+                if (!$this->stands($g['id'])) continue 3;
+                $has[] = $name; $n++; $from = ['repository' => $w['repository'], 'needs' => $needs];
+                try { $this->open($g, $name, $from); if ($this->auto()) $this->count($now); }
+                catch (\InvalidArgumentException $e) { Log::warn('gaps: ' . $e->getMessage()); $this->keep($g['id'], $name, '', $from, "$name: " . $e->getMessage()); } // kept as failed: the person tries again
             }
         }
         return $n;
@@ -261,7 +295,7 @@ final class Gaps
     public static function also(string $said): array
     {
         preg_match_all('/^[\s>*`-]*ALSO\s+`?([\w.-]{1,100})`?\s*:\**\s*(\S.*)$/mu', $said, $m);
-        return array_map(fn($x) => mb_substr(trim($x), 0, self::MAX_NEEDS), array_combine($m[1], $m[2]));
+        return array_map(fn($x) => mb_substr(trim((string)preg_replace('/\s+/u', ' ', $x)), 0, self::MAX_NEEDS), array_combine($m[1], $m[2]));
     }
 
     /** By itself, once turned on: one at a time, a few a week, the most asked for first. */
@@ -272,9 +306,7 @@ final class Gaps
         if (!$this->auto()) return false;
         $all = $this->kept();
         if (count(array_filter($all, fn($g) => $g['state'] === 'preparing')) >= self::AT_ONCE) return false;
-        $started = json_decode((string)$this->app->store->get('gaps.started', '[]'), true) ?: [];
-        $started = array_values(array_filter($started, fn($t) => (int)$t > $now - 7 * 86400));
-        if (count($started) >= self::A_WEEK || (int)$this->app->store->get('gaps.failed', '0') > $now - self::RETRY) return false;
+        if (count($this->started($now)) >= self::A_WEEK || (int)$this->app->store->get('gaps.failed', '0') > $now - self::RETRY) return false;
         // once refused or stopped, it is for the person to say again
         $next = array_values(array_filter($all, fn($g) => $g['state'] === 'noted' && $g['clean'] && !$g['works'] && !$this->isSecret($g)))[0] ?? null;
         if (!$next) return false;
@@ -285,9 +317,17 @@ final class Gaps
             $this->app->store->q('UPDATE gaps SET why = ? WHERE id = ?', [mb_substr($e->getMessage(), 0, self::MAX_MISSING), $next['id']]);
             return false;
         }
-        $this->app->store->set('gaps.started', (string)json_encode([...$started, $now]));
+        $this->count($now);
         return true;
     }
+
+    /** @return list<int> the sessions opened by itself these seven days */
+    private function started(int $now): array
+    {
+        return array_values(array_filter(json_decode((string)$this->app->store->get('gaps.started', '[]'), true) ?: [], fn($t) => (int)$t > $now - 7 * 86400));
+    }
+
+    private function count(int $now): void { $this->app->store->set('gaps.started', (string)json_encode([...$this->started($now), $now])); }
 
     // ---------- by a sentence, and by the model ----------
 

@@ -102,6 +102,7 @@ Vous aviez l'ancien programme, celui du terminal ? Le PC reste relié, il n'y a 
 - *Ouvrir Talia avec Windows* : elle attend près de l'heure, sans fenêtre.
 - *Me prévenir quand quelque chose m'attend* : une notification, sans dire de quoi il s'agit.
 - *Micro et haut-parleur* → *Essayer* : elle vous écoute, puis vous dit si elle vous a entendu.
+  Si le micro ne s'ouvre pas, elle dit pourquoi (1.317.1) : absent, refusé par Windows, ou pris par un autre programme.
 - Une nouvelle version y est proposée. Téléchargez-la et ouvrez-la : elle remplace la précédente, et le PC reste relié.
 - *Déconnecter ce PC*, ou changer d'assistant. De loin : *Réglages* → *Sécurité* de l'assistant, retirez « Talia ».
 

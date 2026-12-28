@@ -528,7 +528,7 @@ final class Web
             $path === '/api/projects' && $m === 'GET' => $this->app->missions()->page(), // 1.279.0: everything entrusted, in one list
             $path === '/api/projects/morning' && $m === 'GET' => ['morning' => $this->app->morningPoint()->page()], // 1.302.0: what was done alone since the evening
             $path === '/api/projects/gaps' && $m === 'GET' => $this->app->gaps()->page(), // 1.305.0: what I cannot do yet
-            $path === '/api/projects/gaps/repositories' => $m === 'POST' ? ['say' => $this->app->gaps()->choose(array_filter((array)($b['names'] ?? []), 'is_string'))] : $this->app->gaps()->choices(), // 1.318.0: where they are prepared
+            $path === '/api/projects/gaps/repositories' => $m === 'POST' ? ['say' => $this->app->gaps()->choose(is_array($b['names'] ?? null) ? array_filter($b['names'], 'is_string') : throw new \InvalidArgumentException('names: a list'))] : $this->app->gaps()->choices(), // 1.318.0: where they are prepared
             (bool)preg_match('#^/api/projects/gaps/(\d+)/(prepare|drop)$#', $path, $mm) && $m === 'POST' => ['say' => $this->app->gaps()->act((int)$mm[1], $mm[2])],
             $path === '/api/projects/alone' && $m === 'POST' => $this->app->allAlone()->tell((string)($b['stop'] ?? ''), (string)($b['project'] ?? '')), // 1.315.0: every open agent goes on alone
             $path === '/api/projects/room' && $m === 'POST' => ['space' => $this->app->missions()->room((string)($b['project'] ?? ''))], // 1.285.0: the conversation of one project

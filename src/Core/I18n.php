@@ -67,6 +67,7 @@ final class I18n
         'Choose first where improvements are prepared: Projects, « What I cannot do yet ».' => 'Choisissez d’abord où les améliorations sont préparées : Projets, « Ce que je ne sais pas encore faire ».',
         'It is kept in Projects, « What I cannot do yet »: choose there where your agent team prepares it, once for all.' => 'C’est gardé dans Projets, « Ce que je ne sais pas encore faire » : choisissez-y où votre flotte d’agents le prépare, une fois pour toutes.',
         'Improvements are prepared in: {list}.' => 'Les améliorations sont préparées dans : {list}.',
+        'Its session on {project} is still open: it goes on from where it stopped.' => 'Sa session sur {project} est encore ouverte : elle reprend là où elle s’est arrêtée.',
         'Improvements are only noted from now on.' => 'Les améliorations sont seulement notées désormais.',
         'Say the whole name: « {name} » is not one of my agent team\'s repositories.' => 'Dites le nom entier : « {name} » n’est pas un dépôt de ma flotte d’agents.',
         'Choose it in Projects, « What I cannot do yet », or write it to me: I do not change it by voice.' => 'Choisissez-le dans Projets, « Ce que je ne sais pas encore faire », ou écrivez-le-moi : je ne le change pas à la voix.',

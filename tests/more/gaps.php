@@ -127,7 +127,27 @@ $g = $gaps->get($id); check('gaps: both are shown, and neither merges by itself'
 $end = function (string $session, string $state) use ($st): void { $st->q('DELETE FROM agent_goals WHERE session = ?', ["fleet:$session"]); $st->q("INSERT INTO agent_goals(machine, cwd, title, prompt, checks, state, runs, result, ask, session, created, updated) VALUES('', '', 'x', 'p', '[]', ?, 1, '[]', '', ?, 1, 1)", [$state, "fleet:$session"]); };
 $end($g['works'][0]['session'], 'done'); check('gaps: ready only when all are', $gaps->get($id)['state'] === 'preparing');
 $end($g['works'][1]['session'], 'failed'); check('gaps: one stopped short, the other is ready and it says so', $gaps->get($id)['state'] === 'ready' && $gaps->get($id)['works'][1]['state'] === 'failed');
-$speaks($g['works'][1]['session'], 'x'); $n = count($posts()); $gaps->act($id, 'prepare'); check('gaps: tried again only where it stopped', count($posts()) === $n + 1 && json_decode($posts()[$n]['body'], true)['project'] === 'fleet' && $gaps->prepares('fleet:' . $g['works'][1]['session']));
+$speaks($g['works'][1]['session'], 'x'); $n = count($posts()); $r = $gaps->act($id, 'prepare'); check('gaps: tried again only where it stopped, in its session while that is open', count($posts()) === $n && str_contains($r, 'fleet is still open') && array_column($gaps->get($id)['works'], 'state') === ['ready', 'preparing'] && $gaps->prepares('fleet:' . $g['works'][1]['session']), $r);
+// replayed from the review of 1.318.0
+$many = ['my-assistant', 'fleet', 'infra', 'demo2', 'demo3', 'demo4']; file_put_contents("$log.sessions", json_encode(['sessions' => [], 'projects' => array_map(fn($n) => ['name' => $n, 'rules' => ['companion']], [...$many, 'closed-too'])]));
+$app = App::fromEnv(); $c = $app->cfg; $c->notify = []; $st = $app->store; $gaps = $app->gaps(); $app->channel = 'web'; $c->improveRepositories = $many;
+$fresh = function (string $asked) use (&$app, &$say, &$st): array { $st->q("UPDATE gaps SET state = 'dropped'"); $say($asked); $say('apprends à le faire'); return $st->q('SELECT * FROM gap_work ORDER BY id DESC LIMIT 1')->fetch(); };
+$w = $fresh('Une demande retirée en route'); $speaks($w['session'], "ALSO fleet: a\nALSO infra: b"); $n = count($posts());
+$st->db->exec("CREATE TRIGGER off AFTER INSERT ON gap_work BEGIN UPDATE gaps SET state = 'dropped', asked = '' WHERE id = NEW.gap; END"); $gaps->spread(); $st->db->exec('DROP TRIGGER off');
+check('gaps: taken off while a session opens, its words go no further and it stays off', count($posts()) === $n + 1 && $gaps->get((int)$w['gap'])['state'] === 'dropped' && $gaps->prepares('fleet:' . $gaps->get((int)$w['gap'])['works'][1]['session']));
+$w = $fresh('Une demande partout'); $speaks($w['session'], implode("\n", array_map(fn($r) => "ALSO $r: a", $many)));
+$c->improveAuto = true; $st->set('gaps.started', json_encode([time(), time(), time()])); $n = count($posts()); $gaps->spread(); $gaps->spread();
+check('gaps: by itself, those opened elsewhere count in the five a week', count($posts()) === $n + 2 && count(json_decode($st->get('gaps.started'), true)) === 5); $c->improveAuto = false;
+$w = $fresh(str_repeat('mot ', 370)); $speaks($w['session'], "ALSO fleet: restore\u{2028}a copy\r apart"); $gaps->spread(); $g = $gaps->get((int)$w['gap']); $two = $g['works'][1]['session'];
+check('gaps: what is needed stays on one line', $g['works'][1]['from'] === ['repository' => 'my-assistant', 'needs' => 'restore a copy apart'], json_encode($g['works'][1]));
+$end($w['session'], 'done'); $end($two, 'failed'); $speaks($two, 'x'); $n = count($posts()); $r = $gaps->act($g['id'], 'prepare');
+check('gaps: a long one, still open, goes on in its session', count($posts()) === $n && str_contains($r, 'goes on') && $gaps->get($g['id'])['state'] === 'preparing', $r);
+$end($two, 'failed'); $st->q("UPDATE agent_sessions SET state = 'ended' WHERE id = ?", ["fleet:$two"]); $all = json_decode(file_get_contents("$log.sessions"), true); foreach ($all['sessions'] as &$x) $x['state'] = 'ended'; unset($x); file_put_contents("$log.sessions", json_encode($all));
+$gaps->act($g['id'], 'prepare'); check('gaps: closed, a new one is told again what is needed', count($posts()) === $n + 1 && str_contains($posts()[$n]['body'], 'restore a copy apart'));
+$kept = $c->improveRepositories; foreach (['Prépare les améliorations sur mon site web', 'prépare les améliorations dans le contrat Martin'] as $x) { $r = $say($x); check("gaps: « $x » is for the model", !str_contains($r, 'repositor') && $c->improveRepositories === $kept, $r); }
+putenv('TALIXIO_FEATURES_WITHHELD=team'); $r = $say('prépare les améliorations dans fleet'); check('gaps: nor is anything chosen without a team', $c->improveRepositories === $kept, $r); putenv('TALIXIO_FEATURES_WITHHELD');
+file_put_contents("$log.sessions", json_encode(['sessions' => [], 'projects' => [['name' => 'my-assistant', 'rules' => ['companion']], ['name' => 'fleet', 'rules' => ['companion']], ['name' => 'closed', 'rules' => []]]]));
+$app = App::fromEnv(); $c = $app->cfg; $c->notify = []; $st = $app->store; $gaps = $app->gaps(); $app->channel = 'web'; $st->q("UPDATE gaps SET state = 'dropped' WHERE id != ?", [$id]);
 $c->improveRepositories = ['my-assistant', 'closed']; $say('Encore autre chose de neuf'); $say('apprends à le faire'); $w = $st->q('SELECT * FROM gap_work ORDER BY id DESC LIMIT 1')->fetch();
 $speaks($w['session'], 'ALSO closed: a thing'); $n = count($posts()); $gaps->spread(); $gaps->spread(); $g = $gaps->get((int)$w['gap']);
 check('gaps: one that will not open is said once, for the person to try again', count($posts()) === $n && $g['works'][1]['state'] === 'failed' && str_starts_with($g['why'], 'closed: '), json_encode($g));

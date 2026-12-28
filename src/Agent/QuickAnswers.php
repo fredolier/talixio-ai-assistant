@@ -203,7 +203,7 @@ final class QuickAnswers
     {
         if (!$this->attended() || !$this->internal() || Privacy::$untrusted) return null;
         $ask = Gaps::parse($this->plain); $where = Gaps::parseWhere($this->plain); $gaps = $this->app->gaps();
-        if ($ask === null && $where === null) return null;
+        if ($ask === null && ($where === null || !$gaps->names($where))) return null; // « prépare les améliorations dans le contrat » is for the model
         if ($ask === 'list') { $this->heard(); $r = $gaps->text(); return $this->say($r['say'], $r['meta']); }
         $asked = $gaps->lastAsked($this->space); // before this one is kept
         $may = !$this->app->locked && (!$this->spoken || $this->app->voiceRules()->classOf('team_session_open', ['done' => '1']) === 'A');

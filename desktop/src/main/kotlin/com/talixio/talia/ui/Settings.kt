@@ -35,7 +35,7 @@ fun Settings(m: PcModel) = Column(Modifier.fillMaxSize().verticalScroll(remember
     var leaving by remember { mutableStateOf(false) }
     Row(Modifier.offset(x = (-12).dp), verticalAlignment = Alignment.CenterVertically) { IconPress(Draw.BACK, stringResource(R.string.back), m::back); Heading(stringResource(R.string.settings), style = Type.title) }
     Part(stringResource(R.string.my_voice))
-    Switch(stringResource(R.string.wake), stringResource(when (m.wakeState) { Wake.State.NO_MODEL -> R.string.wake_no_model; Wake.State.NO_MICROPHONE -> R.string.no_microphone; else -> R.string.wake_why }), m.wake) { m.listenFor(!m.wake) }
+    Switch(stringResource(R.string.wake), stringResource(when (m.wakeState) { Wake.State.NO_MODEL -> R.string.wake_no_model; Wake.State.NO_MICROPHONE -> m.wakeWhy.words; else -> R.string.wake_why }), m.wake) { m.listenFor(!m.wake) }
     Switch(stringResource(R.string.aloud), "", aloud) { aloud = !aloud; s.aloud = aloud }
     Switch(stringResource(R.string.again), stringResource(R.string.again_why), again) { again = !again; s.again = again }
     Switch(stringResource(R.string.quick), stringResource(R.string.quick_why), quick) { quick = !quick; s.quick = quick }
