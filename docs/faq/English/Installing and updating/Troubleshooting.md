@@ -14,6 +14,8 @@ server, with the figures of the version before and a verdict (fast, slow, too sl
 15 minutes after each update, and calls no paid model. *Measure now* does it again; *Copy the figures* gives a text to send.
 - *One write to the disk* is slow: the disk is the limit (an old hard disk, or a copy or a backup running).
 - *First word of an answer* alone is slow: it is the AI model, not the server. Claude Code takes a few seconds to start.
+- *Understanding a sentence said to Talia* is slow: it is the transcription, before any answer. (1.321.0)
+- *Longest wait behind other work* is long: a scheduled task or a report went before your question. (1.321.0)
 - « The database is still being prepared »: an update adds indexes in the background; measure again a few minutes later.
 
 ## "Crash dumps in the data folder"

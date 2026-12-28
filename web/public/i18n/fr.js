@@ -218,6 +218,8 @@ window.I18N.fr = {
   "One write to the disk": "Une écriture sur le disque",
   "A fixed calculation": "Un calcul toujours identique",
   "First word of an answer": "Premier mot d’une réponse",
+  "Understanding a sentence said to Talia": "Comprendre une phrase dite à Talia",
+  "Longest wait behind other work, before an answer": "Plus longue attente derrière un autre travail, avant une réponse",
   "Search in the memory, by words": "Recherche en mémoire, par les mots",
   "Search in the memory, by meaning": "Recherche en mémoire, par le sens",
   "The model of the search by meaning": "Le modèle de la recherche par le sens",

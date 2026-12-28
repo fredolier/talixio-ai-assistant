@@ -8,11 +8,16 @@ data class Todo(val key: String, val kind: Kind, val title: String, val place: S
     enum class Kind { APPROVAL, QUESTION, GESTURE, ELSEWHERE }
 
     companion object {
+        private fun key(d: Decision) = "approval:${d.id}"
+        private fun key(session: String) = "question:$session"
+        /** What an answer's card is about, as [key]; null when it has none. */
+        fun key(r: Reply): String? = r.question?.let { key(it.session) } ?: r.decision?.let(::key)
+
         fun of(o: JSONObject): Todo {
             val at = o.optLong("at")
             o.optJSONObject("approval")?.let { a ->
                 val d = decision(a)
-                return Todo("approval:${d.id}", Kind.APPROVAL, d.what, "", at, Reply("", decision = d))
+                return Todo(key(d), Kind.APPROVAL, d.what, "", at, Reply("", decision = d))
             }
             o.optJSONObject("gesture")?.let { g ->
                 val it = gesture(g)
@@ -21,7 +26,7 @@ data class Todo(val key: String, val kind: Kind, val title: String, val place: S
             val q = o.optJSONObject("question") ?: return Todo("${o.optString("kind")}:$at", Kind.ELSEWHERE, "", "", at, Reply(""))
             val id = q.optString("id")
             val kind = if (q.optString("kind") == "question") Kind.QUESTION else Kind.ELSEWHERE
-            return Todo("question:$id", kind, q.text("ask").ifEmpty { q.optString("say") }, q.optString("project"), at, Reply("", question = question(q)), id)
+            return Todo(key(id), kind, q.text("ask").ifEmpty { q.optString("say") }, q.optString("project"), at, Reply("", question = question(q)), id)
         }
     }
 }

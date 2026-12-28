@@ -21,7 +21,7 @@ les missions de votre flotte d'agents. (1.279.0)
 ## Le matin
 À 8 h, une seule notification vous dit combien de choses vous attendent et ce que vos agents ont fait seuls depuis la veille au soir. Elle ouvre
 Projets. (1.302.0)
-- Les **questions** sont en haut, avec leurs réponses à toucher ; les autorisations se donnent sur la même page, une par une.
+- Les **questions** sont en haut, avec leurs réponses à toucher, et aussi ce qu'un agent vous laisse à faire sans poser de question (1.321.0) ; les autorisations se donnent sur la même page, une par une.
 - **Depuis hier soir, sans vous** compte les missions finies, les questions que l'assistant a réglées à votre place et les fusions faites.
   *Voir ce qui a été décidé* montre chaque réponse donnée ; *Corriger* ouvre la session concernée. Ce cadre disparaît à midi.
 - La notification ne contient que des nombres, jamais un titre. Elle remplace celles de vos agents retenues pendant la nuit, qui restent dans la cloche.

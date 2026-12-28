@@ -36,6 +36,12 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Done (1.311.0): mockups and texts looked at in the question, full screen, « it suits me » or « to change » with a remark for each; a long document opened in the assistant.
 - Done (1.313.0, my agent team 0.95.0): a file said sent and not received is told in the thread (`AgentFiles::announced`, words only: an announcement said another way passes); the same file asked for again shows again.
 - Done (1.316.0): the points of a list under its question, the agent's own message and files behind a button, and what was never sent asked of its session first. Not measured with a real model: whether `missing` and the points are filled in well.
+- Done (1.321.0): « what does it want? » about the message open on the screen, or an agent whose name the voice bent (`InFront`, for reading only); the message stays on the screen of
+  the apps meanwhile; what is left to the person without a question is asked (`PlainAsk::LEFT`). Not measured with a real model.
+- Known: such a message that also reports a deletion already made has no choices of its own when the plain words do not name it, only « ask it to say it simply »: kept, since the code cannot tell done from to do.
+- Left: one merge approved from Talia, by a touch, for a repository where merging is off or a change the team never merges alone (its rules, its checks). It needs a gesture on the team's side
+  that names the request and its last commit; today the person merges at the forge, or turns merging on for the whole repository.
+- Left on Talia's speed: she waits behind a scheduled task or a report (`agent.lock`, one turn at a time), now measured (`queue`); a message reaches the Android app at its next look, a quarter of an hour or more.
 - Left: a deletion in a list far above the question, when the reading gives no point: `PlainAsk::asked` should keep the numbered and bulleted lines of the message.
 - Left on mockups: drawing on the picture to show what to change; the version before beside the new one. A page (HTML) opens in the assistant, never inside a question.
 - Known: any file sent since the person's last words brings the next question to them, a proof included; to measure on real sessions, then tell the two apart by what the session declares.
@@ -60,7 +66,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 - Left there: telling the person that something they once asked for is now possible, after the update that brings it; the model decides alone when to
   note, how often it forgets has not been measured; a phone's version is that of the last phone seen, not of each one.
 - Done (1.301.0): steering by a sentence, typed or said (`MissionTalk`), and *Speak* on the page.
-- Left there: a name the voice heard almost right goes to the model, it is not guessed; the next question
+- Left there: a name the voice heard almost right is guessed for reading only (1.321.0), never to send an answer; the next question
   read by itself once one is answered; the Android app speaks in the general conversation, not in that of Projects.
 - Done (1.315.0): every open agent told at once to go on alone, by a sentence or a button (`AllAlone`); a proposed answer promises nothing in the person's name.
 - Left there: another sentence for several agents than « go on alone »; what only the person can do, asked by a session, kept as a gesture with its reminder;

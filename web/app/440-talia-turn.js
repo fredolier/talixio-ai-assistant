@@ -74,6 +74,12 @@ function taliaSpeech() {
     },
   };
 }
+/** What is spoken of: the one thing in the list open beside Talia, else what her last cards were about. */
+function taliaAbout() {
+  const list = $('#talia-list'), one = list.hidden || list.dataset.kind !== 'todo' ? null : $('#talia-list-items').querySelectorAll('[data-about]');
+  if (one) talia.about = one.length === 1 ? one[0].dataset.about : '';
+  return talia.about || '';
+}
 /** The sentence heard, in one request (1.131.0): the audio goes with the request and is never kept. */
 async function taliaHear(blob, ext) {
   const fd = new FormData(); fd.append('file', blob, `talia-${Date.now()}.${ext}`); fd.append('space', String(state.space ?? 0));
@@ -149,7 +155,7 @@ async function taliaTurn(r) {
   const tick = setInterval(() => { const s = Math.round((performance.now() - t1) / 1000);
     if (s >= 5 && $('#talia-orb').dataset.state === 'pense') $('#talia-state').textContent = t('Still thinking… {s} s', { s }); }, 1000);
   let out;
-  try { out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space, ...(rec.live && rec.id ? { live: rec.id } : {}), ...($('#talia-quick')?.checked ? { tier: 'fast' } : {}) }, d => speech.feed(d)); }
+  try { out = await taliaChat({ text: said, voice: true, drive: $('#talia-drive').checked, space: state.space, ...(taliaAbout() ? { about: talia.about } : {}), ...(rec.live && rec.id ? { live: rec.id } : {}), ...($('#talia-quick')?.checked ? { tier: 'fast' } : {}) }, d => speech.feed(d)); }
   finally { clearInterval(tick); }
   const answered = performance.now() - t1;
   if (talia.stopped) return;
@@ -163,6 +169,7 @@ async function taliaTurn(r) {
     $('#talia-sub').textContent = say; taliaSet('parle'); await taliaSay(say); taliaSet('erreur', say); return;
   }
   show();
+  if (reply?.meta?.question) talia.about = `question:${reply.meta.question.id}`; else if (reply?.meta?.approval) talia.about = `approval:${reply.meta.approval.id}`;
   const card = taliaCard('Talia', trial ? answered : null, `<div class="no-i18n md">${md(content)}</div>`, 'talia-answer', { text: content });
   if (reply?.meta?.confirm || reply?.meta?.question || reply?.meta?.gesture || reply?.meta?.approval) talia.shown.held = true; // a decision waits: it stays
   if (reply?.meta?.confirm) taliaConfirm(card, +reply.meta.confirm);

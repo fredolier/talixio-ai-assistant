@@ -14,6 +14,8 @@ final class SpeedCheck
         'disk' => ['One write to the disk', 20, 60],
         'processor' => ['A fixed calculation', 150, 400],
         'answer' => ['First word of an answer', 4000, 10000],
+        'heard' => ['Understanding a sentence said to Talia', 1500, 4000],
+        'queue' => ['Longest wait behind other work, before an answer', 1000, 5000],
         'words' => ['Search in the memory, by words', 200, 1000],
         'vectors' => ['Search in the memory, by meaning', 300, 1500],
         'model' => ['The model of the search by meaning', 700, 4000],
@@ -26,11 +28,23 @@ final class SpeedCheck
 
     public function __construct(private App $app) {}
 
-    /** One answer's time to its first word, in the web app or Talia: the last ones are kept (no text, no subject). */
-    public static function answered(Store $store, ?float $first): void
+    /**
+     * How long one turn took, in seconds, in the web app or Talia: « answers » to its first word, « heard » to write down what was
+     * said, « queue » behind other work. The last ones of each are kept (no text, no subject).
+     */
+    public static function took(Store $store, string $what, ?float $seconds): void
     {
-        if ($first === null) return;
-        $store->set('speed.answers', (string)json_encode(array_slice([...self::json($store, 'speed.answers'), [time(), (int)round($first * 1000)]], -self::ANSWERS)));
+        if ($seconds === null) return;
+        $store->set("speed.$what", (string)json_encode(array_slice([...self::json($store, "speed.$what"), [time(), (int)round($seconds * 1000)]], -self::ANSWERS)));
+    }
+
+    /** The times kept since this version was installed, the shortest first. @return int[] */
+    private function since(string $what): array
+    {
+        $since = (int)$this->app->store->get('speed.version_at', '0');
+        $all = array_column(array_filter(self::json($this->app->store, "speed.$what"), fn($r) => $r[0] >= $since), 1);
+        sort($all);
+        return $all;
     }
 
     /** Measures everything, keeps the figures, and returns them (last()). */
@@ -51,9 +65,10 @@ final class SpeedCheck
             if ($a->embeddings->loads()) try { $ms['model'] = self::time(fn() => $a->embeddings->embed(['Rendez-vous chez le dentiste mardi'], 'query', 30)); } catch (\Throwable) {} // off or not installed: the checks say so
         }
         if ($a->pii()->enabled()) $ms['masking'] = self::time(fn() => $a->pii()->progress());
-        $since = (int)$a->store->get('speed.version_at', '0');
-        $answers = array_column(array_filter(self::json($a->store, 'speed.answers'), fn($r) => $r[0] >= $since), 1);
-        if ($answers) { sort($answers); $ms['answer'] = $answers[intdiv(count($answers), 2)]; }
+        $answers = $this->since('answers'); $heard = $this->since('heard'); $queue = $this->since('queue');
+        if ($answers) $ms['answer'] = $answers[intdiv(count($answers), 2)];
+        if ($heard) $ms['heard'] = $heard[intdiv(count($heard), 2)];
+        if ($queue) $ms['queue'] = end($queue); // most wait for nothing: the longest is the one that was felt
         $run = ['ts' => time(), 'version' => Version::get()['number'], 'ms' => array_map(fn($v) => round($v, 1), $ms), 'answers' => count($answers),
             'mb' => intdiv((int)@filesize($a->store->path), 1 << 20), 'preparing' => $a->store->missingIndexes() !== []];
         $a->store->set('speed.runs', (string)json_encode(array_slice([...self::json($a->store, 'speed.runs'), $run], -self::KEPT)));

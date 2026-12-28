@@ -34,7 +34,7 @@ final class QuickAnswers
     public function answer(): ?string
     {
         return $this->later() ?? $this->tellAgent() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
-            ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
+            ?? $this->whatItWants() ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
             ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates() ?? $this->addToBackups() ?? $this->whyNoBackup()
             ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->projectPoint() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
             ?? $this->gotMyMessage() ?? $this->taliaVersion() ?? $this->cannotYet() ?? $this->agents() ?? $this->typedYes() ?? $this->capture();
@@ -163,6 +163,14 @@ final class QuickAnswers
     }
 
     // ---------- the agents ----------
+
+    /** 1.321.0: « qu'est-ce qu'elle veut de ce message ? », « que veut <agent> ? »: the message open on the screen, or the one named, read back. */
+    private function whatItWants(): ?string
+    {
+        if (!$this->attended() || !$this->mayName() || ($r = (new InFront($this->app, $this->space))->read($this->plain, $this->channel)) === null) return null;
+        $this->heard();
+        return $this->say($r['say'], $r['meta']);
+    }
 
     /**
      * 1.301.0: « réponds à <agent> : … », typed or said: sent at once, the person's own words to the agent they name. Same guards

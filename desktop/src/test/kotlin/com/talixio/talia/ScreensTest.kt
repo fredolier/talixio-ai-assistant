@@ -197,6 +197,9 @@ class ScreensTest {
             sees("Garder le champ"); sees("Faire connaître le site"); sees("Bonjour".takeIf { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) < 18 } ?: "Bonsoir"); sees("2 objectifs avancent"); shot("10-large")
             onNodeWithText("Envoyer la relance", substring = true).performClick()
             sees("Faire connaître le site"); onNodeWithText("Le plus ancien", substring = true).assertIsDisplayed(); shot("11-large-decision")
+            m.write("C'est quoi, cette demande ?"); sees("Trois factures"); shot("11b-large-decision-et-reponse")
+            onNodeWithText("Le plus ancien", substring = true).assertExists()
+            assertTrue(assistant.asked.any { it.path == "/api/chat" && "\"about\":\"approval:" in it.text })
             onNodeWithContentDescription("Retour").performClick()
             m.write("Qui me doit de l'argent ?"); sees("Trois factures"); shot("12-large-reponse")
         }

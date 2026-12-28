@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.321.0 (2026-12-28)
+- **« What does it want? » is answered about the message in front of you.** Talia did not know which message you had open, and lost an agent's name when the
+  voice bent it. She now reads that message back at once, with its choices. In technical words, she explains it. Asking never sends an answer.
+- **On your phone and your PC, a message stays on the screen while you speak of it**, with the answer under it. Before, the microphone took you back to
+  Talia's first screen. Update the apps too.
+- **What an agent leaves to you waits in « For you »**, with something to touch, even when it asks no question (« what is left is yours: … »).
+  Before, such a message passed for a report. A merge is still never made from there: you do it, or allow it for a project in *Agents' rights*.
+- *Settings → Speed* also shows how long Talia takes to understand a sentence, and the longest wait behind other work.
+- Not tried with a real model or on a real phone yet.
+
 ## 1.319.0 (2026-12-28)
 - **« What is left to code in my-project? »** sends your agent team to read the code, without changing anything, and not only the project's own list of
   tasks. The answer starts with what costs you most, with the date when there is one, and says apart what was only read in the documents.

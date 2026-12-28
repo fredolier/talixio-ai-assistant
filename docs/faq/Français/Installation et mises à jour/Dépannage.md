@@ -15,6 +15,8 @@ L'assistant se mesure tout seul environ 15 minutes après chaque mise à jour, s
 *Mesurer maintenant* recommence ; *Copier les chiffres* donne un texte à envoyer.
 - *Une écriture sur le disque* est lente : le disque est la limite (vieux disque dur, copie ou sauvegarde en cours).
 - Seul le *Premier mot d'une réponse* est lent : c'est le modèle d'IA, pas le serveur. Claude Code met quelques secondes à démarrer.
+- *Comprendre une phrase dite à Talia* est lent : c'est la transcription, avant toute réponse. (1.321.0)
+- *Plus longue attente derrière un autre travail* est longue : une tâche planifiée ou un compte rendu passait avant votre question. (1.321.0)
 - « La base se prépare encore » : une mise à jour ajoute des index en tâche de fond ; mesurez à nouveau quelques minutes après.
 
 ## « Fichiers de plantage dans le dossier des données » (crash dumps)

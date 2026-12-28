@@ -515,6 +515,59 @@ class TaliaTest {
         assertFalse(stays())
     }
 
+    // ---- a message open on the screen ----
+
+    private fun openQuestion() {
+        assistant.on("/api/talia/todo", waiting)
+        headsetOn(paired = false); open(paired = true); talia.session.again = false
+        until("count") { talia.waiting == 3 }
+        talia.openList(Screen.TODO); time()
+        talia.open(talia.todo!![0]); time()
+    }
+    private fun about() = org.json.JSONObject(asked("/api/chat").last().text).optString("about")
+
+    @Test fun `the microphone touched on a message keeps it on the screen, and says which one`() {
+        openQuestion()
+        answers("Elle demande si le champ doit rester.")
+        ui.onNodeWithContentDescription("Parler à Talia").performSemanticsAction(SemanticsActions.OnClick)
+        until("answer") { talia.shown != null && talia.light == Light.REST }; shot("17h-message-et-reponse")
+        assertEquals(Screen.TODO_ONE, talia.screen)
+        ui.onNodeWithText("Elle demande si le champ doit rester.").assertIsDisplayed()
+        ui.onNodeWithText("Le garder, sans le rendre obligatoire").assertExists()
+        assertEquals("question:claude-code:q", about())
+        // answered aloud, it no longer waits: what was said stays in front of the person
+        assistant.on("/api/talia/todo", """{"items":[]}"""); answers("Envoyé.")
+        talia.touch(); until("settled") { talia.screen == Screen.HOME }; time()
+        ui.onNodeWithText("Envoyé.").assertIsDisplayed()
+        talia.clear(); talia.say("Bonjour"); until("asked") { asked("/api/chat").size == 3 }
+        assertEquals("nothing is open any more", "", about())
+    }
+
+    @Test fun `another thing to touch takes the whole screen, and leaving the message forgets what was said of it`() {
+        openQuestion()
+        answers("Je relance l'Atelier Morel ?", """{"approval":{"id":7,"what":"Relancer Atelier Morel","detail":"La facture 1042.","how":"b"}}""")
+        talia.write("Relance Morel"); until("answer") { talia.screen == Screen.HOME }; time()
+        ui.onNodeWithText("Oui").performScrollTo().assertIsDisplayed()
+        answers("Elle attend ta réponse.")
+        talia.open(talia.todo!![0]); time(); assertEquals(null, talia.shown)
+        talia.write("Que veut-elle ?"); until("beside") { talia.shown != null }; time()
+        assertEquals(Screen.TODO_ONE, talia.screen)
+        talia.back(); time()
+        assertEquals(Screen.TODO, talia.screen); assertEquals(null, talia.shown)
+    }
+
+    @Test fun `a touch on the message answers it, whatever is being said`() {
+        openQuestion()
+        val slow = java.util.concurrent.CountDownLatch(1)
+        assistant.on("/api/chat") { slow.await(5, java.util.concurrent.TimeUnit.SECONDS); 200 to """{"messages":[]}""" }
+        for (id in listOf("claude-code:q", "claude-code%3Aq")) assistant.on("/api/agents/s/$id/reply", "{}")
+        talia.write("Que veut-elle ?"); until("asked") { asked("/api/chat").size == 1 }
+        ui.onNodeWithText("Que veut-elle ?", substring = true).assertExists()
+        touch("Le garder, sans le rendre obligatoire")
+        until("answered") { talia.listNote.isNotEmpty() }; slow.countDown(); time()
+        assertEquals(Screen.TODO, talia.screen); assertEquals(Light.REST, talia.light); assertEquals(null, talia.shown)
+    }
+
     @Test fun `without a headset's microphone, the phone's listens`() {
         headsetOn(paired = false); open(paired = true); talia.session.again = false
         pressed(); until("answer") { talia.shown != null }
