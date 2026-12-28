@@ -57,7 +57,7 @@ final class Fleet
         $legacy = (bool)($s['settings']['apparmor_unconfined'] ?? true);
         foreach ($s['instances'] ?? [] as $id => $i) if (is_array($i) && !array_key_exists('sandbox', $i)) $s['instances'][$id]['sandbox'] = $legacy;
         unset($s['settings']['apparmor_unconfined']);
-        $s['settings'] = ($s['settings'] ?? []) + ['domain' => getenv('TALIXIO_DOMAIN') ?: 'localhost', 'mode' => 'path', 'memory_mb' => 1024, 'cpus' => 1.5,
+        $s['settings'] = ($s['settings'] ?? []) + FleetInventory::DEFAULTS + ['domain' => getenv('TALIXIO_DOMAIN') ?: 'localhost', 'mode' => 'path', 'memory_mb' => 1024, 'cpus' => 1.5,
             'ollama' => true, 'ollama_model' => 'qwen3-embedding:0.6b', 'google_client_id' => '', 'google_client_secret' => '', 'email_authserv' => '',
             'eu_provider' => '', 'eu_key' => '', 'eu_url' => '', 'eu_only' => false, 'eu_lock_mode' => 'enforce', 'eu_lock_hosts' => '',
             // the optional services (FleetServices). null: not chosen in the admin page, install-stack.sh's options decide
@@ -153,6 +153,7 @@ final class Fleet
         if (isset($d['eu_provider'])) { if ($d['eu_provider'] !== '' && !isset(Sovereign::SERVICES[$d['eu_provider']])) throw new \InvalidArgumentException('Unknown European provider.'); $set['eu_provider'] = (string)$d['eu_provider']; }
         if (isset($d['eu_key'])) $set['eu_key'] = mb_substr(trim((string)$d['eu_key']), 0, 300);
         if (isset($d['eu_url'])) { $u = rtrim(trim((string)$d['eu_url']), '/'); if ($u !== '' && !preg_match('#^https://\S{4,300}$#', $u)) throw new \InvalidArgumentException('The European provider\'s address starts with https://.'); $set['eu_url'] = $u; }
+        $set = FleetInventory::change($set, $d);
         if (isset($d['mail'])) $set['mail'] = self::mailSettings((array)$d['mail'], $set['mail']);
         if (isset($d['auto_update'])) $set['auto_update'] = (bool)$d['auto_update'];
         if (isset($d['auto_update_tz'])) { if (!in_array($d['auto_update_tz'], \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) throw new \InvalidArgumentException('Unknown time zone.'); $set['auto_update_tz'] = $d['auto_update_tz']; }
@@ -181,7 +182,7 @@ final class Fleet
     /** The settings as the admin page sees them: secrets only say whether they are set. */
     public static function publicSettings(array $set): array
     {
-        foreach (['google_client_secret', 'eu_key'] as $k) $set[$k] = ($set[$k] ?? '') !== '';
+        foreach (['google_client_secret', 'eu_key', 'inventory_key'] as $k) $set[$k] = ($set[$k] ?? '') !== '';
         if (!empty($set['ai_packs'])) $set['ai_packs'] = array_map(FleetAi::shown(...), $set['ai_packs']);
         if (!empty($set['law'])) $set['law']['secret'] = true;
         if (!empty($set['mail'])) $set['mail']['password'] = ($set['mail']['password'] ?? '') !== '';
@@ -279,6 +280,7 @@ final class Fleet
             $env[] = 'TALIXIO_BUDGET_MONTHLY_USD=' . $i['ai_monthly'];
             array_push($locked, 'TALIXIO_BUDGET_MONTHLY_USD', 'TALIXIO_PRICES');
         }
+        [$inventory, $fixed] = FleetInventory::env($set); array_push($env, ...$inventory); array_push($locked, ...$fixed); // 1.320.0
         [$signin, $fixed] = FleetSignin::env($s, $id); array_push($env, ...$signin); array_push($locked, ...$fixed); // 1.249.0: how long a sign-in lasts, the code by email
         [$rules, $fixed] = FleetRules::env($s, $id); array_push($env, ...$rules); array_push($locked, ...$fixed); // 1.257.0: what the server, the contract and the firm decided
         if ($locked) $env[] = 'TALIXIO_ADMIN_LOCKED=' . implode(',', $locked);
@@ -350,6 +352,7 @@ final class Fleet
         if (($set['whisper'] ?? null) === '') unset($spec['HostConfig']['Mounts'][1]); // transcription turned off in the admin page
         if (!empty($set['voice'])) $spec['HostConfig']['Mounts'][] = ['Type' => 'volume', 'Source' => FleetServices::PIPER, 'Target' => FleetServices::PIPER_DIR, 'ReadOnly' => true];
         $spec['HostConfig']['Mounts'] = array_values($spec['HostConfig']['Mounts']);
+        if (!FleetCommons::is($i) && ($hosts = FleetInventory::hosts($set))) $spec['HostConfig']['ExtraHosts'] = $hosts;
         if (!$sandbox) unset($spec['HostConfig']['MaskedPaths'], $spec['HostConfig']['ReadonlyPaths']); // Docker's own lists
         $spec['Labels']['talixio.spec'] = substr(sha1(json_encode($spec, JSON_UNESCAPED_SLASHES)), 0, 16); // sync() remakes a container made from another spec
         return $spec;

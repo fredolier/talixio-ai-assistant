@@ -49,7 +49,7 @@ if (str_starts_with((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/
     $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
     $log = sys_get_temp_dir() . '/talixio-fake-cli-' . $_SERVER['SERVER_PORT'] . '.log';
     file_put_contents($log, $p . ' ' . json_encode($in) . "\n", FILE_APPEND);
-    // 1.319.1: a backup server in the plan: the test writes <log>.repositories: {"plan": …, "done": …}, what talixio-cli 1.60.0 says of the backups
+    // 1.320.1: a backup server in the plan: the test writes <log>.repositories: {"plan": …, "done": …}, what talixio-cli 1.60.0 says of the backups
     $keys = is_file($log . '.repositories') ? json_decode((string)file_get_contents($log . '.repositories'), true) : [];
     if ($p === '/api/v1/actions/plan' && isset($keys['forged'])) {
         echo json_encode(['success' => true, 'data' => ['id' => 'a1b2c3d4e5f60718', 'confirm' => 'c0ffee12', 'changes' => 1, 'hosts' => ['web1' => ['reachable' => true, 'changes' => [$keys['forged']]], 'web2' => ['reachable' => false, 'error' => $keys['forged']]]]]);

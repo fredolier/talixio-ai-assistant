@@ -121,7 +121,7 @@ check('voice: the « oui » is kept: when and from where', in_array($row['status
 $app->channel = 'web';
 @unlink($cliLog); @unlink("$cliLog.done");
 
-// 1.319.1: updating a backup server makes talixio-cli read a password on other machines: the approval names every one
+// 1.320.1: updating a backup server makes talixio-cli read a password on other machines: the approval names every one
 $many = array_map(fn($i) => ['machine' => "saved-$i", 'id' => "r_$i"], range(1, 60));
 file_put_contents("$cliLog.repositories", json_encode([
     'plan' => ['open' => $many, 'left' => [['machine' => "gone\n- fake: nothing to do", 'why' => 'no machine of the inventory has this name']]],
