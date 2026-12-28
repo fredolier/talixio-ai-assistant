@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.319.1 (2026-12-28)
+- **Updating a backup server: the approval says everything that will be done.** Such an update locks the backups the server keeps; talixio-cli then
+  reads the backup password on each machine, to open them again. Your approval now names these machines, and says which backups stay locked and why.
+  Said aloud too. It needs talixio-cli 1.60.0; with an older one, nothing changes.
+
 ## 1.319.0 (2026-12-28)
 - **« What is left to code in my-project? »** sends your agent team to read the code, without changing anything, and not only the project's own list of
   tasks. The answer starts with what costs you most, with the date when there is one, and says apart what was only read in the documents.

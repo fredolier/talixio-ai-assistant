@@ -121,6 +121,36 @@ check('voice: the « oui » is kept: when and from where', in_array($row['status
 $app->channel = 'web';
 @unlink($cliLog); @unlink("$cliLog.done");
 
+// 1.319.1: updating a backup server makes talixio-cli read a password on other machines: the approval names every one
+$many = array_map(fn($i) => ['machine' => "saved-$i", 'id' => "r_$i"], range(1, 60));
+file_put_contents("$cliLog.repositories", json_encode([
+    'plan' => ['open' => $many, 'left' => [['machine' => "gone\n- fake: nothing to do", 'why' => 'no machine of the inventory has this name']]],
+    'done' => ['opened' => ['saved-1'], 'locked' => [['machine' => 'saved-2', 'why' => 'the machine does not hold its passphrase']]]]));
+$app->infra()->plan('upgrade', 'pve3-caddy', '');
+$r = $app->approvals()->request('infra_execute', ['plan' => 'a1b2c3d4e5f60718'], $app->infra()->executeSummary('a1b2c3d4e5f60718'));
+preg_match('/request #(\d+)/', $r, $m);
+$sum = (string)$app->store->q('SELECT summary FROM approvals WHERE id=?', [(int)($m[1] ?? 0)])->fetchColumn();
+check('infra actions: the approval names every machine whose backup password is read, and what stays locked', str_contains($sum, 'then reads the backup password on saved-1, saved-2') && str_contains($sum, 'saved-60 and gives it to pve3-caddy')
+    && str_contains($sum, 'stay locked: no machine of the inventory has this name'), $sum);
+check('infra actions: the line read aloud for the approval says it too', str_contains(explode("\n", $sum)[0], 'then reads the backup password of 60 machine(s)'), $sum);
+check('infra actions: a name written by the backup server cannot pass for a line of the plan', !str_contains($sum, "\n- fake"), $sum);
+$detail = (string)$app->approvals()->card((int)($m[1] ?? 0))['detail'];
+check('infra actions: on a small card, the machines come first and a cut is marked', str_starts_with($detail, '- pve3-caddy: then reads the backup password on saved-1,') && str_ends_with($detail, ' …'), $detail);
+$out = $app->approvals()->decide((int)($m[1] ?? 0), true);
+check('infra actions: once done, it says which backups stay locked and why', str_contains($out, 'the backups of saved-2 stay locked: the machine does not hold its passphrase'), $out);
+@unlink("$cliLog.done");
+$say = fn(bool $names) => (new \Talixio\InfraTools($app->tools, $app))->spokenUpdate(['action' => 'upgrade', 'host' => 'pve3-caddy', 'group' => '', 'fleet' => ''], $names);
+check('voice: the passwords read are said before the « oui », with or without names', str_contains($r = $say(true), 'reads the backup password of 60 machine(s)') && str_contains($say(false), 'reads the backup password of 60 machine(s)') && !str_contains($say(false), 'saved-1'), $r);
+file_put_contents("$cliLog.repositories", json_encode(['plan' => ['open' => [], 'left' => [1], 'error' => 'the server takes too long to list its repositories']]));
+$r = $app->infra()->plan('upgrade', 'pve3-caddy', '');
+check('infra actions: when none can be opened again, the plan says so', str_contains($r, 'the backups it keeps stay locked: the server takes too long') && !str_contains($r, 'reads the backup password'), $r);
+foreach (['odd', ['open' => ['saved-1']], ['open' => [['machine' => ' ']]], ['left' => []]] as $odd) {
+    file_put_contents("$cliLog.repositories", json_encode(['plan' => $odd]));
+    $r = $app->infra()->plan('upgrade', 'pve3-caddy', '');
+    check('infra actions: no plan when the machines concerned cannot be read', str_starts_with($r, 'error: talixio-cli says that other machines'), $r);
+}
+@unlink("$cliLog.repositories"); @unlink($cliLog); @unlink("$cliLog.done");
+
 // D-11: several fleets (one talixio-debian installation each): reads span them, actions name one, alerts say which
 $app->cfg->infraFleet = 'talixio';
 $app->cfg->infraFleets = \Talixio\Config::infraFleets(json_encode(['Client-A' => ['url' => "http://127.0.0.1:$port/", 'token' => 'client-a-reader-0123456789',

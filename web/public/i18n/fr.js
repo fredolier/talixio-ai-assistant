@@ -5032,6 +5032,8 @@ window.I18N.fr = {
   "Nothing to update on {target}.": "Rien à mettre à jour sur {target}.",
   "Ready: {n} change(s) on {target}, simulated, nothing changed yet. Say « oui » to carry it out (request #{id}, valid one hour).": "Prêt : {n} changement(s) sur {target}, simulé(s), rien n'a encore changé. Dites « oui » pour lancer (demande n° {id}, valable une heure).",
   "Ready: {n} change(s), simulated, nothing changed yet. Say « oui » to carry it out (request #{id}, valid one hour).": "Prêt : {n} changement(s), simulé(s), rien n'a encore changé. Dites « oui » pour lancer (demande n° {id}, valable une heure).",
+  "It then reads the backup password of {n} machine(s), to open their backups again.": "Elle lira ensuite le mot de passe de sauvegarde de {n} machine(s), pour rouvrir leurs sauvegardes.",
+  "{n} more line(s), in the request": "{n} ligne(s) de plus, dans la demande",
   "What the update would change": "Ce que la mise à jour changerait",
   "Machine changes": "Changements",
   "No high CVE known on your machines. {total} CVE(s) in all, {fixable} with a fix available.": "Aucune faille élevée connue sur vos machines. {total} faille(s) en tout, {fixable} avec un correctif.",

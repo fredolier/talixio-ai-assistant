@@ -17,6 +17,10 @@ final class InfraTools
     /** Seconds talixio-cli has to simulate or carry out an action, and to answer a read. */
     private const ACT_WAIT = 1800;
     private const READ_WAIT = 45;
+    private const NAMES_A_LINE = 8;
+    /** What the card of a spoken update shows: characters in a cell, rows. */
+    private const CELL = 300;
+    private const ROWS = 40;
 
     public function __construct(private Tools $tools, private App $app) {}
 
@@ -146,21 +150,66 @@ final class InfraTools
         if (!preg_match('/^[a-f0-9]{16}$/', $id)) return 'error: talixio-cli did not return a plan.';
         $what = $action . ($action === 'restart' ? ' ' . $unit : '') . ' on ' . ($host !== '' ? $host : 'group ' . $group)
             . (count($this->fleets()) > 1 ? ' (fleet ' . $fleet . ')' : '');
-        $lines = [];
+        $lines = $first = $read = [];
         foreach ((array)($d['hosts'] ?? []) as $name => $h) {
-            if (empty($h['reachable'])) { $lines[] = "- $name: " . (is_string($h['error'] ?? null) && $h['error'] !== '' ? 'left out: ' . mb_substr($h['error'], 0, 400) : 'unreachable, left out'); continue; }
+            if (empty($h['reachable'])) { $lines[] = "- $name: " . (is_string($h['error'] ?? null) && $h['error'] !== '' ? 'left out: ' . self::oneLine($h['error']) : 'unreachable, left out'); continue; }
             $c = is_array($h['changes'] ?? null) ? $h['changes'] : [];
             $lines[] = "- $name: " . ($c ? implode(', ', array_slice($c, 0, 25)) . (count($c) > 25 ? ', … (' . count($c) . ' in all)' : '') : 'nothing to do');
+            if (!isset($h['repositories'])) continue;
+            $names = self::openedFor($h['repositories']);
+            if ($names === null) return 'error: talixio-cli says that other machines are concerned, in a form this assistant does not know. Update the assistant, or carry this out in the console.';
+            $read = array_merge($read, $names);
+            // a few per line: a card shows a line whole
+            foreach (array_chunk($names, self::NAMES_A_LINE) as $some) $first[] = "- $name: then reads the backup password on " . implode(', ', $some) . " and gives it to $name, to open their backups again";
+            $first = array_merge($first, self::stillLocked((string)$name, $h['repositories']['left'] ?? null, $h['repositories']['error'] ?? null));
         }
-        $summary = $what . ' (' . (int)($d['changes'] ?? 0) . ' change(s)):' . "
+        $lines = array_merge($first, $lines); // what reaches other machines comes first: a small screen cuts the end
+        $reads = count(array_unique($read));
+        // on the first line: it is all that is read aloud when Talia asks for the approval
+        $summary = $what . ' (' . (int)($d['changes'] ?? 0) . ' change(s))' . ($reads > 0 ? ", then reads the backup password of $reads machine(s)" : '') . ':' . "
 " . implode("
 ", $lines);
         $hosts = array_filter((array)($d['hosts'] ?? []), 'is_array');
         $plans = $this->plans();
-        $plans[$id] = ['summary' => $summary, 'confirm' => (string)($d['confirm'] ?? ''), 'expires' => time() + 3600, 'fleet' => $fleet, 'action' => $action,
+        $plans[$id] = ['summary' => $summary, 'confirm' => (string)($d['confirm'] ?? ''), 'expires' => time() + 3600, 'fleet' => $fleet, 'action' => $action, 'reads' => $reads,
             'approve' => $action === BackupProtect::ACTION ? $this->app->backupProtect()->approval($hosts) : ''];
         $this->app->store->set('infra.plans', json_encode(array_slice($plans, -50, null, true)));
         return ['id' => $id, 'summary' => $summary, 'changes' => (int)($d['changes'] ?? 0), 'hosts' => $hosts];
+    }
+
+    /**
+     * 1.319.1 (talixio-cli 1.60.0): updating a backup server locks the backups it keeps. To open them again talixio-cli reads
+     * the password of each on its machine: other machines are reached, so the approval names every one of them.
+     * @return ?list<string> null: not a list of machines, so nothing true could be asked
+     */
+    private static function openedFor(mixed $repositories): ?array
+    {
+        $open = is_array($repositories) ? ($repositories['open'] ?? null) : null;
+        if (!is_array($open)) return null;
+        $names = [];
+        foreach ($open as $o) {
+            $name = is_array($o) ? ($o['machine'] ?? null) : null;
+            if (!is_string($name) || self::oneLine($name) === '') return null;
+            $names[] = self::oneLine($name);
+        }
+        return $names;
+    }
+
+    /** The backups that no one opens again: they go on, but old ones are no longer cleaned up nor checked. @return list<string> */
+    private static function stillLocked(string $server, mixed $left, mixed $error): array
+    {
+        $out = [];
+        foreach (array_filter(is_array($left) ? $left : [], 'is_array') as $l) {
+            $out[] = "- $server: the backups of " . self::oneLine($l['machine'] ?? null) . ' stay locked: ' . self::oneLine($l['why'] ?? null);
+        }
+        if (is_string($error)) $out[] = "- $server: the backups it keeps stay locked: " . self::oneLine($error);
+        return $out;
+    }
+
+    /** A text from another machine, on one line: it must not pass for a line of the plan. */
+    private static function oneLine(mixed $text, int $max = 400): string
+    {
+        return is_string($text) ? mb_substr(trim((string)preg_replace('/\p{C}+/u', ' ', mb_scrub($text))), 0, $max) : '?';
     }
 
     /** What the user approves: the plan as it was shown, never the model's words. */
@@ -187,7 +236,10 @@ final class InfraTools
         }
         if (($p['action'] ?? '') === BackupProtect::ACTION) return $this->app->backupProtect()->carriedOut(array_filter((array)($d['hosts'] ?? []), 'is_array'), $fleet);
         $out = [];
-        foreach ((array)($d['hosts'] ?? []) as $name => $h) $out[] = "- $name: " . ($h['outcome'] ?? '?') . (($h['outcome'] ?? '') === 'done' ? '' : ' (' . mb_substr((string)($h['detail'] ?? ''), -300) . ')');
+        foreach ((array)($d['hosts'] ?? []) as $name => $h) {
+            $out[] = "- $name: " . ($h['outcome'] ?? '?') . (($h['outcome'] ?? '') === 'done' ? '' : ' (' . mb_substr(self::oneLine($h['detail'] ?? '', 2000), -300) . ')');
+            $out = array_merge($out, self::stillLocked((string)$name, $h['repositories']['locked'] ?? null, $h['repositories']['error'] ?? null));
+        }
         return 'Plan ' . $id . ' carried out' . ((int)($d['failed'] ?? 0) > 0 ? ', with ' . (int)$d['failed'] . ' machine(s) failing' : '') . ":
 " . implode("
 ", $out);
@@ -430,13 +482,16 @@ final class InfraTools
         $say = $names
             ? I18n::t($this->app, 'Ready: {n} change(s) on {target}, simulated, nothing changed yet. Say « oui » to carry it out (request #{id}, valid one hour).', ['n' => $changes, 'target' => $target, 'id' => $req])
             : I18n::t($this->app, 'Ready: {n} change(s), simulated, nothing changed yet. Say « oui » to carry it out (request #{id}, valid one hour).', ['n' => $changes, 'id' => $req]);
+        $reads = (int)($this->plans()[$id]['reads'] ?? 0);
+        if ($reads > 0) $say .= ' ' . I18n::t($this->app, 'It then reads the backup password of {n} machine(s), to open their backups again.', ['n' => $reads]);
         if (!$names) return $say;
         $rows = [];
         foreach (array_slice(explode("\n", $r), 1) as $line) {
-            if (preg_match('/^- ([^:]+): (.*)$/u', $line, $l)) $rows[] = [$l[1], mb_substr($l[2], 0, 300)];
+            if (preg_match('/^- ([^:]+): (.*)$/u', $line, $l)) $rows[] = [$l[1], mb_strlen($l[2]) > self::CELL ? mb_substr($l[2], 0, self::CELL) . ' …' : $l[2]];
         }
+        if (count($rows) > self::ROWS) $rows = [...array_slice($rows, 0, self::ROWS), ['…', I18n::t($this->app, '{n} more line(s), in the request', ['n' => count($rows) - self::ROWS])]];
         return $say . "\n---\n```card\n" . json_encode(['type' => 'table', 'title' => I18n::t($this->app, 'What the update would change'),
-            'columns' => [I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'Machine changes')], 'rows' => array_slice($rows, 0, 40)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```";
+            'columns' => [I18n::t($this->app, 'Machine name'), I18n::t($this->app, 'Machine changes')], 'rows' => $rows], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```";
     }
 
     /** D-12: « quelles CVE critiques ? »: the high ones per machine, over every fleet; counts only where machines may not be named. */
