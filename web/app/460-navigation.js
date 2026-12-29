@@ -30,7 +30,7 @@ function route() {
     const slug = (location.hash.match(/^#chat\/([\w-]+)/) || [])[1];
     const sp = slug && state.spaces.find(x => x.slug === slug);
     if (sp && sp.id !== state.space) switchSpace(sp.id, { keepHash: true });
-    setTimeout(() => { $('#thread').scrollTop = $('#thread').scrollHeight; }, 0);
+    setTimeout(() => thFollow(true), 0);
   }
 }
 

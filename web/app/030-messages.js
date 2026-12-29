@@ -152,21 +152,21 @@ function appendMessages(list, notify = false) {
   const thread = $('#thread');
   if (!list.length) { if (!thread.children.length) thread.append(emptyState()); return; }
   $('#empty')?.remove();
-  const initial = !state.lastId, top = thread.scrollTop;
-  const aside = !initial && list.every(m => m.channel === 'mission') && thread.scrollHeight - top - thread.clientHeight > 80; // news does not pull away from what is being read
-  for (const m of list) {
-    if (m.id <= state.lastId) continue;
-    state.lastId = m.id;
-    for (const old of m.meta?.replaces || []) thread.querySelector(`[data-id="${Number(old)}"]`)?.remove(); // results of approvals gathered into this one
-    thread.append(renderMessage(m));
-    if (!state.firstLoaded || m.id < state.firstLoaded) state.firstLoaded = m.id;
-    if (notify && m.role === 'assistant' && m.channel !== 'mission' && (document.hidden || m.channel !== 'web')) notifyBrowser(m);
-  }
-  markLast(); earlierButton();
-  if (initial) thread.style.scrollBehavior = 'auto'; // opening the app: straight to the latest message
-  thread.scrollTop = aside ? top : thread.scrollHeight;
-  thread.style.scrollBehavior = '';
-  if (notify && list.some(m => m.channel === 'mission') && pjShown()) pjLoad().then(() => { if (!aside) pjNews(); }); // the list follows at once
+  const initial = !state.lastId, follow = initial || state.follow, news = notify && pjShown() && list.every(m => m.channel === 'mission');
+  thKeep(() => {
+    for (const m of list) {
+      if (m.id <= state.lastId) continue;
+      state.lastId = m.id;
+      for (const old of m.meta?.replaces || []) thread.querySelector(`[data-id="${Number(old)}"]`)?.remove(); // results of approvals gathered into this one
+      thread.append(renderMessage(m));
+      if (!state.firstLoaded || m.id < state.firstLoaded) state.firstLoaded = m.id;
+      if (notify && m.role === 'assistant' && m.channel !== 'mission' && (document.hidden || m.channel !== 'web')) notifyBrowser(m);
+    }
+    markLast(); earlierButton();
+  });
+  state.follow = follow;
+  if (news) pjLoad().then(() => pjNews(follow)); // the list follows at once; the news goes with where everything stands
+  else { thFollow(initial); if (notify && pjShown() && list.some(m => m.channel === 'mission')) pjLoad(); }
 }
 
 /** Older messages, added above the ones shown (keeps the scroll position). */

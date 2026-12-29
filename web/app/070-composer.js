@@ -74,10 +74,10 @@ async function send(opts = {}) {
   const pending = renderMessage({ id: 0, role: 'user', channel: 'web', content: text, files: shownFiles, ts: Date.now() / 1000 });
   const live = document.createElement('div'); live.className = 'msg assistant typing';
   live.innerHTML = '<div class="bubble"><i></i><i></i><i></i></div><div class="activity" hidden></div>';
-  thread.append(pending, live); thread.scrollTop = thread.scrollHeight;
+  thread.append(pending, live); thFollow(true);
   let textSoFar = '';
   const approvalsTimer = setInterval(loadApprovals, 4000);
-  const activity = s => { const a = live.querySelector('.activity'); a.hidden = !s; a.innerHTML = s ? SPIN + esc(t(s)) : ''; thread.scrollTop = thread.scrollHeight; };
+  const activity = s => { const a = live.querySelector('.activity'); a.hidden = !s; a.innerHTML = s ? SPIN + esc(t(s)) : ''; if (state.follow) thFollow(); };
   const livePill = d => { // what is leaving the server right now (or staying here)
     let box = live.querySelector('.live-pills');
     if (!box) { box = document.createElement('div'); box.className = 'live-pills'; live.append(box); }
@@ -106,7 +106,6 @@ async function send(opts = {}) {
         if (ev === 'text') {
           textSoFar += d.text; live.classList.remove('typing');
           live.querySelector('.bubble').innerHTML = md(textSoFar); live.querySelector('.bubble').classList.add('cursor'); activity('');
-          thread.scrollTop = thread.scrollHeight;
         } else if (ev === 'tool') { activity(TOOL_LABEL(d.name, d.input)); if (textSoFar) { textSoFar += '\n\n'; } }
         else if (ev === 'status') activity(d.text);
         else if (ev === 'privacy') livePill(d);
@@ -115,8 +114,7 @@ async function send(opts = {}) {
       }
     }
     if (!done) throw new Error('The connection was interrupted. The answer will appear when ready.');
-    pending.remove(); live.remove();
-    appendMessages(done.messages);
+    const follow = state.follow; thKeep(() => { pending.remove(); live.remove(); appendMessages(done.messages); }); state.follow = follow; thFollow();
     loadApprovals();
     if (!item) clearDraft(from, typed);
     ok = true;

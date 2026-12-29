@@ -28,7 +28,7 @@ function pjBar(m, max = 8) {
 function pjEnter() {
   if (PJ.on) return;
   PJ.on = true; PJ.back = state.space;
-  const nodes = ['paused', 'setup-model', 'thread', 'approvals', 'recorder', 'rec-saved', 'outbox', 'composer'].map(id => document.getElementById(id));
+  const nodes = ['paused', 'setup-model', 'thread', 'th-down', 'approvals', 'recorder', 'rec-saved', 'outbox', 'composer'].map(id => document.getElementById(id));
   PJ.moved = nodes.map(n => [n, n.nextSibling, n.parentNode]);
   $('#pj-foot').before(...nodes);
 }
@@ -131,27 +131,43 @@ function pjSheet(open) {
 }
 
 // ---- where everything stands, said at the end of the conversation when the page opens ----
-/** News came while the page is read: where everything stands goes under it, up to date, with the question itself and what answers it. */
-function pjNews() {
-  const b = document.getElementById('pj-brief'), th = $('#thread');
-  if (PJ.on && !PJ.table && !b?.contains(document.activeElement) && th.lastElementChild?.dataset.channel === 'mission') pjBrief();
+/**
+ * News came while the page is read. For who reads the end, where everything stands says it, up to date: in its place when nothing was
+ * said since, under the news otherwise. For who reads higher up or is writing an answer, the news
+ * stays a message under it. What is on the screen never moves: a button leads to what came.
+ */
+function pjNews(follow) {
+  const b = document.getElementById('pj-brief'), th = $('#thread'), news = th.lastElementChild;
+  if (!PJ.on || PJ.table || news?.dataset.channel !== 'mission') return;
+  if (!follow || b?.contains(document.activeElement)) { $('#th-down').hidden = false; return; }
+  if (b?.nextElementSibling === news) thKeep(() => { b.before(news); news.hidden = true; });
+  else thKeep(() => pjBriefPut());
+  $('#th-down').hidden = document.getElementById('pj-brief').getBoundingClientRect().top < th.getBoundingClientRect().bottom - TH_NEAR;
+  state.follow = thAtEnd(th);
+}
+/** The page opens: where everything stands is what one reads first. */
+function pjBrief() {
+  const b = pjBriefPut(), th = $('#thread');
+  thGo(Math.max(0, b.offsetTop - th.offsetTop - 16)); state.follow = thAtEnd(th);
 }
 /** Put at the end of the thread: what is written after goes under it, and it stays up to date where it is. */
-function pjBrief() {
+function pjBriefPut() {
   let b = document.getElementById('pj-brief');
   if (!b) { b = document.createElement('section'); b.id = 'pj-brief'; b.className = 'pj-brief'; b.setAttribute('aria-label', t('Where everything stands')); }
   delete PJ.sig['pj-brief']; $('#empty')?.remove();
   const th = $('#thread'), last = th.lastElementChild === b ? b.previousElementSibling : th.lastElementChild;
   if (last?.dataset.channel === 'mission') last.hidden = true; // the news nobody answered: where everything stands says it, up to date
   th.append(b); pjBriefDraw();
-  th.style.scrollBehavior = 'auto'; th.scrollTop = Math.max(0, b.offsetTop - th.offsetTop - 16); th.style.scrollBehavior = '';
+  return b;
 }
 function pjBriefDraw() {
   if (!PJ.at) return; // the list has not arrived: nothing is said about it
   const mine = pjMine(), by = s => mine.filter(m => m.state === s), wait = by('wait'), h = new Date().getHours();
   const lines = [...by('read').slice(0, 4), ...by('bad').slice(0, 4), ...by('work').slice(0, 4), ...by('done').filter(pjRecent).slice(0, 3)];
   morningLoad(pjBriefDraw); gapsLoad(pjBriefDraw);
-  pjPart('pj-brief', [morningOf(), gapsOf(), aloneOf(), morningElsewhere(), wait.map(m => [m.id, m.at, m.title]), lines.map(m => [m.id, m.state, m.title, m.note]), new Date().toDateString(), h < 18, mine.length > 0, PJ.room], box => {
+  const writing = document.activeElement?.matches('#pj-brief textarea') && document.activeElement.closest('.pj-ask')?.dataset.id;
+  if (writing && wait.some(m => m.id === writing)) return; // an answer is being written: the rest catches up once it is sent
+  thKeep(() => pjPart('pj-brief', [morningOf(), gapsOf(), aloneOf(), morningElsewhere(), wait.map(m => [m.id, m.at, m.title]), lines.map(m => [m.id, m.state, m.title, m.note]), new Date().toDateString(), h < 18, mine.length > 0, PJ.room], box => {
     const day = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
     if (!mine.length) {
       box.innerHTML = `<p class="pj-day">${esc(day)}</p><h3>${esc(t('What would you like to entrust?'))}</h3>
@@ -162,16 +178,16 @@ function pjBriefDraw() {
       return;
     }
     box.innerHTML = `<p class="pj-day">${esc(day)}</p><h3>${esc(t(h < 18 ? 'Good morning. Here is where everything stands.' : 'Good evening. Here is where everything stands.'))}</h3><div class="pj-asks"></div>
-      ${lines.length ? `<ul class="pj-lines">${lines.map(m => `<li><a href="#projects/m/${encodeURIComponent(m.id)}">${pjMark(m)}<span class="pj-line no-i18n"><b>${esc(m.title)}</b>${m.note && m.state !== 'work' ? `<span>${esc(m.note)}</span>` : ''}</span></a></li>`).join('')}</ul>` : ''}`;
+      ${lines.length ? `<ul class="pj-lines">${lines.map(m => `<li data-mark="${esc(m.id)}"><a href="#projects/m/${encodeURIComponent(m.id)}">${pjMark(m)}<span class="pj-line no-i18n"><b>${esc(m.title)}</b>${m.note && m.state !== 'work' ? `<span>${esc(m.note)}</span>` : ''}</span></a></li>`).join('')}</ul>` : ''}`;
     const asks = box.querySelector('.pj-asks');
     for (const m of wait) asks.append(pjAsk(m));
     if (!wait.length) asks.remove();
     morningDraw(box); aloneDraw(box); gapsDraw(box);
-  });
+  }));
 }
 /** One question, answered where it is read: an agent's session as in To handle (its options, its permissions), or an objective's. */
 function pjAsk(m) {
-  const box = document.createElement('div'); box.className = 'pj-ask'; box.dataset.id = m.id;
+  const box = document.createElement('div'); box.className = 'pj-ask'; box.dataset.id = box.dataset.mark = m.id;
   if (m.session) {
     const list = Object.assign(document.createElement('ul'), { className: 'inbox-list' });
     list.append(inboxRow({ kind: 'agent', id: m.session.id, ts: m.at, x: m.session })); box.append(list); return box;

@@ -17,6 +17,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `010-core.js` | The address of the app, api() and post(), the toast, esc() |
 | `020-markdown.js` | Safe Markdown for the answers (md), the cards of a « ```card » block |
 | `030-messages.js` | The conversation: a message drawn, its buttons, older messages, the polling of new ones |
+| `035-thread-place.js` | The reader's place: following what is written, or staying where one reads; the button to what came |
 | `040-spaces.js` | The spaces: their menu, their editor, moving one to another assistant |
 | `050-privacy.js` | What leaves the server, masked personal data, the folder picker |
 | `060-appearance.js` | Light, dark, automatic, the accent colour |

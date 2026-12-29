@@ -11,6 +11,8 @@ assistant's research jobs, teams of roles, objectives, coding sessions on your m
 ## The conversation
 - It opens on **where everything stands**: the questions first, answered right there, then what is to read, what is stuck, what is under
   way and what ended since yesterday.
+- **What you read stays where it is** (1.325.1): news, an answer being written or a question you just answered no longer move the page. When something came lower
+  down, the button **New messages** takes you there. The chat does the same.
 - **It speaks first**: when a mission asks you something, ends or gets stuck, a message says so, with a link that opens it. As long as
   you write nothing it is a single message, kept up to date. Answer it: "what do you advise?".
 - Write what you want done, several subjects at once if you like. Each one goes to an agent.

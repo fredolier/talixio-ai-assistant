@@ -3,6 +3,10 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.325.1 (2026-12-29)
+- **What you read no longer moves.** In the chat and in Projects, a new message, an answer that is being written, news of a mission or a question you just answered
+  leave the screen where it is. The page follows only while you read the end; otherwise the button **New messages** takes you to what came.
+
 ## 1.325.0 (2026-12-29)
 - **Agents, Sessions: one button and one menu instead of seven.** *New session* stays in sight; machines, Git repositories, AI sign-ins, objectives and settings
   are in **Options**. With an agent team and no machine that listens, *New session* gives the work to the team.

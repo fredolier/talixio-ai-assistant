@@ -113,9 +113,9 @@ export default async ({ browser, base, check }) => {
     });
     check('projects: a mission opened while the list is still loading stays open', raced.n >= 2 && raced.sel === 'job-3' && raced.shown, JSON.stringify(raced));
     // 1.285.0: the conversation speaks first. What moved comes as a message, with a link that opens the mission
-    await go('#projects'); const newsTop = await p.evaluate(() => {
+    await go('#projects'); const newsTop = await p.evaluate(async () => {
       const th = document.querySelector('#thread'); for (let i = 0; i < 30; i++) th.insertAdjacentHTML('beforeend', '<p class="filler">x</p>');
-      th.style.scrollBehavior = 'auto'; th.scrollTop = 40; const top = th.scrollTop;
+      th.style.scrollBehavior = 'auto'; th.scrollTop = 40; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const top = th.scrollTop;
       const say = (id, content, meta) => appendMessages([{ id: state.lastId + id, role: 'assistant', channel: 'mission', ts: Date.now() / 1000, content, meta, files: [] }], true);
       say(1, '[Une étude](#projects/m/job-1) est bloquée.', { missions: ['job-1'] }); const old = state.lastId;
       say(1, 'Des nouvelles de vos missions :\n\n- [La <b>veille</b>](#projects/m/job-3) est terminée, à lire.\n- [Une étude](#projects/m/job-1) est bloquée.', { missions: ['job-3', 'job-1'], replaces: [old] });

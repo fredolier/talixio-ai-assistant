@@ -11,6 +11,8 @@ les missions de votre flotte d'agents. (1.279.0)
 ## La conversation
 - Elle s'ouvre sur **où tout en est** : les questions d'abord, auxquelles vous répondez sur place, puis ce qui est à lire, bloqué, en
   cours, et terminé depuis hier.
+- **Ce que vous lisez reste en place** (1.325.1) : une nouvelle, une réponse en train de s'écrire ou une question à laquelle vous venez de répondre ne
+  décalent plus la page. Quand quelque chose est arrivé plus bas, le bouton **Nouveaux messages** vous y mène. Le chat fait de même.
 - **Elle parle la première** : quand une mission vous pose une question, se termine ou se bloque, un message le dit, avec un lien qui
   l'ouvre. Tant que vous n'écrivez rien, c'est un seul message, tenu à jour. Répondez-lui : « que me conseillez-vous ? ».
 - Écrivez ce que vous voulez faire avancer, plusieurs sujets à la fois si vous voulez. Chacun est confié à un agent.

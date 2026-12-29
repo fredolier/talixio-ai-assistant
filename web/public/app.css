@@ -130,6 +130,9 @@ main{min-width:0;height:100%;overflow:hidden}
 .msg{display:flex;flex-direction:column;gap:var(--sp-1);max-width:88%;min-width:0}
 .msg.user{align-self:flex-end;align-items:flex-end}
 /* 1.62.0: a reply with a table or code takes the whole column, and up to 170px more on each side when the window has room */
+/* 1.325.1: something came while one reads higher up */
+.th-down{position:relative;height:0;z-index:2}
+.th-down .btn{position:absolute;bottom:var(--sp-2);left:50%;transform:translateX(-50%);border-radius:var(--r-pill);border-color:var(--brand);background:var(--brand-soft);box-shadow:var(--shadow-xs);white-space:nowrap}
 .thread{--wide:clamp(0px,(100cqw - 812px)/2,170px)}
 .msg.assistant:has(.bubble .table,.bubble pre){max-width:none;width:calc(100% + 2 * var(--wide));margin-left:calc(-1 * var(--wide))}
 .bubble{padding:var(--sp-3) var(--sp-4);border-radius:var(--r);overflow-wrap:anywhere;min-width:0;max-width:100%}
