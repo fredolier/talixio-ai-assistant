@@ -120,6 +120,28 @@ Vous aviez l'ancien programme, celui du terminal ? Le PC reste relié, il n'y a 
 - **Fenêtre fermée**, Talia reste près de l'heure. Dites « Talia » : la réponse s'affiche dans le coin de l'écran. Un clic droit sur son icône permet de
   couper l'écoute ou de quitter.
 
+### La laisser agir sur le PC
+(1.330.0) Talia peut ouvrir et montrer des choses sur ce PC, à votre demande, depuis le PC ou depuis votre téléphone.
+
+1. Sur le PC, ouvrez ses réglages et activez **Talia peut agir sur ce PC**. C'est éteint tant que vous ne l'avez pas fait.
+2. Laissez Talia ouverte près de l'heure, et la session déverrouillée.
+3. Dites ce que vous voulez :
+   - « Ouvre le devis Morel sur mon PC » : un document de la bibliothèque de votre assistant, ou des dossiers *Documents* et *Bureau* du PC. Si
+     plusieurs conviennent, elle demande lequel.
+   - « Mets le tableau de bord à l'écran », « Ouvre mes tâches sur le PC » : une de vos apps, ou une page de votre assistant, dans votre navigateur.
+   - « Ouvre example.com sur mon PC » : un site web.
+   - « Baisse le son », « Coupe le son du PC », « Verrouille mon PC ».
+
+Vous avez plusieurs PC ? Elle prend celui d'où vous parlez, ou demande lequel. Nommez-le : « sur le PC du bureau ».
+
+**Ce qu'elle ne peut pas faire** : lancer un programme, taper, cliquer, modifier, supprimer ou installer quoi que ce soit, éteindre le PC. Dans vos dossiers, elle n'ouvre
+que des fichiers PDF, Word, Excel, PowerPoint, OpenDocument, texte et image. C'est le PC qui tient cette liste, et il refuse le reste.
+
+**Quand elle demande d'abord** : après avoir lu un mail, une page web ou un document venu de quelqu'un d'autre, ou si votre téléphone est verrouillé.
+
+**Pour tout arrêter** : clic droit sur son icône près de l'heure, décochez *Talia peut agir sur ce PC*. Ses derniers gestes sont dans ses réglages, et
+Windows affiche ce qu'elle a ouvert. Un PC verrouillé ne fait rien, et le déconnecter éteint l'interrupteur.
+
 ### Ses réglages
 - *Ouvrir Talia avec Windows* : elle attend près de l'heure, sans fenêtre.
 - *Me prévenir quand quelque chose m'attend* : une notification, sans dire de quoi il s'agit.

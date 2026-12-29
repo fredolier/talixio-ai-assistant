@@ -28,7 +28,7 @@ final class Gaps
     private const LEARN = 'The user said that the assistant should be able to do it.';
     private const BRANCH = 'improve';
     /** What comes from no one's hand is no want of the person's. */
-    private const UNATTENDED = ['schedule', 'job', 'heartbeat', 'email', 'mission'];
+    public const UNATTENDED = ['schedule', 'job', 'heartbeat', 'email', 'mission'];
 
     public function __construct(private App $app) {}
 

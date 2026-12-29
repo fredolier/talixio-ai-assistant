@@ -1118,7 +1118,7 @@ final class Pii
     public function toolArgs(string $tool, array $args, string $level, bool $local): array|string
     {
         if (!$this->enabled() || $local) return $this->restoreArgs($args, null);
-        $web = in_array($tool, self::WEB_TOOLS, true);
+        $web = in_array($tool, self::WEB_TOOLS, true) || $tool === 'pc_open' && ($args['what'] ?? '') === 'web'; // a file's name stays on the person's PC, an address leaves it
         $blocked = [];
         $keep = $web ? function ($v) use ($level, &$blocked) { if ($this->sends($v, $level)) return false; $blocked[] = self::placeholder($v); return true; } : null;
         $out = $this->restoreArgs($args, $keep);

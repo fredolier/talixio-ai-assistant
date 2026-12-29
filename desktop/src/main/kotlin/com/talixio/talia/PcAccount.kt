@@ -30,11 +30,13 @@ class PcAccount(private val folder: File) : Account {
     override var wake by Choice("wake", true)
     /** A notification when something new waits. */
     var tell by Choice("tell", true)
+    /** The assistant may ask gestures of this PC (Gestures): the person turns it on here, for this assistant. */
+    var acts by Choice(ACTS, false)
     /** The person knows that the closed window leaves Talia near the clock. */
     var toldStays by Choice("told_stays", false)
 
-    override fun pair(address: String, cookie: String) = change { put(ADDRESS, address).put(COOKIE, cookie) }
-    override fun forget() = change { remove(COOKIE) }
+    override fun pair(address: String, cookie: String) = change { if (address != optString(ADDRESS)) remove(ACTS); put(ADDRESS, address).put(COOKIE, cookie) }
+    override fun forget() = change { remove(COOKIE); remove(ACTS) }
 
     private fun text(key: String) = synchronized(this) { kept.optString(key) }
     private fun change(what: JSONObject.() -> Unit) = synchronized(this) { kept.what(); Folder.write(file, kept.toString(2)) }
@@ -74,6 +76,7 @@ class PcAccount(private val folder: File) : Account {
     companion object {
         private const val ADDRESS = "address"
         private const val COOKIE = "cookie"
+        private const val ACTS = "acts"
         private const val WRITTEN = "address.txt"
         // a line of Mozilla's cookies.txt
         private const val HTTP_ONLY = "#HttpOnly_"

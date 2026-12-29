@@ -55,7 +55,7 @@ class InstalledTest {
 
         val report = File(folder, "check.txt")
         assertEquals(0, run(exe.path, "--check", report.path))
-        for (line in listOf("Session: open", "Voice: OK", "Assistant: not connected", "onnxruntime 1.")) assertTrue(line in report.readText(), "$line is not in\n${report.readText()}")
+        for (line in listOf("Session: open", "Voice: OK", "Assistant: not connected", "onnxruntime 1.", "Documents and Desktop: 2 found")) assertTrue(line in report.readText(), "$line is not in\n${report.readText()}")
 
         FakeAssistant().use { a ->
             a.on("/manifest.json", """{"talixio":"assistant"}""")

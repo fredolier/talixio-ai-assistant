@@ -144,6 +144,11 @@ final class Web
                 header('Content-Type: audio/wav'); header('Content-Length: ' . strlen($wav)); header('Cache-Control: no-store'); header('X-Content-Type-Options: nosniff');
                 echo $wav; return;
             }
+            if ($path === '/api/talia/pc/orders' && $method === 'POST') { // 1.330.0: Talia for Windows comes for what is asked of her PC
+                $dev = (string)$_SESSION['dev']; $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+                if (Devices::describe($ua) !== ['Talia', 'Windows'] || !in_array($dev, $this->devices()->ids('Talia', 'Windows'), true)) $this->fail(403, 'Only Talia for Windows takes these orders.');
+                $this->json(['orders' => $this->app->pcOrders()->visit($dev, $ua, (array)($body['results'] ?? []), !empty($body['takes']))]); return;
+            }
             if ($path === '/api/talia/stop' && $method === 'POST') { $this->json($this->app->approvals()->stop('web')); return; } // 1.116.0 (J1-6): the Stop button, the word « stop »
             // 1.224.0 (lot 4 of docs/design/talia/presence.md): « For you », one list on Talia's screen: the requests to approve
             // (as decision cards), the agents' questions, the gestures only you make; the oldest first
@@ -1584,6 +1589,7 @@ final class Web
     {
         $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
         $this->app->locked = !empty($b['locked']);
+        $this->app->device = (string)($_SESSION['dev'] ?? '');
         $this->app->about = is_string($b['about'] ?? null) ? $b['about'] : '';
     }
 

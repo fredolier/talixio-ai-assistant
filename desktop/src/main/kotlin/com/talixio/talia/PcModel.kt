@@ -16,6 +16,9 @@ import com.talixio.talia.core.Todo
 import com.talixio.talia.ui.Words
 import java.awt.datatransfer.Transferable
 import java.io.File
+import java.io.IOException
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,9 +26,11 @@ import kotlinx.coroutines.launch
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.SamplingMode
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Talia on the PC: her turn (Talk), with Windows' microphone and voice, the wake word, and the connection by the browser. */
-class PcModel(override val session: PcAccount, folder: File, voice: Speaker, private val browse: (String) -> Unit, private val ears: Boolean = true, private val closed: () -> Boolean = Lock::on, private val clipboard: () -> Transferable? = Given::clipboard) : Talk(session, voice) {
+class PcModel(override val session: PcAccount, folder: File, voice: Speaker, private val browse: (String) -> Unit, private val ears: Boolean = true, private val closed: () -> Boolean = Lock::on, private val clipboard: () -> Transferable? = Given::clipboard, hands: Hands = WindowsHands) : Talk(session, voice) {
     private val ear = Ear()
     private val word = Wake(File(folder, "wake"), { session.takeIf { it.paired }?.api }) { viewModelScope.launch { called() } }
 
@@ -37,6 +42,13 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     var inFront: () -> Boolean = { false }
     /** Something new waits: said by a notification of Windows. */
     var news: () -> Unit = {}
+    /** The assistant did something on this PC: said by a notification of Windows. */
+    var acted: (String) -> Unit = {}
+    /** The assistant may act on this PC. */
+    var acts by mutableStateOf(session.acts); private set
+    /** Its last gestures here, the latest first: the time and what it was. */
+    var traces by mutableStateOf(emptyList<String>()); private set
+    private val gestures = Gestures({ session.address }, browse, hands)
     /** The wake word is wanted; what becomes of it: [wakeState]. */
     var wake by mutableStateOf(session.wake); private set
     var waitsBrowser by mutableStateOf(false); private set
@@ -52,6 +64,7 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     init {
         listenForWord()
         viewModelScope.launch { around() }
+        viewModelScope.launch { obey() }
         viewModelScope.launch { while (true) { watchLock(); delay(LOCK_LOOK_MS) } }
     }
 
@@ -138,9 +151,9 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     }
     fun giveUp() { connection?.close(); connection = null; waitsBrowser = false }
 
-    override fun joined() { told = null; listenForWord(); refresh() }
+    override fun joined() { told = null; acts = session.acts; listenForWord(); refresh() }
     override fun leave() = giveUp()
-    override fun forgotten() { listenForWord(); told = null; bubble = false }
+    override fun forgotten() { acts = session.acts; traces = emptyList(); listenForWord(); told = null; bubble = false }
 
     // ---- around ----
 
@@ -163,6 +176,41 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
             if (n++ % LOOKS_A_READ == 0) refresh()
             delay(LOOK_MS)
         }
+    }
+
+    // ---- what the assistant asks of this PC ----
+
+    fun letAct(on: Boolean) { session.acts = on; acts = on }
+    private fun mayAct() = session.paired && session.acts && !closed()
+
+    /** Comes to the assistant for its orders while the person lets it; once turned off or locked, it is told so and nothing more is taken. */
+    private suspend fun obey() {
+        var results = JSONArray()
+        var expected = false
+        while (true) {
+            val takes = mayAct()
+            var wait = ORDERS_MS
+            if (session.paired && (takes || expected || results.length() > 0)) try {
+                val told = results
+                val orders = away { session.api.orders(told, takes) }
+                results = JSONArray()
+                expected = takes
+                for (o in orders.take(MOST_ORDERS)) results.put(act(o).told(o.optInt("id")))
+                if (results.length() > 0) wait = 0
+            } catch (e: IOException) { results = JSONArray(); expected = false; wait = LOOK_MS } // an assistant from before 1.330.0, or none
+            delay(wait)
+        }
+    }
+
+    /** Looked at again just before: the PC may have been locked, or the switch turned off, since the order was taken. */
+    private suspend fun act(order: JSONObject): Gestures.Answer {
+        if (!mayAct()) return Gestures.Answer(Gestures.REFUSED)
+        val answer = away { gestures.carry(order) }
+        val done = answer.done ?: return answer
+        val words = text(done.words, done.about)
+        traces = (listOf(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) + "  " + words) + traces).take(TRACES)
+        if (done.words != R.string.did_sound) acted(words)
+        return answer
     }
 
     // ---- « Try » the microphone and the loudspeaker ----
@@ -189,6 +237,9 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
         const val SOUND_PAGE = "ms-settings:sound"
         const val ANSWER_MS = 600_000L
         const val LOOK_MS = 20_000L
+        const val ORDERS_MS = 2_000L
+        const val MOST_ORDERS = 5
+        const val TRACES = 5
         const val LOCK_LOOK_MS = 500L
         const val LOOKS_A_READ = 9 // three minutes
     }

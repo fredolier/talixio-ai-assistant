@@ -19,6 +19,10 @@ final class App
     public bool $driving = false;
     /** Said to a phone behind its lock screen (1.299.0): answered, but nothing is decided or changed. It only ever restricts. */
     public bool $locked = false;
+    /** The device the person speaks from (Devices), '' when not known: « on my PC » is that one, when it is a PC. */
+    public string $device = '';
+    /** Told to the tools' own process: this turn is not the person's (alone()). */
+    public bool $background = false;
     /** What is open on Talia's screen while the person speaks (1.321.0), as « kind:id » of the list of what waits; '' for nothing. It is only read. */
     public string $about = '';
     /** The channel of the conversation being answered: approvals it raises are answered by a bare "yes" there only. */
@@ -271,6 +275,9 @@ final class App
     public function taliaWake(): TaliaWake { return new TaliaWake($this); }
     public function taliaVoice(): TaliaVoice { return new TaliaVoice($this); }
     public function taliaPc(): TaliaPc { return new TaliaPc($this); }
+    /** Does the assistant work by itself in this turn: a job, a routine, or the report of one, that nobody has just asked for? */
+    public function alone(): bool { return $this->background || $this->jobId !== null || $this->routine !== 0 || in_array($this->channel, Gaps::UNATTENDED, true); }
+    public function pcOrders(): PcOrders { return new PcOrders($this->store); }
     public function allAlone(): AllAlone { return new AllAlone($this); } // 1.315.0: every agent told at once to go on alone
     public function missions(): Missions { return new Missions($this); } // 1.279.0: the Projects page
     public function heldNotices(): HeldNotices { return $this->heldNotices ??= new HeldNotices($this); } // 1.289.0: what waits to be grouped, or for the morning

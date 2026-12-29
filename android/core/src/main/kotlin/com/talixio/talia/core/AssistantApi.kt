@@ -138,6 +138,8 @@ class AssistantApi(val address: String, private val cookie: String, private val 
     fun offer(what: String = APP): Offer = json(get(what)).let { Offer(it.optBoolean("available"), it.text("version")) }
     fun wakeModels(): JSONObject = json(get("api/talia/wake"))
     fun wakeModel(name: String): ByteArray = body(get("api/talia/wake/$name"))
+    /** Talia for Windows says what became of the orders she took, and takes the new ones; [takes] is false when she takes none any more. */
+    fun orders(results: JSONArray, takes: Boolean): List<JSONObject> = objects(json(post("api/talia/pc/orders", JSONObject().put("results", results).put("takes", takes))).optJSONArray("orders"))
     /** This device leaves the assistant's list. */
     fun signOut() { json(post("api/logout", JSONObject())) }
 

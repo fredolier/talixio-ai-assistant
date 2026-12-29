@@ -380,6 +380,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   the phone in came with 1.266.0.
 - Done (1.309.0): talia-pc connects through the browser (`#talia/pc/<port>/<state>`, the code goes back to 127.0.0.1), knows the
   address of the assistant that served it, and speaks French.
+- Done (1.330.0): Talia opens and shows on the PC (`PcOrders`, `PcTools`, `desktop/` `Gestures.kt`): a page, a library document, an app, a web site, a file of
+  Documents or the Desktop, the sound, the lock. The PC comes for its orders and holds its own list. Left, each to be decided by the owner: programs to
+  start from a list the person writes, the screen shown on the phone, files moved, an installation, waking the PC. Never a terminal while a PC holds keys
+  to servers. Also left: a try on a real PC, a shortcut that stops it from anywhere, the full screen for a dashboard.
 - Done (1.327.0): dictating to Talia, written as it is said, sent by a touch (`core/Dictation`, `/api/talia/hear?live=1`), on the phone and the PC.
   1.328.0: the words as they are said on the web page and in the fields (`083-hearing.js`). Left: on the web, the whole sound goes again each time,
   up to five minutes of it, not cut in parts as in the app; `/api/transcribe` serves only pages opened before 1.328.0; the phone's own recogniser (Android 13, on the phone only) for the words one by one;
