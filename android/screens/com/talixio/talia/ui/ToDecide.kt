@@ -2,6 +2,7 @@ package com.talixio.talia.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.talixio.talia.R
 import com.talixio.talia.Talk
@@ -68,7 +70,9 @@ private fun Sent(f: Show, m: Talk) {
     when (f.look) {
         Show.Look.PICTURE -> {
             val r by read(f, m::picture)
-            r?.getOrNull()?.let { Image(it, f.name, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) } ?: Say(stringResource(if (r == null) R.string.reading else R.string.show_unread), style = Type.small, color = Ink.quiet)
+            var full by remember(f.file, f.content) { mutableStateOf(false) }
+            r?.getOrNull()?.let { Image(it, stringResource(R.string.full_screen, f.name), Modifier.fillMaxWidth().clickable(role = Role.Button) { full = true }, contentScale = ContentScale.FillWidth) } ?: Say(stringResource(if (r == null) R.string.reading else R.string.show_unread), style = Type.small, color = Ink.quiet)
+            if (full) WholeWindow({ full = false }) { Larger(f, m::picture) { full = false } }
         }
         Show.Look.TEXT -> Details(f.text, m.session.address)
         Show.Look.ELSEWHERE -> Press(stringResource(R.string.open_assistant), Modifier.fillMaxWidth(), Look.SECOND) { web.openUri("${m.session.address}/#file/${f.file}") }

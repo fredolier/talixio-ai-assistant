@@ -15,6 +15,7 @@ function pjVoice(state, text = '') {
   const b = $('#pj-talk'); if (!b) return;
   if (PJ.on && state === 'veille') PJ.talking = false;
   const on = PJ.on && !!PJ.talking;
+  if (on && state === 'ecoute') pjTalkView(); // what is said goes there
   b.dataset.state = on ? state : 'veille'; b.setAttribute('aria-pressed', String(on && state === 'ecoute'));
   b.querySelector('span').textContent = t(PJ_TALK[on ? state : 'veille']);
   const say = $('#pj-hear'); say.hidden = !on; say.dataset.state = state;

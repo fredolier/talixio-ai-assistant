@@ -71,7 +71,7 @@
     <a href="#notifications" data-view="notifications"><span>Notifications</span><b id="notif-count" class="rail-badge" hidden></b></a>
     <a href="#mail" data-view="mail" class="secondary"><span>Mail</span></a>
     <a href="#people" data-view="people" class="secondary"><span>People</span></a>
-    <a href="#agents" data-view="agents"><span>Agents</span><span class="badge rail-badge" id="pilot-rail-badge" hidden></span></a>
+    <a href="#agents" data-view="agents"><span>Agents</span></a>
     <div class="more-wrap">
       <button id="more-btn" class="more" type="button" aria-haspopup="menu" aria-expanded="false"><span>More</span></button>
       <div id="more-sheet" class="space-menu more-menu" role="menu" aria-label="More" hidden>
@@ -136,6 +136,7 @@
         <div class="row wrap"><button id="setup-claude" class="btn btn-primary" type="button">Sign in with Claude</button><a class="btn btn-primary" href="#settings/model" data-eu="yes">Choose the AI</a><a class="btn" href="#settings/brain" data-eu="no">Use an API key</a></div>
       </div>
       <div id="thread" class="thread" aria-live="polite"></div>
+      <div id="th-down" class="th-down" hidden><button type="button" class="btn small">New messages</button></div>
       <div id="approvals" class="approvals" hidden></div>
       <div id="recorder" class="recorder" hidden>
         <span class="rec-dot" aria-hidden="true"></span><b id="rec-time">0:00</b><span id="rec-meter"></span>
@@ -178,9 +179,9 @@
             <div class="ab-title"><h3>Your agents</h3><span class="muted small no-i18n" id="ab-sub"></span></div>
             <div class="ab-tools">
               <button type="button" id="ab-new-btn" class="btn small" aria-expanded="false">New session</button>
-              <button type="button" id="ab-repos-btn" class="btn small" aria-expanded="false" title="Choose the repositories your agent team may open Claude Code sessions on, GitHub and GitLab" hidden>+ Git repository</button>
+              <button type="button" id="ab-repos-btn" class="btn small" aria-expanded="false" title="Choose the repositories your agent team may open Claude Code sessions on, GitHub and GitLab" hidden>Git repositories</button>
               <button type="button" id="ab-signs-btn" class="btn btn-quiet small" aria-expanded="false" title="Connect the Google account Gemini codes with, and renew the Claude one" hidden>AI sign-ins</button>
-              <button type="button" id="ab-goal-btn" class="btn btn-quiet small" aria-expanded="false" title="Give a session an objective: it keeps going until the checks you set pass, then writes its report">Objectives</button>
+              <button type="button" id="ab-goal-btn" class="btn btn-quiet small" aria-expanded="false" title="Give a session an objective: it keeps going until the checks you set pass, then writes its report"><span>Objectives</span></button>
               <button type="button" id="ab-connect" class="btn btn-quiet small" aria-expanded="false">Connect a machine</button>
               <button type="button" id="ab-auto-btn" class="btn btn-quiet small" aria-expanded="false">Autonomy</button>
               <button type="button" id="ab-know-btn" class="btn btn-quiet small" aria-expanded="false" title="What the assistant learned from your agents: a dossier per project, the sessions summarised, and who decided what">What I know</button>

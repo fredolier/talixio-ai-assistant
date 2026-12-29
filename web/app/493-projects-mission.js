@@ -3,7 +3,9 @@
 // ---- one mission ----
 const PJD = { d: null, doc: null, seq: 0 };
 async function pjOpen(id) {
-  const seq = ++PJD.seq;
+  const seq = ++PJD.seq, of = pjOf(id), talk = pjTalks(of) && PJ.view !== 'table';
+  if (talk) pjAgent(of); else pjAgentLeave();
+  if (talk && !PJ.details) { PJD.d = PJD.doc = null; $('#pj-pane').hidden = true; pjWide(); return; }
   if (PJD.d?.id !== id) { PJD.d = null; PJD.doc = null; delete PJ.sig['pj-pane']; const p = $('#pj-pane'); p.hidden = false; p.innerHTML = '<span class="skeleton title"></span><span class="skeleton line"></span><span class="skeleton line"></span>'; pjWide(); }
   try {
     const d = (await api(`api/projects/missions/${encodeURIComponent(id)}`)).mission;
@@ -11,7 +13,7 @@ async function pjOpen(id) {
     const first = PJD.d?.id !== id; PJD.d = d; pjPane(first);
   } catch (e) { if (seq === PJD.seq) { toast(t(e.message)); pjGo(''); } }
 }
-function pjClose() { PJD.seq++; PJ.sel = ''; PJD.d = PJD.doc = null; $('#pj-pane').hidden = true; pjWide(); pjAbout(''); pjPart('pj-groups', ['closed', PJ.list.length], pjGroups); }
+function pjClose() { PJD.seq++; pjAgentLeave(); PJ.sel = ''; PJD.d = PJD.doc = null; $('#pj-pane').hidden = true; pjWide(); pjAbout(''); pjPart('pj-groups', ['closed', PJ.list.length], pjGroups); }
 function pjWide() { $('#view-projects').classList.toggle('with-pane', !$('#pj-pane').hidden); $('#view-projects').classList.toggle('with-doc', !!PJD.doc); }
 const pjRow = (label, value) => `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
 const pjSect = (label, html) => html ? `<section class="pj-sect"><h4>${esc(t(label))}</h4>${html}</section>` : '';
@@ -54,7 +56,7 @@ function pjDraw(box, m) {
       ${m.can.installed ? `<button type="button" class="btn" data-pa="installed">${icon('globe')}${esc(t('Check what is installed'))}</button>` : ''}
       ${m.can.correct || over ? `<button type="button" class="btn" data-pa="correct">${esc(t('Ask for a correction'))}</button>` : ''}
       ${m.state === 'bad' && m.ended ? `<button type="button" class="btn btn-quiet" data-pa="read">${esc(t('Set aside'))}</button>` : ''}
-      ${m.open && !tradeOff().includes('agents') ? `<button type="button" class="btn" data-pa="session">${esc(t('See its conversation'))}</button>` : ''}
+      ${pjTalks(m) && !PJ.agent ? `<button type="button" class="btn" data-pa="session">${esc(t('See its conversation'))}</button>` : ''}
       ${pjOver(m) ? `<button type="button" class="btn btn-quiet" data-pa="${m.aside ? 'back' : 'aside'}">${esc(t(m.aside ? 'Put back in the list' : 'Take off the list'))}</button>` : ''}
       ${m.can.stop ? `<button type="button" class="btn" data-pa="stop">${esc(t('Stop the mission'))}</button>` : ''}
       ${!over && !m.can.correct ? `<button type="button" class="btn btn-quiet" data-pa="talk">${esc(t('Talk about it'))}</button>` : ''}</footer>`;
@@ -65,9 +67,9 @@ function pjDraw(box, m) {
 const pjFor = ts => { const d = Math.max(60, Date.now() / 1000 - ts); return d < 3600 ? t('{n} min', { n: Math.floor(d / 60) }) : d < 86400 ? t('{n} h', { n: Math.floor(d / 3600) }) : pN('1 day', '{n} days', Math.floor(d / 86400)); };
 
 function pjPress(m, a, b) {
-  if (a === 'close') return pjGo('');
+  if (a === 'close') return pjGo(PJ.agent ? m.id : '');
   if (['read', 'continue', 'aside', 'back'].includes(a)) return pjAct(m.id, a, '', b);
-  if (a === 'session') return inboxOpenAgent(m.open);
+  if (a === 'session') { PJ.view = 'point'; pjTabs(); return PJ.details ? pjGo(m.id) : pjOpen(m.id); }
   if (a === 'talk') return pjTalk(m);
   if (a === 'correct') return m.can.correct ? pjForm(b.closest('.pj-acts'), t('What should be corrected?'), t('Send'), 'textarea', '', v => pjAct(m.id, 'correct', v)) : pjTalk(m);
   if (a === 'objective') return pjForm(b.closest('.pj-acts'), t('What must be true for it to be finished? The assistant follows the session until then.'), t('Give the objective'), 'textarea', '', v => pjFollow(m, v));
@@ -90,8 +92,8 @@ async function pjFollow(m, done, check = '') {
 /** The conversation, with the mission named in the message: on a phone the pane gives way to it. */
 function pjTalk(m) {
   const id = m.id;
-  if (pjPhone.matches) { pjGo(''); setTimeout(() => { pjAbout(id); $('#input').focus(); }, 60); return; }
-  PJ.table = false; pjTabs(); pjAbout(id); $('#input').focus();
+  if (pjPhone.matches) { location.hash = pjHome(PJ.room) + '/talk'; setTimeout(() => { pjAbout(id); $('#input').focus(); }, 60); return; }
+  pjTalkView(); pjAbout(id); $('#input').focus();
 }
 /** One field in place of what was pressed; Escape puts it back. */
 function pjForm(at, label, go, tag, value, then, empty = false) {
@@ -118,7 +120,7 @@ function pjDocDraw(box) {
     <article class="pj-pane-body doc no-i18n">${md(d.text)}</article>
     ${['read', 'done'].includes(m.state) ? `<footer class="pj-acts">${m.state === 'read' ? `<button type="button" class="btn btn-primary" data-pd="read">${icon('check')}${esc(t('It is good'))}</button>` : ''}<button type="button" class="btn" data-pd="correct">${esc(t('Ask for a correction'))}</button></footer>` : ''}`;
   const back = () => { PJD.doc = null; delete PJ.sig['pj-pane']; pjPane(true); };
-  box.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => ({ back, close: () => pjGo(''), open: () => openFile(d.id), read: () => pjPress(m, 'read', b), correct: () => pjPress(m, 'correct', b) })[b.dataset.pd]());
+  box.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => ({ back, close: () => pjGo(PJ.agent ? m.id : ''), open: () => openFile(d.id), read: () => pjPress(m, 'read', b), correct: () => pjPress(m, 'correct', b) })[b.dataset.pd]());
 }
 
 // ---- the table ----

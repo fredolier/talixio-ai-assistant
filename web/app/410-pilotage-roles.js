@@ -146,10 +146,12 @@ async function pilotRoles() {
   const { roles, overlaps, archived } = await api('api/roles');
   const archBtn = archived && archived.length
     ? `<button class="btn btn-quiet small" id="prole-arch-btn">${esc(t('Archived'))} (${archived.length})</button>` : '';
+  // only the assistant's own role: nothing to manage yet, so the page says what a role is and folds that one
+  const own = (roles || []).filter(r => !r.protected), bare = !own.length;
   const header = `<div class="prole-toolbar">
       <div class="prole-toolbar-txt">
-        <h3>${esc(t('Roles by specialization'))}</h3>
-        <p class="muted small">${esc(t('A specialization groups roles on a close topic — not necessarily duplicates. The ring shows each role’s accept rate, its size how much it runs. Click a role to see its detail.'))}</p>
+        <h3>${esc(t('Roles of your agents'))}</h3>
+        <p class="muted small">${esc(t('A role is a way of working given once, like "meeting notes": the assistant takes it when the work calls for it.'))}${bare ? '' : ' ' + esc(t('The ring shows how often you accepted its work.'))}</p>
       </div>
       <div class="prole-toolbar-btns"><button class="btn btn-primary small" id="prole-new-btn">+ ${esc(t('New role'))}</button>${archBtn}</div>
     </div>
@@ -169,7 +171,7 @@ async function pilotRoles() {
   const keys = [...groups.keys()].sort((a, b) => a === '' ? 1 : b === '' ? -1 : a.localeCompare(b));
   const maxRuns = Math.max(1, ...roles.map(r => r.runs || 0));
   const scaleOf = n => 0.82 + 0.5 * Math.sqrt((n || 0) / maxRuns);
-  const sections = keys.map(k => {
+  const sections = bare ? `<p class="placeholder">${esc(t('No role yet. Create the first one with « New role ».'))}</p>` : keys.map(k => {
     const list = groups.get(k);
     const count = t(list.length === 1 ? '{n} role' : '{n} roles', { n: list.length });
     return `<div class="pspec-card${k ? '' : ' none'}">
@@ -190,7 +192,8 @@ async function pilotRoles() {
   box.innerHTML = header + banner
     + `<div id="prole-merge" hidden></div><div id="prole-improve" hidden></div>`
     + `<div class="pspec-grid">${sections}</div>`
-    + `<div id="prole-detail" class="prole-detail"></div>`
+    + (bare ? `<details class="prole-built"><summary>${esc(t('The role the assistant keeps for itself'))}${icon('chevron-down')}</summary><div class="pnode-row">${roles.map(r => roleNode(r, 1)).join('')}</div><div id="prole-detail" class="prole-detail"></div></details>`
+      : `<div id="prole-detail" class="prole-detail"></div>`)
     + archivedBlock;
   wireNew();
   const ab = $('#prole-arch-btn');
@@ -241,5 +244,5 @@ async function pilotRoles() {
   });
   box.querySelectorAll('[data-merge-a]').forEach(b => b.onclick = () => roleCompare(b.dataset.mergeA, b.dataset.mergeB));
   // open the previously-selected role if it still exists, else the first one, so the detail card is never empty
-  showDetail(byName.has(pilotRoles._sel) ? pilotRoles._sel : roles[0].name);
+  showDetail(byName.has(pilotRoles._sel) ? pilotRoles._sel : (own[0] || roles[0]).name);
 }

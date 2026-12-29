@@ -19,7 +19,7 @@ The board updates by itself every few seconds while you look at it.
   request. **Quiet**: the ones you have looked at, and those that ended. Each card shows the project (its folder), the
   machine, how long ago it last spoke, and what matters: the command or file a permission is about, the end of its last
   message (where its question usually is), or what it is doing now. On the right, the session you opened, or the tool you
-  opened from the buttons at the top (New session, Connect a machine, Autonomy, What I know; ✕ closes it). On a phone,
+  opened from the top (New session, or a line of Options; ✕ closes it). On a phone,
   the list takes the screen, and what you open covers it with a ‹ to come back.
   Sessions finished for more than an hour are folded under one line (*3 finished sessions*), with the branch left by those of
   your agent team (since 1.274.0).
@@ -180,7 +180,7 @@ The board updates by itself every few seconds while you look at it.
   minutes (the team's rule `ask=N` on the project changes that) and its card then offers **Start a session on this branch**.
   What you write while it works is read at the end of its turn, and **Stop** stops it. This needs the team in
   agent-network 0.61.0 or later, its session image rebuilt, and the board's settings in its `code` pack.
-- **Connect a machine** (button at the top): give the machine a name, tick **Also install the listener** if you want
+- **Connect a machine** (in **Options**, at the top): give the machine a name, tick **Also install the listener** if you want
   to start sessions from here, then **Get the install command** and run the line it shows in a terminal on that machine:
   `curl -fsSL '<this assistant>/api/agents/install?c=…' | sh`. It saves the script as `~/.talixio/agent-hook.sh` (and
   the listener next to it) and adds the board's hooks to `~/.claude/settings.json` for you: your other hooks and settings
@@ -417,6 +417,9 @@ does what it did, with no model in between. When you update:
   close it. Connect each machine with **Connect a machine** instead.
 
 ## Roles
+A role is a way of working given once, which the assistant takes when the work calls for it. While you have none of your own, the page only
+says so, with the assistant's own role folded under it.
+
 The catalogue of the roles your assistant can take, grouped into one card per specialization. Each role is a node whose ring shows
 its acceptance rate and whose size follows how much it runs; **click one** to open its detail: metrics, trend, its
 specialization and the actions *evaluate, publish, improve (A/B), archive*. Roles that look nearly identical are flagged.

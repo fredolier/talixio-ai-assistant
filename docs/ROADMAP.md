@@ -15,6 +15,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
 ## Backlog: not built yet
 
 ### The interface, reviewed page by page (`docs/design/ui-audit.md`)
+- Done (1.325.0): Sessions, Rights and Roles with less on them.
+- Done (1.326.0): Projects, one conversation per agent, with its question, its forms and the count in the menu.
+- To do next, promised: pictures, files and a long pasted text in a message to an agent (the chat has them; the box of an agent takes text only).
 - Done (1.317.0): the agent team's own page, its update in sight; one subject reviewed every two days, with `tests/browser/shots.mjs`.
 - Left: the list at the end of that document, kept there.
 

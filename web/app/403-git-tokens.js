@@ -1,4 +1,4 @@
-// The agent board, « + Git repository » → « Git access »: the git tokens of my agent team, one per forge.
+// The agent board, « Git repositories » → « Git access »: the git tokens of my agent team, one per forge.
 /**
  * 1.277.0 (agent-network 0.77.0): a token is typed in a masked field, sent once with the password, and forgotten by the page.
  * The team tries it at its forge, keeps it, and only says whose it is and until when.

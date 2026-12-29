@@ -4,15 +4,15 @@
 loosen or tighten each one. (1.284.0)
 
 ## Reading a line
-Each rule says what it covers, who set it (*Your choice*, *Set at the start*, *Your organisation*, *Built in*) and how many times it made
-an agent ask you over the last 30 days. **What asks you the most** leads straight to the rules worth changing.
+Each rule says what it covers. Under it, only what is worth knowing: who changed it (*Your choice*, *Your organisation*) and how many times it
+made an agent ask you over the last 30 days. Nothing there: it is as it was at the start. **What asks you the most** leads straight to the rules worth changing.
 
 ## Fewer technical questions
 With an agent team, **Technical points that can be undone** is on at the start: the session is told to do what it recommends and to write it down. Money, access,
 production, a deletion, a mockup to approve or what cannot be undone still comes to you. (1.308.0)
 
 To go further:
-1. Turn on **The assistant answers the agents for you**.
+1. Turn on **The assistant answers the agents for you**. Until then, what it may answer alone is folded under it, because it does not count yet.
 2. Put *Technical details* on *Answer, then tell me*, then *How it is built* if you wish.
 
 For product questions, put *Product questions a confirmed rule covers* on *Without asking*: it answers those alone, by a rule you confirmed, and tells you. (1.300.0)

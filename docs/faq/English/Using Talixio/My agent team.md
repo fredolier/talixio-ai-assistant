@@ -258,7 +258,7 @@ the repositories you open below. One line in the team's `CODE_PROJECTS` opens a 
 the sessions; ask for them again.
 
 ### Which repositories
-Agents, **+ Git repository** (version 0.75.0 of the team): every repository the team's git tokens reach, on GitHub and GitLab.
+Agents, **Options**, **Git repositories** (version 0.75.0 of the team): every repository the team's git tokens reach, on GitHub and GitLab.
 Look for one by its name, then:
 
 - **Open**: sessions may be opened on it. Each works on its own branch, and merging stays yours.
@@ -273,7 +273,7 @@ You can also say it: « add the repository cards », « close cards to sessions 
 - A repository is missing? No token reaches it: give one in **Git access**, below the list.
 
 ### Give the team a git token
-Agents, **+ Git repository**, then **Git access** (version 0.77.0 of the team): GitHub, GitLab, and the forges your team already knows.
+Agents, **Options**, **Git repositories**, then **Git access** (version 0.77.0 of the team): GitHub, GitLab, and the forges your team already knows.
 
 1. **Give a token** or **Replace**, then **Make one**: the link opens the right page of the forge, and says what to tick. Give it a last day.
 2. Paste it, type your Talixio password, **Try it and keep it**. The forge must accept it; otherwise the one before stays.
@@ -286,7 +286,7 @@ Agents, **+ Git repository**, then **Git access** (version 0.77.0 of the team): 
 - A forge of your own is not in the list? Write one of its repositories in the team's `CODE_PROJECTS` first.
 
 ### Connect Google, for Gemini
-Agents, **AI sign-ins** (version 0.90.0 of the team). Your Google plan (AI Pro or Ultra) can code too, through Google's own program.
+Agents, **Options**, **AI sign-ins** (version 0.90.0 of the team). Your Google plan (AI Pro or Ultra) can code too, through Google's own program.
 
 1. **Connect Google**, then your Talixio password. The first time takes a minute or two: Google's program comes to the team's machine.
 2. **Open the page of Google**, sign in, copy the code it shows, paste it and press **Continue**. If a question comes next (which plan), type your answer.

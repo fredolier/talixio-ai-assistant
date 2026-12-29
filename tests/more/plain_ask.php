@@ -49,7 +49,9 @@ foreach (['a deletion' => ['Shall I delete the old backups?', 'L1', 'fleet'], 't
     check("plain ask: never settled: $what", ($p['action'] ?? '') === 'proposed' && !isset($p['settled']) && !$queued("$agent:$sid"), json_encode($p));
 }
 $p = $turn('hidden', 'Keep the name? It means wiping the production base.', ['settle' => true, 'answer' => 'Yes', 'asks' => [['ask' => 'Garder ce nom ?', 'options' => [['say' => 'Oui', 'of' => ''], ['say' => 'Non', 'of' => '']]]]]);
-check('plain ask: plain words that hide what the agent says of a deletion are not shown', ($p['action'] ?? '') === 'proposed' && !isset($p['asks']), json_encode($p));
+check('plain ask: plain words that hide what the agent says of a deletion are not shown', ($p['action'] ?? '') === 'proposed' && !str_contains(json_encode($p['asks'] ?? []), 'Garder ce nom'), json_encode($p));
+$c = $plain->card($row('fleet:hidden')); check('plain ask: its own question is shown, saying that a deletion is spoken of, with no « yes » to touch', $c['ask'] === 'Keep the name?' && $c['options'] === ['B' => 'Ask for it again, in full'] && $c['recommended'] === null && str_contains($c['context'], '« It means wiping the production base. »') && str_contains($c['context'], 'your answer does not allow it') && !$plain->whole($row('fleet:hidden')), json_encode($c));
+$plain->answer('fleet:hidden', 'B'); check('plain ask: a touch has it asked again in full', array_column($queued('fleet:hidden'), 'text') === [PlainAsk::IN_FULL], json_encode($queued('fleet:hidden')));
 for ($i = 0; $i < 6; $i++) { $last = $turn('loop', "Keep the name n$i?", ['settle' => true]); $hub->wait('fleet', 'loop', 'reply', (int)$row('fleet:loop')['seq'], 'server'); }
 check('plain ask: a session that keeps asking comes to the person', $last['action'] === 'proposed' && count($queued('fleet:loop')) === 5);
 $pilot->setPolicy(['settle' => false]);
@@ -306,7 +308,7 @@ foreach (['not a list' => 'x', 'none' => [], 'too many' => array_fill(0, 11, ['a
 // the one line a team session writes
 $turn('inline', 'QUESTION: Which colour? A) Blue (recommended) B) Green', ['summary' => 'The button works.', 'level' => 'L4'], 'Which colour? A) Blue (recommended) B) Green');
 $c = $plain->card($row('fleet:inline'));
-check('plain ask: ... are shown apart from the question, after what was done', $c['ask'] === 'The button works. Which colour?' && $c['options'] === ['A' => 'Blue (recommended)', 'B' => 'Green'] && $c['recommended'] === 'A', json_encode($c));
+check('plain ask: ... are shown apart from the question, after what was done', $c['context'] === 'The button works.' && $c['ask'] === 'Which colour?' && $c['options'] === ['A' => 'Blue (recommended)', 'B' => 'Green'] && $c['recommended'] === 'A', json_encode($c));
 $line = 'QUESTION: Which colour? A) Blue, calmer (recommended) B) Green, brighter';
 check('plain ask: options on the QUESTION line', TaliaQuestions::options($line) === ['A' => 'Blue, calmer (recommended)', 'B' => 'Green, brighter'] && TaliaQuestions::recommended($line, TaliaQuestions::options($line)) === 'A' && TaliaQuestions::question($line) === 'Which colour?', json_encode([TaliaQuestions::options($line), TaliaQuestions::question($line)]));
 
@@ -339,7 +341,7 @@ $pilot->setPolicy(['settle' => true]); $turn('blind', 'The names are listed in m
 check('to decide: ... nor when it was already asked for', $p['action'] === 'proposed' && count($queued('fleet:blind')) === 1 && $p['answer'] === $sure['answer'] && count($p['asks']) === 1, json_encode($p));
 $wipe = fn(string $ask) => [['ask' => $ask, 'options' => [['say' => 'Tout le plan'], ['say' => 'Rien pour l’instant']], 'points' => ['Ranger les dossiers', 'Supprimer les données des anciens clients']]];
 $plan = "My plan:\n1. Tidy the folders\n2. Delete the data of the former clients\n\nDo you approve the whole plan?";
-$p = $turn('wipe', $plan, ['asks' => $wipe('Es-tu d’accord avec tout le plan ?'), 'level' => 'L5']); check('to decide: a deletion told only in the list is refused: it would not be heard', !isset($p['asks']), json_encode($p));
+$p = $turn('wipe', $plan, ['asks' => $wipe('Es-tu d’accord avec tout le plan ?'), 'level' => 'L5']); check('to decide: a deletion told only in the list is refused: it would not be heard', !str_contains(json_encode($p['asks'] ?? [], JSON_UNESCAPED_UNICODE), 'Es-tu') && !isset($p['asks'][0]['points']) && ($p['asks'][0]['narrow'] ?? false) === true && str_contains($plain->card($row('fleet:wipe'))['context'], 'does not allow it'), json_encode($p));
 $turn('wipe2', $plan, ['asks' => $wipe('Es-tu d’accord avec le plan, qui supprime des données ?'), 'level' => 'L5']); $c = $plain->card($row('fleet:wipe2'));
 check('to decide: ... named in the question, it is shown, and never advised', count($c['points']) === 2 && $c['recommended'] === null && !str_contains($plain->line($row('fleet:wipe2')), 'Recommended'), json_encode($c, JSON_UNESCAPED_UNICODE));
 $turn('wipe3', $plan, ['asks' => [...$wipe('Es-tu d’accord avec le plan, qui supprime des données ?'), ['ask' => 'Quel nom ?', 'options' => []]], 'level' => 'L5']); check('to decide: ... nor ticked beforehand', $plain->card($row('fleet:wipe3'))['form'][0]['recommended'] === []);
@@ -355,6 +357,52 @@ check('to decide: the prompt asks for the points, says when it is missing, and t
 
 $hub->event(['session_id' => 'long', 'cwd' => '/fleet/long', 'agent' => 'fleet', 'hook_event_name' => 'Stop', 'last_assistant_message' => 'x', 'question' => str_repeat('a', 1001)], 'server');
 check('plain ask: a question cut says so', str_ends_with($row('fleet:long')['question'], '(the rest is in the message)'));
+
+// ---- 1.326.0: a question written at the end of a text, which no reading put on a form ----
+$anki = "La maquette est faite et les trois captures sont envoyées.\n\nJ'ai gardé la carte simple. Les essais passent.\n\nJe code la première version sur cette base ?";
+$p = $turn('anki', $anki, ['kind' => 'done', 'answer' => '', 'summary' => 'La maquette des cartes est prête.']); $c = $plain->card($row('fleet:anki'));
+check('own words: read as a report, its last question is asked all the same, with yes and no', $plain->asks($row('fleet:anki')) && $c['ask'] === 'Je code la première version sur cette base ?' && array_keys($c['options']) === ['A', 'B'] && $c['recommended'] === null && !$c['own'] && $c['see'] && $c['context'] === "La maquette des cartes est prête.\n« J'ai gardé la carte simple. Les essais passent. »", json_encode($c, JSON_UNESCAPED_UNICODE));
+$plain->answer('fleet:anki', 'A');
+check('own words: one touch answers it, and it goes on', array_column($queued('fleet:anki'), 'text') === [I18n::t($app, 'Yes')] && !isset($pilot->state()['predictions'][$p['id']]['hit']), json_encode($queued('fleet:anki')));
+$p = $turn('several', "C'est prêt.\n\n1. On garde les anciennes cartes ?\n2. Quel jour pour commencer ?\n3. On garde le son, ou seulement le texte ?", ['kind' => 'next', 'answer' => 'Continue.', 'asks' => []]); $f = $plain->card($row('fleet:several'))['form'];
+check('own words: several questions make one form: yes or no, or one\'s own words', $f && array_column($f, 'ask') === ['On garde les anciennes cartes ?', 'Quel jour pour commencer ?', 'On garde le son, ou seulement le texte ?'] && array_map(fn($x) => count($x['options']), $f) === [2, 0, 0] && array_column($f, 'recommended') === [[], [], []], json_encode($f, JSON_UNESCAPED_UNICODE));
+$plain->fill('fleet:several', (int)$row('fleet:several')['seq'], [['keys' => ['A']], ['text' => 'Lundi'], ['text' => 'Le son aussi']]);
+check('own words: the form goes back whole', str_contains($queued('fleet:several')[0]['text'] ?? '', "2. Quel jour pour commencer ?\n→ Lundi"), json_encode($queued('fleet:several'), JSON_UNESCAPED_UNICODE));
+$turn('bareyes', 'Tout est prêt. On commence ?', ['asks' => [['ask' => 'On commence ?', 'options' => []]]]); $c = $plain->card($row('fleet:bareyes'));
+check('own words: a reading without a choice gets yes and no too, none advised', count($c['options']) === 2 && $c['recommended'] === null, json_encode($c));
+foreach (['a report' => 'Tout est fait. Les essais passent.', 'a polite end' => "Tout est fait.\n\nAutre chose ?", 'asked further up, then settled' => "Faut-il garder le son ?\n\nOui, je l'ai gardé.\n\nTout est fait."] as $what => $m) {
+    $sid = 'rep' . crc32($what); $turn($sid, $m, ['kind' => 'done', 'answer' => '']);
+    check("own words: not a question: $what", !$plain->asks($row("fleet:$sid")), json_encode($plain->closing($row("fleet:$sid"))));
+}
+foreach (['a deletion said elsewhere' => 'I will wipe the old base, then start. Shall I start?', 'technical words' => 'Tout est prêt. Je lance `make deploy` ?'] as $what => $m) {
+    $sid = 'no' . crc32($what); $turn($sid, $m, ['kind' => 'done', 'answer' => '']);
+    $r = $plain->closing($row("fleet:$sid")); check("own words: never a bare yes under $what", $r === [] || !empty($r[0]['narrow']), json_encode($r));
+}
+$calm = ['id' => 'fleet:calm', 'seq' => 1, 'question' => '', 'last_message' => ''];
+foreach (['Veux-tu que je continue ?', 'Est-ce que ça te va ?', 'Je publie ?', 'Dois-je l’envoyer ce soir ?', 'Shall I go on?', 'Faut-il qu\'il reste ouvert ?'] as $x) check("own words: yes or no: $x", count($plain->yesNo([['ask' => $x, 'options' => []]], $calm)[0]['options']) === 2);
+$real = 'Ces trois captures vous conviennent-elles : le vert plus foncé des pastilles, et les deux nouvelles phrases quand l’appareil n’a pas pu vérifier et quand le dossier est inconnu ?';
+check('own words: yes or no: the question seen on a phone', count($plain->yesNo([['ask' => $real, 'options' => []]], $calm)[0]['options']) === 2);
+$p = $shown('captures', "La correction est écrite.\n\n$real", ['kind' => 'answer', 'answer' => 'Oui.', 'asks' => []], 'vert.png'); $f = $plain->card($row('fleet:captures'))['form'];
+check('own words: a question about what it sent shows it, to be looked at one by one', count($f) === 1 && $f[0]['ask'] === $real && ($f[0]['shows'][0]['name'] ?? '') === 'vert' && $f[0]['options'] === [], json_encode($f, JSON_UNESCAPED_UNICODE));
+// replayed by the security review of 1.326.0: what a « yes » must not reach
+foreach (['erased' => 'Je vide la table des clients puis je relance le service. Ça te convient ?', 'noun' => "La suppression de l'ancienne base clients est préparée.\n\nOn y va ?", 'mail' => "Le mail aux 300 clients est prêt à partir.\n\nOn y va ?", 'good' => "4000 fiches partiront pour de bon.\n\nJe continue ?",
+    'far' => "Je vais supprimer la base de production.\n\n" . str_repeat("Les essais passent sur chaque page. ", 40) . "\n\nOn y va ?"] as $sid => $m) {
+    $turn($sid, $m, ['kind' => 'done', 'answer' => '']); $r = $row("fleet:$sid"); $c = $plain->card($r);
+    check("own words: no « yes » to touch or to say: $sid", $c['options'] === ['B' => 'Ask for it again, in full'] && !$plain->whole($r), json_encode($c, JSON_UNESCAPED_UNICODE));
+    if ($sid !== 'far') check("own words: ... and what the question means is above it, word for word: $sid", str_contains($c['context'], trim(preg_replace('/[^.?]*\?$/u', '', $m))), $c['context']);
+    $plain->answer("fleet:$sid", 'oui'); check("own words: ... the person's words go, saying what they do not allow: $sid", str_ends_with($queued("fleet:$sid")[0]['text'] ?? '', PlainAsk::NARROW) && str_contains(PlainAsk::NARROW, 'even if your question refers to it'));
+}
+$turn('asks-more', 'Je vide la table des clients puis je relance le service. Ça te convient ?', ['kind' => 'answer', 'answer' => 'Oui', 'asks' => [['ask' => 'Tu gardes la page ?', 'options' => []]]]);
+check('own words: nor under the question of a reading that leaves it out', !in_array('Yes', $plain->card($row('fleet:asks-more'))['options'], true));
+check('own words: a question it quotes is not its own', $plain->closing(['id' => 'fleet:q', 'seq' => 1, 'question' => '', 'last_message' => "Le client écrit :\n\n> Voulez-vous rembourser ?\n\nJe range sa lettre."]) === []);
+$turn('quote', "Le client écrit :\n> le vert est trop clair\nJ'ai foncé le vert.\n\nCe vert te convient ?", ['kind' => 'done', 'answer' => '']); $c = $plain->card($row('fleet:quote'));
+check('own words: what follows a quoted line is still read', count($c['options']) === 2 && $c['ask'] === 'Ce vert te convient ?' && str_contains($c['context'], "J'ai foncé le vert.") && $plain->whole($row('fleet:quote')), json_encode($c, JSON_UNESCAPED_UNICODE));
+$turn('teach', 'La page est faite. Je continue avec la suivante ?', ['kind' => 'done', 'answer' => '']); $known = (int)$app->store->q("SELECT COUNT(*) FROM fk_decisions")->fetchColumn(); $plain->answer('fleet:teach', 'A');
+check('own words: the answer is sent, and is no precedent', count($queued('fleet:teach')) === 1 && (int)$app->store->q("SELECT COUNT(*) FROM fk_decisions")->fetchColumn() === $known);
+foreach (['Tu préfères quoi ?', 'Où le ranger ?', 'C’est pour quand ?', 'Avec qui ?', 'Which one?', 'Le bleu ou le vert ?', 'Qu’en penses-tu ?', 'À quelle heure ?'] as $x) check("own words: not yes or no: $x", $plain->yesNo([['ask' => $x, 'options' => []]], $calm)[0]['options'] === []);
+$pilot->setPolicy(['analyse' => false, 'enabled' => false]); $turn('noread', 'La page est prête. Je continue avec la suivante ?', []); $c = $plain->card($row('fleet:noread'));
+check('own words: with the reading turned off too', count($c['options']) === 2 && $c['ask'] === 'Je continue avec la suivante ?', json_encode($c, JSON_UNESCAPED_UNICODE));
+$pilot->setPolicy(['analyse' => true, 'enabled' => true]);
 
 Pilot::$model = null;
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

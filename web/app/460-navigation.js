@@ -4,7 +4,7 @@ const VIEWS = { chat: null, notifications: loadNotifications, board: loadBoard, 
 function route() {
   const fm = location.hash.match(/^#file\/(\d+)(?:\/p(\d+))?$/); // a document link from a mail
   if (fm) { openCited(+fm[1], +fm[2] || 0); return; }
-  if (/^#chat\/_projects\b/.test(location.hash)) history.replaceState(null, '', '#projects'); // a notice's address
+  if (/^#chat\/_projects\b/.test(location.hash)) history.replaceState(null, '', '#projects/talk'); // a notice's address
   if (location.hash === '#inbox/team') history.replaceState(null, '', '#agents/team'); // its address before 1.317.0: notices
   if (/^#pilotage\b/.test(location.hash)) history.replaceState(null, '', '#agents'); // its address before 1.287.0: notices, bookmarks
   const h = location.hash.slice(1) === 'channels' ? 'settings' : location.hash.slice(1).split('/')[0];
@@ -30,7 +30,7 @@ function route() {
     const slug = (location.hash.match(/^#chat\/([\w-]+)/) || [])[1];
     const sp = slug && state.spaces.find(x => x.slug === slug);
     if (sp && sp.id !== state.space) switchSpace(sp.id, { keepHash: true });
-    setTimeout(() => { $('#thread').scrollTop = $('#thread').scrollHeight; }, 0);
+    setTimeout(() => thFollow(true), 0);
   }
 }
 
@@ -220,6 +220,7 @@ async function refreshStatus(known) { // known: the answer the start already has
     st.title = s.worker_online ? 'Background worker is running: schedules and chat apps work.' : 'Background worker is not running: schedules and Telegram are paused. Check: systemctl status talixio-worker';
     for (const el of [$('#app-version'), $('#more-version')]) { el.textContent = 'Talixio ' + s.version; el.title = s.version_label; }
     if (s.notifications_unread !== state.notifUnread) { state.notifUnread = s.notifications_unread; setBadge(); if (!$('#view-notifications').hidden) loadNotifications(); }
+    if (typeof s.missions_wait === 'number') pjBadge(s.missions_wait);
     if (typeof s.agents_need === 'number' && s.agents_need !== state.agentsNeed) { state.agentsNeed = s.agents_need; setFleetBadge(); }
     $('#setup-model').hidden = !s.model_problem;
     $('#setup-model').querySelectorAll('[data-eu]').forEach(e => { e.hidden = (e.dataset.eu === 'yes') !== s.eu_model; });
@@ -273,6 +274,7 @@ function shellNext() {
   rail.insertBefore(nav, more);
   for (const a of nav.querySelectorAll('a[data-view]')) a.insertAdjacentHTML('afterbegin', icon(NAV_ICONS[a.dataset.view]));
   $('#more-btn').insertAdjacentHTML('afterbegin', icon('layout-grid'));
+  for (const el of [nav.querySelector('a[data-view=projects]'), $('#more-btn'), $('#more-sheet a[data-view=projects]')]) el.insertAdjacentHTML('beforeend', '<b class="rail-badge pj-wait-n" hidden></b>');
   const ag = Object.assign(make('agents', 'Agents'), { className: 'only-mobile' }); ag.dataset.view = 'agents'; ag.textContent = t('Agents');
   $('#more-sheet a[data-view=activity]').after(ag);
   const narrow = matchMedia('(max-width:1279px)'), fit = () => applyRail(narrow.matches || railCollapsed());

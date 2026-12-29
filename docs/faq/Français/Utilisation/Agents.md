@@ -19,8 +19,8 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   occupée par votre demande. **Au calme** : celles que vous avez regardées, et celles qui sont terminées. Chaque carte
   montre le projet (son dossier), la machine, depuis quand elle n'a rien dit, et l'essentiel : la commande ou le fichier
   d'une demande d'autorisation, la fin de son dernier message (là où se trouve d'habitude sa question), ou ce qu'elle fait
-  en ce moment. À droite, la session ouverte, ou l'outil ouvert par les boutons du haut (Nouvelle session, Connecter une
-  machine, Autonomie, Ce que je sais ; ✕ le ferme). Sur téléphone, la liste prend l'écran, et ce que vous ouvrez la
+  en ce moment. À droite, la session ouverte, ou l'outil ouvert depuis le haut (Nouvelle session, ou une
+  ligne d'Options ; ✕ le ferme). Sur téléphone, la liste prend l'écran, et ce que vous ouvrez la
   recouvre, avec ‹ pour revenir.
   Les sessions terminées depuis plus d'une heure sont repliées sous une ligne (*3 sessions terminées*), avec la branche
   laissée par celles de votre flotte d'agents (depuis la 1.274.0).
@@ -196,7 +196,7 @@ heures affichées sont les vraies. Le tableau se met à jour tout seul toutes le
   équipe, change ce délai) et sa carte propose alors **Lancer une session sur cette branche**. Ce que vous écrivez pendant
   qu'elle travaille est lu à la fin de son tour, et **Arrêter** l'arrête. Il faut la flotte en version 0.61.0 (agent-network)
   ou plus, l'image de ses sessions reconstruite, et les réglages du tableau dans son paquet `code`.
-- **Connecter une machine** (bouton en haut) : donnez un nom à la machine, cochez **Installer aussi l'écouteur** si
+- **Connecter une machine** (dans **Options**, en haut) : donnez un nom à la machine, cochez **Installer aussi l'écouteur** si
   vous voulez lancer des sessions d'ici, puis **Obtenir la commande d'installation** et lancez la ligne affichée dans un
   terminal sur cette machine : `curl -fsSL '<cet assistant>/api/agents/install?c=…' | sh`. Elle enregistre le script sous
   `~/.talixio/agent-hook.sh` (et l'écouteur à côté) et ajoute pour vous les hooks du tableau à `~/.claude/settings.json` :
@@ -452,6 +452,9 @@ ci-dessus fait ce qu'il faisait, sans modèle entre les deux. À la mise à jour
   par jour tant que vous ne l'avez pas fermée. Connectez plutôt chaque machine avec **Connecter une machine**.
 
 ## Rôles
+Un rôle est une façon de travailler donnée une fois, que l'assistant prend quand le travail le demande. Tant que vous n'en avez aucun à vous, la page
+le dit simplement, avec le rôle propre à l'assistant replié dessous.
+
 Le catalogue des rôles que votre assistant peut endosser, groupés en une carte par spécialisation. Chaque rôle est un nœud dont
 l'anneau montre le taux d'acceptation et dont la taille suit l'activité ; **cliquez-en un** pour ouvrir son détail : mesures,
 tendance, spécialisation et actions *évaluer, publier, améliorer (A/B), archiver*. Les rôles quasi identiques sont signalés.

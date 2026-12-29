@@ -4,11 +4,13 @@
 // The list comes from the server (src/Coding/AgentRules.php), which applies each change where the rule lives: nothing is decided
 // here. The same list is given to the assistant (agents_rules), so a rule has one name on the page and in the conversation.
 // The repositories come apart (AR.merge): the agent team asks each forge before it answers.
-const AR = { d: null, merge: null };
+const AR = { d: null, merge: null, later: false };
 const AR_OWN = ['habits', 'words', 'automations', 'merge']; // their names are the person's own words, or commands: shown as they are
 const AR_TOP = 3;
 const arName = r => AR_OWN.includes(r.group) ? r.name : t(r.name);
-const arAsked = n => n === null ? '' : n ? pN('asked once', 'asked {n} times', n) : t('never asked');
+const arAsked = n => n ? pN('asked once', 'asked {n} times', n) : '';
+const AR_UNTOUCHED = ['Set at the start', 'Built in']; // nobody changed it: not worth a line under each rule
+const arAlone = r => r.id === 'by_rule' || r.id.startsWith('level.'); // what it may answer alone: counts once it answers for you
 
 async function loadRules() {
   agMark('rules');
@@ -43,14 +45,22 @@ function arControl(r) {
   if (options.length === 2) return `<div class="seg" role="group" aria-label="${label}">${options.map(([v, l]) => `<button type="button" data-set="${esc(v)}" aria-pressed="${v === r.value}">${esc(t(l))}</button>`).join('')}</div>`;
   return `<select aria-label="${label}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === r.value ? ' selected' : ''}>${esc(t(l))}</option>`).join('')}</select>`;
 }
+const arNote = r => { const bits = [r.detail && `<span class="no-i18n">${esc(r.detail)}</span>`, AR_UNTOUCHED.includes(r.from) ? '' : esc(t(r.from)), r.asked ? `<span class="ar-asked">${esc(arAsked(r.asked))}</span>` : ''].filter(Boolean); return bits.length ? `<small>${bits.join(' · ')}</small>` : ''; };
 const arRow = r => `<li class="ar-row" data-rule="${esc(r.id)}"><div class="ar-t"><b class="${AR_OWN.includes(r.group) ? 'no-i18n' : ''}${r.group === 'habits' ? ' ar-code' : ''}">${esc(arName(r))}</b>${r.about ? `<span>${esc(t(r.about))}</span>` : ''}
-  <small>${[r.detail && `<span class="no-i18n">${esc(r.detail)}</span>`, esc(t(r.from)), r.asked === null ? '' : `<span class="${r.asked ? 'ar-asked' : ''}">${esc(arAsked(r.asked))}</span>`].filter(Boolean).join(' · ')}</small></div>${arControl(r)}</li>`;
+  ${arNote(r)}</div>${arControl(r)}</li>`;
+/** The choices that serve only once the assistant answers for the person: a line that opens until then, the plain list after. */
+function arRows(here) {
+  const alone = here.filter(arAlone), rest = here.filter(r => !arAlone(r)), on = here.find(r => r.id === 'answers')?.value === 'allow';
+  if (on || !alone.length) return `<ul class="ar-rows">${here.map(arRow).join('')}</ul>`;
+  return `<ul class="ar-rows">${rest.map(arRow).join('')}</ul>
+    <details class="ar-later"${AR.later ? ' open' : ''}><summary><span><b>${esc(t('What it may answer alone'))}</b><span>${esc(t('{n} choices, which count once it answers for you.', { n: alone.length }))}</span></span>${icon('chevron-down')}</summary><ul>${alone.map(arRow).join('')}</ul></details>`;
+}
 function arDraw() {
   const { groups, days, log } = AR.d, rules = [...AR.d.rules, ...(AR.merge?.rules || [])];
   $('#ar-list').innerHTML = groups.map(g => {
     const here = rules.filter(r => r.group === g.id);
     const merge = g.id === 'merge' && AR.d.team, last = merge && AR.merge?.last?.length;
-    return here.length || merge ? `<section aria-labelledby="ar-g-${g.id}"><h3 id="ar-g-${g.id}">${esc(t(g.name))}</h3><p>${esc(t(g.about))}</p>${merge ? arMerge() : ''}${here.length ? `<ul class="ar-rows">${here.map(arRow).join('')}</ul>` : ''}${last ? `<p class="ar-merged-t">${esc(t('Last merges'))}</p><ul class="ar-merged">${AR.merge.last.map(arMerged).join('')}</ul>` : ''}</section>` : '';
+    return here.length || merge ? `<section aria-labelledby="ar-g-${g.id}"><h3 id="ar-g-${g.id}">${esc(t(g.name))}</h3><p>${esc(t(g.about))}</p>${merge ? arMerge() : ''}${here.length ? arRows(here) : ''}${last ? `<p class="ar-merged-t">${esc(t('Last merges'))}</p><ul class="ar-merged">${AR.merge.last.map(arMerged).join('')}</ul>` : ''}</section>` : '';
   }).join('');
   const top = rules.filter(r => r.asked && Object.keys(r.options).length && r.id !== 'commands').sort((a, b) => b.asked - a.asked).slice(0, AR_TOP);
   $('#ar-top').innerHTML = `<h3>${esc(t('What asks you the most'))}</h3><p>${esc(t('Over the last {n} days.', { n: days }))}</p>${top.length
@@ -90,10 +100,11 @@ function agentRulesNext() {
   VIEWS.rules = loadRules;
   $('#ar-talk').onclick = () => arTalk().catch(e => toast(e.message));
   $('#ar-list').onclick = e => { const b = e.target.closest('[data-set]'); if (b) arSet(b.closest('.ar-row'), b.dataset.set); };
+  $('#ar-list').addEventListener('toggle', e => { if (e.target.matches('.ar-later')) AR.later = e.target.open; }, true);
   $('#ar-list').onchange = e => { if (e.target.matches('select')) arSet(e.target.closest('.ar-row'), e.target.value); };
   $('#ar-top').onclick = e => {
     const id = e.target.closest('[data-to]')?.dataset.to, row = id && [...document.querySelectorAll('.ar-row')].find(x => x.dataset.rule === id);
-    if (row) { row.scrollIntoView({ block: 'center' }); row.querySelector('button, select')?.focus({ preventScroll: true }); }
+    if (row) { row.closest('details')?.setAttribute('open', ''); row.scrollIntoView({ block: 'center' }); row.querySelector('button, select')?.focus({ preventScroll: true }); }
   };
 }
 agentRulesNext();

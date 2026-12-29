@@ -32,14 +32,14 @@ function askShowsWire(set, shows) {
     choose(i, v); if (v === 'change') { const ta = ones[i].querySelector('textarea'); ta.focus(); ta.scrollIntoView({ block: 'center' }); }
   }));
 }
-/** The pictures full screen, one after the other: scrolled with a finger, made larger with the buttons or two quick touches. */
+/** The pictures full screen, one after the other: scrolled with a finger, made larger with the buttons or two quick touches. Without mark, they are only looked at. */
 function askFull(shows, at, mark) {
   const pics = shows.map((f, i) => ({ ...f, i })).filter(f => f.look === 'image'); let n = pics.findIndex(f => f.i === at), z = 0;
   const d = document.createElement('dialog'); d.className = 'ask-full'; d.setAttribute('aria-labelledby', 'ask-full-h');
   const btn = (a, ic, label) => `<button type="button" class="btn btn-quiet icon" data-f="${a}" aria-label="${esc(label)}">${icon(ic)}</button>`;
   d.innerHTML = `<header><b id="ask-full-h" class="no-i18n"></b><span class="muted small no-i18n" data-f="n"></span>${btn('out', 'zoom-out', t('Smaller'))}${btn('in', 'zoom-in', t('Larger'))}${btn('close', 'x', t('Close'))}</header>
     <div class="ask-full-pic" tabindex="0"><img alt=""></div>
-    <footer>${btn('prev', 'chevron-left', t('Previous'))}<button type="button" class="btn" data-f="change">${esc(t('To change'))}</button><button type="button" class="btn btn-primary" data-f="ok">${esc(t('It suits me'))}</button>${btn('next', 'chevron-right', t('Next'))}</footer>`;
+    <footer>${btn('prev', 'chevron-left', t('Previous'))}${mark ? `<button type="button" class="btn" data-f="change">${esc(t('To change'))}</button><button type="button" class="btn btn-primary" data-f="ok">${esc(t('It suits me'))}</button>` : '<span></span>'}${btn('next', 'chevron-right', t('Next'))}</footer>`;
   const el = a => d.querySelector(`[data-f=${a}]`), img = d.querySelector('img'), box = d.querySelector('.ask-full-pic');
   const size = to => {
     const x = (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, y = (box.scrollTop + box.clientHeight / 2) / box.scrollHeight;
@@ -57,5 +57,11 @@ function askFull(shows, at, mark) {
     ok: () => { mark(pics[n].i, 'ok'); if (n < pics.length - 1) show(n + 1); else d.close(); }, change: () => { const i = pics[n].i; d.close(); mark(i, 'change'); } };
   d.onclick = e => { const a = e.target.closest('button[data-f]')?.dataset.f; if (a) does[a](); };
   d.onclose = () => d.remove();
+  if (!mark && pics.length < 2) d.querySelector('footer').hidden = true;
   document.body.append(d); d.showModal(); show(n);
 }
+/** A picture an agent sent, touched in its conversation (.ab-shot): seen over the page, never instead of it. */
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.ab-shot'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); askFull([{ file: a.dataset.file, name: a.dataset.name, v: a.dataset.v, look: 'image' }], 0);
+});

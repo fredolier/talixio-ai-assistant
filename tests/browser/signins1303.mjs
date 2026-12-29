@@ -1,5 +1,5 @@
-// 1.303.0: Agents → « AI sign-ins »: a Google account connected with the password, the maker's page and its code; Claude renewed.
-import { idle } from './flows.mjs';
+// 1.303.0: Agents → Options → « AI sign-ins »: a Google account connected with the password, the maker's page and its code; Claude renewed.
+import { abSet, idle } from './flows.mjs';
 
 export default async ({ page, check }) => {
   const json = (r, body, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -21,7 +21,7 @@ export default async ({ page, check }) => {
   try {
     await page.evaluate(() => { location.hash = '#agents'; }); await idle(page);
     await page.evaluate(() => abTeam(true));
-    await page.click('#ab-signs-btn'); await rows.first().waitFor();
+    await abSet(page); await page.click('#ab-signs-btn'); await rows.first().waitFor();
     const said = await rows.allTextContents();
     check('sign-ins: Google to connect, Claude to renew and never to remove from here', said.length === 2 && said[0].includes('Connect Google') && said[1].includes('Renew') && await page.locator('[data-si=forget]').count() === 0, said.join('|'));
     await rows.nth(0).locator('[data-si=begin]').click();

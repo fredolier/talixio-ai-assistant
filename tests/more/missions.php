@@ -146,6 +146,15 @@ $section = (new ReflectionMethod(Talixio\Agent::class, 'spaceSection'))->invoke(
 check('projects: the assistant is told how to steer there', $section === MissionTools::PROMPT);
 $app->space = 0;
 
+// 1.326.0: the red count beside Projects is what the list marks as waiting; once answered, a session no longer waits, read or not yet
+$waits = fn() => array_column(array_filter($app->missions()->all(), fn($m) => $m['state'] === 'wait' && !$m['aside']), 'id'); $first = $waits();
+$status = (new ReflectionMethod(Talixio\Web::class, 'status'))->invoke(new Talixio\Web($app));
+check('projects: the count in the menu is what waits in the list', count($first) > 1 && $app->missions()->waiting() === count($first) && $status['missions_wait'] === count($first), json_encode([$first, $status['missions_wait'] ?? null]));
+$session('claude-code:count', 'waiting', "Which one?\nA) small\nB) large"); check('projects: one more question, one more', $app->missions()->waiting() === count($first) + 1);
+$app->agentHub()->command('claude-code:count', 'reply', 'A');
+check('projects: answered, it works: it is no longer counted, even before the session read it', $app->missions()->waiting() === count($first) && $by('session-claude-code:count')['state'] === 'work', json_encode($by('session-claude-code:count')));
+$t = microtime(true); $app->missions()->waiting(); check('projects: the count is cheap enough for every look at the status', microtime(true) - $t < 0.1);
+
 // ---- features out of sight, and a profession ----
 putenv('TALIXIO_FEATURES_OFF=pilotage,team'); $plain = App::fromEnv();
 check('missions: without Pilotage nor the team, only the assistant\'s own work shows', array_values(array_unique(array_column($plain->missions()->all(), 'kind'))) === ['job']);

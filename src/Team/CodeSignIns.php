@@ -70,7 +70,7 @@ final class CodeSignIns
     private function signed(array $row): void
     {
         if ($row['tool'] === 'gemini') $this->app->store->set(self::GIVEN, '0');
-        $this->tell($this->t('Sign-in of my agent team changed'), $this->t('Its sessions now run on the {maker} account {who}. If it was not you, disconnect it: Agents, « AI sign-ins ».', ['maker' => self::NAMES[$row['tool']], 'who' => $row['who'] ?: '?']));
+        $this->tell($this->t('Sign-in of my agent team changed'), $this->t('Its sessions now run on the {maker} account {who}. If it was not you, disconnect it: Agents, Options, « AI sign-ins ».', ['maker' => self::NAMES[$row['tool']], 'who' => $row['who'] ?: '?']));
     }
 
     private function tool(string $tool): string

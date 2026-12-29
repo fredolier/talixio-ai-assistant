@@ -194,9 +194,9 @@ Depuis la 1.287.0, **Agents** remplace *Pilotage* (voir *Agents*).
 
 - **Une seule barre :** le titre et les pages côte à côte : **Sessions**, **Ma flotte**, **Droits**, **Rôles**. La page affichée est
   soulignée.
-- **Sessions :** la barre d'outils garde **Nouvelle session**, **Objectifs** et **Connecter une machine** ;
-  **Autonomie**, **Ce que je sais**, **Me notifier** et **Autorisations** se trouvent dans le menu de réglages,
-  derrière le bouton à curseurs à droite (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche
+- **Sessions :** la barre d'outils garde **Nouvelle session**. Le reste est dans **Options**, à côté : **Connecter une machine**,
+  **Dépôts Git**, **Connexions IA**, **Objectifs**, **Ce que je sais**, **Autonomie**, **Me notifier** et **Autorisations**
+  (**Échap** ou un clic ailleurs le ferme). Les sessions sont listées à gauche
   (vous attendent, au travail, calmes), et celle que vous ouvrez s'affiche à côté de la liste ;
   sur un téléphone elle couvre l'écran, et la flèche vous ramène à la liste.
 - **Rôles :** les spécialités sont des cartes, deux par deux ; le rôle choisi est mis en évidence et son détail

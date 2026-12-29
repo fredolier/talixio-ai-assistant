@@ -58,7 +58,7 @@ function renderMessage(m) {
   const trace = tr ? `<button type="button" class="trace-btn" aria-expanded="false" title="What left the server for this answer">${traceLine(tr)}</button>` : '';
   // D13: the assistant's mark beside its answer (left of the reading column from 1024 px; app.css)
   const mark = m.role === 'assistant' ? '<svg class="logo msg-logo" aria-hidden="true"><use href="#logo-mark"/></svg>' : '';
-  el.innerHTML = `${mark}${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>` : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
+  el.innerHTML = `${mark}${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? (m.channel === 'mission' ? `<details class="msg-news"><summary>${esc(t('News of your agents'))}</summary><div class="bubble">${md(body)}</div></details>` : `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>`) : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
   piiMarkNodes(el.querySelector('.bubble'), m.pii_marks); // what the models read of this message as placeholders (Privacy → Masked data)
   if (mt?.routine && m.id && body) routineCards(el, m);
   el.querySelectorAll('.act').forEach(b => b.onclick = () => messageAction(b.dataset.act, m, el));
@@ -152,21 +152,21 @@ function appendMessages(list, notify = false) {
   const thread = $('#thread');
   if (!list.length) { if (!thread.children.length) thread.append(emptyState()); return; }
   $('#empty')?.remove();
-  const initial = !state.lastId, top = thread.scrollTop;
-  const aside = !initial && list.every(m => m.channel === 'mission') && thread.scrollHeight - top - thread.clientHeight > 80; // news does not pull away from what is being read
-  for (const m of list) {
-    if (m.id <= state.lastId) continue;
-    state.lastId = m.id;
-    for (const old of m.meta?.replaces || []) thread.querySelector(`[data-id="${Number(old)}"]`)?.remove(); // results of approvals gathered into this one
-    thread.append(renderMessage(m));
-    if (!state.firstLoaded || m.id < state.firstLoaded) state.firstLoaded = m.id;
-    if (notify && m.role === 'assistant' && m.channel !== 'mission' && (document.hidden || m.channel !== 'web')) notifyBrowser(m);
-  }
-  markLast(); earlierButton();
-  if (initial) thread.style.scrollBehavior = 'auto'; // opening the app: straight to the latest message
-  thread.scrollTop = aside ? top : thread.scrollHeight;
-  thread.style.scrollBehavior = '';
-  if (notify && list.some(m => m.channel === 'mission') && pjShown()) pjLoad().then(() => { if (!aside) pjNews(); }); // the list follows at once
+  const initial = !state.lastId, follow = initial || state.follow;
+  thKeep(() => {
+    for (const m of list) {
+      if (m.id <= state.lastId) continue;
+      state.lastId = m.id;
+      for (const old of m.meta?.replaces || []) thread.querySelector(`[data-id="${Number(old)}"]`)?.remove(); // results of approvals gathered into this one
+      thread.append(renderMessage(m));
+      if (!state.firstLoaded || m.id < state.firstLoaded) state.firstLoaded = m.id;
+      if (notify && m.role === 'assistant' && m.channel !== 'mission' && (document.hidden || m.channel !== 'web')) notifyBrowser(m);
+    }
+    markLast(); earlierButton();
+  });
+  state.follow = follow;
+  thFollow(initial);
+  if (notify && pjShown() && list.some(m => m.channel === 'mission')) pjLoad(); // the list follows at once
 }
 
 /** Older messages, added above the ones shown (keeps the scroll position). */

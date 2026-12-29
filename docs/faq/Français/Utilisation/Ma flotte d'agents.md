@@ -280,7 +280,7 @@ compte d'un coup : `mine=https://github.com/<vous>/*|companion|pr=draft`. Donnez
 ouvert ainsi. Un redémarrage de la machine des sessions les ferme ; redemandez-les.
 
 ### Quels dépôts
-Agents, **+ Dépôt Git** (version 0.75.0 de la flotte) : tous les dépôts que les jetons git de la flotte atteignent, sur GitHub et
+Agents, **Options**, **Dépôts Git** (version 0.75.0 de la flotte) : tous les dépôts que les jetons git de la flotte atteignent, sur GitHub et
 GitLab. Cherchez-en un par son nom, puis :
 
 - **Ouvrir** : on peut y ouvrir des sessions. Chacune travaille sur sa branche, et la fusion reste à vous.
@@ -296,7 +296,7 @@ accord, à l'écran.
 - Il manque un dépôt ? Aucun jeton ne l'atteint : donnez-en un dans **Accès Git**, sous la liste.
 
 ### Donner un jeton git à la flotte
-Agents, **+ Dépôt Git**, puis **Accès Git** (version 0.77.0 de la flotte) : GitHub, GitLab, et les forges que votre flotte connaît déjà.
+Agents, **Options**, **Dépôts Git**, puis **Accès Git** (version 0.77.0 de la flotte) : GitHub, GitLab, et les forges que votre flotte connaît déjà.
 
 1. **Donner un jeton** ou **Remplacer**, puis **En créer un** : le lien ouvre la bonne page de la forge, et dit quoi cocher. Donnez-lui une date de fin.
 2. Collez-le, tapez votre mot de passe Talixio, **Essayer et garder**. La forge doit l'accepter ; sinon, l'ancien reste.
@@ -309,7 +309,7 @@ Agents, **+ Dépôt Git**, puis **Accès Git** (version 0.77.0 de la flotte) : G
 - Votre propre forge n'est pas dans la liste ? Écrivez d'abord un de ses dépôts dans le `CODE_PROJECTS` de la flotte.
 
 ### Connecter Google, pour Gemini
-Agents, **Connexions IA** (version 0.90.0 de la flotte). Votre abonnement Google (AI Pro ou Ultra) peut coder aussi, par le programme de Google lui-même.
+Agents, **Options**, **Connexions IA** (version 0.90.0 de la flotte). Votre abonnement Google (AI Pro ou Ultra) peut coder aussi, par le programme de Google lui-même.
 
 1. **Connecter Google**, puis votre mot de passe Talixio. La première fois prend une minute ou deux : le programme de Google arrive sur la machine de la flotte.
 2. **Ouvrir la page de Google**, connectez-vous, copiez le code qu'elle affiche, collez-le et touchez **Continuer**. Si une question suit (quel abonnement), tapez votre réponse.

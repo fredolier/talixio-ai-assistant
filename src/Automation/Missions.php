@@ -45,6 +45,9 @@ final class Missions
         return $list;
     }
 
+    /** How many wait for the person's answer: the red count beside Projects, the same as the dots of its list. */
+    public function waiting(): int { return count(array_filter($this->all(), fn($m) => $m['state'] === 'wait' && !$m['aside'])); }
+
     public function page(): array
     {
         $list = $this->all();

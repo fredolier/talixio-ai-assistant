@@ -8,11 +8,30 @@ les missions de votre flotte d'agents. (1.279.0)
 - Une **mission** est un travail confié à un agent. Un **projet** est un nom qui regroupe plusieurs missions.
 - Un **agent** mène une mission. Une **automatisation** est ce qui tourne tout seul à heure fixe : elle a sa propre page.
 
-## La conversation
-- Elle s'ouvre sur **où tout en est** : les questions d'abord, auxquelles vous répondez sur place, puis ce qui est à lire, bloqué, en
-  cours, et terminé depuis hier.
-- **Elle parle la première** : quand une mission vous pose une question, se termine ou se bloque, un message le dit, avec un lien qui
-  l'ouvre. Tant que vous n'écrivez rien, c'est un seul message, tenu à jour. Répondez-lui : « que me conseillez-vous ? ».
+## Une conversation par agent
+La liste à gauche contient vos agents, ceux qui vous attendent en premier. Une **pastille rouge** marque chaque agent qui attend votre réponse, et
+le menu indique combien ils sont, à côté de *Projets*. (1.326.0)
+- **Cliquez sur un agent** : sa conversation s'ouvre, et rien d'autre ne s'y mélange. Son nom est au-dessus de la zone où vous écrivez : vous
+  savez qui vous lit.
+- **Ce qu'il demande est dans un cadre ambré**, au-dessus de cette zone : des choix à toucher, des cases à cocher, oui ou non, ou vos propres mots.
+  Plusieurs questions forment un seul formulaire, envoyé d'un coup. Une question que l'agent écrit seulement à la fin de son texte y est posée aussi. Une question reste là jusqu'à votre réponse ; *Rien à répondre* la range sans
+  rien envoyer.
+- **Écrivez sur plusieurs lignes** avec Maj + Entrée ; Entrée envoie. Ce que vous avez commencé est gardé quand vous allez voir un autre agent.
+- **Les commandes et le code sont repliés** : ils sont là pour information, vous n'avez rien à en faire.
+- **Une image qu'il envoie** s'ouvre en plein écran quand vous la touchez : agrandissez-la avec deux doigts, deux touches rapides ou les boutons.
+- **Depuis votre dernière visite** montre où vous en étiez de votre lecture.
+- **Une session arrêtée ne lit plus rien**, elle n'a donc pas de zone de message : *Rouvrir et continuer* la relance là où elle en était, quand sa machine
+  le permet ; sinon, vous en ouvrez une nouvelle.
+- *Suivante* mène au prochain agent qui attend. *Détails* ouvre ses étapes, ses documents, son coût et ses droits.
+
+## L'assistant
+La première ligne de la liste, **Assistant**, est l'endroit où confier un nouveau travail et poser une question sur l'ensemble. Elle a deux vues :
+- **Le point** : les questions d'abord, auxquelles vous répondez sur place, puis ce qui est à lire, bloqué, en cours, et terminé depuis hier.
+- **Conversation** : ce que vous vous dites, l'assistant et vous, et rien d'autre. Les nouvelles de vos agents y sont repliées.
+- **Ce que vous lisez reste en place** (1.325.1) : une nouvelle, une réponse en train de s'écrire ou une question à laquelle vous venez de répondre ne
+  décalent plus la page. Quand quelque chose est arrivé plus bas, le bouton **Nouveaux messages** vous y mène. Le chat fait de même.
+- **Elle parle la première** : quand une mission vous pose une question, se termine ou se bloque, une ligne repliée, *Nouvelles de vos agents*, le dit,
+  avec un lien qui l'ouvre. Tant que vous n'écrivez rien, c'est un seul message, tenu à jour.
 - Écrivez ce que vous voulez faire avancer, plusieurs sujets à la fois si vous voulez. Chacun est confié à un agent.
 - **En parler**, sur une mission, met son nom sur votre prochain message : l'assistant sait de laquelle vous parlez.
 - Cette conversation est à part : votre chat, ses espaces et vos brouillons restent comme ils étaient.
@@ -67,8 +86,8 @@ Quand l'assistant n'a aucun moyen de faire ce que vous demandez, il le dit, fait
 - Rien n'est installé sans vous : une amélioration arrive avec une mise à jour, comme les autres.
 
 ## Un projet à la fois
-Sous *Par projet*, choisissez un projet : la page ne montre plus que ses missions, et il a **sa propre conversation**. Ce que vous y confiez y
-est rangé, et *Nettoyer* ne touche que ses missions. Le chiffre à côté d'un projet compte ce qui vous attend. *Toutes les missions* ramène à
+Ouvrez *Par projet*, sous la liste, et choisissez un projet : la page ne montre plus que ses missions, et il a **sa propre conversation**. Ce que vous y confiez y
+est rangé, et *Nettoyer* ne touche que ses missions. Le chiffre à côté d'un projet compte ce qui vous attend. *Assistant* ramène à
 l'ensemble, dont la conversation reçoit les nouvelles de tous les projets.
 
 ## Où en est une mission
@@ -83,7 +102,7 @@ l'ensemble, dont la conversation reçoit les nouvelles de tous les projets.
 La barre fine montre les étapes faites, seulement quand l'agent les compte.
 
 ## Une mission
-Cliquez dessus pour voir ses étapes, ses documents (rangés dans *Fichiers*), son coût et son plafond, et ce que son agent peut faire sans
+Cliquez dessus, puis sur *Détails* si elle a une conversation, pour voir ses étapes, ses documents (rangés dans *Fichiers*), son coût et son plafond, et ce que son agent peut faire sans
 demander. Les captures se voient en petit. Ce qu'une session produit se range tout seul dans *Fichiers*, sous **Agents → <projet>** :
 *Captures*, *Pages*, *Documents*. Le même nom donne une nouvelle version, pas une copie. *Tout ce qui a été fait pour ce projet* ouvre ce
 dossier. (1.290.0) Ensuite :
@@ -109,8 +128,8 @@ ouvrez *Retirées* sous les missions, puis *Remettre dans la liste*. Pour une se
 pouvez aussi le demander : « nettoie les vieilles sessions ».
 
 ## Sur téléphone
-Projets est dans *Plus*, dans la barre du bas. Touchez le titre pour ouvrir la liste. Une
-mission prend tout l'écran, et le bouton retour ramène à la conversation.
+Projets est dans *Plus*, dans la barre du bas, avec le nombre d'agents qui vous attendent. La page s'ouvre sur la liste ; la conversation
+d'un agent prend tout l'écran, et la flèche en haut ramène à la liste.
 
 ## Ce qui ne change pas
 Rien n'est envoyé, publié ou supprimé sans votre accord, et chaque demande se valide une par une. Ce qu'un agent fait seul se choisit

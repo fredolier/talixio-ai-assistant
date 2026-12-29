@@ -2,7 +2,7 @@
 
 // ---- The agent board (1.36.0): each coding agent reports itself through a hook (AgentHub.php); no model in between.
 // Three columns, a card per session with its own last message and real age; click for the thread, a reply, allow/deny. ----
-const AB = { rev: -1, sel: null, sessions: [], jobs: [], machines: [], wired: false, threadRev: -1 };
+const AB = { rev: -1, sel: null, sessions: [], jobs: [], machines: [], wired: false, threadRev: -1, drafts: new Map(), last: 0 };
 const AB_COLS = [['need', 'Needs you'], ['working', 'Working'], ['quiet', 'Quiet']];
 // the columns' icons (D10): what waits for you, what runs, what is calm
 const AB_COL_ICONS = { need: 'hand', working: 'loader-circle', quiet: 'circle-dashed' };
@@ -32,7 +32,8 @@ function abWire() {
   addEventListener('resize', abFit);
   const dl = () => { const q = '?machine=' + encodeURIComponent($('#ab-machine').value.trim()); $('#ab-dl').href = 'api/agents/hook.sh' + q; $('#ab-dl-listen').href = 'api/agents/listen.sh' + q + '&roots=' + encodeURIComponent($('#ab-roots').value.trim()); };
   // 1.38.0: start a session on a machine whose listener runs, in a folder it already reported
-  $('#ab-new-btn').onclick = () => abTool('ab-new', () => { abNewForm(); $('#ab-new-prompt').focus(); });
+  // no machine listens, but there is an agent team: the new work is given to it, under the board
+  $('#ab-new-btn').onclick = () => abByTeam() ? abTeamWork() : abTool('ab-new', () => { abNewForm(); $('#ab-new-prompt').focus(); });
   $('#ab-new-machine').onchange = () => abNewFolders();
   $('#ab-new-start').onclick = async () => {
     const prompt = $('#ab-new-prompt').value.trim(); if (!prompt) { $('#ab-new-prompt').focus(); return; }
@@ -137,12 +138,12 @@ function abWire() {
   });
   abFollowWire();
   $('#ab-cols').addEventListener('toggle', e => { if (e.target.matches('.ab-old')) AB.old = e.target.open; }, true);
-  $('#ab-detail').addEventListener('input', e => { if (e.target.id === 'ab-reply') { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px'; } });
+  $('#ab-detail').addEventListener('input', e => { if (e.target.id === 'ab-reply') { AB.drafts.set(AB.sel, e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px'; } });
   $('#ab-detail').onclick = async e => {
     const b = e.target.closest('[data-abact]'); if (!b || !AB.sel) return;
     const act = b.dataset.abact, id = encodeURIComponent(AB.sel);
     try {
-      if (act === 'close') { AB.sel = null; AB.stick = null; abPane('ab-empty'); abRender(); return; }
+      if (act === 'close') { if (PJ.agent) { pjGo(''); return; } AB.sel = null; AB.stick = null; abPane('ab-empty'); abRender(); return; }
       if (act === 'down') { abToEnd(); return; }
       if (act === 'next') { const n = abNextNeed(AB.sel); if (n) abOpen(n.id); return; }
       if (act === 'stop') {
@@ -175,23 +176,24 @@ function abWire() {
       } else if (act === 'sendsug') {
         AB.follow = true;
         const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text, whole: true, ...(b.dataset.rule ? { rule: +b.dataset.rule, seq: +b.dataset.seq } : {}) });
-        toast((r.confirmed ? t('Rule confirmed.') + ' ' : '') + (r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.')));
+        if (r.confirmed) toast(t('Rule confirmed.')); else abSent(r);
       }
       else if (act === 'plain') { // one of the choices written for you: the server knows what it stands for
         const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text, seq: +b.dataset.seq }); AB.follow = !r.next;
-        toast(r.next ? t('Noted. The next question is there.') : r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
+        if (r.next) toast(t('Noted. The next question is there.')); else abSent(r);
       }
       else if (act === 'send') {
         const ta = $('#ab-reply'), text = ta.value.trim(); if (!text) return;
         AB.follow = true; // what you just wrote is shown, wherever you were reading
-        const r = await post(`api/agents/s/${id}/reply`, { text, whole: true }); ta.value = ''; ta.style.height = '';
-        toast(r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
+        const r = await post(`api/agents/s/${id}/reply`, { text, whole: true }); ta.value = ''; ta.style.height = ''; AB.drafts.delete(AB.sel);
+        abSent(r);
       } else {
         const r = await post(`api/agents/s/${id}/${act}`, {});
         toast(r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.'));
       }
       AB.rev = -1; await abRefresh();
-    } catch (err) { toast(err.message); }
+      if (PJ.agent) { await pjLoad(); refreshStatus(); }
+    } catch (err) { toast(err.message); if (b.dataset.abact === 'reopen') { b.disabled = false; b.textContent = t('Reopen and go on'); } }
   };
 }
 // « What I know » (1.44.0): a dossier per project, its latest sessions summarised, and the decision log with filters
@@ -269,10 +271,19 @@ function abTool(pane, onOpen) {
 // 1.49.0: the next session that needs you, in list order, other than the open one
 const abNextNeed = except => AB.sessions.find(s => s.column === 'need' && s.id !== except);
 function abToolClose() { if (AB.sel) abOpen(AB.sel, true); else abPane('ab-empty'); }
+/** New work goes to the agent team when no machine of the person's listens for it. */
+const abByTeam = () => !!AB.team?.configured && !AB.team.error && !AB.machines.some(m => m.listening) && !!$('#pdev-new').onclick;
+function abTeamWork() {
+  abToolClose();
+  if ($('#pdev-form').hidden) $('#pdev-new').click();
+  $('#pdev').scrollIntoView({ block: 'start' });
+}
 function abEmpty() {
   const need = AB.sessions.filter(s => s.column === 'need').length;
   $('#ab-empty').innerHTML = !AB.sessions.length && !AB.jobs.length
-    ? `<div class="ab-empty-in"><b>${esc(t('No agent has reported yet.'))}</b><p class="muted small">${esc(t('Connect a machine: its Claude Code sessions then show here, and you answer them from here.'))}</p>
+    ? AB.team?.configured ? `<div class="ab-empty-in"><b>${esc(t('No session yet.'))}</b><p class="muted small">${esc(t('Give your agent team some work: its sessions then show here, and you answer them from here.'))}</p>
+      <button type="button" class="btn small btn-primary" data-pane-open="ab-new">${esc(t('New session'))}</button></div>`
+    : `<div class="ab-empty-in"><b>${esc(t('No agent has reported yet.'))}</b><p class="muted small">${esc(t('Connect a machine: its Claude Code sessions then show here, and you answer them from here.'))}</p>
       <button type="button" class="btn small" data-pane-open="ab-setup">${esc(t('Connect a machine'))}</button></div>`
     : `<div class="ab-empty-in"><b>${esc(need ? pN('1 session needs you', '{n} sessions need you', need) : t('Nothing waiting for you.'))}</b>
       <p class="muted small">${esc(t('Pick a session on the left to read it and answer.'))}</p>
@@ -291,7 +302,7 @@ async function abRefresh() {
   AB.rev = d.rev; AB.sessions = d.sessions || []; AB.jobs = d.jobs || []; AB.machines = d.machines || []; AB.goals = d.goals || [];
   if (AB.pane === 'ab-new') abNewForm();
   if (AB.pane === 'ab-goal') abGoalRender();
-  { const n = AB.goals.filter(g => g.active).length; $('#ab-goal-btn').textContent = n ? t('Objectives') + ' · ' + n : t('Objectives'); }
+  { const n = AB.goals.filter(g => g.active).length; $('#ab-goal-btn span').textContent = n ? t('Objectives') + ' · ' + n : t('Objectives'); }
   const need = AB.sessions.filter(s => s.column === 'need').length;
   if (need !== state.agentsNeed) { state.agentsNeed = need; setFleetBadge(); }
   abNotifyShow(d.notify);
@@ -301,7 +312,7 @@ async function abRefresh() {
   }
   if (AB.sel && !AB.sel.startsWith('job:') && !AB.sessions.some(s => s.id === AB.sel)) { AB.sel = null; if (AB.pane === 'ab-detail') abPane('ab-empty'); }
   $('#ab-sub').textContent = AB.sessions.length ? [pN('1 session', '{n} sessions', AB.sessions.length), need ? pN('1 needs you', '{n} need you', need) : ''].filter(Boolean).join(' · ')
-    : t('No agent has reported yet.');
+    : t('No session yet.');
   { const u = d.usage; // 1.109.0: the Claude plan, as a status line last reported it
     const pc = v => Math.round(v) + ' %', bits = u ? [u.five != null ? t('{pct} over 5 hours', { pct: pc(u.five) }) : '', u.week != null ? t('{pct} of the week', { pct: pc(u.week) }) : ''].filter(Boolean) : [];
     if (bits.length) {
@@ -350,7 +361,7 @@ function abOffer() {
 }
 function abTeamRender(d) {
   const box = $('#ab-team'); if (!box) return;
-  if (d) { AB.team = d; abOffer(); } else d = AB.team || { configured: false };
+  if (d) { AB.team = d; abOffer(); if (AB.pane === 'ab-empty') abEmpty(); } else d = AB.team || { configured: false };
   for (const el of document.querySelectorAll('.ag-team-tab')) el.hidden = !d.configured && location.hash !== '#agents/team';
   box.hidden = $('#ab-repos-btn').hidden = $('#ab-signs-btn').hidden = !d.configured; if (box.hidden) return;
   const nf = x => Number(x).toLocaleString(LOCALE), next = teamUpdateNews();
@@ -365,6 +376,7 @@ function abTeamRender(d) {
   $('#ab-team-sum').textContent = bits.join(' · ');
   $('#ab-team-news').textContent = next ? t('Version {v} to install', { v: next }) : ''; $('#ab-team-news').hidden = !next;
   box.classList.toggle('warn', !!(d.error || d.waiting || d.gone));
+  abFit(); // the line above took its room
 }
 async function abSetupLoad() {
   try { const r = await api('api/agents/setup'); $('#ab-snippet').textContent = JSON.stringify(r.settings, null, 2); await abTokens(); } catch (e) { toast(e.message); }
@@ -395,3 +407,5 @@ function abNewFolders() {
   if (sel.innerHTML !== html) { sel.innerHTML = html; if ((m?.folders || []).includes(cur)) sel.value = cur; }
   $('#ab-new-start').disabled = !m?.folders?.length;
 }
+/** Where a message stands once sent. In Projects the conversation shows it already, and a notice would cover the box. */
+function abSent(r) { if (!PJ.agent) toast(r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.')); }

@@ -85,6 +85,9 @@ final class InFront
         return $this->app->about !== '' && (self::asks($text) !== null || preg_match("/(?:^|[\\s'’])(?:ce|cet|cette|this|that) (?:message|question|demande|carte|agent|projet|card|request|project)\\b|\\b(?:ça|cela|celui-ci|celle-ci|(?<!-)il(?! (?:fait|fera|pleut|pleuvra|neige|y a|faut|est \\d))|elle|lui|réponds?|répondre|explique|answer|explain|this|(?<!is )it(?! (?:is|will)\\b))\\b/iu", $text));
     }
 
+    /** The session of the question open on the screen, among those this conversation may speak of. */
+    public function question(): ?array { $m = $this->open(); return $m ? $this->app->agentHub()->get($m['key']) : null; }
+
     /** The session whose question is open on the screen, as long as it waits: answered, it is no longer spoken of. */
     private function open(): ?array
     {

@@ -107,8 +107,8 @@ final class CodeSessions
         $projects = array_column($this->projects(), 'open', 'name');
         $fits = self::closest($said, array_map('strval', array_keys($projects)));
         if (count($fits) > 1) throw new \InvalidArgumentException($this->t('Several projects match « {name} »: {list}. Say which.', ['name' => $said, 'list' => implode(', ', array_slice($fits, 0, 6))]));
-        if (!$fits) throw new \InvalidArgumentException($this->t('My agent team has no project « {name} ». It has: {list}. To add one: Agents, « + Git repository ».', ['name' => $said, 'list' => implode(', ', array_slice(array_keys($projects), 0, 12)) ?: '-']));
-        if (!$projects[$fits[0]]) throw new \InvalidArgumentException($this->t('« {name} » does not take sessions that stay open: it is closed, a client\'s, or not open yet. See Agents, « + Git repository ».', ['name' => $fits[0]]));
+        if (!$fits) throw new \InvalidArgumentException($this->t('My agent team has no project « {name} ». It has: {list}. To add one: Agents, Options, « Git repositories ».', ['name' => $said, 'list' => implode(', ', array_slice(array_keys($projects), 0, 12)) ?: '-']));
+        if (!$projects[$fits[0]]) throw new \InvalidArgumentException($this->t('« {name} » does not take sessions that stay open: it is closed, a client\'s, or not open yet. See Agents, Options, « Git repositories ».', ['name' => $fits[0]]));
         return $fits[0];
     }
 
@@ -252,7 +252,7 @@ final class CodeSessions
             $late = $now - (int)($o['at'] ?? 0) > self::ADDRESS_WAIT;
             if (($s['address'] ?? '') === '' && !$gone && !$late) { $left[] = $o; continue; }
             [$title, $text] = ($s['address'] ?? '') !== '' && !$gone ? [$this->t('The session {name} on {project} is open', $o), $s['address']]
-                : [$this->t('The session {name} on {project} did not open', $o), $this->t('It may be that the team\'s Claude sign-in has expired: renew it in Agents, « AI sign-ins ».')];
+                : [$this->t('The session {name} on {project} did not open', $o), $this->t('It may be that the team\'s Claude sign-in has expired: renew it in Agents, Options, « AI sign-ins ».')];
             try { $this->app->notifier()->notify($title, $text, level: 'internal', type: 'agent'); $told++; }
             catch (\Throwable $e) { Log::info('team sessions: notice failed: ' . $e->getMessage()); }
         }

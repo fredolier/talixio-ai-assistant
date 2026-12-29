@@ -1,25 +1,23 @@
 // The agent board's toolbar, the accessibility pass, one heading per page.
 
-/** Agents (D10): the board's settings (Autonomy, Notify me, Permissions, What I know) in one menu behind a sliders button, icons on
- *  the toolbar. The same elements move: ids, handlers and loaders stay. */
+/** Agents (D10, 1.325.0): the toolbar keeps New session; what is set up once or now and then (a machine, a repository, a sign-in,
+ *  objectives, the settings) is in one menu, Options. The same elements move: ids, handlers and loaders stay. */
 function pilotNext() {
   if (!$('#view-agents')) return;
-  // the toolbar: New session, Objectives and Connect a machine stay; the four settings go in the menu
   const tools = $('#ab .ab-tools');
   $('#ab-new-btn').insertAdjacentHTML('afterbegin', icon('plus'));
-  $('#ab-connect').insertAdjacentHTML('afterbegin', icon('monitor'));
-  const label = t('Pilot settings: autonomy, notifications, permissions, what I know');
-  tools.insertAdjacentHTML('beforeend', `<div class="ab-set"><button type="button" id="ab-set-btn" class="btn btn-quiet small ab-set-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ab-set-menu" aria-label="${esc(label)}" title="${esc(label)}">${icon('sliders-horizontal')}</button>
+  tools.insertAdjacentHTML('beforeend', `<div class="ab-set"><button type="button" id="ab-set-btn" class="btn small ab-set-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ab-set-menu">${icon('sliders-horizontal')}<span>${esc(t('Options'))}</span></button>
     <div id="ab-set-menu" class="menu ab-set-menu" hidden></div></div>`);
   const btn = $('#ab-set-btn'), menu = $('#ab-set-menu');
-  for (const [sel, name] of [['#ab-auto-btn', 'gauge'], ['#ab-know-btn', 'brain']]) { const b = $(sel); b.classList.add('menu-item'); b.insertAdjacentHTML('afterbegin', icon(name)); menu.append(b); }
+  const items = [['#ab-connect', 'monitor'], ['#ab-repos-btn', 'folder'], ['#ab-signs-btn', 'key-round'], ['#ab-goal-btn', 'target'], ['#ab-know-btn', 'brain'], ['#ab-auto-btn', 'gauge']];
+  for (const [sel, name] of items) { const b = $(sel); b.classList.add('menu-item'); b.insertAdjacentHTML('afterbegin', icon(name)); menu.append(b); }
   const [notify, perms] = tools.querySelectorAll(':scope > label.ab-notify');
   notify.insertAdjacentHTML('afterbegin', icon('bell')); perms.insertAdjacentHTML('afterbegin', icon('shield-check'));
   menu.append(notify, perms);
   const show = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
   btn.onclick = () => { show(menu.hidden); if (!menu.hidden) menu.querySelector('button, select')?.focus(); };
-  // Autonomy and What I know open their pane: the menu shuts behind them
-  for (const sel of ['#ab-auto-btn', '#ab-know-btn']) $(sel).addEventListener('click', () => show(false));
+  // each opens its pane: the menu shuts behind it
+  for (const [sel] of items) $(sel).addEventListener('click', () => show(false));
   menu.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); show(false); btn.focus(); } });
   btn.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); show(false); } });
   document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.ab-set')) show(false); });

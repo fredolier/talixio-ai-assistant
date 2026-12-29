@@ -17,6 +17,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `010-core.js` | The address of the app, api() and post(), the toast, esc() |
 | `020-markdown.js` | Safe Markdown for the answers (md), the cards of a « ```card » block |
 | `030-messages.js` | The conversation: a message drawn, its buttons, older messages, the polling of new ones |
+| `035-thread-place.js` | The reader's place: following what is written, or staying where one reads; the button to what came |
 | `040-spaces.js` | The spaces: their menu, their editor, moving one to another assistant |
 | `050-privacy.js` | What leaves the server, masked personal data, the folder picker |
 | `060-appearance.js` | Light, dark, automatic, the accent colour |
@@ -81,6 +82,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `460-navigation.js` | The address (route), your other assistants, the account menu, the menu on the left |
 | `470-shell.js` | The command palette, New, the icons of each page |
 | `480-assistant-space.js` | The Assistant space: settings, memory, privacy, activity under one menu |
+| `481-projects-agent.js` | Projects: one agent's own conversation, with its question and the box that writes to it |
 | `482-all-alone.js` | Projects: every open agent told at once to go on alone |
 | `483-gaps.js` | Projects: what the assistant was asked and cannot do yet, and its improvement |
 | `484-morning.js` | Projects in the morning: what the agents did alone since the evening |

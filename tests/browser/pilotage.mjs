@@ -113,11 +113,11 @@ export default async ctx => {
       await tab(page, 'agents');
       await page.click('#ab-set-btn'); await page.waitForSelector('#ab-set-menu:not([hidden])');
       const menu = await page.evaluate(() => { const m = document.querySelector('#ab-set-menu'), r = m.getBoundingClientRect();
-        return { has: ['#ab-auto-btn', '#ab-know-btn', '#ab-notify', '#ab-perms'].every(s => m.contains(document.querySelector(s))), exp: document.querySelector('#ab-set-btn').getAttribute('aria-expanded'),
-          inside: r.left >= -1 && r.right <= innerWidth + 1, flat: !!document.querySelector('#ab .ab-tools > #ab-auto-btn') }; });
+        return { has: ['#ab-connect', '#ab-repos-btn', '#ab-signs-btn', '#ab-goal-btn', '#ab-auto-btn', '#ab-know-btn', '#ab-notify', '#ab-perms'].every(s => m.contains(document.querySelector(s))), exp: document.querySelector('#ab-set-btn').getAttribute('aria-expanded'),
+          inside: r.left >= -1 && r.right <= innerWidth + 1, flat: document.querySelectorAll('#ab .ab-tools > :is(button, label)').length !== 1 }; });
       await page.keyboard.press('Escape'); await idle(page);
       const back = await page.evaluate(() => ({ shut: document.querySelector('#ab-set-menu').hidden, focus: document.activeElement?.id, exp: document.querySelector('#ab-set-btn').getAttribute('aria-expanded') }));
-      check(`agents ${w}: the settings menu holds Autonomy, What I know, Notify me and Permissions, inside the window; Escape shuts it and gives the focus back`,
+      check(`agents ${w}: the bar keeps New session, the menu Options holds the rest, inside the window (1.325.0); Escape shuts it and gives the focus back`,
         menu.has && menu.exp === 'true' && menu.inside && !menu.flat && back.shut && back.focus === 'ab-set-btn' && back.exp === 'false', JSON.stringify({ menu, back }));
       await page.click('#ab-set-btn'); await page.click('#ab-auto-btn');
       await page.waitForSelector('#ab-auto:not([hidden]) #pl-auto .pl-lv', { timeout: 8000 }); await idle(page);

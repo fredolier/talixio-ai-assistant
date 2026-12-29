@@ -6,19 +6,21 @@ const AB_KIND = () => ({ started: t('started from the board'), stop: t('asked to
 // a command left running in the background has ended: a note of Claude Code to itself (HarnessNote.php)
 const AB_TASK = () => ({ task_done: t('Background task finished'), task_failed: t('Background task failed'), task_stopped: t('Background task stopped') });
 
+/** Its commands and its code are folded: they are never something the person has to type. */
+const abFold = html => html.replace(/<pre>[\s\S]*?<\/pre>/g, x => `<details class="ab-code"><summary>${esc(t('Commands or code, for information: nothing to do on your side'))}</summary>${x}</details>`);
 function abBody(e) {
   if (e.kind === 'file') {
     let f = {}; try { f = JSON.parse(e.text) || {}; } catch {}
     const fid = +f.file || 0, name = String(f.name || 'file');
-    return `<div class="ab-file">${/\.(png|jpe?g|webp|gif)$/i.test(name) && fid ? `<a class="ab-shot" href="#file/${fid}"><img src="api/files/${fid}/thumb?v=${+e.id}" alt="${esc(name)}" loading="lazy"></a>` : ''}<span class="ab-file-name no-i18n">📄 ${esc(name)}</span> <span class="muted small no-i18n">${esc(fmtSize(+f.size || 0))} · ${esc(f.folder || '')}</span>
+    return `<div class="ab-file">${/\.(png|jpe?g|webp|gif)$/i.test(name) && fid ? `<a class="ab-shot" href="#file/${fid}" data-file="${+fid}" data-name="${esc(name)}" data-v="${+e.id}"><img src="api/files/${fid}/thumb?v=${+e.id}" alt="${esc(name)}" loading="lazy"></a>` : ''}<span class="ab-file-name no-i18n">📄 ${esc(name)}</span> <span class="muted small no-i18n">${esc(fmtSize(+f.size || 0))} · ${esc(f.folder || '')}</span>
       <span><a class="btn small" href="api/files/${fid}/view/${encodeURIComponent(name)}" target="_blank" rel="noopener">${esc(t('Open'))}</a> <a class="btn btn-quiet small" href="api/files/${fid}/file/${encodeURIComponent(name)}?download=1" download="${esc(name)}">${esc(t('Download'))}</a></span></div>`;
   }
   if (e.kind === 'permission') return `<code class="no-i18n">${esc(e.text)}</code>`;
-  if (e.who === 'agent' && e.kind === 'message') return `<div class="ab-md no-i18n">${md(e.text)}</div>`; // what the agent wrote, formatted (md escapes it first)
+  if (e.who === 'agent' && e.kind === 'message') return `<div class="ab-md no-i18n">${abFold(md(e.text))}</div>`; // what the agent wrote, formatted (md escapes it first)
   return e.text ? `<div class="ab-txt no-i18n">${esc(e.text)}</div>` : '';
 }
-/** The conversation, one piece of HTML (one element) per line of it. */
-function abRows(events, s) {
+/** The conversation, one piece of HTML (one element) per line of it. last: the last line seen the time before. */
+function abRows(events, s, last = 0) {
   const who = { agent: abTitle(s), you: t('You'), assistant: t('Assistant') }, kind = AB_KIND(), task = AB_TASK();
   // 1.49.1: one bubble per reply sent from here: "queued" gives way to "delivered" once the session has it, and the
   // echo Claude Code sends back (the hook's feedback, seen as a prompt; kept by boards before 1.49.1) is not shown again
@@ -29,11 +31,14 @@ function abRows(events, s) {
     const i = done.indexOf(e.who + '\n' + e.text); if (i < 0) return true;
     done.splice(i, 1); return false;
   });
-  return shown.map(e => {
+  const since = last ? shown.findIndex(e => +e.id > last && e.who !== 'you') : -1;
+  const rows = shown.map(e => {
     if (task[e.kind]) return `<details class="ab-ev ab-sys ab-task"><summary class="ab-ev-meta muted small">${esc(task[e.kind])} · ${esc(abWhen(e.ts))}</summary>${e.text ? `<code class="no-i18n">${esc(e.text)}</code>` : ''}</details>`;
     const sys = AB_SYS.includes(e.kind), mine = !sys && (e.who === 'you' || e.who === 'assistant');
     return `<div class="ab-ev ab-${esc(e.who)} ab-k-${esc(e.kind)}${sys ? ' ab-sys' : mine ? ' ab-mine' : ''}"><span class="ab-ev-meta muted small">${esc(who[e.who] || e.who)}${kind[e.kind] ? ' · ' + esc(kind[e.kind]) : ''} · ${esc(abWhen(e.ts))}</span>${abBody(e)}</div>`;
   });
+  if (since > 0) rows.splice(since, 0, `<p class="ab-since"><span>${esc(t('Since your last visit'))}</span></p>`);
+  return rows;
 }
 
 // ---- what a session at work shows: for how long, on what, and its last sign of life when that is getting old
@@ -54,7 +59,7 @@ function abBusy(el, s) {
 }
 /** The times go on between two changes of the board. */
 function abTick() {
-  for (const el of document.querySelectorAll('#ab [data-since]')) {
+  for (const el of document.querySelectorAll(':is(#ab, #ab-detail) [data-since]')) {
     el.textContent = abSinceText(+el.dataset.since, +el.dataset.seen);
     el.closest('.ab-busy')?.classList.toggle('silent', Date.now() / 1000 - el.dataset.seen > AB_SILENT_S);
   }

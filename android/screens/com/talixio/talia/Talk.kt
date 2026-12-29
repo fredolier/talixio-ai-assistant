@@ -123,6 +123,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     private var last = ""
     /** What is spoken of (Todo.key): the thing open on the screen when Talia was called, and still in the turns that follow. */
     private var about = ""
+    private var aboutTurn: Int? = null // the question of it that is shown
     /** The kept sentence being sent, until the assistant is asked: given up before that, it is kept again. */
     protected var leaving: ByteArray? = null
 
@@ -283,10 +284,10 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     /** What is open on the screen goes with the sentence. One thing to decide stays there, answered beside it; anything else gives way to Talia's own screen. */
     private fun facing() {
         when (screen) {
-            Screen.TODO_ONE -> { about = oneTodo?.key ?: ""; return }
-            Screen.TODO -> about = todo?.singleOrNull()?.key ?: ""
+            Screen.TODO_ONE -> { about = oneTodo?.key ?: ""; aboutTurn = oneTodo?.card?.question?.seq; return }
+            Screen.TODO -> { val one = todo?.singleOrNull(); about = one?.key ?: ""; aboutTurn = one?.card?.question?.seq }
             Screen.HOME -> {}
-            else -> about = ""
+            else -> { about = ""; aboutTurn = null }
         }
         screen = Screen.HOME
     }
@@ -394,7 +395,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         val slow = viewModelScope.launch { delay(SLOW_MS); if (light == Light.THINKING) hint = text(R.string.still_thinking) }
         val reply = try {
             away {
-                session.api.chat(words, driving, session.quick, spoken, meetingId(), shut(), about) { piece ->
+                session.api.chat(words, driving, session.quick, spoken, meetingId(), shut(), about, aboutTurn) { piece ->
                     job.ensureActive()
                     val part = feeder.feed(piece)
                     // before the phone is unlocked, what is private is neither said nor shown
@@ -412,7 +413,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         last = Speech.spoken(reply.text)
         shown = Shown(words, last, Answer.shown(reply.text), reply)
         if (screen == Screen.TODO_ONE && reply.waits() && Todo.key(reply) != about) screen = Screen.HOME // another thing to touch: it needs the room
-        Todo.key(reply)?.let { about = it }
+        Todo.key(reply)?.let { about = it; aboutTurn = reply.question?.seq }
         if (spoken && aloud()) speak(feeder.finish(reply.text))
         light = Light.SPEAKING
         val next = if (reply.question != null) AssistantApi.Pending(Waits.ANSWER, emptyList())
@@ -466,7 +467,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         turn = viewModelScope.launch {
             try {
                 val said = away(call)
-                about = ""
+                about = ""; aboutTurn = null
                 shown = Shown(heard, said)
                 if (done) play(Tone.DONE)
                 rest()
@@ -479,7 +480,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     /** The two lists, and the meeting, are private: over the lock screen, they wait for the unlocking. */
     fun openList(list: Screen) {
         turn?.cancel(); voice.stop(); rest()
-        about = ""
+        about = ""; aboutTurn = null
         turn = viewModelScope.launch {
             unlocked()
             light = Light.REST
@@ -541,7 +542,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     // ---- around ----
 
     /** Back to the empty screen. */
-    fun clear() { quit(); about = "" }
+    fun clear() { quit(); about = ""; aboutTurn = null }
     private fun quit() { if (turn?.isActive == true) halt(); shown = null; heard = ""; hint = ""; if (light != Light.REST) light = Light.REST }
 
     /** What waits for the person, and a newer version of this app. */
