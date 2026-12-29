@@ -39,7 +39,7 @@ foreach (['', 'a b', "a\nb", 'é', str_repeat('a', 2001)] as $bad) check('sign-i
 check('sign-ins: another tool, nothing is sent', $why(fn() => $signs->begin('codex')) !== '' && $why(fn() => $signs->forget('')) !== '' && count($asked()) === $n);
 $over = $signs->code('gemini', 'refused-code-444');
 check('sign-ins: a refusal is said without the code it repeats, with what to do (1.323.1)', $over['state'] === 'over' && str_contains($over['why'], 'Start again') && str_ends_with($over['why'], '… is wrong') && !str_contains(json_encode($over), 'refused-code-444') && !str_contains($over['why'], 'answered 400'), $over['why']);
-foreach (['the sign-in failed: the sign-in could not be kept' => 'Update my agent team', 'this sign-in is over, or took too long: start it again' => 'fifteen minutes', 'no sign-in is under way: start it again' => 'fifteen minutes', 'the sign-in did not end: start it again' => 'fifteen minutes'] as $says => $do) {
+foreach (['the sign-in failed: the sign-in could not be kept' => 'Update my agent team', 'the sign-in worked and could not be noted: start it again' => 'the account was replaced', 'this sign-in is over, or took too long: start it again' => 'fifteen minutes', 'no sign-in is under way: start it again' => 'fifteen minutes', 'the sign-in did not end: start it again' => 'fifteen minutes'] as $says => $do) {
     $team(['signs' => $list, 'sign_says' => [400, $says]]); $over = $signs->code('gemini', 'any-code-777');
     check("sign-ins: what to do after « $says »", $over['state'] === 'over' && str_contains($over['why'], $do) && !str_contains($over['why'], 'reason given'), $over['why']);
 }

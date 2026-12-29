@@ -26,6 +26,7 @@ final class CodeSignIns
     /** How the team refuses (sign-in.sh): the maker's tool said no, with its reason; or nothing waits for a code any more. */
     private const FAILED = '/the sign-in failed: (.+)$/s';
     private const NOT_KEPT = 'the sign-in could not be kept';
+    private const NOT_NOTED = 'the sign-in worked and could not be noted';
     private const ENDED = '/no sign-in is under way|this sign-in is over|the sign-in did not end|the code could not be given/';
 
     public function __construct(private App $app) {}
@@ -73,6 +74,7 @@ final class CodeSignIns
     private function refusal(string $maker, string $why): string
     {
         if (str_contains($why, self::NOT_KEPT)) return $this->t('{maker} accepted your code, but my agent team could not keep the sign-in. Update my agent team, then start again: a new page gives a new code.', ['maker' => $maker]);
+        if (str_contains($why, self::NOT_NOTED)) return $this->t('{maker} accepted your code and the account was replaced, but my agent team could not note it. Start again: a new page gives a new code.', ['maker' => $maker]);
         if (preg_match(self::ENDED, $why)) return $this->t('This sign-in is over: each page gives one code, to be pasted within fifteen minutes. Start again to get a new page.');
         return $this->t('The sign-in to {maker} did not work, and nothing was changed. Start again: a new page gives a new code. The reason given: {why}', ['maker' => $maker, 'why' => preg_match(self::FAILED, $why, $m) ? $m[1] : $why]);
     }
