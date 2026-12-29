@@ -107,7 +107,8 @@ final class QuickAnswers
         if ($this->app->locked) return $this->mustUnlock();
         if ($this->elsewhere("question:{$q['id']}")) return $this->notThatOne();
         $this->heard();
-        if (TaliaQuestions::assent($this->plain) !== null && $this->app->plainAsk()->narrow($q)) return $this->notWhole();
+        $ask = $this->app->plainAsk(); // a permission keeps its « no »; one of several questions was read by itself
+        if (TaliaQuestions::assent($this->plain) !== null && $q['state'] !== 'permission' && ($ask->card($q)['of'] > 1 ? $ask->narrow($q) : !$ask->whole($q))) return $this->notWhole();
         try { $reply = $this->app->taliaQuestions()->answer($q, $a, $this->channel); }
         catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
         return $this->say($reply);

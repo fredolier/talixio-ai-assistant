@@ -218,7 +218,7 @@ final class PlainAsk
     public function closing(array $s): array
     {
         $msg = (string)$s['last_message']; if (TaliaQuestions::options($msg)) return []; // its own choices are shown as they are
-        $msg = trim((string)preg_replace('/^```.*?^```\s*$|^[ \t]*>.*$/msu', '', $msg)); // code, and what it quotes: not its own words
+        $msg = trim((string)preg_replace('/^```.*?^```\s*$|^[ \t]*>[^\n]*$/msu', '', $msg)); // code, and what it quotes: not its own words
         $end = trim((string)($s['question'] ?? '')); $cut = false;
         if ($end === '') {
             $cut = mb_strlen($msg) > self::TAIL; $end = mb_substr($msg, -self::TAIL);

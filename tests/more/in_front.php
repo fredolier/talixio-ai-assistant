@@ -105,6 +105,10 @@ check('in front: a request to approve is read back, and nothing is approved', st
 $r = $ask("qu'est-ce que ça me demande ?", "approval:$id", 'email');
 check('in front: not by e-mail', !str_contains($r, 'paul@example.com'), $r);
 
+// 1.326.0: read aloud in place of technical words, a question takes no « yes » either
+$add('dark', 'acme-dark', 'Dois-je fusionner la PR #12 et supprimer `old_table` ?', 20); $st->q('DELETE FROM agent_commands');
+foreach (['oui', 'vas-y'] as $said) { $app->taliaQuestions()->read($app->agentHub()->get('claude-code:dark'), 'web'); $r = $ask($said, 'question:claude-code:dark'); check("in front: « $said » to a question read as « in technical words » sends nothing", !$st->q('SELECT COUNT(*) FROM agent_commands')->fetchColumn() && str_starts_with($r, 'Nothing was sent'), $r); }
+
 // 1.326.0: what a spoken turn asks to approve is shown under its answer, and is not approved by the next « yes »
 $app->providerOverride = new class($app) implements Provider {
     public function __construct(private App $app) {}
