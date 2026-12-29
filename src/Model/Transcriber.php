@@ -58,6 +58,18 @@ final class Transcriber
         }
     }
 
+    /**
+     * What is still being said, to show it as it is spoken (1.326.0): the same words are transcribed again once the sentence is
+     * over. Null when they come only then: whisper.cpp would keep this server busy, a provider without its key takes a few requests
+     * a minute, and a service that is busy now is left alone.
+     */
+    public function live(array $file): ?string
+    {
+        if ($this->cfg()->transcribe === 'local' || $this->anonymous()) return null;
+        try { return self::correct($this->raw($file, false), self::lexicon($this->cfg()->transcribeLexicon)); }
+        catch (\RuntimeException $e) { Log::info('transcription: not shown as it is said: ' . mb_substr($e->getMessage(), 0, 160)); return null; }
+    }
+
     /** Milliseconds before the one retry when no other transcriber is set up (tests lower it). */
     public static int $retryWait = 2000;
 

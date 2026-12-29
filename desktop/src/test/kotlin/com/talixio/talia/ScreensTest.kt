@@ -1,7 +1,11 @@
 package com.talixio.talia
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
@@ -13,10 +17,17 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.AnnotatedString
 import com.talixio.talia.core.FakeAssistant
 import com.talixio.talia.ui.Bubble
 import com.talixio.talia.ui.TaliaWindow
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.Transferable
+import java.awt.image.BufferedImage
 import java.io.File
 import java.net.URI
 import java.nio.file.Files
@@ -47,6 +58,7 @@ class ScreensTest {
     private val folder = Files.createTempDirectory("talia").toFile()
     private val voice = Said()
     private var opened = ""
+    private var clipboard: Transferable? = null
     private val before = Locale.getDefault()
 
     @BeforeTest fun answers() {
@@ -73,7 +85,7 @@ class ScreensTest {
         account.sounds = false
         if (paired) account.pair(assistant.address, "sid=1")
         lateinit var m: PcModel
-        SwingUtilities.invokeAndWait { m = PcModel(account, folder, voice, { opened = it }, ears = false, closed = closed) }
+        SwingUtilities.invokeAndWait { m = PcModel(account, folder, voice, { opened = it }, ears = false, closed = closed, clipboard = { clipboard }) }
         return m
     }
 
@@ -174,6 +186,77 @@ class ScreensTest {
             assertTrue(voice.words.isEmpty(), "written, answered in writing")
             onNodeWithContentDescription("Retour").performClick()
             sees("2 choses t'attendent")
+        }
+    }
+
+    private fun holds(vararg what: Pair<DataFlavor, Any>) = object : Transferable {
+        override fun getTransferDataFlavors() = what.map { it.first }.toTypedArray()
+        override fun isDataFlavorSupported(f: DataFlavor) = what.any { it.first == f }
+        override fun getTransferData(f: DataFlavor) = what.first { it.first == f }.second
+    }
+    private fun picture() = BufferedImage(600, 400, BufferedImage.TYPE_INT_RGB).apply { createGraphics().apply { color = java.awt.Color(0x3b, 0x82, 0xf6); fillRect(0, 0, 600, 400); color = java.awt.Color.WHITE; fillOval(200, 100, 200, 200); dispose() } }
+    private fun chats() = synchronized(assistant.asked) { assistant.asked.filter { it.path == "/api/chat" }.map { org.json.JSONObject(it.text) } }
+    private fun ComposeUiTest.ctrlV() = onNode(hasSetTextAction()).performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.V) } }
+
+    @Test fun `several lines are pasted as they are, Shift + Enter adds one, Enter sends`() {
+        val m = model()
+        val words = object : ClipboardManager { override fun getText() = AnnotatedString("Un\nDeux\n\nTrois"); override fun setText(annotatedString: AnnotatedString) {} }
+        // an office program gives the words and a picture of them: the words are wanted
+        clipboard = holds(DataFlavor.stringFlavor to "Un\nDeux\n\nTrois", DataFlavor.imageFlavor to picture())
+        screen(m, content = { CompositionLocalProvider(LocalClipboardManager provides words) { TaliaWindow(m) } }) {
+            sees("2 choses t'attendent")
+            onNode(hasSetTextAction()).performClick(); ctrlV()
+            until("the words") { m.draft.text.text.toString() == "Un\nDeux\n\nTrois" }; shot("17-plusieurs-lignes")
+            assertTrue(m.draft.files.isEmpty())
+            onNode(hasSetTextAction()).performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Enter) } }
+            onNode(hasSetTextAction()).performTextInput("Quatre")
+            onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+            sees("Trois factures")
+            assertEquals("Un\nDeux\n\nTrois\nQuatre", chats().single().getString("text"))
+            assertEquals("", m.draft.text.text.toString())
+        }
+    }
+
+    @Test fun `a picture and files are pasted, taken away, and go with the message`() {
+        var n = 40
+        assistant.on("/api/files") { 200 to """{"file":{"id":${++n}}}""" }
+        val note = File(folder, "note.txt").apply { writeText("bonjour") }
+        val m = model()
+        screen(m) {
+            sees("2 choses t'attendent")
+            onNode(hasSetTextAction()).performClick()
+            clipboard = holds(DataFlavor.imageFlavor to picture()); ctrlV()
+            until("the picture") { m.draft.files.size == 1 }
+            clipboard = holds(DataFlavor.javaFileListFlavor to listOf(note, folder, File(folder, "gone.txt"))); ctrlV()
+            until("the file") { m.draft.files.size == 2 && m.draft.reading == 0 }; shot("18-image-et-fichier")
+            assertTrue(m.draft.files[0].picture != null); assertEquals("note.txt", m.draft.files[1].name)
+            assertTrue(assistant.asked.none { it.path == "/api/files" }, "nothing leaves before the message")
+            onNodeWithContentDescription("Retirer note.txt").performClick()
+            onNode(hasSetTextAction()).performClick()
+            clipboard = holds(DataFlavor.javaFileListFlavor to listOf(note)); ctrlV()
+            until("the file again") { m.draft.files.size == 2 }
+            onNodeWithContentDescription("Envoyer").performClick()
+            sees("Trois factures"); shot("19-reponse-a-une-image")
+            assertEquals("[41,42]", chats().single().getJSONArray("files").toString())
+            assertTrue(m.draft.files.isEmpty())
+        }
+    }
+
+    @Test fun `files that could not leave stay with their words, a too heavy one is said, and disconnecting forgets them`() {
+        val m = model()
+        screen(m) {
+            sees("2 choses t'attendent")
+            m.attach(listOf(Picked("", { "film.mp4" }) { object : java.io.InputStream() { override fun read() = 0; override fun read(b: ByteArray, off: Int, len: Int) = len } }))
+            sees("Trop lourd"); assertTrue(m.draft.files.isEmpty())
+            m.attach(listOf(Picked("text/plain", { "a.txt" }) { "a".byteInputStream() }))
+            until("the file") { m.draft.files.size == 1 }
+            onNode(hasSetTextAction()).performTextInput("Lis ça")
+            assistant.on("/api/files", """{"error":"Plus de place."}""", 507)
+            onNodeWithContentDescription("Envoyer").performClick()
+            sees("Plus de place."); sees("Lis ça")
+            assertEquals(1, m.draft.files.size); assertTrue(chats().isEmpty())
+            m.disconnect()
+            until("nothing kept") { m.draft.files.isEmpty() && m.draft.text.text.isEmpty() }
         }
     }
 

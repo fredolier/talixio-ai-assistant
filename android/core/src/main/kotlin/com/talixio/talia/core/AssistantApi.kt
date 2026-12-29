@@ -28,23 +28,34 @@ class AssistantApi(val address: String, private val cookie: String, private val 
 
     /** The words of a recording; the assistant does not keep it. */
     fun hear(wav: ByteArray): String = words("api/talia/hear", "talia.wav", "audio/wav", wav)
+    /** The words of what is still being said; null when the assistant only writes down what is over. */
+    fun hearing(wav: ByteArray): String? = json(part("api/talia/hear?live=1", "talia.wav", "audio/wav", wav)).let { if (it.optBoolean("later")) null else it.optString("text").trim() }
 
-    private fun words(path: String, name: String, type: String, sound: ByteArray): String {
+    /** A file for the next message, kept in the library's inbox like one attached in the chat; its id. */
+    fun upload(name: String, type: String, bytes: ByteArray): Int = json(part("api/files", name, type, bytes, UPLOAD_MS)).getJSONObject("file").getInt("id")
+
+    private fun words(path: String, name: String, type: String, sound: ByteArray) = json(part(path, name, type, sound)).optString("text").trim()
+
+    /** One file, as a form of the web sends it. The name and the type come from other apps: neither may end its line. */
+    private fun part(path: String, name: String, type: String, bytes: ByteArray, wait: Int = WAIT_MS): HttpURLConnection {
         val mark = "talia-" + UUID.randomUUID()
-        val head = "--$mark\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$name\"\r\nContent-Type: $type\r\n\r\n".toByteArray()
+        val head = "--$mark\r\nContent-Disposition: form-data; name=\"file\"; filename=\"${name.replace(UNSAFE, "_")}\"\r\nContent-Type: ${type.takeIf(MIME::matches) ?: "application/octet-stream"}\r\n\r\n".toByteArray()
         val tail = "\r\n--$mark--\r\n".toByteArray()
-        return json(call(path, "multipart/form-data; boundary=$mark") { it.write(head); it.write(sound); it.write(tail) }).optString("text").trim()
+        return call(path, "multipart/form-data; boundary=$mark", wait, head.size + bytes.size + tail.size) { it.write(head); it.write(bytes); it.write(tail) }
     }
 
     /** One sentence said to the assistant; [onText] gets the answer as it is written. [meeting]: asked about the one being recorded.
-     *  [locked]: said behind the lock screen, the assistant decides and changes nothing. [about]: the [Todo.key] of what is open on the screen. */
-    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, meeting: String = "", locked: Boolean = false, about: String = "", onText: (String) -> Unit): Reply {
+     *  [locked]: said behind the lock screen, the assistant decides and changes nothing. [about]: the [Todo.key] of what is open on the screen.
+     *  [onTaken]: the assistant has it. */
+    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, meeting: String = "", locked: Boolean = false, about: String = "", files: List<Int> = emptyList(), onTaken: () -> Unit = {}, onText: (String) -> Unit): Reply {
         val body = JSONObject().put("text", text).put("voice", spoken).put("drive", driving).put("stream", true)
         if (quick) body.put("tier", "fast")
         if (meeting.isNotEmpty()) body.put("live", meeting)
         if (locked) body.put("locked", true)
         if (about.isNotEmpty()) body.put("about", about)
+        if (files.isNotEmpty()) body.put("files", JSONArray(files))
         val http = post("api/chat", body, ANSWER_MS)
+        onTaken()
         try {
             if ((http.contentType ?: "").startsWith("application/json")) return Reply.of(json(http))
             val events = EventStream(http.inputStream.bufferedReader())
@@ -139,13 +150,15 @@ class AssistantApi(val address: String, private val cookie: String, private val 
         return call(path, "application/json", wait) { it.write(b) }
     }
 
-    private fun call(path: String, type: String, wait: Int = WAIT_MS, write: (OutputStream) -> Unit) = send(path, type, wait, write).also(::checked)
+    private fun call(path: String, type: String, wait: Int = WAIT_MS, size: Int = 0, write: (OutputStream) -> Unit) = send(path, type, wait, size, write).also(::checked)
 
-    private fun send(path: String, type: String, wait: Int, write: (OutputStream) -> Unit): HttpURLConnection {
+    /** [size]: known, the body leaves as it is written instead of being copied in memory first. */
+    private fun send(path: String, type: String, wait: Int, size: Int = 0, write: (OutputStream) -> Unit): HttpURLConnection {
         val http = open(path, wait)
         http.requestMethod = "POST"
         http.setRequestProperty("Content-Type", type)
         http.doOutput = true
+        if (size > 0) http.setFixedLengthStreamingMode(size)
         http.outputStream.use(write)
         return http
     }
@@ -167,7 +180,11 @@ class AssistantApi(val address: String, private val cookie: String, private val 
         private const val OWN_HEADER = "X-Talixio"
         private const val CONNECT_MS = 15_000
         private const val WAIT_MS = 60_000
+        private const val UPLOAD_MS = 180_000 // the assistant reads the file before it answers
         private const val ANSWER_MS = 300_000 // a long piece of work says nothing for a while
+
+        private val UNSAFE = Regex("[\\p{Cntrl}\"\\\\]")
+        private val MIME = Regex("[\\w.+-]+/[\\w.+-]+")
 
         /** Gives the one-use code to the assistant; the session's cookie. */
         fun pair(address: String, code: String, agent: String): String {

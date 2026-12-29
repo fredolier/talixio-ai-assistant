@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.talixio.talia.core.Answer
 import com.talixio.talia.core.AssistantAddress
 import com.talixio.talia.core.AssistantApi
+import com.talixio.talia.core.Dictation
 import com.talixio.talia.core.Filled
 import com.talixio.talia.core.Goal
 import com.talixio.talia.core.Held
@@ -30,8 +31,10 @@ import java.io.IOException
 import java.net.ConnectException
 import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -106,6 +109,14 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     var covered by mutableStateOf(false); protected set
     /** The version the assistant offers, when it is newer than this app. */
     var update by mutableStateOf(""); protected set
+    /** What is said is being written down: [heard] so far, until it leaves. */
+    var dictating by mutableStateOf(false); protected set
+    /** It leaves only when the person says so ([submit]); otherwise by itself, once they are silent. */
+    var byHand by mutableStateOf(false); protected set
+    /** What was dictated is in [draft], to be corrected: the field has to be shown. */
+    var correcting by mutableStateOf(false)
+    /** What is being written, and the files that go with it. */
+    val draft = Draft()
     /** Sentences said without a network: they leave when it is back, while the app is open. */
     val kept = mutableStateListOf<ByteArray>()
 
@@ -117,6 +128,10 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     var pairError by mutableStateOf(""); protected set
 
     protected var turn: Job? = null
+    /** What becomes of what is being dictated, once the person has said it. */
+    private enum class Then { SEND, CORRECT }
+    private var then: CompletableDeferred<Then>? = null
+    private var dictation: Dictation? = null
     /** This turn was called by the headset's button: heard and answered there, the phone in a pocket. */
     var byHeadset by mutableStateOf(false); protected set
     private var turns = 0
@@ -130,15 +145,15 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
 
     protected abstract fun text(id: Int, vararg with: Any): String
     protected abstract fun play(tone: Tone)
-    /** One sentence, null when nothing was said. [tone]: said once the microphone is ready. */
-    protected abstract suspend fun listenOnce(tone: Tone?): ByteArray?
-    /** The light was touched: the sentence is over. */
-    protected abstract fun enough()
+    /** The microphone, until what is said is over. [tone]: said once it is ready. */
+    protected abstract suspend fun listenOnce(tone: Tone?, into: Dictation)
     protected open fun withMicrophone(work: () -> Unit) = work()
     /** The wake word lets the microphone go, then listens again. */
     protected abstract fun atWork()
     protected abstract fun atRest()
     protected abstract fun decode(picture: ByteArray): ImageBitmap?
+    /** The same, small: beside the message being written. */
+    protected abstract fun thumbnail(picture: ByteArray): ImageBitmap?
     protected abstract fun offer(): AssistantApi.Offer
     /** A meeting is asked for aloud, or its end. */
     protected abstract suspend fun meeting(over: Boolean)
@@ -252,6 +267,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     private fun forget() {
         session.forget()
         todo = null; goals = null
+        draft.clear()
         forgotten()
         clear()
     }
@@ -268,17 +284,25 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     fun touch(headset: Boolean = false) {
         if (!session.paired) return
         when (light) {
-            Light.LISTENING -> enough()
+            Light.LISTENING -> submit()
             Light.THINKING, Light.SPEAKING -> halt()
-            else -> listen(headset)
+            else -> if (dictating) submit() else listen(headset)
         }
     }
 
-    fun listen(headset: Boolean = false) {
+    /** [called]: by her name, from a distance: nobody is there to touch « Send ». */
+    fun listen(headset: Boolean = false, called: Boolean = false) {
         if (!session.paired) return
         facing()
-        withMicrophone { begin(headset) { oneSentence() } }
+        withMicrophone { begin(headset) { oneSentence(byHand = !headset && !called && !driving && !cover()) } }
     }
+
+    /** What was dictated leaves. */
+    fun submit() = end(Then.SEND)
+    fun cancelDictation() { halt(); heard = "" }
+    /** What was dictated goes to the field, to be corrected there. */
+    fun correct() = end(Then.CORRECT)
+    private fun end(how: Then) { then?.complete(how); dictation?.finish(touched = true) }
 
     /** What is open on the screen goes with the sentence. One thing to decide stays there, answered beside it; anything else gives way to Talia's own screen. */
     private fun facing() {
@@ -291,8 +315,47 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         screen = Screen.HOME
     }
 
-    /** Typed instead of said. */
-    fun write(typed: String) { if (typed.isNotBlank()) { facing(); begin { ask(typed.trim(), spoken = false) } } }
+    /** Typed instead of said, with the files that go with it. */
+    fun write(typed: String, files: List<Attached> = emptyList()) {
+        val words = typed.trim()
+        if (words.isEmpty() && files.isEmpty()) return
+        facing()
+        begin { ask(words, spoken = false, files = upload(words, files)) }
+    }
+
+    /** What is in the field leaves. */
+    fun send() { if (draft.ready) draft.take().let { (words, files) -> write(words, files) } }
+
+    /** Pasted, chosen or dropped: goes with the next message, and stays on this device until then. */
+    fun attach(given: List<Picked>) {
+        if (given.isEmpty() || !session.paired) return
+        draft.note = ""; draft.reading++
+        viewModelScope.launch {
+            try {
+                for (p in given) try {
+                    draft.files += away { draft.read(p).let { Attached(p.name(), p.type, it, if (p.type.startsWith("image/")) thumbnail(it) else null) } }
+                } catch (e: Draft.TooLarge) { draft.note = text(R.string.file_too_large) }
+                catch (e: IOException) { draft.note = text(R.string.file_unreadable) }
+                catch (e: SecurityException) { draft.note = text(R.string.file_unreadable) } // the app it comes from no longer allows it
+            } finally { draft.reading-- }
+        }
+    }
+
+    /** The assistant takes the files, then the message is asked; stopped or refused before that, all of it is back in the field. */
+    private suspend fun upload(words: String, files: List<Attached>): List<Attached> {
+        if (files.isEmpty()) return files
+        var there = false
+        try {
+            unlocked(::hidden)
+            heard = named(words, files); shown = null; held = null
+            light = Light.THINKING; hint = text(R.string.sending_files)
+            for (f in files) if (f.id == 0) away { f.id = session.api.upload(f.name, f.type, f.bytes) }
+            there = true
+            return files
+        } catch (e: Refused) { throw e } catch (e: IOException) { throw Refused(0, text(R.string.files_kept)) }
+        finally { if (!there && session.paired) draft.giveBack(words, files) }
+    }
+    private fun named(words: String, files: List<Attached>) = words.ifEmpty { files.joinToString { it.name } }
 
     /** One of the examples under the light: said by a touch, answered aloud. */
     fun say(words: String) = begin { ask(words) }
@@ -326,12 +389,57 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
 
     private fun fail(why: String) { play(Tone.FAILED); rest(why); light = Light.FAILED }
 
-    private suspend fun oneSentence() {
-        hint = ""; heard = ""
-        val sound = listenOnce(Tone.LISTENING)
-        if (sound == null) { rest(); return }
-        if (!online) { keep(sound); return }
-        hear(sound)
+    private suspend fun oneSentence(byHand: Boolean) { if (!dictated(Tone.LISTENING, byHand)) rest() }
+
+    /** Listens, and writes down what is said while it is said; then what the person wants done with it. False when nothing was said. */
+    private suspend fun dictated(tone: Tone?, byHand: Boolean): Boolean {
+        val d = Dictation(alone = !byHand)
+        val choice = CompletableDeferred<Then>().also { then = it }
+        dictation = d; hint = ""; heard = ""; this.byHand = byHand; dictating = true
+        try {
+            val whole = try {
+                coroutineScope {
+                    val writer = launch { writeDown(d) { !byHand || choice.isCompleted } }
+                    listenOnce(tone, d)
+                    d.finish()
+                    if (!d.said) { writer.cancel(); return@coroutineScope false }
+                    if (byHand && !choice.isCompleted) { light = Light.WAITING; hint = text(R.string.dictated); choice.await() }
+                    dictating = false; light = Light.THINKING; hint = if (d.done) "" else text(R.string.writing_down)
+                    writer.join()
+                    true
+                }
+            } catch (e: Refused) {
+                if (e.signedOut || !d.said) throw e
+                keep(d.wav(), e.message ?: ""); return true
+            } catch (e: IOException) { keep(d.wav(), if (online) text(R.string.kept_unreachable) else ""); return true }
+            if (!whole) return false
+        } finally { if (then === choice) { then = null; dictation = null; dictating = false } }
+        val said = d.text
+        hint = ""
+        if (said.isEmpty()) rest(text(R.string.not_understood))
+        else if (choice.isCompleted && choice.await() == Then.CORRECT) { heard = ""; draft.giveBack(said, emptyList()); rest(); screen = Screen.HOME; correcting = true }
+        else ask(said)
+        return true
+    }
+
+    /** Asks for the words of what is said, until all of it has them. Those that cannot be had are asked again, and only once it [leaves] is it an error. */
+    private suspend fun writeDown(d: Dictation, leaves: () -> Boolean) = coroutineScope {
+        while (!d.done) {
+            if (!online && d.isOver && d.said && leaves()) throw IOException("No network")
+            val w = if (online) d.work() else null
+            if (w == null) { delay(LOOK_MS); continue }
+            launch {
+                try {
+                    val words = away { if (w.live) session.api.hearing(w.sound) else session.api.hear(w.sound) }
+                    d.wrote(w, words)
+                    heard = d.text
+                } catch (e: IOException) {
+                    if (d.isOver && !w.live && leaves()) throw e
+                    if (!w.live) delay(AGAIN_MS)
+                    d.wrote(w, null)
+                }
+            }
+        }
     }
 
     /** Not from a locked phone: it would leave later in the owner's name, whoever said it. */
@@ -356,8 +464,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         begin { leaving = sound; hear(sound); leaving = null; if (kept.isNotEmpty() && light == Light.REST) viewModelScope.launch { delay(NEXT_MS); sendKept() } }
     }
 
-    private suspend fun ask(words: String, spoken: Boolean = true) {
-        heard = words
+    private suspend fun ask(words: String, spoken: Boolean = true, files: List<Attached> = emptyList()) {
+        heard = named(words, files)
         val word = if (spoken) SpokenWords.of(words) else SpokenWords.Word.NONE
         if (word != SpokenWords.Word.NONE) leaving = null
         when (word) {
@@ -368,7 +476,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
             SpokenWords.Word.MEETING_OVER -> meeting(over = true)
             SpokenWords.Word.DRIVE_ON -> { driving = true; tell(text(R.string.driving_on)) }
             SpokenWords.Word.DRIVE_OFF -> { driving = false; answer(text(R.string.ask_waiting), true) }
-            SpokenWords.Word.NONE -> answer(words, spoken)
+            SpokenWords.Word.NONE -> answer(words, spoken, files)
         }
     }
 
@@ -381,7 +489,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         rest()
     }
 
-    protected suspend fun answer(words: String, spoken: Boolean) {
+    protected suspend fun answer(words: String, spoken: Boolean, files: List<Attached> = emptyList()) {
         unlocked(::hidden) // a sentence can decide or do something: from a locked phone, anyone could say it
         // whoever wears the headset may be far from the phone: she answers them, but a decision waits for the phone itself
         if (shut() && asked()) unlocked()
@@ -390,11 +498,11 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         val feeder = SentenceFeeder()
         var private = false // locked at some point of the answer: all of it waits
         val job = kotlin.coroutines.coroutineContext.job
-        fun speak(part: String) { if (part.isNotEmpty() && voice.say(part)) light = Light.SPEAKING }
+        fun speak(part: String) { if (part.isNotEmpty() && voice.say(part)) { light = Light.SPEAKING; hint = "" } }
         val slow = viewModelScope.launch { delay(SLOW_MS); if (light == Light.THINKING) hint = text(R.string.still_thinking) }
         val reply = try {
             away {
-                session.api.chat(words, driving, session.quick, spoken, meetingId(), shut(), about) { piece ->
+                session.api.chat(words, driving, session.quick, spoken, meetingId(), shut(), about, files.map { it.id }, onTaken = { if (light == Light.THINKING) hint = text(R.string.received) }) { piece ->
                     job.ensureActive()
                     val part = feeder.feed(piece)
                     // before the phone is unlocked, what is private is neither said nor shown
@@ -410,7 +518,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
         if (reply.text.isBlank()) { fail(text(R.string.no_answer)); return }
         unlocked(::hidden)
         last = Speech.spoken(reply.text)
-        shown = Shown(words, last, Answer.shown(reply.text), reply)
+        shown = Shown(named(words, files), last, Answer.shown(reply.text), reply)
         if (screen == Screen.TODO_ONE && reply.waits() && Todo.key(reply) != about) screen = Screen.HOME // another thing to touch: it needs the room
         Todo.key(reply)?.let { about = it }
         if (spoken && aloud()) speak(feeder.finish(reply.text))
@@ -428,8 +536,7 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
 
     /** Listens for the answer; nothing said: the card stays, waiting for a touch. */
     private suspend fun followUp() {
-        val sound = listenOnce(null)
-        if (sound != null) { hear(sound); return }
+        if (dictated(null, byHand = false)) return
         rest()
         if (shown?.card.waits()) light = Light.WAITING
     }
@@ -561,6 +668,8 @@ abstract class Talk(account: Account, protected val voice: Speaker) : ViewModel(
     private companion object {
         const val SLOW_MS = 5_000L
         const val TONE_MS = 400L
+        const val LOOK_MS = 100L
+        const val AGAIN_MS = 2_000L
         const val NEXT_MS = 1_500L
     }
 }

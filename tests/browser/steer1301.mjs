@@ -62,7 +62,7 @@ export default async ({ browser, base, check }) => {
     check('steer: an answer being written is not moved', await p.evaluate(() => document.activeElement.value === 'le premier' && document.querySelector('#thread').lastElementChild.id !== 'pj-brief'));
 
     // every other microphone: dictation and the recorder of the chat
-    await p.route('**/api/transcribe*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'bonjour' }) }));
+    await p.route('**/api/talia/hear*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'bonjour' }) }));
     await p.evaluate(() => { location.hash = '#chat'; }); await p.waitForSelector('#composer .dictate-btn:visible'); await idle(p);
     await p.click('#composer .dictate-btn'); await p.waitForSelector('.dictating .vmeter');
     check('voice meter: dictation says that it listens, above the buttons', /Je vous écoute/.test(await p.innerText('.dictating')) && await flat()

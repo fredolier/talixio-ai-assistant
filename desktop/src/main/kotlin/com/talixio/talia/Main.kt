@@ -28,6 +28,7 @@ import com.sun.jna.ptr.IntByReference
 import com.talixio.talia.ui.Bubble
 import com.talixio.talia.ui.TaliaWindow
 import com.talixio.talia.ui.Words
+import com.talixio.talia.ui.pastes
 import java.awt.Desktop
 import java.awt.Dimension
 import java.io.IOException
@@ -82,7 +83,10 @@ private fun run(m: PcModel, single: Single, hidden: Boolean) = application(exitP
     Window({
         open = false
         if (!m.session.toldStays) { m.session.toldStays = true; tray.sendNotification(Notification(Words.text(R.string.app_name), Words.text(R.string.tray_stays))) }
-    }, state, open, Words.text(R.string.app_name), icon, onKeyEvent = { e -> (e.key == Key.Escape && e.type == KeyEventType.KeyDown).also { if (it) m.back() } }) {
+    }, state, open, Words.text(R.string.app_name), icon, onKeyEvent = { e ->
+        if (e.pastes) m.paste() // a picture, wherever the cursor is
+        else (e.key == Key.Escape && e.type == KeyEventType.KeyDown).also { if (it) m.back() }
+    }) {
         LaunchedEffect(Unit) {
             window.minimumSize = Dimension(380, 560)
             window.background = java.awt.Color(0x0a, 0x0a, 0x0a)

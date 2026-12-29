@@ -115,7 +115,7 @@ fun Beside(m: Talk) {
     val s = m.shown
     val state = m.hint.ifEmpty { when (m.light) { Light.LISTENING -> stringResource(R.string.listening); Light.THINKING -> stringResource(R.string.thinking); else -> "" } }
     val heard = s?.heard ?: m.heard
-    if (s == null && state.isEmpty()) return
+    if (m.dictating || s == null && state.isEmpty()) return // what is being said has its own sheet
     Column(Modifier.fillMaxWidth().heightIn(max = BESIDE).clip(Shape.sheet).background(Ink.sheet).verticalScroll(rememberScrollState()).padding(20.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp)) {
         if (heard.isNotEmpty()) Say("« $heard »", style = Type.small, color = Ink.quiet)
         if (s != null) { SelectionContainer { Say(s.said, style = Type.strong) }; if (!m.driving) Pieces(s.pieces, m.session.address) }
@@ -124,12 +124,13 @@ fun Beside(m: Talk) {
 }
 private val BESIDE = 300.dp
 
+private const val ANSWER_LINES = 6
 /** An answer that is none of the options. */
 @Composable
 private fun OwnWords(m: Talk, t: Todo) {
     var words by rememberSaveable(t.key) { mutableStateOf("") }
     val send = { if (words.isNotBlank()) m.settle(t, answer = words.trim()) }
-    Field(words, stringResource(R.string.own_words), stringResource(R.string.own_words), KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send), send) { words = it }
+    Field(words, stringResource(R.string.own_words), stringResource(R.string.own_words), KeyboardOptions(KeyboardCapitalization.Sentences), send, lines = ANSWER_LINES) { words = it }
     if (words.isNotBlank()) Press(stringResource(R.string.send), Modifier.fillMaxWidth(), enabled = !m.listBusy, onClick = send)
 }
 

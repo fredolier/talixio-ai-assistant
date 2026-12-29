@@ -23,6 +23,7 @@ async function taliaChat(body, onText) {
   if (res.status === 401) { showLogin(); throw new Error(t('Please sign in.')); }
   if (!res.ok || !res.body) throw new Error(t('Server error (HTTP {code})', { code: res.status }));
   if ((res.headers.get('Content-Type') || '').includes('application/json')) return res.json(); // an answer in one piece
+  if ($('#talia-orb').dataset.state === 'pense') $('#talia-state').textContent = t('I have it, I am on it.'); // the assistant has the message
   const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '', done = null;
   while (true) {
     const { value, done: end } = await reader.read();
@@ -80,15 +81,6 @@ function taliaAbout() {
   if (one) talia.about = one.length === 1 ? one[0].dataset.about : '';
   return talia.about || '';
 }
-/** The sentence heard, in one request (1.131.0): the audio goes with the request and is never kept. */
-async function taliaHear(blob, ext) {
-  const fd = new FormData(); fd.append('file', blob, `talia-${Date.now()}.${ext}`); fd.append('space', String(state.space ?? 0));
-  const res = await fetch('api/talia/hear', { method: 'POST', body: fd, headers: { 'X-Talixio': '1' }, credentials: 'same-origin' });
-  let d = {}; try { d = await res.json(); } catch {}
-  if (res.status === 401) showLogin();
-  if (!res.ok) throw new Error(d.error || t('Transcription failed (HTTP {code})', { code: res.status }));
-  return { text: d.text || '', ms: d.ms ?? null };
-}
 /**
  * The microphone stays open between sentences (1.131.0): asking for it again each time cost a moment on phones. It is let
  * go 20 seconds after Talia goes idle, when you leave the page or the app, and on Stop.
@@ -113,7 +105,7 @@ async function taliaTurn(r) {
     const info = await uploadFile(blob, `talia-${Date.now()}.${ext}`, '');
     results = (await post('api/talia/trial', { id: info.id, space: state.space })).results;
     said = (results.find(x => x.text) || {}).text || '';
-  } else { const h = await taliaHear(blob, ext); said = h.text; talia.heardMs = h.ms; }
+  } else { const h = await hearSound(blob); said = h.text; talia.heardMs = h.ms; }
   const heard = performance.now() - t0;
   if (talia.stopped) return;
   const turn = talia.turnN = (talia.turnN || 0) + 1, show = () => { if (talia.shown?.turn !== turn) { taliaShow(said); talia.shown.turn = turn; } };
@@ -200,7 +192,9 @@ async function taliaTurn(r) {
     if ($('#talia-loop').checked) { await new Promise(res => setTimeout(res, 400)); if (!talia.stopped) await taliaListen(); }
   } else taliaSet('veille');
 }
-/** Records until tapped again, or, hands-free, until 1.1 s of silence after you spoke (30 s at most). */
+/** How long a sentence may last, and the silence that ends it when hands-free: people look for their words (1.328.0). */
+const TALIA_EAR = { silence: 2000, patience: 8000, hands: 120000, touched: 300000 };
+/** Records until sent, or, hands-free, until a silence after you spoke; the words show as they are said. */
 async function taliaListen() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { taliaSet('erreur', t('Dictation needs a recent browser over HTTPS.')); return; }
   let stream = talia.stream?.active ? talia.stream : null;
@@ -213,7 +207,7 @@ async function taliaListen() {
   const media = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
   const r = { media, chunks: [], stream, spoke: false, quiet: 0, started: Date.now() };
   media.ondataavailable = e => e.data.size && r.chunks.push(e.data);
-  media.onstop = () => { clearInterval(r.watch); pjEar(null); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
+  media.onstop = () => { clearInterval(r.watch); r.words?.(); pjEar(null); if (!r.dropped) taliaTurn(r).catch(e => taliaSet('erreur', e.message)); };
   try { // the level of the voice, to find the end of the sentence (and whether anything was said at all)
     const ac = talia.ac ||= new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === 'suspended') ac.resume().catch(() => {});
@@ -227,11 +221,12 @@ async function taliaListen() {
       $('#talia-orb').style.setProperty('--talia-level', Math.min(1, rms / 40).toFixed(2)); // 1.220.0: the ring follows the real voice
       if (loud) { r.spoke = true; r.quiet = 0; } else r.quiet += 100;
       const hands = $('#talia-loop').checked;
-      if (talia.rec === r && ((hands && r.spoke && r.quiet >= 1100) || Date.now() - r.started > 30000 || (hands && !r.spoke && Date.now() - r.started > 8000))) { talia.rec = null; media.stop(); }
+      if (talia.rec === r && ((hands && r.spoke && r.quiet >= TALIA_EAR.silence) || Date.now() - r.started > (hands ? TALIA_EAR.hands : TALIA_EAR.touched) || (hands && !r.spoke && Date.now() - r.started > TALIA_EAR.patience))) { talia.rec = null; media.stop(); }
     }, 100);
   } catch { r.spoke = true; } // no level to read: the tap ends the sentence
   talia.rec = r;
-  media.start(250); taliaSet('ecoute'); pjEar(stream);
+  media.start(250); $('#talia-sub').textContent = ''; taliaSet('ecoute'); pjEar(stream);
+  r.words = hearWhile(r.chunks, () => r.spoke, words => { if (talia.rec === r) $('#talia-sub').textContent = '« ' + words + ' »'; });
 }
 async function taliaToggle() {
   if (talia.rec) { const r = talia.rec; talia.rec = null; r.spoke = true; r.media.stop(); return; }

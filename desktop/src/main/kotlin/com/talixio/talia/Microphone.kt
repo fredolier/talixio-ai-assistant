@@ -1,7 +1,7 @@
 package com.talixio.talia
 
+import com.talixio.talia.core.Dictation
 import com.talixio.talia.core.EndOfSpeech
-import com.talixio.talia.core.Sentence
 import java.io.IOException
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -67,25 +67,17 @@ private class JavaLine(size: Int) : Microphone.Line {
     private companion object { const val BUFFERED = 20 }
 }
 
-/** The microphone for one sentence at a time. */
+/** The microphone for one turn at a time. */
 class Ear {
-    @Volatile private var enough = false
-
-    /** The light was clicked: the sentence is over. */
-    fun finish() { enough = true }
-
-    /** Listens until the sentence ends; null when nothing was said. [ready]: called once the microphone listens. */
-    suspend fun listen(ready: () -> Unit, onLevel: (Float) -> Unit): ByteArray? = withContext(Dispatchers.IO) {
-        enough = false
-        Microphone(Sentence.PIECE).use { mic ->
+    /** Gives what is heard to [into], until it is over. [ready]: called once the microphone listens. */
+    suspend fun listen(into: Dictation, ready: () -> Unit, onLevel: (Float) -> Unit) = withContext(Dispatchers.IO) {
+        Microphone(Dictation.PIECE).use { mic ->
             ready()
-            val heard = Sentence()
-            while (coroutineContext.isActive && !enough && mic.read()) {
-                val more = heard.add(mic.piece, mic.piece.size)
-                onLevel(heard.level)
+            while (coroutineContext.isActive && mic.read()) {
+                val more = into.add(mic.piece, mic.piece.size)
+                onLevel(into.level)
                 if (!more) break
             }
-            heard.wav(ended = enough)
         }
     }
 }

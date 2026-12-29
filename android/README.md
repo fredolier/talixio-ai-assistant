@@ -12,6 +12,7 @@ assistant, reached through its API. No page of the assistant is shown inside.
 | `app/Notices.kt`, `WakeService.kt` | The permanent notification; the wake word. |
 | `core/Sound.kt`, `Meeting.kt`, `app/Encoder.kt`, `MeetingService.kt` | A meeting: written on the phone as AAC, sent piece by piece, then its summary. |
 | `app/Watch.kt`, `Quick.kt` | What waits, looked at every quarter of an hour; the side button, the tile, the widget. |
+| `screens/Draft.kt`, `ui/Writing.kt` | The message being written and its files (1.324.0): held on the device until it is sent, then `POST /api/files` and their ids with `/api/chat`. |
 | `screens/` | The screens and the turn (`Talk`) themselves, compiled into the phone's app and into the PC's (`desktop/`). Each side brings what is its own: `TaliaModel` and `Phone.kt` here. |
 | `app/ui/` | The screens that are the phone's only. Colours: `res/values/colors.xml`, those of the dark theme of `web/public/app.css`. |
 
@@ -27,6 +28,14 @@ The assistant writes its address into the app it serves (`assets/assistant.txt`,
 when it has to be typed. An address is kept only when `<address>/manifest.json` holds the member `talixio`
 (`AssistantAddress.check`). The session goes to that address only, over https, and no redirect is followed. An update from the app
 before 1.266.0 takes its session over (`Session.adoptEarlier`). The app's version is the assistant's `VERSION`.
+
+## Dictating (1.327.0)
+
+`core/Dictation` cuts the sound into parts at the pauses. The part being said goes to `POST /api/talia/hear?live=1` as it grows (1.5 s apart, one at a
+time) and at each short pause, so its words show; a closed part, or the end, goes without `live`. What was sent in the last pause is not sent again. The
+server answers `later` when it only writes down what is over (`Transcriber::live`: whisper.cpp, a provider without its key, a busy service): the parts are
+then longer. `Talk.dictated` holds the turn: touched, it waits for `submit` or `correct`; called by name, by the headset or for an answer, it ends after
+`EndOfSpeech.SILENCE_MS`. `onTaken` of `AssistantApi.chat` is the moment the assistant has the message.
 
 ## Tests
 

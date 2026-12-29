@@ -467,7 +467,7 @@ class TaliaTest {
     private val heardBy = java.util.Collections.synchronizedList(mutableListOf<Int?>())
 
     /** A Bluetooth headset is there; the microphone hears a second of voice, then silence. */
-    private fun headsetOn(paired: Boolean = true) {
+    private fun headsetOn(paired: Boolean = true, slow: Boolean = false) {
         shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         if (paired) {
             val there = listOf(org.robolectric.shadows.AudioDeviceInfoBuilder.newBuilder().setType(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build())
@@ -479,6 +479,7 @@ class TaliaTest {
             object : org.robolectric.shadows.ShadowAudioRecord.AudioRecordSource {
                 private var n = 0
                 override fun readInShortArray(to: ShortArray, at: Int, size: Int, blocking: Boolean): Int {
+                    if (slow) Thread.sleep(5) // ten times as fast as the real one
                     for (i in 0 until size) { to[at + i] = if (n in 8000..24000) (12000 * Math.sin(n * 0.12)).toInt().toShort() else 0; n++ }
                     return size
                 }
@@ -530,6 +531,7 @@ class TaliaTest {
         openQuestion()
         answers("Elle demande si le champ doit rester.")
         ui.onNodeWithContentDescription("Parler à Talia").performSemanticsAction(SemanticsActions.OnClick)
+        until("words") { talia.heard.isNotEmpty() }; shot("17g-message-dicte"); touch("Envoyer")
         until("answer") { talia.shown != null && talia.light == Light.REST }; shot("17h-message-et-reponse")
         assertEquals(Screen.TODO_ONE, talia.screen)
         ui.onNodeWithText("Elle demande si le champ doit rester.").assertIsDisplayed()
@@ -537,10 +539,131 @@ class TaliaTest {
         assertEquals("question:claude-code:q", about())
         // answered aloud, it no longer waits: what was said stays in front of the person
         assistant.on("/api/talia/todo", """{"items":[]}"""); answers("Envoyé.")
-        talia.touch(); until("settled") { talia.screen == Screen.HOME }; time()
+        talia.touch(); until("said") { talia.heard.isNotEmpty() && talia.dictating }; talia.touch(); until("settled") { talia.screen == Screen.HOME }; time()
         ui.onNodeWithText("Envoyé.").assertIsDisplayed()
         talia.clear(); talia.say("Bonjour"); until("asked") { asked("/api/chat").size == 3 }
         assertEquals("nothing is open any more", "", about())
+    }
+
+    // ---- dictated, then sent ----
+
+    private fun dictates(text: String = "Rappelle l'Atelier Morel demain matin.") {
+        headsetOn(paired = false, slow = true); assistant.on("/api/talia/hear", """{"text":"$text"}""")
+        open(paired = true); talia.session.again = false
+        talia.touch(); until("words") { talia.heard.isNotEmpty() }
+    }
+
+    @Test fun `the words show while one speaks, and nothing leaves before Send`() {
+        dictates()
+        assertEquals(Light.LISTENING, talia.light); ui.onNodeWithText("Rappelle l'Atelier Morel demain matin.").assertIsDisplayed(); shot("19-dicter")
+        assertTrue("shown as it is said", asked("/api/talia/hear").any { it.query == "live=1" })
+        until("the microphone stops by itself, long after") { talia.light == Light.WAITING }; shot("19b-dicte")
+        assertEquals("Je n'écoute plus. Envoie, corrige ou annule.", talia.hint)
+        time(10_000); assertEquals(0, asked("/api/chat").size)
+        val slow = java.util.concurrent.CountDownLatch(1)
+        assistant.on("/api/chat") { slow.await(5, java.util.concurrent.TimeUnit.SECONDS); 200 to """{"messages":[{"role":"assistant","content":"C'est noté."}]}""" }
+        touch("Envoyer"); until("asked") { asked("/api/chat").size == 1 }; shot("19c-envoye")
+        assertFalse(talia.dictating)
+        assertEquals("Rappelle l'Atelier Morel demain matin.", org.json.JSONObject(asked("/api/chat").single().text).getString("text"))
+        slow.countDown(); until("answer") { talia.shown != null }
+    }
+
+    @Test fun `it is said when the assistant has the message`() {
+        dictates()
+        val hints = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val watch = androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { _, _ -> hints += talia.hint }
+        touch("Envoyer"); until("answer") { talia.shown != null }; watch.dispose()
+        assertTrue("$hints", "C'est reçu, je m'en occupe." in hints)
+    }
+
+    @Test fun `what was dictated is corrected in the field, or forgotten`() {
+        dictates(); touch("Corriger"); until("field") { talia.draft.text.text.isNotEmpty() }; shot("19d-corriger")
+        assertEquals("Rappelle l'Atelier Morel demain matin.", talia.draft.text.text.toString())
+        ui.onNode(androidx.compose.ui.test.hasSetTextAction()).assertIsDisplayed()
+        talia.draft.clear(); talia.touch(); until("words") { talia.heard.isNotEmpty() }
+        touch("Annuler"); time(3000)
+        assertFalse(talia.dictating); assertEquals("", talia.heard); assertEquals(Light.REST, talia.light); assertEquals(0, asked("/api/chat").size)
+    }
+
+    @Test fun `called by her name, she sends by herself`() {
+        headsetOn(paired = false); open(paired = true); talia.session.again = false
+        scenario.onActivity { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, Intent(MainActivity.SPEAK).putExtra(MainActivity.CALLED, true)) }
+        until("answer") { talia.shown != null }
+        assertFalse(talia.byHand)
+    }
+
+    /** Only what is over is written down, and that fails with [code] while nobody can write. */
+    private fun dictatesInVain(code: Int, end: () -> Unit = {}) {
+        headsetOn(paired = false, slow = true)
+        assistant.on("/api/talia/hear") { if (it.query.isNotEmpty()) 200 to """{"text":"","later":true}""" else code to """{"error":"La transcription est très demandée."}""" }
+        open(paired = true); talia.session.again = false
+        talia.touch(); until("over") { talia.light == Light.WAITING }
+        end(); touch("Envoyer"); until("kept") { talia.kept.size == 1 }
+        assertTrue(talia.kept[0].size > 32_000); assertFalse(talia.dictating); assertEquals(0, asked("/api/chat").size)
+    }
+
+    @Test fun `the assistant cannot be reached, what was dictated is kept whole`() {
+        dictatesInVain(503) { assistant.close() }
+        assertEquals("Je n'arrive pas à joindre ton assistant. Je garde ta phrase.", talia.hint)
+    }
+
+    @Test fun `nobody can write it down now, kept too, and said why`() {
+        dictatesInVain(503)
+        assertEquals("La transcription est très demandée.", talia.hint)
+    }
+
+    /** Another app that holds what was copied. */
+    class Gallery : android.content.ContentProvider() {
+        override fun onCreate() = true
+        override fun getType(uri: android.net.Uri) = if (uri.lastPathSegment == "photo") "image/png" else "application/pdf"
+        override fun query(uri: android.net.Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?) =
+            android.database.MatrixCursor(arrayOf(android.provider.OpenableColumns.DISPLAY_NAME)).apply { if (uri.lastPathSegment != "photo") addRow(arrayOf("devis.pdf")) }
+        override fun openFile(uri: android.net.Uri, mode: String): android.os.ParcelFileDescriptor {
+            val f = File(context!!.cacheDir, "given")
+            if (uri.lastPathSegment == "photo") f.outputStream().use { Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(0xff3b82f6.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) } else f.writeText("%PDF")
+            return android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        override fun insert(uri: android.net.Uri, v: android.content.ContentValues?) = null
+        override fun update(uri: android.net.Uri, v: android.content.ContentValues?, s: String?, a: Array<out String>?) = 0
+        override fun delete(uri: android.net.Uri, s: String?, a: Array<out String>?) = 0
+    }
+    private fun paste(what: android.content.ClipData) {
+        scenario.onActivity { app.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(what) }
+        ui.onNode(androidx.compose.ui.test.hasSetTextAction()).performSemanticsAction(SemanticsActions.PasteText); time()
+    }
+    private fun writing() { ui.onNodeWithContentDescription("Écrire au lieu de parler").performSemanticsAction(SemanticsActions.OnClick); time() }
+
+    @Test fun `several lines, a picture and a file are pasted, and go together`() {
+        org.robolectric.Robolectric.buildContentProvider(Gallery::class.java).create("gallery")
+        var n = 6
+        assistant.on("/api/files") { 200 to """{"file":{"id":${++n}}}""" }
+        answers("C'est un carré bleu.")
+        open(paired = true); writing()
+        paste(android.content.ClipData.newPlainText("", "Regarde :\n- la couleur\n- la forme"))
+        assertEquals("Regarde :\n- la couleur\n- la forme", talia.draft.text.text.toString())
+        for (what in listOf("photo", "file")) paste(android.content.ClipData.newUri(app.contentResolver, "", android.net.Uri.parse("content://gallery/$what")))
+        until("both") { talia.draft.files.size == 2 && talia.draft.reading == 0 }; shot("18-coller")
+        assertEquals(listOf("Image.png", "devis.pdf"), talia.draft.files.map { it.name })
+        assertTrue(talia.draft.files[0].picture != null); assertTrue(asked("/api/files").isEmpty())
+        touch("Envoyer")
+        until("answer") { talia.shown != null }; shot("18b-reponse")
+        val q = org.json.JSONObject(asked("/api/chat").single().text)
+        assertEquals("[7,8]", q.getJSONArray("files").toString()); assertEquals("Regarde :\n- la couleur\n- la forme", q.getString("text"))
+        assertTrue(talia.draft.files.isEmpty() && talia.draft.text.text.isEmpty())
+    }
+
+    @Test fun `without a network, the message and its file are kept in the field, and a file of the app's own is not taken`() {
+        org.robolectric.Robolectric.buildContentProvider(Gallery::class.java).create("gallery")
+        open(paired = true); writing()
+        paste(android.content.ClipData.newRawUri("", android.net.Uri.fromFile(File(app.filesDir, "talia.json")))); assertTrue(talia.draft.files.isEmpty())
+        talia.draft.clear()
+        paste(android.content.ClipData.newUri(app.contentResolver, "", android.net.Uri.parse("content://gallery/file")))
+        until("file") { talia.draft.files.size == 1 }
+        assistant.close()
+        touch("Envoyer")
+        until("kept") { talia.light == Light.FAILED }
+        assertEquals("Je n'ai pas pu envoyer tes fichiers. Ton message est gardé là où tu l'as écrit : envoie-le à nouveau.", talia.hint)
+        assertEquals("devis.pdf", talia.draft.files.single().name)
     }
 
     @Test fun `another thing to touch takes the whole screen, and leaving the message forgets what was said of it`() {

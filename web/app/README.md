@@ -23,6 +23,7 @@ The browser receives **one script, `app.js`**: these files one after the other, 
 | `070-composer.js` | Find in the conversation, send(), the messages that wait their turn, drafts, approvals, attachments |
 | `080-recording.js` | Voice notes, meeting recordings, dictation in any field |
 | `082-voice-meter.js` | The bars that move with the voice, beside every microphone |
+| `083-hearing.js` | A sound becomes words, whole or while the person still speaks |
 | `090-automations.js` | The jobs, the teams' directives, the page of background work |
 | `100-tasks-board.js` | The tasks: loading, filters, the board, the list, the overview |
 | `110-tasks-today.js` | Dates, the quick-add line, Today |

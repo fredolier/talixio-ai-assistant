@@ -44,6 +44,7 @@ function taliaSet(state, text) {
   else if (state === 'ecoute') clearTimeout(talia.micTimer);
   $('#talia-state').textContent = text ?? t(TALIA_STATES[state] || '');
   pjVoice(state, $('#talia-state').textContent); // 1.301.0: spoken to from Projects
+  $('#talia-send').hidden = state !== 'ecoute';
   $('#talia-stop').hidden = !['ecoute', 'pense', 'parle', 'attend'].includes(state);
   clearTimeout(talia.tidyT); // 1.222.0: back at rest, the answer goes to the day's thread after a while, unless you hold it
   if (state === 'veille' && talia.shown && !talia.shown.held) talia.tidyT = setTimeout(() => taliaTidy(), TALIA_TIDY_MS());
