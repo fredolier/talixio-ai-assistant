@@ -14,7 +14,8 @@ final class PcTools
         'apps' => 'apps', 'agents' => 'agents', 'notifications' => 'notifications', 'activity' => 'activity', 'settings' => 'settings'];
     /** The kinds of file the PC opens; it holds the same list. */
     private const KINDS = 'pdf, Word, Excel, PowerPoint, OpenDocument, text or picture';
-    private const ADDRESS_LENGTH = 2000;
+    /** Short enough to be read whole on the card that asks for a « yes » (Approvals::CARD_DETAIL). */
+    private const ADDRESS_LENGTH = 500;
     private const NAME_LENGTH = 120;
 
     public function __construct(private App $app) {}
@@ -27,13 +28,28 @@ final class PcTools
             . implode(', ', array_keys(self::PAGES)) . '), document (a file of the library, target its number, from kb_search or kb_find), app (one of the user\'s apps or dashboards, target its number, from app_list), '
             . 'web (target a full https address), file (a file in the PC\'s own Documents or Desktop folder, target words of its name; ' . self::KINDS . ' only). It cannot start a program, type or click.',
             ['what' => ['type' => 'string', 'enum' => ['page', 'document', 'app', 'web', 'file']], 'target' => ['type' => 'string'], 'pc' => $pc], ['what', 'target'],
-            fn(array $a) => $this->give((string)($a['pc'] ?? ''), fn() => $this->opening((string)$a['what'], trim((string)$a['target']))));
+            fn(array $a) => $this->give((string)($a['pc'] ?? ''), fn() => $this->opening((string)$a['what'], trim((string)$a['target']))), null, $this->checked(...));
         $tools->register('pc_control', 'The sound of the user\'s Windows PC, or its lock, when they ask for it: louder, quieter (a step each time), mute (again brings the sound back), lock (locks the session: Talia there stops until they unlock it).',
             ['action' => ['type' => 'string', 'enum' => ['louder', 'quieter', 'mute', 'lock']], 'pc' => $pc], ['action'],
             fn(array $a) => $this->give((string)($a['pc'] ?? ''), fn() => match ($a['action']) {
                 'louder', 'quieter', 'mute' => ['do' => 'sound', 'way' => $a['action']], 'lock' => ['do' => 'lock'],
                 default => throw new \InvalidArgumentException('action is louder, quieter, mute or lock'),
             }));
+    }
+
+    /** Looked at before anything is asked of the person: what cannot be done is refused at once. */
+    private function checked(array $a): array
+    {
+        if (is_string($a['what'] ?? null) && is_scalar($a['target'] ?? null)) $this->opening($a['what'], trim((string)$a['target']));
+        return $a;
+    }
+
+    /** The request, as the person reads it: where it goes first, then the whole address. */
+    public static function summary(array $a): string
+    {
+        $target = trim((string)($a['target'] ?? ''));
+        $web = ($a['what'] ?? '') === 'web';
+        return 'Open on the PC: ' . ($web ? 'the web site ' . parse_url($target, PHP_URL_HOST) . "\n$target" : ($a['what'] ?? '') . " « $target »");
     }
 
     /** What the PC is asked for, checked here first. */
@@ -62,7 +78,7 @@ final class PcTools
 
     private function give(string $named, callable $gesture): string
     {
-        if ($this->app->jobId !== null || $this->app->routine !== 0 || Privacy::$confine !== '') return 'error: the PC only obeys the user, in their own conversation.';
+        if ($this->app->alone() || Privacy::$confine !== '') return 'error: the PC only obeys the user, in their own conversation.';
         try { $g = $gesture(); } catch (\InvalidArgumentException $e) { return 'error: ' . $e->getMessage(); }
         $orders = $this->app->pcOrders();
         $ready = $orders->ready();

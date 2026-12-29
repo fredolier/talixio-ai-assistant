@@ -1096,7 +1096,7 @@ final class Tools
 
     /** What tools run in a separate process (Claude Code's MCP server) must know: the space of this turn, and whether we are in the worker. */
     public function env(): array { return ['TALIXIO_SPACE' => (string)$this->app->space, 'TALIXIO_IN_WORKER' => App::$inWorker ? '1' : '0', 'TALIXIO_JOB' => (string)($this->app->jobId ?? ''),
-        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->app->locked ? ['TALIXIO_LOCKED' => '1'] : []) + ($this->app->device !== '' ? ['TALIXIO_DEVICE' => $this->app->device] : []) + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
+        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->app->locked ? ['TALIXIO_LOCKED' => '1'] : []) + ($this->app->alone() && $this->app->jobId === null && $this->app->routine === 0 ? ['TALIXIO_ALONE' => '1'] : []) + ($this->app->device !== '' ? ['TALIXIO_DEVICE' => $this->app->device] : []) + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
 
     /** A copy for one answer: repeated calls are counted from zero. */
     public function forAnswer(): self
@@ -1463,13 +1463,16 @@ final class Tools
             $url = trim((string)($args['url'] ?? ''));
             return isset(Privacy::$links[$url]) || isset(Privacy::$links[rtrim($url, '/')]) || $this->app->cfg->trustedSite($url) ? null : ($name === 'fetch_url' ? 'Fetch' : 'Open') . " the web address $url$why";
         }
-        return $this->changes($name, $args) ? self::brief($name, $args) . $why : null;
+        return $this->changes($name, $args) ? self::asked($name, $args) . $why : null;
     }
+
+    /** What is asked: an address opened on the PC is read whole before a « yes », never as a length. */
+    private static function asked(string $name, array $args): string { return $name === 'pc_open' ? PcTools::summary($args) : self::brief($name, $args); }
 
     /** Said to a phone behind its lock screen (App::$locked): what changes something waits for the person's « yes », given once unlocked. */
     private function whileLocked(string $name, array $args): ?string
     {
-        return $this->app->locked && $this->changes($name, $args) ? self::brief($name, $args) . "\n\n(Asked because the phone was locked.)" : null;
+        return $this->app->locked && $this->changes($name, $args) ? self::asked($name, $args) . "\n\n(Asked because the phone was locked.)" : null;
     }
 
     /** Does this call do something by itself, once nothing else asks for it? */
