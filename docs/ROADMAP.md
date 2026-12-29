@@ -726,7 +726,7 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   published flaws of its libraries. Left: PHP, the web server and Claude Code, which come from the machine or the image, are not in that list.
 - Done (1.320.0): the inventory set once on the admin page for every assistant (`src/Fleet/FleetInventory.php`), with its private address;
   from the command line for talixio-debian (1.322.0, `fleetctl.php inventory`). The assistants of one server share one key;
-  each says which one it is by a random number (1.328.0), and the inventory (1.5.0) puts their lists together. Left: it does not say which assistant uses a model.
+  each says which one it is by a random number (1.329.0), and the inventory (1.5.0) puts their lists together. Left: it does not say which assistant uses a model.
   AKI.IO ids come from its API docs: whether the older names without `-tl5` still answer is to confirm on a real key.
   Other stops seen by the inventory and not handled here (dates disputed between sources): Gemini 2.5, gpt-5.1, the
   Mistral `-latest` aliases, voxtral-mini-latest.
