@@ -311,8 +311,8 @@ Agents, **+ Dépôt Git**, puis **Accès Git** (version 0.77.0 de la flotte) : G
 ### Connecter Google, pour Gemini
 Agents, **Connexions IA** (version 0.90.0 de la flotte). Votre abonnement Google (AI Pro ou Ultra) peut coder aussi, par le programme de Google lui-même.
 
-1. **Connecter Google**, puis votre mot de passe Talixio. La première fois prend une minute ou deux : le programme de Google arrive sur la machine de la flotte.
-2. **Ouvrir la page de Google**, connectez-vous, copiez le code qu'elle affiche, collez-le et touchez **Continuer**. Si une question suit (quel abonnement), tapez votre réponse.
+1. **Connecter Google**, puis votre mot de passe Talixio : il confirme seulement que c'est vous. Celui de Google se donne à Google seul, sur sa page, à l'étape suivante. La première fois prend une minute ou deux : le programme de Google arrive sur la machine de la flotte.
+2. **Ouvrir la page de Google**, connectez-vous, copiez le code qu'elle affiche, collez-le et touchez **Continuer**. Si une question suit (quel abonnement), tapez votre réponse. Vous avez quinze minutes, et chaque page donne un seul code : s'il est refusé, le formulaire dit pourquoi et reprend au début.
 
 Dites ensuite « fais ajouter le total par Gemini sur demo », avec toute la tâche : Gemini travaille seul, sur sa branche, et vous donnez d'abord votre accord. Suivez-le dans Agents.
 

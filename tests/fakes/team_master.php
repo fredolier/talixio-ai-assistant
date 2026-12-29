@@ -125,7 +125,9 @@ while (true) {
             $d = (array)json_decode($body, true); $tool = $d['tool'] ?? '';
             if ($method === 'GET') $send(200, ['sign_ins' => $all['signs']]);
             elseif (str_ends_with($path, '/forget')) $send(200, ['tool' => $tool, 'state' => 'none']);
+            elseif (!str_ends_with($path, '/code') && isset($all['begin_says'])) $send($all['begin_says'][0], ['error' => $all['begin_says'][1]]);
             elseif (!str_ends_with($path, '/code')) $send(200, ['tool' => $tool, 'state' => 'waiting', 'address' => $all['page'] ?? 'https://accounts.google.com/o/oauth2/auth?a=1']);
+            elseif (isset($all['sign_says'])) $send($all['sign_says'][0], ['error' => $all['sign_says'][1]]);
             elseif (str_contains($d['code'], 'refused')) $send(400, ['error' => "the sign-in failed: {$d['code']} is wrong"]);
             elseif (str_contains($d['code'], 'plans')) $send(200, ['tool' => $tool, 'state' => 'choice', 'asked' => (str_contains($d['code'], 'repeated') ? "You gave {$d['code']}. " : '') . 'Select a plan: 1. Pro']);
             else $send(200, ['tool' => $tool, 'state' => 'signed', 'since' => 1798000000, 'who' => 'me@example.com']);

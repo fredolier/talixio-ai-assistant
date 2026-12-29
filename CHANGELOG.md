@@ -3,6 +3,11 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.323.1 (2026-12-29)
+- **« AI sign-ins » says why it asks a password.** It is Talixio's, to confirm that it is you; you sign in on Google's own page, which a button opens at
+  the next step. The button now says so.
+- **A sign-in that fails says what to do**, in your language, and the form goes back to its start: a code is good once.
+
 ## 1.323.0 (2026-12-28)
 - **Accept a merge with one touch, from Talia or the app.** When an agent of your team finished a piece of work and its checks passed, « Accept a merge into … »
   waits in « For you », with its title and its page. Your yes merges that very work, once. Said aloud, it still takes a touch.

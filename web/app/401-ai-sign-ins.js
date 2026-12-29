@@ -42,8 +42,11 @@ function siForm(tool, step = '', { address = '', asked = '' } = {}) {
   $('#si-for').classList.toggle('no-i18n', !!asked);
   $('#si-open').hidden = !address; if (address) { $('#si-open').href = address; $('#si-open').textContent = t('Open the page of {maker}', { maker }); }
   $('#si-code-label').textContent = asked ? t('Your answer') : t('The code shown by the page');
-  $('#si-note').hidden = tool !== 'gemini' || step !== 'begin';
-  $('#si-go').textContent = step === 'forget' ? t('Disconnect') : t('Continue');
+  // the password asked first is Talixio's own: said, or it is taken for the maker's
+  const begin = step === 'begin'; $('#si-how').hidden = !begin;
+  if (begin) $('#si-how').textContent = t('You sign in with {maker} itself: a button opens its page at the next step, and Talixio never sees your {maker} password. First, your Talixio password confirms that it is you.', { maker });
+  $('#si-note').hidden = tool !== 'gemini' || !begin;
+  $('#si-go').textContent = step === 'forget' ? t('Disconnect') : begin ? t('Prepare the page of {maker}', { maker }) : t('Continue');
   $(address ? '#si-open' : code ? '#si-code' : '#si-pw').focus();
 }
 async function siSend() {
@@ -55,6 +58,7 @@ async function siSend() {
     if (SI.tool !== tool || SI.step !== step) return; // left meanwhile
     if (step === 'begin') siForm(tool, 'code', { address: r.address });
     else if (r.state === 'choice') siForm(tool, 'code', { asked: r.asked });
+    else if (r.state === 'over') { siForm(tool, 'begin'); $('#si-state').textContent = r.why; } // a code is good once: from the start
     else { siForm(''); toast(step === 'forget' ? t('Disconnected.') : t('Connected.')); siLoad(); }
   } catch (e) { $('#si-pw').value = $('#si-code').value = ''; $('#si-state').textContent = e.message; }
   finally { $('#si-go').disabled = false; }

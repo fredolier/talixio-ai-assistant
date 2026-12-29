@@ -37,8 +37,17 @@ foreach (['https://claude.ai/public/artifacts/0b0f' => false, 'https://claude.ai
 $team(['signs' => $list]); $n = count($asked());
 foreach (['', 'a b', "a\nb", 'é', str_repeat('a', 2001)] as $bad) check('sign-ins: not a code, nothing is sent: ' . json_encode(mb_substr($bad, 0, 20)), str_contains($why(fn() => $signs->code('gemini', $bad)), 'not a code'));
 check('sign-ins: another tool, nothing is sent', $why(fn() => $signs->begin('codex')) !== '' && $why(fn() => $signs->forget('')) !== '' && count($asked()) === $n);
-$said = $why(fn() => $signs->code('gemini', 'refused-code-444'));
-check('sign-ins: a refusal is said without the code it repeats', str_contains($said, 'the sign-in failed') && !str_contains($said, 'refused-code-444'), $said);
+$over = $signs->code('gemini', 'refused-code-444');
+check('sign-ins: a refusal is said without the code it repeats, with what to do (1.323.1)', $over['state'] === 'over' && str_contains($over['why'], 'Start again') && str_ends_with($over['why'], '… is wrong') && !str_contains(json_encode($over), 'refused-code-444') && !str_contains($over['why'], 'answered 400'), $over['why']);
+foreach (['the sign-in failed: the sign-in could not be kept' => 'Update my agent team', 'this sign-in is over, or took too long: start it again' => 'fifteen minutes', 'no sign-in is under way: start it again' => 'fifteen minutes', 'the sign-in did not end: start it again' => 'fifteen minutes'] as $says => $do) {
+    $team(['signs' => $list, 'sign_says' => [400, $says]]); $over = $signs->code('gemini', 'any-code-777');
+    check("sign-ins: what to do after « $says »", $over['state'] === 'over' && str_contains($over['why'], $do) && !str_contains($over['why'], 'reason given'), $over['why']);
+}
+$team(['signs' => $list, 'sign_says' => [502, 'any-code-777 went nowhere']]); $said = $why(fn() => $signs->code('gemini', 'any-code-777'));
+check('sign-ins: a team that fails is an error, and the sign-in is not said to be over', str_contains($said, '… went nowhere'), $said);
+$team(['signs' => $list, 'begin_says' => [400, 'the sign-in could not start: no room']]);
+check('sign-ins: a page that could not be prepared, with its reason', str_ends_with($said = $why(fn() => $signs->begin('gemini')), 'the sign-in could not start: no room') && !str_contains($said, 'answered 400'), $said);
+$team(['signs' => $list]);
 check('sign-ins: what the maker asks next is given to the person', $signs->code('gemini', 'two-plans')['asked'] === 'Select a plan: 1. Pro');
 check('sign-ins: … without the code it repeats', $signs->code('gemini', 'plans-repeated-555')['asked'] === 'You gave …. Select a plan: 1. Pro');
 $told = fn() => count(array_filter($app->notifier()->inbox(), fn($x) => str_contains(json_encode($x), 'me@example.com')));
