@@ -70,6 +70,7 @@ private fun run(m: PcModel, single: Single, hidden: Boolean) = application(exitP
 
     LaunchedEffect(Unit) {
         m.news = { tray.sendNotification(Notification(Words.text(R.string.app_name), Words.text(R.string.needs_you))) }
+        m.acted = { tray.sendNotification(Notification(Words.text(R.string.acted), it)) }
         single.watch { SwingUtilities.invokeLater { if (it == Single.QUIT) quit() else show() } }
     }
     Tray(icon, tray, Words.text(R.string.app_name), onAction = ::show) {
@@ -77,6 +78,7 @@ private fun run(m: PcModel, single: Single, hidden: Boolean) = application(exitP
         Item(Words.text(R.string.tray_open), onClick = ::show)
         Separator()
         CheckboxItem(Words.text(R.string.tray_listen), m.wake) { m.listenFor(it) }
+        CheckboxItem(Words.text(R.string.acts), m.acts) { m.letAct(it) }
         Separator()
         Item(Words.text(R.string.tray_quit), onClick = ::quit)
     }

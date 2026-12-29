@@ -63,6 +63,12 @@ final class Devices
         return null;
     }
 
+    /** @return string[] the devices of this browser and system, whatever they are called */
+    public function ids(string $browser, string $os): array
+    {
+        return array_column($this->store->q('SELECT id FROM devices WHERE browser = ? AND os = ? AND last >= ?', [$browser, $os, time() - self::IDLE])->fetchAll(), 'id');
+    }
+
     public function revoke(string $id): bool
     {
         $this->store->q("DELETE FROM pairings WHERE by_dev = ? AND used_by = ''", [$id]); // its codes not used yet go with it

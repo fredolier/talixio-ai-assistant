@@ -59,6 +59,7 @@ class ScreensTest {
     private val voice = Said()
     private var opened = ""
     private var clipboard: Transferable? = null
+    private val hands = FakeHands(folder)
     private val before = Locale.getDefault()
 
     @BeforeTest fun answers() {
@@ -85,7 +86,7 @@ class ScreensTest {
         account.sounds = false
         if (paired) account.pair(assistant.address, "sid=1")
         lateinit var m: PcModel
-        SwingUtilities.invokeAndWait { m = PcModel(account, folder, voice, { opened = it }, ears = false, closed = closed, clipboard = { clipboard }) }
+        SwingUtilities.invokeAndWait { m = PcModel(account, folder, voice, { opened = it }, ears = false, closed = closed, clipboard = { clipboard }, hands = hands) }
         return m
     }
 
@@ -314,6 +315,61 @@ class ScreensTest {
             assertEquals(listOf("Trois factures en retard, 4 300 euros."), voice.words.toList())
             m.close()
         }
+    }
+
+    /** What the PC said when it came for its orders. */
+    private fun visits() = synchronized(assistant.asked) { assistant.asked.filter { it.path == "/api/talia/pc/orders" }.map { org.json.JSONObject(it.text) } }
+
+    @Test fun `the PC takes no order until it is let to, and one switch stops it`() {
+        var orders = ""
+        assistant.on("/api/talia/pc/orders") { 200 to """{"orders":[${orders.also { orders = "" }}]}""" }
+        val m = model()
+        val said = mutableListOf<String>(); m.acted = { said += it }
+        screen(m, height = 1300) {
+            sees("2 choses t'attendent")
+            assertTrue(visits().isEmpty(), "off from the start")
+            onNodeWithContentDescription("Réglages").performClick()
+            sees("Talia peut agir sur ce PC")
+            orders = """{"id":4,"do":"show","page":"apps/3"},{"id":5,"do":"run","command":"calc.exe"}"""
+            onNodeWithText("Talia peut agir sur ce PC").performClick()
+            assertTrue(PcAccount(folder).acts)
+            sees("Page de ton assistant ouverte"); shot("20-agir-sur-le-pc")
+            assertEquals("${assistant.address}/#apps/3", opened); assertEquals(listOf("Page de ton assistant ouverte"), said)
+            until("what became of them") { visits().any { it.getJSONArray("results").length() == 2 } }
+            assertEquals(listOf("done", "refused"), visits().first { it.getJSONArray("results").length() == 2 }.getJSONArray("results").map { (it as org.json.JSONObject).getString("state") })
+            opened = ""
+            onNodeWithText("Talia peut agir sur ce PC").performClick()
+            until("told that it stops") { !visits().last().getBoolean("takes") }
+            val n = visits().size
+            Thread.sleep(2500)
+            assertEquals(n, visits().size); assertEquals("", opened)
+        }
+    }
+
+    @Test fun `locked, the PC does nothing, even an order taken just before, and the lock itself is told`() {
+        var locked = false
+        var order = """{"id":1,"do":"lock"}"""
+        PcAccount(folder).run { pair(assistant.address, "sid=1"); acts = true }
+        assistant.on("/api/talia/pc/orders") { 200 to """{"orders":[${order.also { order = "" }}]}""" }
+        val m = model { locked || hands.locks > 0 }
+        screen(m) {
+            until("told that it is locked") { visits().any { v -> !v.getBoolean("takes") && v.getJSONArray("results").length() == 1 } }
+            assertEquals("done", visits().first { it.getJSONArray("results").length() == 1 }.getJSONArray("results").getJSONObject(0).getString("state"))
+            hands.locks = 0
+            assistant.on("/api/talia/pc/orders") { locked = true; 200 to """{"orders":[{"id":2,"do":"show","page":"board"}]}""" } // locked while the order is on its way
+            until("the refusal") { visits().any { v -> v.getJSONArray("results").let { it.length() == 1 && it.getJSONObject(0).getInt("id") == 2 } } }
+            assertEquals("refused", visits().last { it.getJSONArray("results").length() == 1 }.getJSONArray("results").getJSONObject(0).getString("state"))
+            assertEquals("", opened)
+        }
+    }
+
+    @Test fun `another assistant, or none, does not keep the leave to act`() {
+        PcAccount(folder).run { pair(assistant.address, "sid=1"); acts = true; pair(assistant.address, "sid=2") }
+        assertTrue(PcAccount(folder).acts)
+        PcAccount(folder).pair("https://other.example", "sid=3")
+        assertFalse(PcAccount(folder).acts)
+        PcAccount(folder).run { acts = true; forget() }
+        assertFalse(PcAccount(folder).acts)
     }
 
     @Test fun `every word exists in both languages`() {

@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.330.0 (2026-12-29)
+- **Talia opens and shows on your PC.** From your phone or the PC, say « open the quote on my PC », « put the dashboard on the screen », « turn the sound
+  down », « lock my PC ». She opens a page of your assistant, a document of its library, one of your apps, a web site, or a document of the PC's own
+  Documents and Desktop folders.
+- **You turn it on once, on the PC**: Talia's settings, *Talia may act on this PC*. The same switch is in the menu of her icon near the clock, and stops
+  everything. Her last gestures are written in the settings, and Windows tells you what she opened.
+- That is all she can do there: the list is held by the PC itself, which refuses anything else. She starts no program, types nothing, deletes nothing, and does nothing
+  while the PC is locked. After reading a mail or a web page, she asks you before any gesture.
+- Update Talia on the PC to have it. Not tried yet on a real PC with a real voice.
+
 ## 1.328.0 (2026-12-29)
 - **Your words show while you speak on the web page too**: on Talia's screen, and under the field when you dictate in a message or a form.
 - **Talia's screen has a *Send* button** while she listens, and no longer cuts you after 1.1 seconds of silence: hands-free waits 2 seconds. Without

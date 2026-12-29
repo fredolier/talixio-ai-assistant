@@ -9,6 +9,7 @@ compiled here as they are. This folder holds what is the PC's own.
 | `PcModel.kt` | The PC's side of the turn (`Talk`): the wake word, the connection, what waits. |
 | `PcAccount.kt`, `Folder.kt` | The address, the session and the choices: `%APPDATA%\\Talia\\talia.json`. |
 | `Given.kt` | Files and pictures pasted, dropped or chosen. |
+| `Gestures.kt` | What the assistant may ask of the PC (1.330.0): the closed list, checked here, and Windows' part of it. |
 | `Connection.kt` | « Connect this PC »: the assistant's page brings a one-use code back to 127.0.0.1. |
 | `Microphone.kt`, `WaveIn.kt`, `Consent.kt`, `Wake.kt`, `WindowsVoice.kt`, `Sounds.kt` | Windows' microphone and voice, the word « Talia ». |
 | `ui/` | The window's layouts, the first start, the settings, the bubble. `Pc.kt`: what the shared screens ask of their device. |
@@ -21,6 +22,10 @@ compiled here as they are. This folder holds what is the PC's own.
 - A program of Windows is started by its full path in System32, never by its name. What is said goes to the voice on its input, never in a command.
 - `talia.log` says what went wrong, never what was said.
 - The installer needs no administrator. `TaliaPc::download` adds the assistant's address at its end (`TaliaPc::MARK`): the installer leaves it for Talia.
+
+- The PC goes for its orders (`/api/talia/pc/orders`, every two seconds), only while « Talia may act on this PC » is on and the session unlocked; nothing comes in.
+  `Gestures.kt` refuses what is not on its list, whatever the assistant asks: a new gesture is a decision of the person, with its test of what it refuses.
+  No program, no command, no Office file with macros.
 
 ## Tests
 

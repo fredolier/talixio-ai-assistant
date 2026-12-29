@@ -45,6 +45,7 @@ final class Tools
         'assistants' => [['peer_'], '/assistant de|assistants?\\b.*\\b(de|of|from)|autre assistant|other assistant|coll[eè]gue|colleague|jumel|pair(ed|ing)|statut (de|du|d.|des)|status (of|from|report)|abonn[ée]|suivi de|followed (question|assistant)|digest|bilan du jour|point du jour|partag.*(avec|with)|synth[eè]se (quotidienne|du jour)|daily (summary|digest)|\\bpeers?\\b/iu', "other people's assistants: read their digests and messages, send ours"],
         'predict' => [['forecast', 'decide'], '/pr[ée]vi[sc]|forecast|projection|tendance|trend|prochains? (mois|trimestres?|semaines?|jours?|ans?)|next (months?|quarters?|weeks?|days?|years?)|série|time.?series|chiffres|figures|ventes|sales|décid|decid|trancher|choisir entre|choose between|probabilit|score|évalue|rate it/iu', 'forecast a series of figures; typed decisions with probabilities'],
         'phone' => [['phone_'], '/appel|call|sms|texto|téléphon|phone|whatsapp|signal/iu', 'calls and texts from the phone'],
+        'pc' => [['pc_'], '/\bpc\b|ordi(nateur)?\b|computer|windows|écran|screen|ouvre|open|affiche|montre|\bshow|volume|\bson\b|sound|muet|mute|verrouill|\block/iu', 'open or show something on the user\'s Windows PC, its sound, its lock'],
         'music' => [['spotify_'], '/musique|music|joue|play|chanson|song|spotify|playlist|album|artist|volume|écoute|listen/iu', 'Spotify'],
         'law' => [['legifrance_', 'judilibre_', 'eurlex_'], '/\bloi\b|lois|légifrance|legifrance|judilibre|jurisprudence|arrêt|cassation|code civil|code du travail|code pénal|décret|ordonnance|article [LRD]?\s?\d|juridi|droit (français|europ|de l)|eur-?lex|celex|règlement (ue|européen)|directive|jurispruden|cour de justice|conseil d.état|conseil constitutionnel|rgpd|gdpr|ai act|règlement sur l.ia/iu', 'search French and EU law (Légifrance, JudiLibre, EUR-Lex)'],
         'skills' => [['skill_', 'role_'], '/compétence|skill|méthode|procédure|apprend|learn|retiens|à l\'avenir|next time|prochaine fois|toujours|always|jamais|never|r[ôo]le|\brole\b|équipe|\bteam\b|worker|agent spécial|sub-?agent|directeu?r/iu', 'save or delete a skill, or find and save a worker role (a reusable method to reuse)'],
@@ -911,6 +912,7 @@ final class Tools
         $this->app->siteApis()->register($this);
         $this->registerBoard();
         $this->app->spotify()->register($this);
+        (new PcTools($this->app))->register($this);
         $this->app->legifrance()->register($this);
         $this->app->eurlex()->register($this);
         $this->register('phone_action',
@@ -1094,7 +1096,7 @@ final class Tools
 
     /** What tools run in a separate process (Claude Code's MCP server) must know: the space of this turn, and whether we are in the worker. */
     public function env(): array { return ['TALIXIO_SPACE' => (string)$this->app->space, 'TALIXIO_IN_WORKER' => App::$inWorker ? '1' : '0', 'TALIXIO_JOB' => (string)($this->app->jobId ?? ''),
-        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->app->locked ? ['TALIXIO_LOCKED' => '1'] : []) + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
+        'TALIXIO_CONFINE' => Privacy::$confine, 'TALIXIO_ROUTINE' => (string)$this->app->routine] + ($this->app->locked ? ['TALIXIO_LOCKED' => '1'] : []) + ($this->app->device !== '' ? ['TALIXIO_DEVICE' => $this->app->device] : []) + ($this->shield !== null ? ['TALIXIO_PII_SHIELD' => '1'] : []); } // pseudonymisation: the CLI's tools mask their results too // the routine running: what you let it do (Routines::allows) // answering another person's assistant: the same folder limit there
 
     /** A copy for one answer: repeated calls are counted from zero. */
     public function forAnswer(): self
@@ -1412,7 +1414,7 @@ final class Tools
         'board_log_time', 'board_prioritize', 'board_update', 'browser_click', 'browser_save_login', 'browser_select', 'browser_type', 'calendar_add',
         'cancel_job', 'cancel_task', 'common_save', 'conductor_dispatch', 'gesture_prepare', 'goal_start', 'goal_follow', 'connector_install_github', 'contact_save', 'continue_job', 'delegate', 'direct', 'directive_rate',
         'directive_steer', 'kb_make_document',
-        'kb_move', 'kb_save_note', 'kb_trash', 'mail_send', 'memory_append', 'memory_replace', 'mind_observe', 'peer_ask', 'peer_publish',
+        'kb_move', 'kb_save_note', 'kb_trash', 'mail_send', 'memory_append', 'memory_replace', 'mind_observe', 'peer_ask', 'pc_control', 'pc_open', 'peer_publish',
         'peer_send', 'role_case_add', 'role_evaluate', 'role_improve', 'role_install', 'role_publish', 'role_record', 'role_save', 'routine_feedback',
         'schedule_job', 'schedule_task', 'script_delete', 'script_run', 'script_save', 'share_create', 'share_revoke', 'shell_run', 'shell_save',
         'site_api_save', 'skill_delete', 'skill_save', 'spotify_control', 'spotify_play', 'spotify_save', 'team_code_image', 'team_code_session', 'team_compose', 'team_dev_group', 'team_dev_objective', 'team_merge', 'team_mission_start', 'team_mission_stop', 'team_project_point', 'team_repository_set', 'team_session_open', 'team_session_stop', 'team_visibility_cancel', 'team_visibility_objective', 'usage_bill'];

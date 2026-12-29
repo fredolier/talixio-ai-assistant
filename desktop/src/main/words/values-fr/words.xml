@@ -47,4 +47,13 @@
     <plurals name="ago_hours"><item quantity="one">il y a %d heure</item><item quantity="other">il y a %d heures</item></plurals>
     <plurals name="ago_days"><item quantity="one">hier</item><item quantity="other">il y a %d jours</item></plurals>
     <string name="ago_now">à l\'instant</string>
+    <string name="on_this_pc">Sur ce PC</string>
+    <string name="acts">Talia peut agir sur ce PC</string>
+    <string name="acts_why">Quand tu le lui demandes : ouvrir une page, un site ou un document, le son, le verrouillage. Rien d\'autre, et jamais quand le PC est verrouillé.</string>
+    <string name="acted">Demandé par ton assistant</string>
+    <string name="acted_last">Ses derniers gestes ici</string>
+    <string name="did_show">Page de ton assistant ouverte</string>
+    <string name="did_open">Ouvert : %1$s</string>
+    <string name="did_sound">Son changé</string>
+    <string name="did_lock">PC verrouillé</string>
 </resources>

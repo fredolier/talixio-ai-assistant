@@ -110,6 +110,28 @@ You had the program before, the one in a terminal? The PC stays connected, there
 - **Window closed**, Talia stays near the clock. Say « Talia »: the answer shows in the corner of the screen. A right click on her icon lets you
   turn the listening off, or quit.
 
+### Let her act on the PC
+(1.330.0) Talia can open and show things on this PC, asked from the PC or from your phone.
+
+1. On the PC, open her settings and turn on **Talia may act on this PC**. It is off until you do.
+2. Leave Talia open near the clock, and the session unlocked.
+3. Say what you want:
+   - « Open the Morel quote on my PC »: a document of your assistant's library, or of the PC's *Documents* and *Desktop* folders. When several fit, she
+     asks which one.
+   - « Put the dashboard on the screen », « Open my tasks on the PC »: one of your apps, or a page of your assistant, in your browser.
+   - « Open example.com on my PC »: a web site.
+   - « Turn the sound down », « Mute the PC », « Lock my PC ».
+
+You have several PCs? She takes the one you speak from, or asks. Name it: « on the office PC ».
+
+**What she cannot do**: start a program, type, click, change, delete or install anything, switch the PC off. In your folders she only opens PDF, Word, Excel,
+PowerPoint, OpenDocument, text and picture files. The PC holds this list itself and refuses the rest.
+
+**When she asks first**: after she has read a mail, a web page or a document from someone else, or when your phone is locked.
+
+**To stop it all**: right click on her icon near the clock, untick *Talia may act on this PC*. Her last gestures are in her settings, and Windows shows
+what she opened. A locked PC does nothing, and disconnecting it turns the switch off.
+
 ### Her settings
 - *Open Talia with Windows*: she waits near the clock, without a window.
 - *Tell me when something waits*: a notification, without saying what it is.

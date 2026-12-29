@@ -44,6 +44,9 @@ fun Settings(m: PcModel) = Column(Modifier.fillMaxSize().verticalScroll(remember
     Part(stringResource(R.string.at_hand))
     if (Startup.possible) Switch(stringResource(R.string.with_windows), stringResource(R.string.with_windows_why), startup) { Startup.set(!startup); startup = Startup.on() }
     Switch(stringResource(R.string.tell), stringResource(R.string.tell_pc_why), tell) { tell = !tell; s.tell = tell }
+    Part(stringResource(R.string.on_this_pc))
+    Switch(stringResource(R.string.acts), stringResource(R.string.acts_why), m.acts) { m.letAct(!m.acts) }
+    if (m.traces.isNotEmpty()) Row_(stringResource(R.string.acted_last), m.traces.joinToString("\n"), "")
     Part(stringResource(R.string.my_assistant))
     Row_(s.address.removePrefix("https://"), stringResource(R.string.linked_version, s.version), stringResource(R.string.open)) { web.openUri(s.address + "/") }
     if (m.update.isNotEmpty()) Row_(stringResource(R.string.update, m.update), stringResource(R.string.update_more), stringResource(R.string.get)) { web.openUri(s.address + "/#talia/get") }

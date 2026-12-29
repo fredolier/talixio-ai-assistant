@@ -48,4 +48,13 @@
     <plurals name="ago_hours"><item quantity="one">%d hour ago</item><item quantity="other">%d hours ago</item></plurals>
     <plurals name="ago_days"><item quantity="one">yesterday</item><item quantity="other">%d days ago</item></plurals>
     <string name="ago_now">just now</string>
+    <string name="on_this_pc">On this PC</string>
+    <string name="acts">Talia may act on this PC</string>
+    <string name="acts_why">When you ask her: open a page, a site or a document, the sound, the lock. Nothing else, and never while the PC is locked.</string>
+    <string name="acted">Asked through your assistant</string>
+    <string name="acted_last">Her last gestures here</string>
+    <string name="did_show">Your assistant\'s page opened</string>
+    <string name="did_open">Opened: %1$s</string>
+    <string name="did_sound">Sound changed</string>
+    <string name="did_lock">PC locked</string>
 </resources>
