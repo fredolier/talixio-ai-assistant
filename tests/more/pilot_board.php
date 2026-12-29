@@ -82,13 +82,13 @@ $pilot->boardTick(time() + 5000); $pilot->boardTick(time() + 9000);
 check('pilot board: a report that asks nothing is left alone, once', count($asked) === $n + 1 && !$queued('claude-code:c1') && !$pred(Pilot::boardKey('claude-code:c1', $r['seq'])));
 $r = $finish('c2', 'Which one?'); $reply = 'I cannot tell.';
 $pilot->boardTick(time() + 10000);
-check('pilot board: an answer that is not JSON sends nothing', !$queued('claude-code:c2'));
+check('pilot board: an answer that is not JSON sends nothing, and the question is still told', !$queued('claude-code:c2') && $pred(Pilot::boardKey('claude-code:c2', $r['seq'])));
 
 // 1.252.0: a question said apart by a team session: when the assistant reads the turns, it speaks first, and hands over what it leaves
 $told = fn() => (int)$app->store->q("SELECT COUNT(*) FROM notifications WHERE title = 'An agent asks you a question'")->fetchColumn();
-$ev('q1', ['hook_event_name' => 'Stop', 'last_assistant_message' => 'Which port?', 'question' => 'Which port?']); $n = $told();
+$before = $told(); $ev('q1', ['hook_event_name' => 'Stop', 'last_assistant_message' => 'Which port?', 'question' => 'Which port?']); $n = $told();
 $reply = '{"kind":"done","answer":""}'; $pilot->boardTick(time() + 10500);
-check('pilot board: a question it reads is notified only once it leaves it to the user', $n === 0 && $told() === 1);
+check('pilot board: a question it reads is notified only once it leaves it to the user', $n === $before && $told() === $n + 1);
 
 // the daily cap, an answer already queued, a permission
 $pilot->setPolicy(['autonomy' => ['L2' => 'auto'], 'daily_cap' => 1]);

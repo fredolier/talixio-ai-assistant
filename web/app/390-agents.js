@@ -2,7 +2,7 @@
 
 // ---- The agent board (1.36.0): each coding agent reports itself through a hook (AgentHub.php); no model in between.
 // Three columns, a card per session with its own last message and real age; click for the thread, a reply, allow/deny. ----
-const AB = { rev: -1, sel: null, sessions: [], jobs: [], machines: [], wired: false, threadRev: -1 };
+const AB = { rev: -1, sel: null, sessions: [], jobs: [], machines: [], wired: false, threadRev: -1, drafts: new Map(), last: 0 };
 const AB_COLS = [['need', 'Needs you'], ['working', 'Working'], ['quiet', 'Quiet']];
 // the columns' icons (D10): what waits for you, what runs, what is calm
 const AB_COL_ICONS = { need: 'hand', working: 'loader-circle', quiet: 'circle-dashed' };
@@ -138,12 +138,12 @@ function abWire() {
   });
   abFollowWire();
   $('#ab-cols').addEventListener('toggle', e => { if (e.target.matches('.ab-old')) AB.old = e.target.open; }, true);
-  $('#ab-detail').addEventListener('input', e => { if (e.target.id === 'ab-reply') { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px'; } });
+  $('#ab-detail').addEventListener('input', e => { if (e.target.id === 'ab-reply') { AB.drafts.set(AB.sel, e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px'; } });
   $('#ab-detail').onclick = async e => {
     const b = e.target.closest('[data-abact]'); if (!b || !AB.sel) return;
     const act = b.dataset.abact, id = encodeURIComponent(AB.sel);
     try {
-      if (act === 'close') { AB.sel = null; AB.stick = null; abPane('ab-empty'); abRender(); return; }
+      if (act === 'close') { if (PJ.agent) { pjGo(''); return; } AB.sel = null; AB.stick = null; abPane('ab-empty'); abRender(); return; }
       if (act === 'down') { abToEnd(); return; }
       if (act === 'next') { const n = abNextNeed(AB.sel); if (n) abOpen(n.id); return; }
       if (act === 'stop') {
@@ -176,23 +176,24 @@ function abWire() {
       } else if (act === 'sendsug') {
         AB.follow = true;
         const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text, whole: true, ...(b.dataset.rule ? { rule: +b.dataset.rule, seq: +b.dataset.seq } : {}) });
-        toast((r.confirmed ? t('Rule confirmed.') + ' ' : '') + (r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.')));
+        if (r.confirmed) toast(t('Rule confirmed.')); else abSent(r);
       }
       else if (act === 'plain') { // one of the choices written for you: the server knows what it stands for
         const r = await post(`api/agents/s/${id}/reply`, { text: b.dataset.text, seq: +b.dataset.seq }); AB.follow = !r.next;
-        toast(r.next ? t('Noted. The next question is there.') : r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
+        if (r.next) toast(t('Noted. The next question is there.')); else abSent(r);
       }
       else if (act === 'send') {
         const ta = $('#ab-reply'), text = ta.value.trim(); if (!text) return;
         AB.follow = true; // what you just wrote is shown, wherever you were reading
-        const r = await post(`api/agents/s/${id}/reply`, { text, whole: true }); ta.value = ''; ta.style.height = '';
-        toast(r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.'));
+        const r = await post(`api/agents/s/${id}/reply`, { text, whole: true }); ta.value = ''; ta.style.height = ''; AB.drafts.delete(AB.sel);
+        abSent(r);
       } else {
         const r = await post(`api/agents/s/${id}/${act}`, {});
         toast(r.listening ? t('Sent to the session.') : t('Queued: if the terminal already shows its own prompt, answer there.'));
       }
       AB.rev = -1; await abRefresh();
-    } catch (err) { toast(err.message); }
+      if (PJ.agent) { await pjLoad(); refreshStatus(); }
+    } catch (err) { toast(err.message); if (b.dataset.abact === 'reopen') { b.disabled = false; b.textContent = t('Reopen and go on'); } }
   };
 }
 // « What I know » (1.44.0): a dossier per project, its latest sessions summarised, and the decision log with filters
@@ -406,3 +407,5 @@ function abNewFolders() {
   if (sel.innerHTML !== html) { sel.innerHTML = html; if ((m?.folders || []).includes(cur)) sel.value = cur; }
   $('#ab-new-start').disabled = !m?.folders?.length;
 }
+/** Where a message stands once sent. In Projects the conversation shows it already, and a notice would cover the box. */
+function abSent(r) { if (!PJ.agent) toast(r.listening ? t('Sent: the session is listening and picks it up within seconds.') : t('Queued: the session gets it when it finishes its current turn.')); }

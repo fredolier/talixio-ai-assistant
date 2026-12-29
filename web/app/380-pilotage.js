@@ -40,7 +40,7 @@ function abOptions(msg) {
     for (let i = 1; i + 1 < parts.length; i += 2) out.push([parts[i], parts[i + 1].split('\n')[0].trim().slice(0, 200)]);
   }
   const keys = out.map(o => o[0]);
-  return out.length >= 2 && out.length <= 6 && new Set(keys).size === keys.length && out.every(o => o[1]) ? out : [];
+  return out.length >= 2 && out.length <= 6 && new Set(keys).size === keys.length && out.every(o => o[1]) && !out.every(o => o[1].endsWith('?')) ? out : []; // several questions are no choice
 }
 /** 1.238.0: a question as To handle and Today show it: what is asked, its options, the one the agent recommends. */
 function abAsk(msg) {

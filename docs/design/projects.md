@@ -4,8 +4,8 @@ One conversation that steers every agent (the owner's words: « un fil de discus
 four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 
 ## Decisions
-- The menu group is **Delegate**: Projects, Automations, Agents (Pilotage before 1.287.0, `pilotage.md`). Apps goes to *Work*. The rail's one red
-  count is To handle's.
+- The menu group is **Delegate**: Projects, Automations, Agents (Pilotage before 1.287.0, `pilotage.md`). Apps goes to *Work*. Two red
+  counts in the rail since 1.326.0, asked by the owner: To handle's, and the agents that wait for an answer beside Projects.
 - One vocabulary: project, mission, agent, automation. A new engine feeds this list; it adds no tab and no word.
 - States: `wait` (question), `read`, `bad` (stuck), `work`, `done`, `stop`. Always an icon and a word.
 - No pause: no engine can hold a mission, so only *Stop* is offered, asked twice.
@@ -19,8 +19,8 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **It speaks first** (1.285.0, `MissionNews.php`, by the worker every 30 s): a mission that starts to wait, ends or gets stuck. Written by the
   app, no model. Only the title, the state, the link and the document: what an agent wrote is not put in the assistant's mouth, since the
   conversation is read by the model afterwards. One message while the person says nothing (`meta.replaces`), nothing between a message
-  and its answer. A mission started from this conversation already brings its report there: it is not said twice. On opening, *where
-  everything stands* takes the place of the news nobody answered.
+  and its answer. A mission started from this conversation already brings its report there: it is not said twice. Folded in the
+  conversation since 1.326.0; *where everything stands* is a view of its own, never in the thread.
 - **One conversation per project** (1.285.0): a space of the same kind, `_projects-<hash of the name>`, made when the project is opened. The page's
   own conversation is told everything, a project's what belongs to it. A project talked about stays in the list without missions.
 
@@ -50,6 +50,10 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
 - **Several questions are a form** (1.310.0, `PlainAsk::form`, `fill`, `web/app/385-ask-form.js`, `FormCard` on Android). The card says every question left (one choice, `many`, or words), with what is ticked
   beforehand; the answers go back as letters and words, checked against the questions kept on the server, in one message. An answer given meanwhile elsewhere makes the form refuse to send. A voice, and
   an app older than this, keep one question at a time. A single question with one choice stays a touch.
+- **A question written in the text is asked too** (1.326.0, `PlainAsk::closing`). Seen on a real session: a mockup, then « shall I code it? » as its last line, read as a report, and nothing to touch. The questions a turn
+  ends on are taken word for word when the reading is off, failed, saw none or was refused: « yes » and « no » where they answer it (`OPEN` says where not), else one's own words; several make a form. The same refusals hold
+  for technical words; a deletion, a payment or a release said elsewhere in the message does not hide the question, it narrows its answer: the card says so (`SAID_TOO`) and the agent receives, with the
+  answer, that it allows none of it (`narrow`, `NARROW`). The summary goes above the question (`context`), never in it. Nothing is recommended and nothing is learnt from the answer (`bare`), and nothing is ever sent alone from it. « Anything else? » is no question.
 - **What is to be looked at is in the question** (1.311.0, `AgentFiles::toLookAt`, `web/app/386-ask-look.js`, `Looks.kt`). The files a session sent since the person's last words are named to the model as F1, F2…; it
   only says which question is about which (`shows`). The code draws: a picture full screen, a short text through the same Markdown as the thread, anything that may run a script (SVG, HTML) in the reader only.
   Each has its own answer, none given beforehand. The file's hash is kept with the question: changed since, it cannot be approved. `PlainAsk::toLookAt` keeps such a question for the person: never settled,
@@ -102,11 +106,25 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   scheduled task or a relayed message, not while other people's words are at hand, not from a conversation above Internal, not aloud when
   `agent_answer` was made stricter: the model then asks first (`mission_answer`). A name that fits two agents sends nothing. A permission is
   never given by a sentence. The name is looked for before the answer to a question read aloud, so that « answer X » never goes to Y.
+- **« Yes, that suits me » with the question on the screen** (1.326.0, `QuickAnswers::answerOnScreen`, `TaliaQuestions::assent`). The app says which question it shows (`about`) and which turn of it (`about_turn`); a plain yes or no
+  then goes as the person's words, without an approval. Everything else goes to the model and asks first: another sentence, an app that sends no turn, driving, other people's words at hand, a request just read back, `agent_answer`
+  made stricter. A turn that changed sends nothing and says so; several questions are read one after the other; a permission is never given that way.
 - **All at once** (1.315.0, `AllAlone`): « let all my agents go on alone », or the button under where everything stands, gives each open session the words of
   *Let it go on alone…*, as the person's, with the guards above. They answer no question (`plain`: nothing is learnt). A permission, something to
   look at (`toSee`), a question on what the person always decides (`Pilot::sensitive`) and a form already begun get nothing and are named; the page
   lists only those it goes to (`may`). These words never count as seeing a mockup sent before them (`PlainAsk::lastWord`). An objective already works this way and is not told.
 - ***Speak*** (`web/app/486-projects-voice.js`) is Talia's own ear and voice, with this conversation as the space: no second voice engine.
+
+## One conversation per agent (1.326.0)
+Chosen by the owner on 2026-12-29 among three mock-ups. What was wrong: state, news and talk in one thread; words written to an agent while thinking of another; a stopped
+session that seemed to have received a message; commands taken for things to do.
+- **Its conversation is the one of Agents**, lent to the page (`481-projects-agent.js` moves `#ab-detail`, as the chat's thread is moved): one conversation of a session, one way to answer.
+- **The count is the list's** (`Missions::waiting`, `missions_wait` in the status): the number in the menu is the number of dots. Computed at each status: 8 ms with 200 sessions.
+- **Answered means it no longer waits**, even before the session read it (`MissionSources::sessions`, `pending`): the dot goes with the answer, not at the session's next turn.
+- **Opening is not answering**: a question stays counted until it is answered or put away with *Nothing to answer*. A report is read by opening it.
+- **No box for a session that reads nothing**: *Reopen and go on*, or a new session.
+- What an agent wrote stays text; code blocks are folded and said to need nothing. A numbered list made of questions is never shown as choices (`abOptions`).
+- Drafts are kept per session, on the page only; the last event seen, per device.
 
 ## How it is made
 - `src/Automation/MissionSources.php`: one method per engine (jobs, roles, objectives, sessions, developments, team, visibility),
@@ -117,7 +135,8 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   deleted. Its level follows the profession's until something is said in it. The tool only tells it missions of spaces it may read.
 - `web/app/492-projects.js`: the page borrows the chat's thread, requests and message box (`pjEnter`, `pjLeave`), so there is one
   conversation engine. The space one comes from is not forgotten (`switchSpace(…, { passing: true })`).
-- The address says what is open: `#projects`, `#projects/p/<project>`, either with `/table`, `#projects/m/<id>`; the phone's back button closes a mission.
+- The address says what is open: `#projects`, `#projects/p/<project>`, either with `/talk` or `/table`, `#projects/m/<id>` (an agent's conversation when it has one, else its pane),
+  `#projects/m/<id>/details` (the pane beside it).
 - On a phone, Tasks keeps its place in the bottom bar and Projects is in *More*.
 
 ## Differences with the mock-up

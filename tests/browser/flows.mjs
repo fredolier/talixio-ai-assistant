@@ -1008,8 +1008,9 @@ const flows = {
     // 1.43.0: the rail and Agents-tab badges count what is in Needs you, and clear when it is looked at
     await page.waitForFunction(() => document.querySelector('#view-agents .ag-need').textContent === String(document.querySelectorAll('#ab-cols [data-col=need] .ab-card').length), null, { timeout: 6000 }).catch(() => {});
     const nCards = (await page.$$('#ab-cols [data-col=need] .ab-card')).length;
-    check('agent board: the tab and rail badges count the sessions that need you', nCards > 0 && await page.textContent('#view-agents .ag-need') === String(nCards) && await page.textContent('#pilot-rail-badge') === String(nCards),
-      `${nCards} / ${await page.textContent('#view-agents .ag-need')} / ${await page.textContent('#pilot-rail-badge')}`);
+    check('agent board: the tab counts the sessions that need you', nCards > 0 && await page.textContent('#view-agents .ag-need') === String(nCards), `${nCards} / ${await page.textContent('#view-agents .ag-need')}`);
+    const asked = (await api(page, 'api/status')).missions_wait; await page.evaluate(() => refreshStatus()); // 1.326.0: the menu counts who waits for an answer, beside Projects
+    check('agent board: the menu counts those that wait for an answer', asked > 0 && await page.textContent('.rail a[data-view=projects] .pj-wait-n') === String(asked), String(asked));
     check('agent board: /api/status says the same', (await api(page, 'api/status')).agents_need === nCards);
     await abSet(page); await page.selectOption('#ab-notify', 'all'); await idle(page); await abShut(page);
     check('agent board: Notify me is kept', (await api(page, 'api/agents')).notify === 'all');
@@ -1017,12 +1018,14 @@ const flows = {
     await page.click('#ab-cols [data-col=need] .ab-card');
     await page.waitForSelector('#ab-detail #ab-reply', { timeout: 6000 });
     check('agent board: the thread shows what was typed in the session and the answer', /Fix the cart/.test(await page.textContent('#ab-detail .ab-thread')));
-    await idle(page); await until(async () => (await api(page, 'api/status')).agents_need === nCards - 1);
-    check('agent board: opening it takes it off the count', (await api(page, 'api/status')).agents_need === nCards - 1);
+    await idle(page);
+    check('agent board: a question that is only opened still counts', (await api(page, 'api/status')).agents_need === nCards && (await api(page, 'api/status')).missions_wait === asked);
     await page.fill('#ab-reply', 'No, wait for Monday.');
     await page.click('#ab-detail [data-abact=send]');
     const r = await late(turn, 15000);
     check('agent board: the waiting hook gets the reply and wakes the session (exit 2, the text on stderr)', r.code === 2 && /No, wait for Monday\./.test(r.err), JSON.stringify(r));
+    await until(async () => (await api(page, 'api/status')).agents_need === nCards - 1);
+    check('agent board: once answered it is off both counts', (await api(page, 'api/status')).agents_need === nCards - 1 && (await api(page, 'api/status')).missions_wait === asked - 1);
     // 1.49.1: one bubble per reply: "queued" gives way to "delivered"
     const bubbles = () => page.$$eval('#ab-detail .ab-thread .ab-ev', els => els.filter(e => /No, wait for Monday\./.test(e.textContent)).length);
     await page.waitForSelector('#ab-detail .ab-thread .ab-k-delivered', { timeout: 8000 });

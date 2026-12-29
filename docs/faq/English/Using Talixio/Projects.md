@@ -8,13 +8,28 @@ assistant's research jobs, teams of roles, objectives, coding sessions on your m
 - A **mission** is one piece of work given to an agent. A **project** is a name that groups several missions.
 - An **agent** carries a mission out. An **automation** is what runs by itself at set times: it has its own page.
 
-## The conversation
-- It opens on **where everything stands**: the questions first, answered right there, then what is to read, what is stuck, what is under
-  way and what ended since yesterday.
+## One conversation per agent
+The list on the left holds your agents, those that wait for you first. A **red dot** marks each one that waits for your answer, and the
+menu shows how many there are, beside *Projects*. (1.326.0)
+- **Click an agent**: its conversation opens, with nothing else in it. Its name is above the box where you write, so you know who reads you.
+- **What it asks is in an amber frame**, above that box: choices to touch, boxes to tick, yes or no, or your own words. Several questions are one form,
+  sent at once. A question an agent only writes at the end of its text is asked there too. A question stays there until you answer it; *Nothing to answer* puts it away without sending anything.
+- **Write over several lines** with Shift + Enter; Enter sends. What you began is kept when you go and look at another agent.
+- **Commands and code are folded**: they are for information, there is nothing for you to do with them.
+- **A picture it sends** opens full screen when you touch it: make it larger with two fingers, two quick touches or the buttons.
+- **Since your last visit** shows where you stopped reading.
+- **A stopped session reads nothing**, so it has no box: *Reopen and go on* starts it again where it was, when its machine allows it; otherwise you open a
+  new one.
+- *Next* leads to the next agent that waits. *Details* opens its steps, its documents, its cost and its rights.
+
+## The assistant
+The first line of the list, **Assistant**, is where you entrust something new and ask about everything at once. It has two views:
+- **Where it stands**: the questions first, answered right there, then what is to read, what is stuck, what is under way and what ended since yesterday.
+- **Conversation**: what you and the assistant say to each other, and nothing else. The news of your agents is folded in it.
 - **What you read stays where it is** (1.325.1): news, an answer being written or a question you just answered no longer move the page. When something came lower
   down, the button **New messages** takes you there. The chat does the same.
-- **It speaks first**: when a mission asks you something, ends or gets stuck, a message says so, with a link that opens it. As long as
-  you write nothing it is a single message, kept up to date. Answer it: "what do you advise?".
+- **It speaks first**: when a mission asks you something, ends or gets stuck, a folded line, *News of your agents*, says so, with a link that opens it. As long as
+  you write nothing it is a single message, kept up to date.
 - Write what you want done, several subjects at once if you like. Each one goes to an agent.
 - **Talk about it**, on a mission, puts its name on your next message, so the assistant knows which one you mean.
 - This conversation is its own: your chat, its spaces and your drafts stay as they were.
@@ -66,8 +81,8 @@ When the assistant has no way to do what you ask, it says so, does what it can, 
 - Nothing is installed without you: an improvement comes with an update, like the others.
 
 ## One project at a time
-Under *By project*, choose a project: the page shows its missions only, and it has **its own conversation**. What you entrust there is filed
-there, and *Clean up* touches only its missions. The number beside a project counts what waits for you. *All the missions* leads back to
+Open *By project*, under the list, and choose a project: the page shows its missions only, and it has **its own conversation**. What you entrust there is filed
+there, and *Clean up* touches only its missions. The number beside a project counts what waits for you. *Assistant* leads back to
 the whole, whose conversation gets the news of every project.
 
 ## Where a mission stands
@@ -82,7 +97,7 @@ the whole, whose conversation gets the news of every project.
 The thin bar shows the steps done, only when the agent counts them.
 
 ## One mission
-Click it to see its steps, its documents (filed in *Files*), what it cost and its cap, and what its agent may do without asking.
+Click it, then *Details* when it has a conversation, to see its steps, its documents (filed in *Files*), what it cost and its cap, and what its agent may do without asking.
 Captures show as small pictures. What a session makes is put away by itself in *Files*, under **Agents → <project>**: *Captures*, *Pages*,
 *Documents*. The same name again is a new version, not a copy. *Everything made for this project* opens that folder. (1.290.0) Then:
 - **It is good**: it leaves what waits for you.
@@ -107,8 +122,8 @@ missions, then *Put back in the list*. To remove a single one, open it and choos
 old sessions".
 
 ## On a phone
-Projects is in *More*, in the bar at the bottom. Touch the title to open the list. A mission takes
-the whole screen, and the back button returns to the conversation.
+Projects is in *More*, in the bar at the bottom, with the number of agents that wait for you. It opens on the list; an agent's conversation takes
+the whole screen, and the arrow at the top leads back to the list.
 
 ## What does not change
 Nothing is sent, published or deleted without your agreement, and each request is approved on its own. What an agent may do alone is

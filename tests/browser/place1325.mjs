@@ -19,7 +19,7 @@ export default async ({ browser, base, check }) => {
       await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
       const frames = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       const say = (n, x = {}) => p.evaluate(([n, x]) => { for (let i = 0; i < n; i++) appendMessages([{ id: state.lastId + 1, role: 'assistant', channel: 'web', ts: Date.now() / 1000, content: `Ligne ${state.lastId}. ${'mot '.repeat(60)}`, files: [], ...x }], true); }, [n, x]);
-      const at = sel => p.evaluate(sel => document.querySelector(sel).getBoundingClientRect().top - document.querySelector('#thread').getBoundingClientRect().top, sel);
+      const at = sel => p.evaluate(sel => document.querySelector(sel).getBoundingClientRect().top - (document.querySelector(sel).closest('#pj-point') || document.querySelector('#thread')).getBoundingClientRect().top, sel);
       const end = () => p.evaluate(() => { const t = document.querySelector('#thread'); return Math.round(t.scrollHeight - t.scrollTop - t.clientHeight); });
       const to = async top => { await p.evaluate(top => { const t = document.querySelector('#thread'); t.style.scrollBehavior = 'auto'; t.scrollTop = top; t.style.scrollBehavior = ''; }, top); await frames(); };
       const seen = () => p.evaluate(() => { const t = document.querySelector('#thread').getBoundingClientRect(); return document.querySelector('#thread').contains(document.elementFromPoint(t.left + t.width / 2, t.top + 60)) && [...document.querySelectorAll('#thread > .msg')].find(m => m.getBoundingClientRect().bottom > t.top + 60).dataset.id; });
@@ -42,10 +42,10 @@ export default async ({ browser, base, check }) => {
 
       // Projects: three questions; the first is answered while the second is read
       list = ['a', 'b', 'c', 'd', 'e'].map(k => mission({ id: `goal-${k}`, title: `Mission ${k}` }));
-      await p.evaluate(() => { location.hash = '#projects'; }); await p.waitForSelector('#pj-brief .pj-ask'); await idle(p); await frames();
+      await p.evaluate(() => { location.hash = '#projects/point'; }); await p.waitForSelector('#pj-brief .pj-ask'); await idle(p); await frames();
       const top = await at('#pj-brief'); ok('Projects opens on where everything stands', top >= 0 && top < 40, String(top));
       const mark = '[data-mark="goal-c"]';
-      await p.evaluate(m => { const t = document.querySelector('#thread'), e = document.querySelector(m); t.style.scrollBehavior = 'auto'; t.scrollTop += e.getBoundingClientRect().top - t.getBoundingClientRect().top - 20; t.style.scrollBehavior = ''; }, mark); await frames();
+      await p.evaluate(m => { const t = document.querySelector('#pj-point'), e = document.querySelector(m); t.style.scrollBehavior = 'auto'; t.scrollTop += e.getBoundingClientRect().top - t.getBoundingClientRect().top - 20; t.style.scrollBehavior = ''; }, mark); await frames();
       const c = await at(mark); list = list.filter(m => m.id !== 'goal-a'); await p.evaluate(() => pjLoad()); await idle(p); await frames();
       ok('a question answered higher up leaves without moving the one that is read', Math.abs(await at(mark) - c) < 1.5, `${c} → ${await at(mark)}`);
       list.push(mission({ id: 'goal-f', title: 'Mission f', at: NOW }));

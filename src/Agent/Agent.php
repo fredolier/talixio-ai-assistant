@@ -499,6 +499,7 @@ final class Agent
         if ($onEvent) Privacy::$onEvent = $onEvent;
         try {
             $ref = $files ? $this->app->files()->reference($files, $this->app->editingFile) : '';
+            $asked = array_column($this->app->approvals()->pending(), 'id');
             // $trust: what the work this message reports on read (a job, a directive): kept with it, applied below while it is in the history
             $store->addMessage('user', $channel, trim($text . ($ref !== '' ? "\n$ref" : '')), Privacy::notable($trust) ? ['trust' => $trust] : null, $files, $space);
             $history = $store->history($this->app->cfg->historyMessages, $oldest, $this->app->cfg->historyTokens * 4, $space);
@@ -615,6 +616,10 @@ final class Agent
             if ($trace) $meta = ($meta ?? []) + ['trace' => $trace, 'level' => $level];
             if ($this->routine) $meta = ($meta ?? []) + ['routine' => $this->routine]; // its items can be rated 👍/👎
             if (self::isSpoken($text)) $meta = ($meta ?? []) + ['spoken' => true]; // 1.117.0 (J1-7): an answer to words said aloud, shown so
+            if (self::isSpoken($text) && $channel === 'web' && !$this->app->locked) { // 1.326.0: what this turn asked to approve is under its answer, to touch; it is not read back: a « yes » said does not reach it
+                $new = array_filter($this->app->approvals()->pending(), fn($a) => (int)$a['space'] === $space && !in_array($a['id'], $asked, true));
+                if ($new) $meta['approval'] = $this->app->approvals()->card((int)end($new)['id']);
+            }
             $store->addMessage('assistant', $channel, $reply, $meta, [], $space);
             if (isset($meta['model'])) $this->maybeLearn($prompt, $reply, $toolsBefore);
             return $reply;

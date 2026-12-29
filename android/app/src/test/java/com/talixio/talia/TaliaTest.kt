@@ -323,6 +323,29 @@ class TaliaTest {
         touch("Retour"); ui.onNodeWithText("Dix-sept points").assertDoesNotExist()
     }
 
+    @Test fun `a yes or no question is short, its summary apart, a picture it sent opens, and a yes said names it`() {
+        assistant.on("/api/talia/todo", """{"items":[{"kind":"question","at":${System.currentTimeMillis() / 1000 - 600},"question":{"id":"fleet:q","seq":5,"kind":"question","project":"cartes","ask":"Ce vert te convient ?","options":{"A":"Oui","B":"Non"},"recommended":null,
+            "form":null,"context":"Les pastilles sont plus foncées et les deux phrases sont écrites.","points":[],"see":true}}]}""")
+        val whole = """{"text":"Voici les captures.","before":"","files":[{"file":95,"name":"pastilles","look":"image","text":"","v":"a"}]}"""
+        assistant.on("/api/agents/s/fleet:q/material", whole); assistant.on("/api/agents/s/fleet%3Aq/material", whole)
+        assistant.onFile("/api/files/95", "image/png", java.io.ByteArrayOutputStream().also { Bitmap.createBitmap(300, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF0F766E.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray())
+        open(paired = true)
+        until("count") { talia.waiting == 1 }
+        talia.openList(Screen.TODO); time()
+        talia.open(talia.todo!![0]); time(); shot("17i-oui-ou-non")
+        ui.onNodeWithText("Les pastilles sont plus foncées et les deux phrases sont écrites.").assertExists()
+        ui.onNodeWithText("Oui").assertExists(); ui.onNodeWithText("Non").assertExists()
+        touch("Voir ce qui est à décider")
+        until("read") { asked("/api/files/95").isNotEmpty() }; time()
+        ui.onNodeWithContentDescription("Regarder pastilles en plein écran").performSemanticsAction(SemanticsActions.OnClick)
+        until("full") { asked("/api/files/95").size == 2 }; time(); shot("17j-image-en-grand")
+        ui.onAllNodesWithText("Retour").onLast().performSemanticsAction(SemanticsActions.OnClick); time()
+        ui.onNodeWithText("Voici les captures.").assertExists(); touch("Retour")
+        answers("Envoyé à cartes."); talia.write("Oui, ça me convient."); until("said") { asked("/api/chat").size == 1 }
+        val sent = org.json.JSONObject(asked("/api/chat").single().text)
+        assertEquals("question:fleet:q 5", sent.optString("about") + " " + sent.optInt("about_turn"))
+    }
+
     @Test fun `a refusal keeps the thing open, in the assistant's words`() {
         assistant.on("/api/talia/todo", waiting)
         assistant.on("/api/approvals/7/reject", """{"error":"Cette demande a déjà été traitée."}""", 409)

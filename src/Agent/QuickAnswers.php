@@ -100,7 +100,8 @@ final class QuickAnswers
      */
     private function sessionAnswer(): ?string
     {
-        if (!$this->spoken || ($q = $this->app->taliaQuestions()->target($this->channel)) === null) return null;
+        if (!$this->spoken) return null;
+        if (($q = $this->app->taliaQuestions()->target($this->channel)) === null) return $this->answerOnScreen();
         $a = TaliaQuestions::parseAnswer($this->plain) ?? TaliaQuestions::byWord($this->plain, $this->app->taliaQuestions()->card($q)['options']);
         if ($a === null) return null;
         if ($this->app->locked) return $this->mustUnlock();
@@ -109,6 +110,27 @@ final class QuickAnswers
         try { $reply = $this->app->taliaQuestions()->answer($q, $a, $this->channel); }
         catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
         return $this->say($reply);
+    }
+
+    /**
+     * 1.326.0: « oui, ça me convient » said with an agent's question open on the screen is its answer: the person's own words, sent once,
+     * with nothing more to approve. Only a plain yes or no (TaliaQuestions::assent), only to the very turn the app shows (`about_turn`), never a
+     * permission; the guards are those of « réponds à <agent> : … ». A form of several questions is begun aloud: one « yes » does not answer them all.
+     */
+    private function answerOnScreen(): ?string
+    {
+        $about = $this->app->about; $said = TaliaQuestions::assent($this->plain);
+        if ($said === null || $this->app->aboutTurn === null || !str_starts_with($about, 'question:') || $this->app->approvals()->spokenTarget($this->channel) !== null) return null;
+        if (!$this->attended() || !$this->internal() || Privacy::$untrusted || $this->app->driving || $this->app->voiceRules()->classOf('agent_answer') !== 'A') return null;
+        $s = (new InFront($this->app, $this->space))->question();
+        if ($s === null || $s['state'] !== 'waiting' || !$this->app->plainAsk()->asks($s)) return null;
+        if ($this->app->locked) return $this->mustUnlock();
+        $this->heard(); $questions = $this->app->taliaQuestions();
+        if ((int)$s['seq'] !== $this->app->aboutTurn) return $this->say(I18n::t($this->app, 'Nothing was sent: this agent has moved on since. Look at what it asks now.'));
+        $c = $this->app->plainAsk()->card($s);
+        if ($c['of'] > 1) { $r = $questions->read($s, $this->channel); return $this->say(I18n::t($this->app, 'There are several questions, one after the other.') . ' ' . $r['say'], ['question' => array_diff_key($r, ['say' => 1, 'ask' => 1, 'project' => 1]), 'trust' => ['untrusted' => true]]); }
+        try { return $this->say($questions->answer($s, ['reply', $said], $this->channel)); }
+        catch (\InvalidArgumentException $e) { return $this->say($e->getMessage()); }
     }
 
     /**
@@ -457,7 +479,7 @@ final class QuickAnswers
             ['say' => $reply, 'card' => $card] = $this->app->taliaQuestions()->readNext($this->channel);
             if ($card && !$this->mayName()) $reply = I18n::t($this->app, 'An agent session needs you: open the app to read it.');
             if ($card) $shown['trust'] = ['untrusted' => true]; // the session's words, not the assistant's
-            if ($card) $shown['question'] = ['id' => $card['id'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']];
+            if ($card) $shown['question'] = ['id' => $card['id'], 'seq' => $card['seq'], 'kind' => $card['kind'], 'options' => $card['options'], 'recommended' => $card['recommended']];
         } elseif ($ask === 'gesture') { // 1.129.0 (J3-6): a gesture only you make; its command is shown, never said
             ['say' => $reply, 'card' => $gesture] = $this->app->gestures()->readNext($this->channel);
             if ($gesture && !$this->mayName()) $reply = I18n::t($this->app, 'A gesture waits for you: open the app to read it.');

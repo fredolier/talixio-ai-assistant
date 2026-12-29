@@ -3,6 +3,22 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.326.0 (2026-12-29)
+- **Projects: one conversation per agent.** The list shows your agents, those that wait for you first, each with a red dot; the menu says how many. Click one: its conversation
+  opens alone, with the agent's name above the box where you write. Where everything stands has its own view and no longer mixes with what is said.
+- **What an agent asks is in one frame**, above that box: choices, boxes to tick, yes or no, your own words, several questions in one form. It stays until you answer, or
+  until you say there is nothing to answer.
+- **A question an agent writes at the end of its text is asked properly**: with *Yes* and *No* to touch when that answers it, or room for your own words, even when the assistant took
+  the message for a report. Several questions make one form.
+- **A stopped session no longer offers a box it would not read**: a button reopens it, when its machine allows it, or you start a new one.
+- **Commands and code are folded** in an agent's messages, and a line shows where you were at your last visit. What you began to write to an agent is kept.
+- **The pictures an agent sends open full screen and can be made larger**: in its conversation, under *See what there is to decide*, and in Talia on Android and Windows, where
+  they could only be seen small.
+- An agent you just answered no longer counts as waiting, even before it has read you.
+- **Talia: « yes, that suits me » is enough.** Said with an agent's question on the screen, it goes to that agent at once, with nothing more to approve. A permission, a locked phone, a
+  question that changed since or any other sentence still go the longer way. What Talia asks you to approve is now shown under her answer, to touch.
+- **An agent's summary is apart from its question**, so that the question stays short. When its message also speaks of a deletion, a payment or a release, the card says that your answer does not allow it.
+
 ## 1.325.1 (2026-12-29)
 - **What you read no longer moves.** In the chat and in Projects, a new message, an answer that is being written, news of a mission or a question you just answered
   leave the screen where it is. The page follows only while you read the end; otherwise the button **New messages** takes you to what came.

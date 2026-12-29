@@ -38,6 +38,8 @@ Autorisez ensuite le micro, puis touchez la lumière pour parler. Le clavier, en
 - *À toi*, en bas à gauche, liste ce qui vous attend. Ouvrez une ligne pour décider, choisir une réponse ou écrire la vôtre.
 - **Un message est ouvert et vous ne le comprenez pas ?** Touchez la lumière et dites « qu'est-ce qu'elle veut ? ». Le message reste à l'écran, la réponse
   s'affiche dessous. Vous pouvez aussi nommer l'agent, depuis n'importe quel écran : « que veut la boutique ? ». (1.321.0)
+- **Sa question est ouverte ?** Dites « oui, ça me convient » ou « non » : la réponse part tout de suite à l'agent, sans autre validation. Pour toute autre phrase, Talia peut vous demander
+  de valider d'abord : la demande s'affiche alors sous sa réponse, avec *Oui* et *Non*. Les images qu'il a envoyées s'ouvrent en plein écran, et deux doigts les agrandissent. (1.326.0)
 - *Objectifs*, en bas à droite, montre ce que vos agents font avancer et où ils en sont. Ouvrez-en un pour le détail, ou pour l'arrêter.
 - Vos fichiers sont dans l'assistant : réglages, *L'assistant complet*.
 

@@ -29,7 +29,7 @@ export default async ({ browser, base, check }) => {
     await p.goto(`${base}/`); await p.waitForSelector('#login:not([hidden]), #shell:not([hidden])', { timeout: 10000 });
     if (await p.isVisible('#password')) { await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); }
     await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 }); await idle(p);
-    await p.click('#more-btn'); await p.click('#more-sheet a[data-view=projects]'); await p.waitForSelector('#pj-brief'); await idle(p);
+    await p.click('#more-btn'); await p.click('#more-sheet a[data-view=projects]'); await p.waitForSelector('#pj-side', { state: 'visible' }); await p.click('#pj-all'); await p.waitForSelector('#pj-talk', { state: 'visible' }); await idle(p);
     const look = await p.evaluate(() => { const b = document.querySelector('#pj-talk').getBoundingClientRect(), bar = document.querySelector('.pj-bar'); return { h: b.height, right: b.right <= innerWidth, text: document.querySelector('#pj-talk').textContent, over: bar.scrollWidth - bar.clientWidth, strip: document.querySelector('#pj-hear').hidden }; });
     check('steer: on a phone, a button to speak, under the thumb, nothing else said', look.h >= 44 && look.right && look.text === 'Parler' && look.over <= 0 && look.strip, JSON.stringify(look));
 
@@ -45,21 +45,21 @@ export default async ({ browser, base, check }) => {
     check('voice meter: gone once she no longer listens', await p.locator('.vmeter').count() === 0);
     await p.waitForFunction(() => document.querySelectorAll('#view-projects #thread .msg').length >= 2, null, { timeout: 9000 }); await idle(p);
     const done = await p.evaluate(() => ({ said: window.__said, msgs: [...document.querySelectorAll('#view-projects #thread .msg')].map(x => x.textContent), strip: document.querySelector('#pj-hear').hidden, hash: location.hash }));
-    check('steer: the answer is read aloud, and both are in the conversation of the page', done.said[0] && done.msgs.some(x => /Où en est-on/.test(x)) && done.msgs.some(x => x.includes(done.said[0].split('.')[0])) && done.strip && done.hash === '#projects', JSON.stringify(done));
+    check('steer: the answer is read aloud, and both are in the conversation of the page', done.said[0] && done.msgs.some(x => /Où en est-on/.test(x)) && done.msgs.some(x => x.includes(done.said[0].split('.')[0])) && done.strip && done.hash === '#projects/talk', JSON.stringify(done));
 
     await p.click('#pj-talk'); await state('ecoute');
     await p.evaluate(() => { location.hash = '#board'; }); await idle(p);
     check('steer: leaving the page, she no longer listens', await p.evaluate(() => !talia.rec && !PJ.talking && document.querySelector('#talia-orb').dataset.state === 'veille'));
 
-    await p.evaluate(() => { location.hash = '#projects'; }); await p.waitForSelector('#pj-brief'); await idle(p);
+    await p.evaluate(() => { location.hash = '#projects/point'; }); await p.waitForSelector('#pj-brief'); await idle(p);
     list = [{ id: 'goal-1', kind: 'goal', state: 'wait', word: 'Question', asks: 'answer', project: 'site', title: 'Refaire l’import', note: 'Deux formats <b>?</b>', ask: { why: 'Deux formats <b>?</b>', text: 'Garder les deux' }, space: 0, agent: 'poste', at: now, started: now, ended: 0, steps: [], done: 0, of: 0, documents: [], cost: null, cap: 0, session: null, open: '', link: '', can: { stop: true } }];
     const news = () => p.evaluate(() => appendMessages([{ id: state.lastId + 1, role: 'assistant', channel: 'mission', ts: Date.now() / 1000, content: '[Refaire l’import](#projects/m/goal-1) vous pose une question.', meta: { missions: ['goal-1'] }, files: [] }], true));
-    await news(); await p.waitForSelector('#thread > #pj-brief:last-child .pj-ask form');
-    const q = await p.evaluate(() => ({ text: document.querySelector('#pj-brief .pj-ask').textContent, b: !!document.querySelector('#pj-brief .pj-ask b'), hidden: [...document.querySelectorAll('#thread .msg[data-channel=mission]')].at(-1).hidden }));
+    await news(); await p.waitForSelector('#pj-point > #pj-brief .pj-ask form');
+    const q = await p.evaluate(() => ({ text: document.querySelector('#pj-brief .pj-ask').textContent, b: !!document.querySelector('#pj-brief .pj-ask b'), hidden: !document.querySelector('#thread .msg-news').open }));
     check('steer: news shows the question itself, as text, with its answer under it', /Deux formats <b>\?<\/b>/.test(q.text) && !q.b && q.hidden, JSON.stringify(q));
     await shot('question');
     await p.fill('#pj-brief .pj-ask textarea', 'le premier'); await news(); await idle(p);
-    check('steer: an answer being written is not moved', await p.evaluate(() => document.activeElement.value === 'le premier' && document.querySelector('#thread').lastElementChild.id !== 'pj-brief'));
+    check('steer: an answer being written is not moved', await p.evaluate(() => document.activeElement.value === 'le premier' && !document.querySelector('#thread #pj-brief')));
 
     // every other microphone: dictation and the recorder of the chat
     await p.route('**/api/transcribe*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'bonjour' }) }));

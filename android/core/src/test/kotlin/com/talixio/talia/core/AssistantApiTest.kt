@@ -50,6 +50,12 @@ class AssistantApiTest {
         assertEquals(listOf("question:s:1", ""), a.asked.map { org.json.JSONObject(it.text).optString("about") })
     }
 
+    @Test fun `the question that is shown goes with it, and nothing where none is`() {
+        a.on("/api/chat", """{"messages":[]}""")
+        api.chat("oui", false, false, about = "question:s:1", turn = 7) {}; api.chat("oui", false, false, about = "question:s:1") {}
+        assertEquals(listOf(7, -1), a.asked.map { org.json.JSONObject(it.text).optInt("about_turn", -1) })
+    }
+
     @Test fun `an answer's card says what it is about, as the list does`() {
         val question = """{"id":"s:1","kind":"question","options":{"A":"oui"}}"""
         a.on("/api/chat", """{"messages":[{"role":"assistant","content":"x","meta":{"question":$question}}]}""")

@@ -167,6 +167,18 @@ final class TaliaQuestions
         return null;
     }
 
+    /**
+     * 1.326.0: « oui, ça me convient », « non », « d'accord, mais … »: a plain agreement or refusal, whole, as an answer to the question on
+     * the screen; null for anything else, a sentence that only begins that way included (« oui, ouvre mes mails »).
+     */
+    public static function assent(string $text): ?string
+    {
+        $t = trim(str_replace('’', "'", $text));
+        $fine = "(?:(?:oui|ok|d'accord|parfait|super|très bien|c'est (?:bon|bien|ok|parfait|validé|d'accord)|(?:ça|tout|cela|elles?|ils?) (?:me |nous )?(?:va|vont|convient|conviennent|plaît|plaisent|plait)(?: très bien| bien| parfaitement)?|je (?:valide|suis d'accord)|j'approuve|vas-y|allez-y|tu peux y aller|yes|okay|fine|perfect|agreed|go ahead|it suits me|(?:that|this|it)(?:'s| is) (?:fine|good|ok))(?: pour moi| for me)?)";
+        $no = "(?:non|no|pas d'accord|ça ne (?:me )?(?:va|convient|plaît) pas|ça (?:me )?(?:va|convient) pas|not (?:yet|now)|pas (?:encore|maintenant))";
+        return mb_strlen($t) <= 500 && !str_contains($t, '?') && preg_match("/^(?:$fine(?:[\\s,.!]+$fine){0,3}|$no(?:[\\s,.!]+$no){0,2})(?:[\\s,.!]*(?:mais|but)\\b.+)?[\\s.!]*$/isu", $t) ? $t : null;
+    }
+
     /** Sends an answer said aloud to the session read; returns what to say. */
     public function answer(array $s, array $ans, string $channel): string
     {

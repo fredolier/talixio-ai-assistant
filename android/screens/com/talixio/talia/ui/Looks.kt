@@ -96,9 +96,29 @@ private fun Picture(s: Show, picture: suspend (Int) -> ImageBitmap?, onOpen: () 
         alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
 }
 
-/** One picture on the whole screen: moved with a finger, made larger with two, or with two quick touches. */
+/** One picture on the whole screen, and what is said of it. */
 @Composable
-private fun FullScreen(s: Show, place: String, mark: Mark, picture: suspend (Int) -> ImageBitmap?, onMark: (Mark) -> Unit, onDone: () -> Unit) = Column(Modifier.fillMaxSize().background(Ink.background).systemBarsPadding()) {
+private fun FullScreen(s: Show, place: String, mark: Mark, picture: suspend (Int) -> ImageBitmap?, onMark: (Mark) -> Unit, onDone: () -> Unit) = Screen(s, place, picture) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
+        if (mark.ok == false) {
+            What(s, mark, onMark)
+            Press(stringResource(R.string.go_on), Modifier.fillMaxWidth(), enabled = mark.said, onClick = onDone)
+        } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Press(stringResource(R.string.to_change), Modifier.weight(1f), Look.SECOND) { onMark(mark.copy(ok = false)) }
+            Press(stringResource(R.string.suits_me), Modifier.weight(1f)) { onMark(mark.copy(ok = true)); onDone() }
+        }
+    }
+}
+
+/** One picture on the whole screen, only looked at (1.326.0). */
+@Composable
+internal fun Larger(s: Show, picture: suspend (Int) -> ImageBitmap?, onClose: () -> Unit) = Screen(s, "", picture) {
+    Press(stringResource(R.string.back), Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), Look.SECOND, onClick = onClose)
+}
+
+/** The picture is moved with a finger, made larger with two, or with two quick touches; [under] it, the buttons. */
+@Composable
+private fun Screen(s: Show, place: String, picture: suspend (Int) -> ImageBitmap?, under: @Composable () -> Unit) = Column(Modifier.fillMaxSize().background(Ink.background).systemBarsPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Heading(s.name, Modifier.weight(1f), Type.title)
         if (place.isNotEmpty()) Say(place, style = Type.small, color = Ink.quiet)
@@ -125,13 +145,5 @@ private fun FullScreen(s: Show, place: String, mark: Mark, picture: suspend (Int
                 contentScale = ContentScale.FillWidth)
         }
     }
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
-        if (mark.ok == false) {
-            What(s, mark, onMark)
-            Press(stringResource(R.string.go_on), Modifier.fillMaxWidth(), enabled = mark.said, onClick = onDone)
-        } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Press(stringResource(R.string.to_change), Modifier.weight(1f), Look.SECOND) { onMark(mark.copy(ok = false)) }
-            Press(stringResource(R.string.suits_me), Modifier.weight(1f)) { onMark(mark.copy(ok = true)); onDone() }
-        }
-    }
+    under()
 }

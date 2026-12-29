@@ -3,7 +3,7 @@ declare(strict_types=1);
 // 1.321.0: « what does it want? » about an agent's message: the one open on Talia's screen, or the one named, its name bent
 // by the transcription. Read back without a model; explained by the model, with the message at hand, when that is not enough.
 require_once __DIR__ . '/../helpers.php';
-use Talixio\{Agent, App, InFront, Privacy, Provider, Tools};
+use Talixio\{Agent, App, InFront, Privacy, Provider, TaliaQuestions, Tools};
 
 $d = test_dir('in-front');
 $keys = ['TALIXIO_DATA_DIR', 'TALIXIO_PROVIDER', 'TALIXIO_NOTIFY', 'TALIXIO_EMBEDDINGS'];
@@ -105,5 +105,34 @@ check('in front: a request to approve is read back, and nothing is approved', st
 $r = $ask("qu'est-ce que ça me demande ?", "approval:$id", 'email');
 check('in front: not by e-mail', !str_contains($r, 'paul@example.com'), $r);
 
+// 1.326.0: what a spoken turn asks to approve is shown under its answer, and is not approved by the next « yes »
+$app->providerOverride = new class($app) implements Provider {
+    public function __construct(private App $app) {}
+    public function complete(string $system, string $context, array $messages, Tools $tools, callable $onUsage, ?callable $onEvent = null): string { $this->app->approvals()->request('send_email', ['to' => 'zoe@example.com', 'subject' => 'Devis'], 'Send an email to zoe@example.com'); return 'I ask you to approve this message.'; }
+};
+$ask('écris à Zoé que son devis est prêt'); $card = $meta()['approval'] ?? [];
+check('in front: a request made while answering is under the answer, to touch', ($card['what'] ?? '') === 'Send an email to zoe@example.com' && ($app->approvals()->get((int)$card['id'])['read_at'] ?? null) === null, json_encode($meta()));
+$app->locked = true; $ask('écris encore à Zoé que son devis est prêt'); $app->locked = false; check('in front: not on a locked phone', !isset($meta()['approval']), json_encode($meta()));
+
 $app->providerOverride = null; Privacy::trustAgain();
+// ---- 1.326.0: « oui, ça me convient » with the question on the screen ----
+foreach (['Oui, ça me convient.', 'oui', 'OK', 'C’est bon pour moi', 'd’accord, vas-y', 'Non.', 'Oui, mais en bleu', 'ça ne me convient pas', 'Yes, go ahead', 'parfait'] as $said) check("on screen: « $said » is an answer", TaliaQuestions::assent($said) !== null);
+foreach (['Oui, ouvre mes mails', 'ok, quel temps fait-il ?', 'Oui et envoie la facture à Paul', 'le bleu', 'non lus', 'quoi ?', 'Oui ?', 'ça va être long'] as $said) check("on screen: « $said » is none", TaliaQuestions::assent($said) === null);
+$st->q('DELETE FROM agent_commands'); $app->taliaQuestions()->forget('web');
+$add('green', 'acme-cards', 'Le vert plus foncé est fait. Ce vert vous convient ?', 30);
+$sent = fn() => array_column($st->q('SELECT text FROM agent_commands ORDER BY id')->fetchAll(), 'text');
+$waits = fn() => count($app->approvals()->pending());
+$says = function (string $text, ?int $turn = 1, string $about = 'question:claude-code:green') use ($app, $ask): string { $app->aboutTurn = $turn; try { return $ask($text, $about); } finally { $app->aboutTurn = null; } };
+foreach ($app->approvals()->pending() as $a) $app->approvals()->decide((int)$a['id'], false, 'web');
+$n = $waits();
+$says('Oui, ça me convient.', null); check('on screen: an app that does not say which question it shows sends nothing so', $sent() === []);
+$r = $says('Oui, ça me convient.', 0); check('on screen: an agent that went on since is not answered', $sent() === [] && !str_starts_with($r, 'MODEL'), $r);
+$says('Oui, ouvre mes mails'); $says('Oui, ça me convient.', 1, 'question:claude-code:gone'); $says('Oui, ça me convient.', 1, 'approval:1'); check('on screen: another sentence, another session, a request: nothing sent', $sent() === [], json_encode($sent()));
+$app->locked = true; $says('Oui, ça me convient.'); $app->locked = false; check('on screen: nothing from a locked phone', $sent() === []);
+$app->driving = true; $says('Oui, ça me convient.'); $app->driving = false; check('on screen: nothing at the wheel, where no screen is looked at', $sent() === []);
+$st->q("UPDATE agent_sessions SET state = 'permission', question = 'Bash: rm -rf x' WHERE id = 'claude-code:green'"); $says('Oui'); check('on screen: a permission is never given that way', $sent() === [] && !$st->q("SELECT COUNT(*) FROM agent_commands WHERE kind = 'allow'")->fetchColumn());
+$st->q("UPDATE agent_sessions SET state = 'waiting', question = '' WHERE id = 'claude-code:green'");
+$r = $says('Oui, ça me convient.'); check('on screen: the person\'s own words go at once, with nothing more to approve', $sent() === ['Oui, ça me convient.'] && $waits() === $n && str_contains($r, 'acme-cards'), json_encode([$r, $sent()]));
+$says('Oui, ça me convient.'); check('on screen: once', count($sent()) === 1, json_encode($sent()));
+
 foreach ($saved as $k => $v) putenv($v === false ? $k : "$k=$v");

@@ -1089,7 +1089,7 @@ final class Web
             'tiers' => array_map(fn(Tier $t) => $t->label(), $c->tiers), 'budget' => $this->app->budget()->status(),
             'embeddings' => $c->embeddings, 'max_parallel_jobs' => $c->maxParallelJobs, 'job_max_usd' => $c->jobMaxUsd, 'job_max_usd_limit' => $c->jobMaxUsdLimit, 'job_effort' => $c->jobEffort,
             'version' => Version::get()['number'], 'version_label' => Version::get()['label'],
-            'worker_online' => time() - $seen < 90, 'search' => $c->search, 'pending_approvals' => count($this->app->approvals()->pending()), 'notifications_unread' => $this->app->notifier()->unread(), 'agents_need' => $this->app->agentHub()->needCount(),
+            'worker_online' => time() - $seen < 90, 'search' => $c->search, 'pending_approvals' => count($this->app->approvals()->pending()), 'notifications_unread' => $this->app->notifier()->unread(), 'agents_need' => $this->app->agentHub()->needCount(), 'missions_wait' => $this->app->missions()->waiting(),
             'channels' => ['web' => true, 'telegram' => $c->telegramToken !== '', 'email' => $this->app->email()->canReceive(),
                 'signal' => $this->app->signal()->enabled(), 'ntfy' => $c->ntfyUrl !== ''],
             'heartbeat_minutes' => $c->heartbeatMinutes, 'paused' => Transfer::paused($this->app->store),
@@ -1584,7 +1584,7 @@ final class Web
     {
         $this->app->driving = !empty($b['voice']) && !empty($b['drive']);
         $this->app->locked = !empty($b['locked']);
-        $this->app->about = is_string($b['about'] ?? null) ? $b['about'] : '';
+        $this->app->about = is_string($b['about'] ?? null) ? $b['about'] : ''; $this->app->aboutTurn = is_int($b['about_turn'] ?? null) ? $b['about_turn'] : null;
     }
 
     private static function spoken(array $b): string

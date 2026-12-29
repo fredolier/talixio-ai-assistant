@@ -260,14 +260,14 @@ final class Pilot
     {
         $s = $this->state();
         try { $this->remind($s, $now); } catch (\Throwable $e) { Log::warn("pilot reminders: {$e->getMessage()}"); }
-        if (!self::reads($s)) return;
         $open = $this->boardOpen($s, $now);
+        if (!self::reads($s)) { foreach ($open as $row) $this->ownWords($row, $now); return; }
         $due = ($s['board_wake'] > 0 && $now - $s['board_last'] >= 5) || ($open && $now - $s['board_last'] >= 900);
         if (!$due || !$open) { if ($s['board_wake'] > 0 && !$open) $this->mutate(function (array $s) { $s['board_wake'] = 0; return [$s, null]; }); return; }
-        if ($this->app->budget()->status()['state'] !== 'ok') return;
+        if ($this->app->budget()->status()['state'] !== 'ok') { foreach ($open as $row) $this->ownWords($row, $now); return; }
         $this->mutate(function (array $s) use ($now) { $s['board_wake'] = 0; $s['board_last'] = $now; return [$s, null]; });
         foreach (array_slice($open, 0, 5) as $row) {
-            try { $this->decideBoard($row, $now); } catch (\Throwable $e) { Log::warn("pilot board: {$e->getMessage()}"); }
+            try { $this->decideBoard($row, $now); } catch (\Throwable $e) { Log::warn("pilot board: {$e->getMessage()}"); $this->ownWords($row, $now); }
         }
     }
 
@@ -309,7 +309,7 @@ final class Pilot
                 && !$this->app->store->q('SELECT 1 FROM agent_commands WHERE session = ? AND delivered IS NULL', [(string)$p['agent']])->fetchColumn();
             $sent[$k] = $open;
             if ($open && $hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'Still waiting for your decision'), (string)($p['name'] ?? $p['agent']) . ' · ' . $p['level'] . ': '
-                . (($p['summary'] ?? '') !== '' ? $p['summary'] : mb_substr(trim((string)$p['question']), -300)) . "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr((string)$p['answer'], 0, 300), type: 'agent');
+                . (($p['summary'] ?? '') !== '' ? $p['summary'] : mb_substr(trim((string)$p['question']), -300)) . ($p['answer'] === '' ? '' : "\n" . I18n::t($this->app, 'Proposed:') . ' ') . mb_substr((string)$p['answer'], 0, 300), type: 'agent');
         }
         $this->mutate(function (array $s) use ($sent, $now) {
             foreach ($sent as $k => $open) {
@@ -441,6 +441,9 @@ final class Pilot
         if ($kind === 'next' && $this->app->agentHub()->goals()->covers((string)$row['id'])) $kind = '';
         if (!in_array($kind, ['answer', 'next'], true) || $answer === '') { // done, nothing asked, or no usable answer: remember the turn, do nothing
             $this->mutate(function (array $s) use ($key) { $s['board_seen'][$key] = time(); $s['board_seen'] = array_slice($s['board_seen'], -200, null, true); return [$s, null]; });
+            if (!$this->app->agentHub()->goals()->covers((string)$row['id']) && $this->ownWords($row, $now, is_array($j) ? trim((string)($j['summary'] ?? '')) : '')) { // 1.326.0: it ends on a question
+                $this->app->agentHub()->notifyQuestion($row); return 'proposed';
+            }
             if ((string)($row['question'] ?? '') !== '') $this->app->agentHub()->notifyQuestion($row); // 1.252.0: it does ask, whatever the model read
             return 'no_question';
         }
@@ -471,6 +474,7 @@ final class Pilot
         if ($row['machine'] !== '') $name .= " ({$row['machine']})";
         $hub = $this->app->agentHub();
         $asks = PlainAsk::read($j['asks'] ?? null, $row, $this->app->plainAsk()->before((string)$row['id']), $this->app->agentFiles()->toLookAt((string)$row['id']));
+        $asks = $asks ? $this->app->plainAsk()->yesNo($asks) : (($j['rest'] ?? false) === true || ($j['missing'] ?? false) === true ? [] : $this->app->plainAsk()->closing($row));
         // the questions left out go back with the answers: only where the session might settle them by itself, else they are missing here
         $rest = ($j['rest'] ?? false) === true; if ($rest && !$this->settles($s, $row, $level === 'L4' ? 'L3' : $level, $answer, $now)) $asks = [];
         $missing = $kind === 'answer' && ($j['missing'] ?? false) === true;
@@ -501,6 +505,24 @@ final class Pilot
         if ($hub->notifyMode() !== 'off') $this->app->notifier()->notify(I18n::t($this->app, 'An agent waits for your decision'), "$name: " . $this->app->plainAsk()->line($row)
             . ($asks || PlainAsk::technical($answer) ? '' : "\n" . I18n::t($this->app, 'Proposed:') . ' ' . mb_substr($answer, 0, 300)), type: 'agent');
         return 'proposed';
+    }
+
+    /**
+     * A turn that ends on a question no reading put on a form (turned off, no budget, a model that failed or saw none): its own words are
+     * asked, with « yes » and « no » where they answer it (1.326.0, PlainAsk::closing). Nothing is proposed, so nothing is learnt from the answer.
+     */
+    private function ownWords(array $row, int $now, string $summary = ''): bool
+    {
+        if (!$asks = $this->app->plainAsk()->closing($row)) return false;
+        $key = self::boardKey($row['id'], (int)$row['seq']); $msg = (string)$row['last_message']; $name = basename((string)$row['cwd']) ?: (string)$row['agent'];
+        $this->mutate(function (array $s) use ($key, $row, $now, $asks, $summary, $msg, $name) {
+            $s['predictions'][$key] = ['id' => $key, 'agent' => $row['id'], 'name' => $name . ($row['machine'] !== '' ? " ({$row['machine']})" : ''), 'board' => true, 'kind' => 'answer', 'summary' => mb_substr($summary, 0, 600), 'level' => self::cardLevel($msg) ?: 'L4',
+                'topic' => Knowledge::topicOf(mb_substr($msg, -600)), 'question' => mb_substr($msg, -600), 'answer' => '', 'confidence' => 0.0, 'rationale' => '', 'sources' => [], 'action' => 'proposed', 'why' => '', 'ts' => $now, 'asks' => $asks, 'said' => [], 'rest' => false];
+            if (count($s['predictions']) > self::PRED_CAP) $s['predictions'] = array_slice($s['predictions'], -self::PRED_CAP, null, true);
+            return [$s, null];
+        });
+        $this->app->agentHub()->touch();
+        return true;
     }
 
     /** 1.57.0: what the assistant did with this turn: sent, proposed, 'none' (nothing asked), or null (not read yet). */
@@ -685,7 +707,7 @@ final class Pilot
         if ($by === 'assistant') return;
         $key = self::boardKey($session, $seq);
         $p = $this->state()['predictions'][$key] ?? null;
-        if (!$p || isset($p['hit'])) return;
+        if (!$p || isset($p['hit']) || $p['answer'] === '') return; // nothing was proposed: nothing to score
         $best = array_column($p['said'] ?? [], 'best'); // answered from the plain card: the first choice is what it proposed
         if (!$best || in_array(null, $best, true) && !in_array(false, $best, true)) { if (count($best) < 2) $this->score($key, null, $answer, 'user'); }
         else $this->score($key, !in_array(false, $best, true), $answer, 'user');

@@ -58,7 +58,7 @@ function renderMessage(m) {
   const trace = tr ? `<button type="button" class="trace-btn" aria-expanded="false" title="What left the server for this answer">${traceLine(tr)}</button>` : '';
   // D13: the assistant's mark beside its answer (left of the reading column from 1024 px; app.css)
   const mark = m.role === 'assistant' ? '<svg class="logo msg-logo" aria-hidden="true"><use href="#logo-mark"/></svg>' : '';
-  el.innerHTML = `${mark}${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>` : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
+  el.innerHTML = `${mark}${atts ? `<div class="attachments">${atts}</div>` : ''}${body ? (m.channel === 'mission' ? `<details class="msg-news"><summary>${esc(t('News of your agents'))}</summary><div class="bubble">${md(body)}</div></details>` : `<div class="bubble">${m.role === 'user' ? esc(body) : md(body)}</div>`) : ''}<div class="meta">${chip}<span>${fmtTime(m.ts)}</span>${usage}${trace}${acts}</div>${tr ? `<div class="trace-detail" hidden>${traceDetail(tr)}</div>` : ''}`;
   piiMarkNodes(el.querySelector('.bubble'), m.pii_marks); // what the models read of this message as placeholders (Privacy → Masked data)
   if (mt?.routine && m.id && body) routineCards(el, m);
   el.querySelectorAll('.act').forEach(b => b.onclick = () => messageAction(b.dataset.act, m, el));
@@ -152,7 +152,7 @@ function appendMessages(list, notify = false) {
   const thread = $('#thread');
   if (!list.length) { if (!thread.children.length) thread.append(emptyState()); return; }
   $('#empty')?.remove();
-  const initial = !state.lastId, follow = initial || state.follow, news = notify && pjShown() && list.every(m => m.channel === 'mission');
+  const initial = !state.lastId, follow = initial || state.follow;
   thKeep(() => {
     for (const m of list) {
       if (m.id <= state.lastId) continue;
@@ -165,8 +165,8 @@ function appendMessages(list, notify = false) {
     markLast(); earlierButton();
   });
   state.follow = follow;
-  if (news) pjLoad().then(() => pjNews(follow)); // the list follows at once; the news goes with where everything stands
-  else { thFollow(initial); if (notify && pjShown() && list.some(m => m.channel === 'mission')) pjLoad(); }
+  thFollow(initial);
+  if (notify && pjShown() && list.some(m => m.channel === 'mission')) pjLoad(); // the list follows at once
 }
 
 /** Older messages, added above the ones shown (keeps the scroll position). */

@@ -76,6 +76,7 @@ function abCard(s, col) {
     ${s.doing && s.state === 'working' ? `<span class="ab-c-doing muted no-i18n">${esc(s.doing)}</span>` : ''}
     ${s.suggested ? `<span class="ab-c-sug small">💡 ${esc(t('Suggested answer'))}</span>` : ''}</div>`;
 }
+const AB_VISITS = 100; // sessions whose last line seen is remembered
 const AB_OLD_S = 3600; // finished for longer than this, a session is folded
 function abRender() {
   // the session being read stays where it was clicked: marked seen, it would jump to Quiet under the pointer
@@ -132,19 +133,25 @@ async function abOpen(id, quiet) {
   const fresh = !box.querySelector('.ab-dock') || box.dataset.id !== id || over !== !box.querySelector('#ab-reply');
   if (fresh) {
     box.dataset.id = id;
-    box.innerHTML = `<div class="ab-d-top"></div><div class="ab-thread"></div><div class="ab-dock"><button type="button" class="btn small ab-down" data-abact="down" hidden></button><div class="ab-busy" hidden></div><div class="ab-dock-top"></div>${over ? `<p class="muted small">${esc(s.state === 'stopped' ? t('This session was stopped.') : t('This session has ended.'))}</p>${s.agent === 'claude-code' && (s.state === 'ended' || s.job) ? `<div class="ab-reopen"><button type="button" class="btn small btn-primary" data-abact="reopen">${esc(t('Resume and re-read'))}</button>
+    box.innerHTML = `<div class="ab-d-top"></div><div class="ab-thread"></div><div class="ab-dock"><button type="button" class="btn small ab-down" data-abact="down" hidden></button><div class="ab-busy" hidden></div><div class="ab-dock-top"></div>${over ? `<p class="ab-ended"><b>${esc(s.state === 'stopped' ? t('This session was stopped.') : t('This session has ended.'))}</b> ${esc(t('It will not read any message.'))}</p>${abCanReopen(s) ? `<div class="ab-reopen"><button type="button" class="btn btn-primary" data-abact="reopen">${icon('refresh-cw')}${esc(t('Reopen and go on'))}</button>
         <span class="muted small">${esc(t('The assistant reads where it stopped and proposes what to do next. Your answer continues this same session on its machine (the listener must run there).'))}</span></div>` : ''}${abFleetGo(s)}`
-      : `<div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small btn-primary" data-abact="send">${esc(t('Send'))}</button></div><button type="button" class="btn btn-quiet small ab-alone" data-abact="alone">${esc(t('Let it go on alone…'))}</button>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}${s.agent === 'fleet' ? '<p class="ab-relay-note muted small"></p>' : ''}`}</div>`;
+      : `<p class="ab-to">${pjAvatar(abTitle(s))}<label for="ab-reply">${esc(t('You are writing to'))} <b class="no-i18n">${esc(abTitle(s))}</b></label><button type="button" class="btn btn-quiet small ab-alone" data-abact="alone">${esc(t('Let it go on alone…'))}</button></p><div class="ab-compose"><textarea id="ab-reply" rows="1" placeholder="${esc(t('Reply to this session…'))}"></textarea><button type="button" class="btn small btn-primary" data-abact="send">${esc(t('Send'))}</button></div><p class="ab-keys muted small">${esc(t('Enter sends, Shift + Enter starts a new line.'))}</p>${s.agent === 'claude-code' && !s.job ? `<p class="ab-relay-note muted small">${esc(t('Claude Code takes this as a message passed on by its hook, not as typed in its window: for a sensitive step (a push, a change in another project) it may ask you to confirm there.'))}</p>` : ''}${s.agent === 'fleet' ? '<p class="ab-relay-note muted small"></p>' : ''}`}</div>`;
+    const ta = box.querySelector('#ab-reply'), kept = AB.drafts.get(id); if (ta && kept) { ta.value = kept; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+    AB.last = abVisit(id);
   }
   const pct = x => Math.round(x.confidence * 100) + '%';
   const trial = d.suggestion ? abTrial(d.suggestion.sources) : null;
-  const sug = d.suggestion ? `<div class="ab-sug"><b>💡 ${esc(d.suggestion.kind === 'next' ? t('Suggested next step') : t('Suggested answer'))}</b> <span class="muted small no-i18n">${esc(d.suggestion.level)} · ${esc(pct(d.suggestion))}</span>
+  const sug0 = d.suggestion?.answer ? `<div class="ab-sug"><b>💡 ${esc(d.suggestion.kind === 'next' ? t('Suggested next step') : t('Suggested answer'))}</b> <span class="muted small no-i18n">${esc(d.suggestion.level)} · ${esc(pct(d.suggestion))}</span>
     ${d.suggestion.summary ? `<div class="ab-sug-sum no-i18n">${esc(d.suggestion.summary)}</div>` : ''}<div class="no-i18n">${esc(d.suggestion.answer)}</div>${d.suggestion.rationale ? `<div class="muted small no-i18n">${esc(d.suggestion.rationale)}</div>` : ''}
     ${d.suggestion.why ? `<div class="muted small">${esc(t('Not sent by itself:'))} <span class="no-i18n">${esc(d.suggestion.why)}</span></div>` : ''}
     ${trial ? `<div class="small ab-sug-rule">${esc(t('Sending it as it is confirms this rule:'))} <b class="no-i18n">${esc(trial.text)}</b></div>` : ''}
     <span><button type="button" class="btn small" data-abact="sendsug" data-text="${esc(d.suggestion.answer)}"${trial ? ` data-rule="${trial.id}" data-seq="${+d.session.seq}"` : ''}>${esc(t('Send this answer'))}</button> <button type="button" class="btn btn-quiet small" data-abact="usesug" data-text="${esc(d.suggestion.answer)}">${esc(t('Edit it first'))}</button></span>${abSources(d.suggestion.sources)}</div>` : '';
   const plain = s.plain ? abPlainAsk(s) : null, opts = s.state === 'waiting' && !plain ? abOptions(s.last_message) : [];
-  const plainBox = plain ? `<div class="ab-plain"><b class="no-i18n">${esc(plain.ask)}</b>${askPoints(plain.points)}${plain.opts.length ? `<div class="ix-opts" role="group" aria-label="${esc(t('Answer with one of its options:'))}">${plain.opts.map(([k, v]) =>
+  // under choices one of which is advised, the assistant's own answer would be one more: it is folded
+  const sug = sug0 && plain && (plain.form || plain.best) ? `<details class="ab-more-sug"${box.querySelector('.ab-more-sug')?.open ? ' open' : ''}><summary>${esc(t('What the assistant would answer'))}</summary>${sug0}</details>` : sug0;
+  // what waits for you is said as such, at the end, apart from what is only to be read
+  const waits = !perm && s.asks ? `<p class="ab-waits">${icon('circle-question-mark')}<span>${esc(t('Waits for your answer'))}</span><button type="button" class="btn btn-quiet small" data-abact="seen" title="${esc(t('It leaves what waits for you. Nothing is sent to the session.'))}">${esc(t('Nothing to answer'))}</button></p>` : '';
+  const plainBox = plain ? `<div class="ab-plain">${askContext(plain.context)}<b class="no-i18n">${esc(plain.ask)}</b>${askPoints(plain.points)}${plain.opts.length ? `<div class="ix-opts" role="group" aria-label="${esc(t('Answer with one of its options:'))}">${plain.opts.map(([k, v]) =>
     `<button type="button" class="btn${k === plain.best ? ' best' : ''}" data-abact="plain" data-text="${esc(k)}" data-seq="${+s.seq}"><b class="no-i18n">${esc(k.slice(-1))}</b><span class="no-i18n">${esc(v)}</span>${k === plain.best ? `<em>${esc(t('recommended'))}</em>` : ''}</button>`).join('')}</div>` : ''}</div>` : '';
   const optBox = opts.length ? `<div class="ab-opts"><span class="muted small">${esc(t('Answer with one of its options:'))}</span> ${opts.map(([k, v]) =>
     `<button type="button" class="btn small ab-opt" data-abact="sendsug" data-text="${esc(k + ') ' + v)}" title="${esc(v)}"><b class="no-i18n">${esc(k)}</b> <span class="no-i18n">${esc(v.length > 48 ? v.slice(0, 47) + '…' : v)}</span></button>`).join(' ')}</div>` : '';
@@ -153,15 +160,31 @@ async function abOpen(id, quiet) {
   const more = box.querySelector('.ab-more')?.open; // a refresh keeps the ⋯ menu as it was
   box.querySelector('.ab-d-top').innerHTML = head;
   if (more) box.querySelector('.ab-more').open = true;
-  box.querySelector('.ab-dock-top').innerHTML = perm + plainBox + sug + optBox + judge; // the reply box is kept: a refresh never drops what is being typed
+  const own = waits && !plain ? `<b class="ab-own no-i18n">${esc(s.question || abAsk(s.last_message).ask)}</b>` : '';
+  box.classList.toggle('formed', !!plain?.form);
+  box.querySelector('.ab-dock-top').innerHTML = perm + (waits ? `<div class="ab-ask">${waits}${own}${plainBox}${optBox}</div>` : plainBox + optBox) + sug + judge; // the reply box is kept: a refresh never drops what is being typed
+  if (waits && s.see) box.querySelector('.ab-ask').append(askSee(s.id));
   if (plain?.form) box.querySelector('.ab-plain').append(askForm(s.id, s.seq, plain.form, r => { toast(abHeard(r)); AB.follow = true; abOpen(s.id, true); }));
   if (s.agent === 'fleet' && !over) box.querySelector('.ab-relay-note').textContent = s.state === 'working' ? t('It reads your reply at the end of its turn.')
     : t('It reads your reply within seconds. Without an answer it ends after a while (30 minutes, unless the project says otherwise); its branch stays.');
+  { const ta = box.querySelector('#ab-reply'); if (ta) ta.placeholder = s.agent === 'fleet' && s.state === 'working' ? t('It reads your reply at the end of its turn.') : t('Reply to this session…'); }
   abPane('ab-detail'); // on screen before the thread is drawn: a hidden one has no height to scroll
   abBusy(box.querySelector('.ab-busy'), s);
-  abDrawThread(box, abRows(d.events, s), fresh || !quiet);
+  abDrawThread(box, abRows(d.events, s, AB.last), fresh || !quiet);
+  abVisit(id, d.events.at(-1)?.id);
   abRender();
-  if (!quiet && s.column === 'need' && s.state === 'waiting') post(`api/agents/s/${encodeURIComponent(id)}/seen`, {}).catch(() => {});
+  // opening it is reading it; what it asks waits until it is answered, or said to need no answer
+  if (!quiet && s.column === 'need' && s.state === 'waiting' && !s.asks) post(`api/agents/s/${encodeURIComponent(id)}/seen`, {}).catch(() => {});
+}
+/** Whether the listener of its machine can go on with it (AgentHub::reopen): never one typed in a terminal and stopped from here. */
+const abCanReopen = s => s.agent === 'claude-code' && (s.state === 'ended' || !!s.job);
+/** The last line of a session one has seen, in this browser; `at`: seen up to there now. */
+function abVisit(id, at) {
+  let all = {}; try { all = JSON.parse(localStorage.getItem(LSK + 'talixio.visits')) || {}; } catch {}
+  const was = +all[id] || 0; if (!at || at === was) return was;
+  delete all[id]; all[id] = at; // the last one visited is the last of the list
+  try { localStorage.setItem(LSK + 'talixio.visits', JSON.stringify(Object.fromEntries(Object.entries(all).slice(-AB_VISITS)))); } catch {}
+  return was;
 }
 /** 1.304.0: the words that let a session go far, put in the reply box with where it stops selected: you change that, then send. */
 function abAlone(ta) {
@@ -174,16 +197,16 @@ function abAlone(ta) {
 function abFleetBranch(s) {
   if (!s || s.agent !== 'fleet') return null;
   const b = /pushed to (fleet\/[A-Za-z0-9][A-Za-z0-9._-]{0,79})/.exec(s.last_message || ''), p = /^\/fleet\/([A-Za-z0-9][A-Za-z0-9._-]{0,59})$/.exec(s.cwd || '');
-  return b && p ? { branch: b[1], project: p[1] } : null;
+  return p ? { branch: b ? b[1] : '', project: p[1] } : null;
 }
 function abFleetGo(s) {
   const g = abFleetBranch(s); if (!g) return '';
-  return `<div class="ab-reopen ab-fleet-go"><label class="small" for="ab-fleet-brief">${esc(t('Go on with the branch {branch}', { branch: g.branch }))}</label>
+  return `<div class="ab-reopen ab-fleet-go"><label class="small" for="ab-fleet-brief">${esc(g.branch ? t('Go on with the branch {branch}', { branch: g.branch }) : t('Go on in a new session'))}</label>
     <textarea id="ab-fleet-brief" rows="2" maxlength="8000" placeholder="${esc(t('What the next session should do (remarks after your review, a next step)…'))}"></textarea>
-    <span><button type="button" class="btn small btn-primary" data-abact="fleetgo">${esc(t('Start a session on this branch'))}</button> <span class="muted small">${esc(t('A new session of your agent team reads the branch\'s last commits and this brief, then pushes the branch again.'))}</span></span></div>`;
+    <span><button type="button" class="btn small btn-primary" data-abact="fleetgo">${esc(t(g.branch ? 'Start a session on this branch' : 'Start a new session'))}</button> <span class="muted small">${esc(t(g.branch ? 'A new session of your agent team reads the branch\'s last commits and this brief, then pushes the branch again.' : 'It does not remember this one: say what matters.'))}</span></span></div>`;
 }
 // while the Agents tab is on screen, the 4-second poll keeps the board live
-function abVisible() { return !$('#view-agents').hidden && !$('#ppanel-agents').hidden && !document.hidden; }
+function abVisible() { return !!PJ.agent && pjShown() && !document.hidden || !$('#view-agents').hidden && !$('#ppanel-agents').hidden && !document.hidden; }
 
 async function pilotAgents() {
   abTeam(true); pilotDevelopments();
@@ -192,7 +215,7 @@ async function pilotAgents() {
 // the Agents menu badge + the one of its first tab, on each page of Agents: sessions in « Needs you » (1.43.0)
 function setFleetBadge() {
   const n = state.agentsNeed || 0, txt = n > 99 ? '99+' : String(n);
-  for (const el of document.querySelectorAll('#pilot-rail-badge, .ag-need')) {
+  for (const el of document.querySelectorAll('.ag-need')) {
     el.hidden = !n; el.textContent = n ? txt : '';
   }
 }

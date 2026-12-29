@@ -133,7 +133,7 @@ final class MissionSources
             $state = match (true) {
                 $s['state'] === 'permission' => 'permission',
                 $s['column'] === 'need' => $s['asks'] ? 'needs_you' : 'done',
-                $s['column'] === 'working' => 'working',
+                $s['column'] === 'working' || $s['pending'] > 0 && $s['state'] === 'waiting' => 'working', // answered: it has yet to read it
                 $s['state'] === 'stopped' => 'stopped',
                 default => 'ended',
             };

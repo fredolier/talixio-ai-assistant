@@ -22,6 +22,16 @@ final class PlainAsk
     private const TO_LOOK_AT = '/\b(?:maquettes?|mock-?ups?|wireframes?|storyboards?|(?:valid|approuv|approv|relire|relis|review|look at|regard)\w*.{0,60}\b(?:design|écrans?|screens?|captures?|screenshots?|pages?|textes?|texts?|visuel|drafts?|brouillons?))/iu';
     /** What is left to the person, said without a question (1.321.0): « ce qui reste te revient », « il te reste à fusionner ». Nothing left is no such thing. */
     private const LEFT = "/\\b(?:ce qui reste (?:te|vous) revient|(?:te|vous) reviennent|(?:il )?(?:te|vous) reste(?:nt)? (?:à|\\w+ (?:gestes?|choses?))|(?:c'est )?à (?:toi|vous) d(?:e |')(?!abord)|il faut que (?:tu|vous)|(?:tu|vous) (?:dois|devez) |(?:is|are) (?:left )?(?:up to|yours to|for) you\\b|left (?:to|for) you\\b|you (?:still )?(?:need|have) to|only you can)/iu";
+    /** What an answer to questions shown without the rest of the message says besides. */
+    public const NARROW = 'This answers only what you asked here. It allows no deletion, sending, payment, merge or release you spoke of elsewhere: ask me those again, in full.';
+    /** The same, for the person. */
+    private const SAID_TOO = 'Its message also speaks of a deletion, a sending, a payment or a release: your answer does not allow it, see what there is to decide.';
+    /** A question about what was sent with it. */
+    private const OF_FILES = '/\b(?:maquettes?|captures?|écrans?|images?|visuels?|dessins?|mock-?ups?|screens?(?:hots?)?|pictures?|designs?)\b/iu';
+    /** What « yes » or « no » does not answer: which one, how, when, one or the other. */
+    private const OPEN = '/\b(?:quel(?:le)?s?|(?:le|la|les|du|des|au|aux)quel(?:le)?s?|laquelle|combien|comment|pourquoi|quoi|which|what|how|why)\b|\b(?:ou|or|soit|either)\b|(?:^(?:et |mais |and |but )?|\b(?:à|de|pour|avec|chez|depuis|to|for|from|with) )(?:où|quand|qui|que|qu[\'’](?!il)|when|where|who|whose)\b|\b(?:où|quand|qui|when|where|who)\s*\?$/iu';
+    /** Said out of politeness at the end of a report: nothing waits on it. */
+    private const POLITE = '/\b(?:autre chose|autres? (?:questions?|demandes?|besoins?)|besoin d[\'’]autre|anything else|something else|other questions?|ça (?:va|marche) \?|d[\'’]accord \?$|ok \?$)/iu';
     private const CHANGED = 'It was changed or deleted since: look at it again.';
     private const SHOW_AGAIN = 'What you showed me was changed or deleted since: nothing of it is approved. Send it again, then ask me again.';
     private const MOVED = 'This session has moved on since: read what it asks now.';
@@ -128,7 +138,7 @@ final class PlainAsk
     }
 
     /** May this choice be marked as advised: never when it does what the person always decides, by its words, its question's or a point of its list; nor on a list the card could not show. */
-    private static function advisable(string $say, array $ask): bool { return empty($ask['unlisted']) && (!Pilot::sensitive(implode("\n", [$say, $ask['ask'], ...$ask['points'] ?? []])) || (preg_match(self::KEEPS, $say) && !preg_match(array_key_first(self::GRAVE), $say))); }
+    private static function advisable(string $say, array $ask): bool { return empty($ask['unlisted']) && empty($ask['bare']) && (!Pilot::sensitive(implode("\n", [$say, $ask['ask'], ...$ask['points'] ?? []])) || (preg_match(self::KEEPS, $say) && !preg_match(array_key_first(self::GRAVE), $say))); }
 
     /**
      * The model's `asks`, kept whole or not at all: a question dropped would be answered without being seen.
@@ -193,6 +203,38 @@ final class PlainAsk
         return ['text' => (string)$s['last_message'], 'before' => $this->lastWord($session) > $this->messageBefore($session)['id'] ? '' : $this->before($session), 'files' => array_values(array_filter(array_map($files->look(...), $files->toLookAt($session))))];
     }
 
+    /**
+     * The questions the agent ends on, word for word, each with « yes » and « no » when that answers it, else with room for one's own words
+     * (1.326.0). For a turn no model read, or whose reading left them out: a question written in the text is still answered on a form. Technical
+     * words are refused as in a model's; nothing in it is recommended (`bare`), since nobody recommended anything.
+     * @return list<array> as read() gives them
+     */
+    public function closing(array $s): array
+    {
+        $msg = (string)$s['last_message']; if (TaliaQuestions::options($msg)) return []; // its own choices are shown as they are
+        $end = trim((string)($s['question'] ?? '')); $cut = false;
+        if ($end === '') {
+            $text = trim((string)preg_replace('/^```.*?^```\s*$/msu', '', $msg)); $cut = mb_strlen($text) > self::TAIL; $end = mb_substr($text, -self::TAIL);
+            $last = preg_split('/\R\s*\R/u', $end) ?: []; if (!str_contains(implode("\n", array_slice($last, -2)), '?')) return []; // asked further up, then answered by what follows
+        }
+        $said = preg_split('/(?<=[.!?…])\s+|\R+/u', $end) ?: []; if ($cut) array_shift($said);
+        $ask = fn(string $x) => trim((string)preg_replace('/^[\s>#*_-]*(?:\d{1,2}[.)]\s+)?|\*\*|__/u', '', $x));
+        $said = array_values(array_unique(array_filter(array_map($ask, $said), fn($x) => str_ends_with($x, '?') && mb_strlen($x) > 3 && !preg_match(self::POLITE, $x))));
+        $files = $this->app->agentFiles()->toLookAt((string)$s['id']);
+        $list = array_map(fn($x) => ['ask' => $x, 'shows' => $files && preg_match(self::OF_FILES, $x) ? array_keys($files) : []], $said);
+        $asks = $this->yesNo(self::read($list, ['last_message' => implode("\n", $said), 'question' => ''] + $s, '', $files));
+        // these are its own words, but what it says of a deletion or a merge may stand elsewhere: the answer then says that it covers these questions only
+        if ($asks && self::hides(self::asked($s, $this->before((string)$s['id'])), implode("\n", $said))) $asks = array_map(fn($a) => $a + ['narrow' => true], $asks);
+        return $asks;
+    }
+
+    /** « Yes » and « no » under each question they answer that came without a choice. */
+    public function yesNo(array $asks): array
+    {
+        $o = fn(string $x) => ['say' => I18n::t($this->app, $x), 'of' => ''];
+        return array_map(fn($a) => $a['options'] || !empty($a['shows']) || preg_match(self::OPEN, $a['ask']) ? $a : ['options' => [$o('Yes'), $o('No')], 'bare' => true] + $a, $asks);
+    }
+
     /** Where the work stands, in the assistant's words; nothing when only a developer would read it. */
     private function context(array $p): string { $x = trim((string)($p['summary'] ?? '')); return self::technical($x) ? '' : $x; }
 
@@ -205,16 +247,17 @@ final class PlainAsk
             $i = min(count($p['said'] ?? []), count($asks) - 1); $n = count($asks); $options = [];
             foreach ($asks[$i]['options'] as $k => $o) $options[self::key($i, $k, $n)] = $o['say'];
             $rest = $i === 0 && !empty($p['rest']) ? ' ' . I18n::t($this->app, '(It settles the technical points itself.)') : ''; // what goes with the answer is said before it
-            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => $options && self::advisable(reset($options), $asks[$i]) ? (string)array_key_first($options) : null, 'step' => $i + 1, 'of' => $n, 'own' => false, 'form' => $this->form(array_slice($asks, $i), $rest), 'points' => $asks[$i]['points'] ?? [], 'context' => $i === 0 ? $this->context($p) : '', 'unlisted' => !empty($asks[$i]['unlisted'])];
+            return ['ask' => $asks[$i]['ask'] . $rest, 'options' => $options, 'recommended' => $options && self::advisable(reset($options), $asks[$i]) ? (string)array_key_first($options) : null, 'step' => $i + 1, 'of' => $n, 'own' => false, 'form' => $this->form(array_slice($asks, $i), $rest), 'points' => $asks[$i]['points'] ?? [], 'context' => $i === 0 ? trim($this->context($p) . (empty($asks[0]['narrow']) ? '' : ' ' . I18n::t($this->app, self::SAID_TOO))) : '', 'unlisted' => !empty($asks[$i]['unlisted'])];
         }
         $msg = (string)$s['last_message']; $options = TaliaQuestions::options($msg);
         $summary = $this->context($p ?? []);
         $asks = $this->asks($s);
         $ask = $asks || $summary === '' ? TaliaQuestions::question(($s['question'] ?? '') !== '' ? "QUESTION: {$s['question']}" : $msg) : ''; // the summary says what was done, never in place of what is asked
-        $ask = trim($summary . ($summary !== '' && $ask !== '' && !str_contains($summary, $ask) ? (preg_match('/[.!?…]$/u', $summary) ? ' ' : '. ') : '') . (str_contains($summary, $ask) ? '' : $ask));
+        $apart = $ask !== '' && $summary !== '' && !str_contains($summary, $ask) ? $summary : ''; // 1.326.0: where it stands goes above what is asked, never in one block with it
+        if ($apart === '' && $summary !== '') $ask = $summary;
         $many = preg_match_all('/^[\s>*_-]*\**\(?A\)?\**\s*[).:]/mu', $msg) > 1; // several lists of choices: their letters repeat
         if (!$many && !self::technical($ask . "\n" . implode("\n", $options)))
-            return ['ask' => $ask, 'options' => $options, 'recommended' => TaliaQuestions::recommended($msg, $options), 'step' => 1, 'of' => 1, 'own' => !self::technical(mb_substr($msg, -300)), 'form' => null];
+            return ['context' => $apart, 'ask' => $ask, 'options' => $options, 'recommended' => TaliaQuestions::recommended($msg, $options), 'step' => 1, 'of' => 1, 'own' => !self::technical(mb_substr($msg, -300)), 'form' => null];
         return $this->unclear($s, $asks) + ['step' => 1, 'of' => 1, 'own' => false, 'form' => null];
     }
 
@@ -341,13 +384,13 @@ final class PlainAsk
     {
         $said = array_map(fn($k) => $ask['options'][$k]['say'] . ($ask['options'][$k]['of'] !== '' ? ' (' . I18n::t($this->app, 'your option {letter}', ['letter' => $ask['options'][$k]['of']]) . ')' : ''), $keys);
         if (!$said && $more === '') $said = [I18n::t($this->app, 'None of them')];
-        return ['text' => implode(' ; ', $said) . ($more === '' ? '' : ($said ? ', ' : '') . $more), 'best' => !$keys && $more !== '' ? null : $more === '' && $keys === self::best($ask)];
+        return ['text' => implode(' ; ', $said) . ($more === '' ? '' : ($said ? ', ' : '') . $more), 'best' => !empty($ask['bare']) || (!$keys && $more !== '') ? null : $more === '' && $keys === self::best($ask)];
     }
 
     private function send(array $s, array $p, array $all): array
     {
         $reply = count($all) === 1 ? $all[0]['text'] : implode("\n", array_map(fn($a, $x, $j) => ($j + 1) . ". {$a['ask']}\n→ {$x['text']}", $p['asks'], $all, array_keys($all)));
-        return $this->app->agentHub()->command((string)$s['id'], 'reply', $reply . (!empty($p['rest']) ? "\n\n" . I18n::t($this->app, 'For the other points, the technical ones:') . ' ' . I18n::t($this->app, self::SETTLE) : ''), seq: (int)$s['seq']) + ['next' => false];
+        return $this->app->agentHub()->command((string)$s['id'], 'reply', $reply . (!empty($p['rest']) ? "\n\n" . I18n::t($this->app, 'For the other points, the technical ones:') . ' ' . I18n::t($this->app, self::SETTLE) : '') . (!empty($p['asks'][0]['narrow']) ? "\n\n" . I18n::t($this->app, self::NARROW) : ''), seq: (int)$s['seq']) + ['next' => false];
     }
 
     /** Which question it waits on: it changes with each answer, as with each turn. */

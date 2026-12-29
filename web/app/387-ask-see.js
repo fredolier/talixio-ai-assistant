@@ -16,12 +16,13 @@ function askSee(id) {
 /** Read whole, over the page: the files first, they are what is decided; then the message. */
 function askMaterial(m) {
   const d = document.createElement('dialog'); d.className = 'ask-full'; d.setAttribute('aria-labelledby', 'ask-see-h');
-  const file = f => `<section><h3 class="no-i18n">${esc(f.name)}</h3>${f.look === 'image' ? `<img src="api/files/${+f.file}/file/${encodeURIComponent(f.name)}?v=${esc(f.v)}" alt="${esc(f.name)}">`
+  const file = (f, i) => `<section><h3 class="no-i18n">${esc(f.name)}</h3>${f.look === 'image' ? `<button type="button" class="ask-pic" data-look="${i}" aria-label="${esc(t('Look at {name} full screen', { name: f.name }))}"><img src="api/files/${+f.file}/file/${encodeURIComponent(f.name)}?v=${esc(f.v)}" alt="">${icon('maximize')}</button>`
     : f.look === 'text' ? `<div class="no-i18n">${md(f.text)}</div>` : `<a class="btn" href="#file/${+f.file}">${icon('external-link')}${esc(t('Open in the assistant'))}</a>`}</section>`;
   const said = (title, text) => text ? `<section><h3>${esc(title)}</h3><div class="no-i18n">${md(text)}</div></section>` : '';
   d.innerHTML = `<header><b id="ask-see-h">${esc(t('What there is to decide'))}</b><button type="button" class="btn btn-quiet icon" aria-label="${esc(t('Close'))}">${icon('x')}</button></header>
     <div class="ask-see-body" tabindex="0">${m.files.map(file).join('')}${said(t('Its message'), m.text)}${said(t('Its message before'), m.before)}</div>`;
   d.querySelector('header button').onclick = () => d.close();
+  d.querySelectorAll('[data-look]').forEach(b => b.onclick = () => askFull(m.files, +b.dataset.look));
   d.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) d.close(); });
   d.onclose = () => d.remove();
   document.body.append(d); d.showModal();

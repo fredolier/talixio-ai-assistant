@@ -172,6 +172,7 @@ function inboxRow(it) {
   return li;
 }
 function inboxOpenAgent(id) {
+  const m = pjShown() && PJ.list.find(x => x.open === id); if (m) { pjGo(m.id); return; } // its conversation is on this page
   paletteGo('agents').then(() => abOpen(id));
 }
 /** 1.238.0: the answer is written in the row itself; what is being written survives a redraw of the list. */
