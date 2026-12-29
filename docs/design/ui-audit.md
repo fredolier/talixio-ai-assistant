@@ -5,7 +5,7 @@ subject is reviewed, in this order, then from the start again. A page the person
 
 | Subject | Pages | Last review |
 |---|---|---|
-| Agents | `#agents`, `#agents/team`, `#rules`, `#agents/roles` | 1.317.0, the team's page only |
+| Agents | `#agents`, `#agents/team`, `#rules`, `#agents/roles` | 1.325.0 |
 | Projects and automations | `#projects`, its table, a mission, `#tasks`, `#jobs` | |
 | What waits | `#home`, `#inbox`, `#notifications` | |
 | Settings | `#settings` and each of its sections, `#account` | |
@@ -28,7 +28,7 @@ subject is reviewed, in this order, then from the start again. A page the person
 A review that finds nothing worth changing says so and changes nothing.
 
 ## Left to do
-- Agents, sessions: seven buttons above the board, *Connect a machine* with commands on a page many never need, *Objectives* here and in Projects.
-- Agents: *Autonomy* repeats *Rights*. Roles shows an internal role alone when there is no other.
+- Agents, sessions: *Objectives* here and in Projects are two things under one name; *New session* and *New developments* open the same form for who has a team.
+- Agents: *Autonomy* (in Options) repeats part of *Rights*: its own settings (priorities, sources, what it learns) should move there.
 - « My agent team » in English still says « team » where people say « fleet ».
 - To handle: a team that is proposed waits on the team's page, not in the list.

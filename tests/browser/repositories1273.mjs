@@ -1,5 +1,5 @@
-// 1.273.0: Agents → « + Git repository »: the list, a search, opened after a yes, closed, what the team's settings hold.
-import { idle } from './flows.mjs';
+// 1.273.0: Agents → Options → « Git repositories »: the list, a search, opened after a yes, closed, what the team's settings hold.
+import { abSet, idle } from './flows.mjs';
 
 export default async ({ page, check }) => {
   const json = (r, body, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -19,7 +19,7 @@ export default async ({ page, check }) => {
   try {
     await page.evaluate(() => { location.hash = '#agents'; }); await idle(page);
     await page.evaluate(() => abTeam(true));
-    await page.click('#ab-repos-btn'); await page.waitForSelector('.rp-row');
+    await abSet(page); await page.click('#ab-repos-btn'); await page.waitForSelector('.rp-row');
     check('repositories: every one listed, a hostile name as text, a forge that is silent said', await page.locator('.rp-row').count() === 4 && await page.locator('.rp-row b b').count() === 0 && (await page.textContent('#ab-repos-body')).includes('git.example.org'));
     check('repositories: what the team\'s settings hold has no button', await rowOf('acme/theirs').locator('button').count() === 0);
     await page.fill('#ab-repos-q', 'cards');

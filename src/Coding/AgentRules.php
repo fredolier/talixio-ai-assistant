@@ -25,6 +25,7 @@ final class AgentRules
         'kept' => ['Always yours', 'No setting and no sentence changes these.'],
     ];
 
+    /** Who set a rule. The page leaves out what nobody changed (USUAL, BUILT): web/app/489-agent-rules.js. */
     private const YOU = 'Your choice', USUAL = 'Set at the start', HOUSE = 'Your organisation', BUILT = 'Built in', TEAM = 'My agent team';
     private const ANSWERS = ['ask' => 'Ask me', 'tell' => 'Answer, then tell me', 'auto' => 'Answer without telling me'];
     private const ASK = ['ask' => 'Ask me', 'allow' => 'Without asking'];
@@ -155,7 +156,7 @@ final class AgentRules
     {
         $s = $this->app->pilot()->state();
         $asked = array_count_values(array_column(array_filter($s['predictions'], fn($p) => ($p['action'] ?? '') === 'proposed' && (int)($p['ts'] ?? 0) >= $since), 'level'));
-        $out = [$this->rule('answers', 'questions', 'The assistant answers the agents for you', $s['enabled'] ? 'It answers what the lines below leave to it, when it is sure enough.' : 'It only proposes an answer. The lines below apply once this is on.',
+        $out = [$this->rule('answers', 'questions', 'The assistant answers the agents for you', $s['enabled'] ? 'It answers what the lines below leave to it, when it is sure enough.' : 'It only proposes an answer, and you send it.',
             $s['enabled'] ? 'allow' : 'ask', ['ask' => 'No, it proposes', 'allow' => 'Yes'], $s['enabled'] ? self::YOU : self::USUAL)];
         $out[] = $this->rule('by_rule', 'questions', 'Product questions a confirmed rule covers', 'The assistant answers these alone and tells you. What it recognises as touching money, access, production, a deletion or what cannot be undone still comes to you.',
             $s['by_rule'] ? 'allow' : 'ask', self::ASK, $s['by_rule'] ? self::YOU : self::USUAL);

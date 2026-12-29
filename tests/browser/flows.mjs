@@ -34,7 +34,7 @@ export const track = () => {
   };
 };
 // In the new interface (D10) Autonomy, What I know, Notify me and Permissions sit in the board's settings menu: open it first, and shut it after a choice (it lies over the session's head).
-const abSet = async page => { if (await page.isHidden('#ab-set-menu')) await page.click('#ab-set-btn'); };
+export const abSet = async page => { if (await page.isHidden('#ab-set-menu')) await page.click('#ab-set-btn'); };
 const abShut = async page => { if (!await page.isHidden('#ab-set-menu')) await page.click('#view-agents .ag-top h2'); };
 // The scripts and style sheets the page loads by itself (an editor imported on first use) are seen from here.
 const loading = new WeakMap();
@@ -966,7 +966,7 @@ const flows = {
     await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
     check('agent board: three columns, Needs you, Working and Quiet', (await page.$$('#ab-cols .ab-col')).length === 3);
-    if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
+    if (await page.isHidden('#ab-setup')) { await abSet(page); await page.click('#ab-connect'); }
     await page.waitForFunction(() => /PermissionRequest/.test(document.querySelector('#ab-snippet').textContent), null, { timeout: 6000 });
     check('agent board: Connect a machine shows the hooks to add', /asyncRewake/.test(await page.textContent('#ab-snippet')));
     await page.fill('#ab-machine', 'testbox');
@@ -1177,7 +1177,7 @@ const flows = {
     check('agent autonomy: and the self-promotion settings', pol.self_promote === true && pol.promote_po === true && pol.promote_at === 0.9, JSON.stringify(pol));
     await page.evaluate(() => post('api/pilot', { promote_po: false, promote_at: 0.85 }));
     check('agent autonomy: once a level has room, the warning goes', !(await page.$('#ab-auto #pa-all-ask')));
-    if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
+    if (await page.isHidden('#ab-setup')) { await abSet(page); await page.click('#ab-connect'); }
     await page.fill('#ab-machine', 'autobox');
     const sh = join(data, 'auto-hook.sh');
     writeFileSync(sh, await page.evaluate(() => fetch(document.querySelector('#ab-dl').getAttribute('href')).then(r => r.text())));
@@ -1217,7 +1217,7 @@ const flows = {
     // 1.52.0: the options an agent offers (its decision card) become one-click answers
     await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
-    if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
+    if (await page.isHidden('#ab-setup')) { await abSet(page); await page.click('#ab-connect'); }
     await page.fill('#ab-machine', 'optbox');
     const sh = join(data, 'opt-hook.sh');
     writeFileSync(sh, await page.evaluate(() => fetch(document.querySelector('#ab-dl').getAttribute('href')).then(r => r.text())));
@@ -1239,7 +1239,7 @@ const flows = {
     // 1.53.0: a permission says what it does, and « Always allow » hands Claude Code the rule it suggested, through the real hook script
     await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
-    if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
+    if (await page.isHidden('#ab-setup')) { await abSet(page); await page.click('#ab-connect'); }
     await page.fill('#ab-machine', 'permbox');
     const sh = join(data, 'perm-hook.sh');
     writeFileSync(sh, await page.evaluate(() => fetch(document.querySelector('#ab-dl').getAttribute('href')).then(r => r.text())));
@@ -1290,7 +1290,7 @@ const flows = {
     mkdirSync(work, { recursive: true }); mkdirSync(lh, { recursive: true });
     await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
-    if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
+    if (await page.isHidden('#ab-setup')) { await abSet(page); await page.click('#ab-connect'); }
     await page.fill('#ab-machine', 'labbox');
     const get = sel => page.evaluate(s => fetch(document.querySelector(s).getAttribute('href')).then(r => r.text()), sel);
     const hook = join(lh, 'agent-hook.sh'), listen = join(lh, 'agent-listen.sh');
@@ -1341,7 +1341,7 @@ sleep 300
     mkdirSync(work, { recursive: true }); mkdirSync(lh, { recursive: true });
     await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
-    if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
+    if (await page.isHidden('#ab-setup')) { await abSet(page); await page.click('#ab-connect'); }
     await page.fill('#ab-machine', 'resumebox');
     const get = sel => page.evaluate(s => fetch(document.querySelector(s).getAttribute('href')).then(r => r.text()), sel);
     const hook = join(lh, 'agent-hook.sh'), listen = join(lh, 'agent-listen.sh'), args = join(lh, 'args.txt');
@@ -1416,7 +1416,7 @@ ev SessionEnd ",\\"reason\\":\\"other\\""
     await postj('api/pilot', { analyse: false, enabled: false }); // the assistant does not read the turns here: no model in this harness
     await go(page, 'agents');
     await page.waitForSelector('#ab-cols .ab-col', { timeout: 6000 });
-    if (await page.isHidden('#ab-setup')) await page.click('#ab-connect');
+    if (await page.isHidden('#ab-setup')) { await abSet(page); await page.click('#ab-connect'); }
     await page.fill('#ab-machine', 'goalbox');
     const get = sel => page.evaluate(s => fetch(document.querySelector(s).getAttribute('href')).then(r => r.text()), sel);
     const hook = join(lh, 'agent-hook.sh'), listen = join(lh, 'agent-listen.sh');
@@ -1435,7 +1435,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
     await new Promise(r => seed.on('close', r));
     const lis = spawn('sh', [listen], { env: { ...process.env, TALIXIO_HOME: lh, TALIXIO_ROOT: join(data, 'lab3'), TALIXIO_CLAUDE: fake }, stdio: 'ignore' });
     try {
-      await page.click('#ab-goal-btn');
+      await abSet(page); await page.click('#ab-goal-btn');
       await page.waitForSelector('#ab-goal-form:not([hidden]) #ab-goal-machine option[value=goalbox]', { state: 'attached', timeout: 12000 });
       await page.selectOption('#ab-goal-machine', 'goalbox');
       await page.selectOption('#ab-goal-folder', work);
@@ -1457,7 +1457,7 @@ ev Stop ",\\"last_assistant_message\\":\\"$msg\\""
       await page.waitForFunction(() => /Report: E06c closed/.test(document.querySelector('#ab-detail .ab-thread')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
       const th = await page.textContent('#ab-detail .ab-thread');
       check('agent goal: its thread holds the board\'s word after the checks, and the report', /not met yet|pas encore atteint/.test(th) && /Report: E06c closed/.test(th), th.slice(-600));
-      await page.click('#ab-goal-btn');
+      await abSet(page); await page.click('#ab-goal-btn');
       await page.click('#ab-goal-list [data-gact=forget]');
       await page.waitForFunction(() => !/Close E06c/.test(document.querySelector('#ab-goal-list')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
       check('agent goal: Forget removes it', !/Close E06c/.test(await page.textContent('#ab-goal-list')));

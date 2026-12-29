@@ -3,6 +3,12 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.325.0 (2026-12-29)
+- **Agents, Sessions: one button and one menu instead of seven.** *New session* stays in sight; machines, Git repositories, AI sign-ins, objectives and settings
+  are in **Options**. With an agent team and no machine that listens, *New session* gives the work to the team.
+- **Agents, Rights: only the choices that count.** What the assistant may answer alone is folded until it answers for you. A rule nobody changed no longer says so on every line.
+- **Agents, Roles: the page says what a role is.** While you have none of your own, the assistant's internal role is folded instead of standing alone.
+
 ## 1.323.0 (2026-12-28)
 - **Accept a merge with one touch, from Talia or the app.** When an agent of your team finished a piece of work and its checks passed, « Accept a merge into … »
   waits in « For you », with its title and its page. Your yes merges that very work, once. Said aloud, it still takes a touch.

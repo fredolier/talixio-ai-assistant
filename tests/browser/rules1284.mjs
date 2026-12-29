@@ -25,7 +25,7 @@ export default async ({ page, base, check, data, root }) => {
     check('rules 1.284: a page of Agents: the menu and the bar say so (1.287.0)', await p.locator('.rail .nav a[data-view=agents].active').count() === 1 && await p.locator('#view-rules .ag-tabs [aria-current=page]').getAttribute('data-ag') === 'rules');
     check('rules 1.284: each group, in order', JSON.stringify(await p.locator('.ar-list h3').allInnerTexts()) === JSON.stringify(['The questions they ask', 'On your machines', 'What came back most', 'In your name', 'Your standing rules', 'Always yours']),
       JSON.stringify(await p.locator('.ar-list h3').allInnerTexts()));
-    check('rules 1.284: a rule says who set it and how often it asked', /Set at the start · asked 2 times/.test(await row('branch').innerText()), await row('branch').innerText());
+    check('rules 1.284: a rule says how often it asked, and nothing of what nobody changed (1.325.0)', /asked 2 times/.test(await row('branch').innerText()) && !/Set at the start|never asked|Built in/.test(await p.locator('#ar-list').innerText()), await row('branch').innerText());
     check('rules 1.284: what asks the most comes first beside the list', /Record its work and send its own branch\s*2/.test(await p.locator('#ar-top li').first().innerText()));
     check('rules 1.284: what is always the person\'s has no choice', await p.locator('[data-rule^="kept."]').count() === 6 && await p.locator('[data-rule^="kept."] :is(button, select)').count() === 0);
     await p.locator('#ar-top button').first().click();
@@ -34,8 +34,13 @@ export default async ({ page, base, check, data, root }) => {
     await pick('branch', 'allow');
     check('rules 1.284: a choice is kept by the server, without a question', await pressed('branch') === 'allow' && await server('branch') === 'allow' && asked.length === 0);
     check('rules 1.284: the keyboard stays on it, and the change is written down', await p.evaluate(() => document.activeElement.dataset.set) === 'allow' && /send its own branch\s*Ask me → Without asking · by you/.test(await p.locator('#ar-log').innerText()), await p.locator('#ar-log').innerText());
+    check('rules 1.325: what counts only once it answers for you is one line, shut', await p.locator('.ar-later').count() === 1 && !await row('level.L1').isVisible() && !await row('by_rule').isVisible() && await row('answers').isVisible());
+    await p.locator('.ar-later summary').click(); await row('level.L1').locator('select').waitFor();
     await row('level.L1').locator('select').selectOption('tell'); await p.waitForFunction(() => /Technical details/.test(document.querySelector('#ar-log').innerText));
     check('rules 1.284: three choices: a list', await server('level.L1') === 'tell');
+    check('rules 1.325: ... it stays open once a choice is made, and says who made it', await row('level.L1').isVisible() && /Your choice/.test(await row('level.L1').innerText()));
+    await pick('answers', 'allow'); check('rules 1.325: ... and is a plain list once it answers', await p.locator('.ar-later').count() === 0 && await row('level.L1').isVisible());
+    await pick('answers', 'ask'); await p.evaluate(() => { AR.later = false; arDraw(); });
     // in the person's name: confirmed
     yes = false; await row('act.mail_send').locator('[data-set=allow]').click(); await idle(p);
     check('rules 1.284: sending an email alone is confirmed, and a no changes nothing', asked.length === 1 && await pressed('act.mail_send') === 'ask' && await server('act.mail_send') === 'ask');

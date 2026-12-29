@@ -1,4 +1,4 @@
-// The agent board: « + Git repository », which repositories my agent team may open sessions on (GitHub and GitLab).
+// The agent board: « Git repositories », which repositories my agent team may open sessions on (GitHub and GitLab).
 /**
  * 1.273.0 (agent-network 0.75.0): every repository the team's git tokens reach. The master keeps what is chosen here, beside
  * its own settings; what those settings forbid is shown, and only changed there.

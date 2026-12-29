@@ -180,8 +180,8 @@ The *Today* page, first in the menu (in *More* on a phone), says where things st
 Since 1.287.0 **Agents** takes the place of *Pilotage* (see *Agents*).
 
 - **One bar:** the title and the pages side by side: **Sessions**, **My team**, **Rights**, **Roles**. The one you are on is underlined.
-- **Sessions:** the toolbar keeps **New session**, **Objectives** and **Connect a machine**; **Autonomy**, **What I know**,
-  **Notify me** and **Permissions** are in the settings menu behind the sliders button on the right (**Escape** or
+- **Sessions:** the toolbar keeps **New session**. The rest is in **Options**, beside it: **Connect a machine**, **Git repositories**,
+  **AI sign-ins**, **Objectives**, **What I know**, **Autonomy**, **Notify me** and **Permissions** (**Escape** or
   a click outside closes it). The sessions are listed on the left (needs you, working, calm), and
   the one you open shows beside the list; on a phone it covers the screen, and the arrow brings you back.
 - **Roles:** the specializations are cards, two by two; a role you pick is highlighted and its detail shows on the

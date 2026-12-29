@@ -4215,7 +4215,7 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 /* === section: pilotage (D10) === */
 /* Agents (#view-agents, and its bar on the rights' page, #view-rules), Pilotage until 1.287.0, from
    docs/design/redesign/maquettes/pages/automatiser/pilotage.html. app.js (pilotNext) gathers the board's settings (Autonomy,
-   Notify me, Permissions, What I know) in a menu behind a sliders button (#ab-set-btn, #ab-set-menu). Here:
+   Notify me, Permissions, What I know) and what is set up now and then in the menu Options (#ab-set-btn, #ab-set-menu). Here:
    - the title and the links of the three pages make one bar of --h-topbar; on a phone they take a second row of 44 px targets;
    - the board: a toolbar card, then a list of --pl-list-w | the open session (over the list on a phone);
    - Roles: the specialization cards two by two, the role's detail beside them from 1280 px (under them before),
@@ -4315,7 +4315,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-agents .ab-tools > .btn{gap:var(--sp-2)}
 #view-agents #ab-new-btn::before{content:none}
 #view-agents .ab-set{position:relative}
-#view-agents .ab-set-btn{width:var(--h-btn-sm);padding:0;justify-content:center;color:var(--muted-foreground)}
 #view-agents .ab-set-btn[aria-expanded=true]{background:var(--accent);color:var(--foreground)}
 #view-agents .ab-set-menu{position:absolute;top:calc(100% + var(--sp-1));right:0;z-index:20;display:flex;flex-direction:column;width:min(var(--pl-menu-w),calc(100vw - var(--sp-8)));gap:var(--sp-1);padding:var(--sp-1)}
 #view-agents .ab-set-menu .menu-item{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-2);width:100%;height:auto;min-height:var(--h-menu-item);padding:var(--sp-1) var(--sp-2);border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--popover-foreground);font-size:var(--fs-3);font-weight:var(--fw-regular);text-align:left}
@@ -4360,6 +4359,12 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
 #view-agents #pilot-roles > *{grid-column:1 / -1;margin:0}
 #view-agents #pilot-roles > .pspec-grid{grid-column:1}
 #view-agents #pilot-roles > #prole-detail{grid-column:2;position:sticky;top:var(--sp-4)}
+#view-agents .prole-built>summary{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--h-btn-lg);cursor:pointer;list-style:none;font-size:var(--fs-2);color:var(--muted-foreground)}
+#view-agents .prole-built>summary::-webkit-details-marker{display:none}
+#view-agents .prole-built>summary:focus-visible{outline:var(--ring-width) solid var(--ring)}
+#view-agents .prole-built[open]>summary svg{transform:rotate(180deg)}
+#view-agents .prole-built>.pnode-row{margin-bottom:var(--sp-3)}
+#view-agents .pspec-grid>.placeholder{grid-column:1 / -1}
 #view-agents .pspec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
 #view-agents .pspec-card{min-width:0;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow-xs)}
 #view-agents .pspec-card.none{border-style:dashed;background:transparent;box-shadow:none}
@@ -4398,7 +4403,6 @@ svg.i.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
   #view-agents .ab-tools{width:100%}
   #view-agents .ab-set{margin-left:auto}
   #view-agents .ab .btn,#view-agents .ab summary{min-height:var(--h-btn-lg);min-width:var(--h-btn-lg)}
-  #view-agents .ab-set-btn{width:var(--h-btn-lg)}
   #view-agents .ab-set-menu .menu-item{min-height:var(--h-btn-lg)}
   #view-agents #ab-main{display:block;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
   #view-agents .ab-cols{padding:0;background:transparent;border:0}
@@ -5483,6 +5487,16 @@ a.acct-row:hover b{color:var(--brand)}
 .ar-view h3{font-size:var(--fs-3);line-height:var(--lh-3);font-weight:var(--fw-semibold)}
 .ar-cols p{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
 .ar-view ul{list-style:none;margin:0;padding:0}
+/* 1.325.0: choices that do not count yet: one line that opens */
+.ar-later{margin-top:var(--sp-2);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
+.ar-later>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-btn-lg);padding:var(--sp-2) var(--sp-4);cursor:pointer;list-style:none;font-size:var(--fs-2);color:var(--muted-foreground)}
+.ar-later>summary::-webkit-details-marker{display:none}
+.ar-later>summary:hover{color:var(--foreground)}
+.ar-later>summary:focus-visible{outline:var(--ring-width) solid var(--ring);outline-offset:calc(-1 * var(--ring-width))}
+.ar-later>summary>span{display:flex;flex-direction:column;min-width:0}
+.ar-later>summary b{font-size:var(--fs-3);font-weight:var(--fw-medium);color:var(--foreground)}
+.ar-later[open]>summary svg{transform:rotate(180deg)}
+.ar-later>ul{border-top:1px solid var(--border)}
 .ar-list .ar-rows{margin-top:var(--sp-2);border:1px solid var(--border);border-radius:var(--r);background:var(--card)}
 .ar-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4)}
 .ar-row+.ar-row{border-top:1px solid var(--border)}
