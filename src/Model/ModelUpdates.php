@@ -25,6 +25,7 @@ final class ModelUpdates
     private const ANSWER = 'model_updates';
     private const SWITCHES = 'model_switches';
     private const ASKED = 'model_asked';
+    private const INSTANCE = 'inventory_instance';
     private const CHECK = '/api/v1/models/check';
     private const SOFTWARE = '/api/v1/software';
     /** Asked about only this many days before the end: earlier, the answer may still change. */
@@ -51,7 +52,7 @@ final class ModelUpdates
         if (!$this->enabled()) throw new \RuntimeException('no model inventory is set (Settings → Model and budget → Models that stop)');
         $sent = $this->toCheck();
         try {
-            $r = $this->send(self::CHECK, ['models' => array_values($sent)]);
+            $r = $this->send(self::CHECK, ['instance' => $this->instance(), 'models' => array_values($sent)]);
             if (!is_array($r['data']['findings'] ?? null)) throw new \RuntimeException('unexpected answer');
         } catch (\RuntimeException $e) {
             $this->app->store->set(self::ANSWER, json_encode(['error' => mb_substr($e->getMessage(), 0, 200), 'tried' => $now] + $this->answer()));
@@ -65,6 +66,14 @@ final class ModelUpdates
         $this->app->store->set(self::ANSWER, json_encode(['at' => $now, 'tried' => $now, 'found' => $found]));
         $this->tellComponents();
         return $found;
+    }
+
+    /** The assistants of a server share one key: a number drawn once tells their lists apart, and says nothing of the person. */
+    private function instance(): string
+    {
+        $id = $this->app->store->get(self::INSTANCE, '');
+        if ($id === '') $this->app->store->set(self::INSTANCE, $id = bin2hex(random_bytes(6)));
+        return $id;
     }
 
     private function send(string $route, array $body): array

@@ -31,7 +31,7 @@ $fresh([], function (App $app) use ($now, $seen, $models, $env) {
     $u = $app->modelUpdates();
     $r = $u->tick($now); $s = json_decode(file_get_contents($seen), true);
     check('the inventory receives names and prices, with the key', $s['path'] === '/api/v1/models/check' && $s['auth'] === 'Bearer tix_read' && in_array(['provider' => 'aki', 'model' => 'old-tl5', 'used' => true], $s['body']['models'], true)
-        && !array_diff(array_unique(array_merge(...array_map('array_keys', $s['body']['models']))), ['provider', 'model', 'kind', 'price_in', 'price_out', 'used']) && array_keys($s['body']) === ['models'], json_encode($s['path']));
+        && !array_diff(array_unique(array_merge(...array_map('array_keys', $s['body']['models']))), ['provider', 'model', 'kind', 'price_in', 'price_out', 'used']) && array_keys($s['body']) === ['instance', 'models'], json_encode($s['path']));
     $used = fn(array $s) => array_values(array_map(fn($m) => $m['model'], array_filter($s['body']['models'], fn($m) => ($m['used'] ?? null) === true)));
     check('the models in use are marked, the rest of the catalogue is not', count($s['body']['models']) > 10 && !array_diff($used($s), ['old-tl5', 'kolibri-1-tl5']) && count($used($s)) === 2, json_encode($used($s)));
     $made = json_decode(file_get_contents("$seen.software"), true);
@@ -40,7 +40,8 @@ $fresh([], function (App $app) use ($now, $seen, $models, $env) {
     check('an equivalent model replaces the one that stops, everywhere it is used', $r['switched'] === ['aki/old-tl5'] && $models($app) === ['fast' => 'kolibri-1-tl5', 'standard' => 'new-tl5', 'deep' => 'new-tl5'], json_encode([$r, $models($app)]));
     check('after a restart it is still replaced', $models(App::fromEnv())['standard'] === 'new-tl5');
     check('the second day says nothing more', $u->tick($now + 86400) === ['switched' => [], 'asked' => []]);
-    $day2 = $used(json_decode(file_get_contents($seen), true));
+    $next = json_decode(file_get_contents($seen), true); $day2 = $used($next);
+    check('the assistant keeps its number, which says nothing of the person', preg_match('/^[a-f0-9]{12}$/', $s['body']['instance']) === 1 && $next['body']['instance'] === $s['body']['instance'], json_encode($s['body']['instance']));
     check('once replaced, the new model is the one in use', in_array('new-tl5', $day2, true) && !in_array('old-tl5', $day2, true), json_encode($day2));
     check('the page shows it, with what else could replace it', ($i = $u->view()['items'][0]) && $i['to'] === 'new-tl5' && $i['by'] === 'auto' && array_column($i['choices'], 'model') === ['new-tl5', 'other-tl5'], json_encode($i));
     check('a budget counts the price read in the inventory', $app->pricingFor($app->mainCfg)->priceFor('new-tl5') === [0.3, 1.2]);

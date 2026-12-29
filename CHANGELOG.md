@@ -3,6 +3,10 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.328.0 (2026-12-29)
+- **The model inventory knows the models of every assistant of a server.** They share one key, so it kept only the list of the last one that had answered. Each
+  assistant now adds a number drawn at random, which says nothing of you. Needs version 1.5.0 of the inventory; an older one works as before.
+
 ## 1.323.0 (2026-12-28)
 - **Accept a merge with one touch, from Talia or the app.** When an agent of your team finished a piece of work and its checks passed, « Accept a merge into … »
   waits in « For you », with its title and its page. Your yes merges that very work, once. Said aloud, it still takes a touch.

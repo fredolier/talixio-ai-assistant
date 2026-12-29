@@ -96,7 +96,8 @@ Qwen 3.8 27B stop on 7 January 2027 and GLM 5.3 on 15 January 2027; on Mistral, 
 
 That list is written in the program, so it only changes with an update. **With a model inventory** (Talixio Cloud Inventory,
 since 1.263.0) the assistant learns of each stop by itself. Set its address and a read-only key in Settings → Model and
-budget → *Models that stop*. Once a day the assistant sends the names and prices of its models and which ones you use, and reads the
+budget → *Models that stop*. Once a day the assistant sends the names and prices of its models and which ones you use, with a
+number drawn at random that tells apart the assistants of one server and says nothing of you, and reads the
 current prices, the end dates and what replaces each model. Then, for a model you use:
 
 - **an equivalent exists** (same provider, same region, same abilities, a close price): it is replaced two weeks before the

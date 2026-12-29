@@ -101,7 +101,8 @@ DeepSeek V4.1 Flash 1017, GPT-OSS 120B, Mistral Small 4 et Qwen 3.8 27B s'arrêt
 Cette liste est écrite dans le programme : elle ne change qu'avec une mise à jour. **Avec un inventaire des modèles** (Talixio
 Cloud Inventory, depuis 1.263.0), l'assistant apprend chaque arrêt tout seul. Indiquez son adresse et une clé en lecture seule
 dans Réglages → Modèle et budget → *Modèles qui s'arrêtent*. Une fois par jour, l'assistant envoie les noms et les prix de ses
-modèles et ceux que vous utilisez, et lit les prix du moment, les dates de fin et par quoi remplacer chaque modèle. Ensuite, pour un modèle
+modèles et ceux que vous utilisez, avec un numéro tiré au hasard qui distingue les assistants d'un même serveur sans rien dire de vous,
+et lit les prix du moment, les dates de fin et par quoi remplacer chaque modèle. Ensuite, pour un modèle
 que vous utilisez :
 
 - **un équivalent existe** (même fournisseur, même région, mêmes capacités, prix proche) : il est remplacé deux semaines avant
