@@ -25,7 +25,9 @@ export default async ({ browser, base, check, root, data }) => {
     if (await p.isVisible('#password')) { await p.fill('#password', 'pw'); await p.click('#login-form button[type=submit]'); }
     await p.waitForSelector('#shell:not([hidden])', { timeout: 10000 });
 await p.waitForSelector(`[data-ab="${ID}"]`, { timeout: 8000 }); await idle(p);
-    await p.click(`[data-ab="${ID}"]`); await p.waitForSelector('#ab-detail .ab-src'); await idle(p);
+    await p.click(`[data-ab="${ID}"]`); await p.waitForSelector('#ab-detail .ab-more-sug'); await idle(p);
+    check('sources 1.326: under a yes or no, what the assistant would answer is folded, its words in sight', /répondrait\s+Pause : la boutique/.test(await p.innerText('#ab-detail .ab-more-sug summary')) && !await p.isVisible('#ab-detail .ab-src'));
+    await p.click('#ab-detail .ab-more-sug summary'); await p.waitForSelector('#ab-detail .ab-src');
     const card = () => p.innerText('#ab-detail .ab-src');
     check('sources 1.278: the answer says the priority and the task it comes from', /Vient de/.test(await card()) && /Vos priorités.*La refonte de la boutique/s.test(await card()) && /demandé à cette session/.test(await card()), await card());
     check('sources 1.278: the priority can be forgotten, the task cannot', await p.locator('#ab-detail [data-source-act=forget]').count() === 1 && await p.locator('#ab-detail [data-source-act=keep]').count() === 0);

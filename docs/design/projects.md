@@ -52,8 +52,9 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   an app older than this, keep one question at a time. A single question with one choice stays a touch.
 - **A question written in the text is asked too** (1.326.0, `PlainAsk::closing`). Seen on a real session: a mockup, then « shall I code it? » as its last line, read as a report, and nothing to touch. The questions a turn
   ends on are taken word for word when the reading is off, failed, saw none or was refused: « yes » and « no » where they answer it (`OPEN` says where not), else one's own words; several make a form. The same refusals hold
-  for technical words; a deletion, a payment or a release said elsewhere in the message does not hide the question, it narrows its answer: the card says so (`SAID_TOO`) and the agent receives, with the
-  answer, that it allows none of it (`narrow`, `NARROW`). The summary goes above the question (`context`), never in it. Nothing is recommended and nothing is learnt from the answer (`bare`), and nothing is ever sent alone from it. « Anything else? » is no question.
+  for technical words; a deletion, a payment or a release said elsewhere in the message does not hide the question, it narrows its answer (`further` weighs the whole message and
+  the one before): no « yes » by a touch nor aloud, one's own words, sent with what they do not allow (`narrow`, `NARROW`), or *Ask for it again, in full* (`IN_FULL`). The paragraph of the question and the one before it are quoted above
+  it word for word (`around`), or the card says that the message says more: « does that suit you? » means them. The summary goes above the question too (`context`), never in it. Nothing is recommended and nothing is learnt from the answer (`bare`), and nothing is ever sent alone from it. « Anything else? » is no question.
 - **What is to be looked at is in the question** (1.311.0, `AgentFiles::toLookAt`, `web/app/386-ask-look.js`, `Looks.kt`). The files a session sent since the person's last words are named to the model as F1, F2…; it
   only says which question is about which (`shows`). The code draws: a picture full screen, a short text through the same Markdown as the thread, anything that may run a script (SVG, HTML) in the reader only.
   Each has its own answer, none given beforehand. The file's hash is kept with the question: changed since, it cannot be approved. `PlainAsk::toLookAt` keeps such a question for the person: never settled,
@@ -108,7 +109,9 @@ four lots of the redesign of *Automate*; the mock-up was accepted on 2026-12-26.
   never given by a sentence. The name is looked for before the answer to a question read aloud, so that « answer X » never goes to Y.
 - **« Yes, that suits me » with the question on the screen** (1.326.0, `QuickAnswers::answerOnScreen`, `TaliaQuestions::assent`). The app says which question it shows (`about`) and which turn of it (`about_turn`); a plain yes or no
   then goes as the person's words, without an approval. Everything else goes to the model and asks first: another sentence, an app that sends no turn, driving, other people's words at hand, a request just read back, `agent_answer`
-  made stricter. A turn that changed sends nothing and says so; several questions are read one after the other; a permission is never given that way.
+  made stricter. A « yes » is sent only when the card says all that it decides (`PlainAsk::whole`): not a question in technical words, a list not shown, a narrowed one, nor a turn not read yet that speaks
+  of what the person always decides. It is taken for the assistant's when her last message was said within two minutes, or asks something within the hour (`otherTalk`), unless that message was this question's card or an answer just sent.
+  A turn that changed sends nothing and says so; several questions are read one after the other; a permission is never given that way.
 - **All at once** (1.315.0, `AllAlone`): « let all my agents go on alone », or the button under where everything stands, gives each open session the words of
   *Let it go on alone…*, as the person's, with the guards above. They answer no question (`plain`: nothing is learnt). A permission, something to
   look at (`toSee`), a question on what the person always decides (`Pilot::sensitive`) and a form already begun get nothing and are named; the page

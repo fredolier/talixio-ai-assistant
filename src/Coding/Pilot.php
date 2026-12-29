@@ -474,7 +474,7 @@ final class Pilot
         if ($row['machine'] !== '') $name .= " ({$row['machine']})";
         $hub = $this->app->agentHub();
         $asks = PlainAsk::read($j['asks'] ?? null, $row, $this->app->plainAsk()->before((string)$row['id']), $this->app->agentFiles()->toLookAt((string)$row['id']));
-        $asks = $asks ? $this->app->plainAsk()->yesNo($asks) : (($j['rest'] ?? false) === true || ($j['missing'] ?? false) === true ? [] : $this->app->plainAsk()->closing($row));
+        $asks = $asks ? $this->app->plainAsk()->yesNo($asks, $row) : (($j['rest'] ?? false) === true || ($j['missing'] ?? false) === true ? [] : $this->app->plainAsk()->closing($row));
         // the questions left out go back with the answers: only where the session might settle them by itself, else they are missing here
         $rest = ($j['rest'] ?? false) === true; if ($rest && !$this->settles($s, $row, $level === 'L4' ? 'L3' : $level, $answer, $now)) $asks = [];
         $missing = $kind === 'answer' && ($j['missing'] ?? false) === true;

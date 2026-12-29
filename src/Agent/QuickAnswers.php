@@ -107,10 +107,15 @@ final class QuickAnswers
         if ($this->app->locked) return $this->mustUnlock();
         if ($this->elsewhere("question:{$q['id']}")) return $this->notThatOne();
         $this->heard();
+        if (TaliaQuestions::assent($this->plain) !== null && $this->app->plainAsk()->narrow($q)) return $this->notWhole();
         try { $reply = $this->app->taliaQuestions()->answer($q, $a, $this->channel); }
         catch (\InvalidArgumentException $e) { $reply = $e->getMessage(); }
         return $this->say($reply);
     }
+
+    /** How long, in seconds, a question of the assistant's still waits for its « yes », and any other word of its own. */
+    private const ASKED = 3600;
+    private const JUST = 120;
 
     /**
      * 1.326.0: « oui, ça me convient » said with an agent's question open on the screen is its answer: the person's own words, sent once,
@@ -124,13 +129,32 @@ final class QuickAnswers
         if (!$this->attended() || !$this->internal() || Privacy::$untrusted || $this->app->driving || $this->app->voiceRules()->classOf('agent_answer') !== 'A') return null;
         $s = (new InFront($this->app, $this->space))->question();
         if ($s === null || $s['state'] !== 'waiting' || !$this->app->plainAsk()->asks($s)) return null;
+        if ($this->otherTalk((string)$s['id'], (int)$s['updated'])) return null;
         if ($this->app->locked) return $this->mustUnlock();
         $this->heard(); $questions = $this->app->taliaQuestions();
         if ((int)$s['seq'] !== $this->app->aboutTurn) return $this->say(I18n::t($this->app, 'Nothing was sent: this agent has moved on since. Look at what it asks now.'));
         $c = $this->app->plainAsk()->card($s);
         if ($c['of'] > 1) { $r = $questions->read($s, $this->channel); return $this->say(I18n::t($this->app, 'There are several questions, one after the other.') . ' ' . $r['say'], ['question' => array_diff_key($r, ['say' => 1, 'ask' => 1, 'project' => 1]), 'trust' => ['untrusted' => true]]); }
-        try { return $this->say($questions->answer($s, ['reply', $said], $this->channel)); }
+        if (!$this->app->plainAsk()->whole($s)) return $this->notWhole();
+        try { return $this->say($questions->answer($s, ['reply', $said], $this->channel), ['answered' => (string)$s['id']]); }
         catch (\InvalidArgumentException $e) { return $this->say($e->getMessage()); }
+    }
+
+    /** A « yes » would decide more than the question shown says. */
+    private function notWhole(): string { return $this->say(I18n::t($this->app, 'Nothing was sent: the question on the screen does not say all that a « yes » would decide. Look at what there is to decide, answer in your own words, or have it asked again in full.')); }
+
+    /**
+     * Is the « yes » more likely said to the assistant? Its last message here is not that question's card nor the answer sent to an agent, and either was said
+     * just now (within JUST), or came after the agent's question and asks something itself (within ASKED).
+     */
+    private function otherTalk(string $session, int $since): bool
+    {
+        $m = $this->app->store->q("SELECT content, ts, meta FROM messages WHERE space = ? AND role = 'assistant' ORDER BY id DESC LIMIT 1", [$this->space])->fetch();
+        if (!$m) return false;
+        $meta = json_decode($this->app->store->realArgs((string)$m['meta']), true) ?: [];
+        if (($meta['question']['id'] ?? '') === $session) return false;
+        $asks = (int)$m['ts'] >= $since && (str_contains((string)$m['content'], '?') || isset($meta['approval']) || isset($meta['confirm']) || isset($meta['question']) || isset($meta['gesture']));
+        return isset($meta['answered']) ? false : (int)$m['ts'] > time() - ($asks ? self::ASKED : self::JUST);
     }
 
     /**

@@ -116,8 +116,8 @@ $app->locked = true; $ask('écris encore à Zoé que son devis est prêt'); $app
 
 $app->providerOverride = null; Privacy::trustAgain();
 // ---- 1.326.0: « oui, ça me convient » with the question on the screen ----
-foreach (['Oui, ça me convient.', 'oui', 'OK', 'C’est bon pour moi', 'd’accord, vas-y', 'Non.', 'Oui, mais en bleu', 'ça ne me convient pas', 'Yes, go ahead', 'parfait'] as $said) check("on screen: « $said » is an answer", TaliaQuestions::assent($said) !== null);
-foreach (['Oui, ouvre mes mails', 'ok, quel temps fait-il ?', 'Oui et envoie la facture à Paul', 'le bleu', 'non lus', 'quoi ?', 'Oui ?', 'ça va être long'] as $said) check("on screen: « $said » is none", TaliaQuestions::assent($said) === null);
+foreach (['Oui, ça me convient.', 'oui', 'OK', 'C’est bon pour moi', 'd’accord, vas-y', 'Non.', 'ça ne me convient pas', 'Yes, go ahead', 'parfait'] as $said) check("on screen: « $said » is an answer", TaliaQuestions::assent($said) !== null);
+foreach (['Oui, ouvre mes mails', 'ok mais ouvre mes mails', 'Oui, mais en bleu', 'ok, quel temps fait-il ?', 'Oui et envoie la facture à Paul', 'le bleu', 'non lus', 'quoi ?', 'Oui ?', 'ça va être long'] as $said) check("on screen: « $said » is none", TaliaQuestions::assent($said) === null);
 $st->q('DELETE FROM agent_commands'); $app->taliaQuestions()->forget('web');
 $add('green', 'acme-cards', 'Le vert plus foncé est fait. Ce vert vous convient ?', 30);
 $sent = fn() => array_column($st->q('SELECT text FROM agent_commands ORDER BY id')->fetchAll(), 'text');
@@ -132,6 +132,15 @@ $app->locked = true; $says('Oui, ça me convient.'); $app->locked = false; check
 $app->driving = true; $says('Oui, ça me convient.'); $app->driving = false; check('on screen: nothing at the wheel, where no screen is looked at', $sent() === []);
 $st->q("UPDATE agent_sessions SET state = 'permission', question = 'Bash: rm -rf x' WHERE id = 'claude-code:green'"); $says('Oui'); check('on screen: a permission is never given that way', $sent() === [] && !$st->q("SELECT COUNT(*) FROM agent_commands WHERE kind = 'allow'")->fetchColumn());
 $st->q("UPDATE agent_sessions SET state = 'waiting', question = '' WHERE id = 'claude-code:green'");
+$quiet = fn() => $st->q('UPDATE messages SET ts = ts - 300');
+$quiet(); $st->addMessage('assistant', 'web', 'Veux-tu que je te le rappelle à 8 h ?', ['spoken' => true]); $says('oui'); check('on screen: a « yes » said to the assistant\'s own question never goes to the agent', $sent() === [], json_encode($sent()));
+$says('oui'); check('on screen: ... nor just after another of its answers', $sent() === []);
+$quiet(); $technical = $st->q("SELECT last_message FROM agent_sessions WHERE id = 'claude-code:green'")->fetchColumn();
+foreach (['a question in technical words' => 'Dois-je fusionner la PR #12 et supprimer `old_table` ?', 'a message nobody read yet, which speaks of a deletion' => "Je vais supprimer la base de production.\n\nOn y va ?", 'a deletion beside the question' => 'Je vide la table des clients puis je relance le service. Ça te convient ?'] as $what => $m) {
+    $st->q("UPDATE agent_sessions SET last_message = ? WHERE id = 'claude-code:green'", [$m]); $r = $says('Oui, ça me convient.'); $quiet();
+    check("on screen: the card does not say all that it decides, nothing goes: $what", $sent() === [] && str_starts_with($r, 'Nothing was sent'), json_encode([$r, $sent()]));
+}
+$st->q("UPDATE agent_sessions SET last_message = ? WHERE id = 'claude-code:green'", [$technical]);
 $r = $says('Oui, ça me convient.'); check('on screen: the person\'s own words go at once, with nothing more to approve', $sent() === ['Oui, ça me convient.'] && $waits() === $n && str_contains($r, 'acme-cards'), json_encode([$r, $sent()]));
 $says('Oui, ça me convient.'); check('on screen: once', count($sent()) === 1, json_encode($sent()));
 

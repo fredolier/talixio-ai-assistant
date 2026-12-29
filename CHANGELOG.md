@@ -15,9 +15,10 @@ and with `talixio version`. Each delivery raises it and adds a line here.
 - **The pictures an agent sends open full screen and can be made larger**: in its conversation, under *See what there is to decide*, and in Talia on Android and Windows, where
   they could only be seen small.
 - An agent you just answered no longer counts as waiting, even before it has read you.
-- **Talia: « yes, that suits me » is enough.** Said with an agent's question on the screen, it goes to that agent at once, with nothing more to approve. A permission, a locked phone, a
-  question that changed since or any other sentence still go the longer way. What Talia asks you to approve is now shown under her answer, to touch.
-- **An agent's summary is apart from its question**, so that the question stays short. When its message also speaks of a deletion, a payment or a release, the card says that your answer does not allow it.
+- **Talia: « yes, that suits me » is enough.** Said with an agent's question on the screen, it goes to that agent at once, with nothing more to approve. Not when the question does
+  not say all that a « yes » would decide, nor when Talia herself just spoke or asked you something. A permission, a locked phone, a question that changed since or any other sentence still go the longer way. What Talia asks you to approve is now shown under her answer, to touch.
+- **An agent's summary is apart from its question**, so that the question stays short. When its message also speaks of a deletion,
+  a payment or a release, the card quotes it and offers no *Yes*: you answer in your own words, which allow none of it, or have the question asked again in full.
 
 ## 1.325.1 (2026-12-29)
 - **What you read no longer moves.** In the chat and in Projects, a new message, an answer that is being written, news of a mission or a question you just answered
