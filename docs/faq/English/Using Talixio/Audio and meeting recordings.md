@@ -69,8 +69,9 @@
 - **Talia** (1.114.0 trial, 1.115.0 screen; More → Talia, or Assistant → Talia in the sidebar): tap the orb and speak.
   The orb shows six states: idle, listening, thinking, speaking, waiting for your answer (amber: a request was just read
   back to you) and error, with a short sound for listening, thinking, waiting and error (*Sounds* turns them off).
-  *Hands-free* (on by default): the recording stops by itself after a short silence once you have spoken, and Talia
-  listens again when it waits for your « oui » or « non ». Talia answers short and aloud, with your phone's own voice;
+  Your words show as you speak, and **Send** makes them leave at once (1.328.0).
+  *Hands-free* (on by default): the recording also stops by itself after two seconds of silence once you have spoken, and Talia
+  listens again when it waits for your « oui » or « non ». Untick it to speak for up to five minutes, pauses included: only *Send* ends it. Talia answers short and aloud, with your phone's own voice;
   the details stay on screen, in a card. **Stop** silences it and drops what was being recorded. What you say goes to
   the chat as spoken, so a « oui » there approves only a request read back to you. *Trial* compares two transcribers
   (the space's and whisper.cpp or Gemini), each timed, and keeps a table of the measures while the page is open; each

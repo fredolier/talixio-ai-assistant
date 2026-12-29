@@ -41,7 +41,7 @@ tableau garde ses mots entiers : s'il reste trop large, faites-le défiler sur l
 
 ## Dicter
 Le bouton 🎙️ à côté de la zone de message (*Dicter*) écrit ce que vous dites : appuyez, parlez, appuyez à nouveau. Ce que
-vous avez dit est transcrit et ajouté dans la zone, après ce qui s'y trouve déjà, pour que vous le relisiez avant
+vous avez dit est transcrit et ajouté dans la zone (pendant que vous parlez, les mots s'affichent déjà juste au-dessus, 1.328.0), après ce qui s'y trouve déjà, pour que vous le relisiez avant
 d'envoyer ; l'enregistrement n'est pas gardé. (Le bouton micro d'à côté est différent : il enregistre une note vocale ou
 une réunion.) Le même 🎙️ se trouve sur d'autres zones de texte, comme les priorités de l'autonomie dans Agents. Il faut un
 navigateur récent en HTTPS, l'accès au micro, et la transcription activée (voir *Audio et réunions*).

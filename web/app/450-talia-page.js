@@ -28,6 +28,7 @@ async function loadTalia() {
   taliaFirst();
   $('#talia-orb').onclick = () => taliaToggle().catch(e => taliaSet('erreur', e.message));
   $('#talia-stop').onclick = () => taliaHalt();
+  $('#talia-send').onclick = () => { if (talia.rec) taliaToggle().catch(e => taliaSet('erreur', e.message)); };
   $('#talia-drive').onchange = e => taliaDriving(e.target.checked);
   talia.offers = taliaAndroid().catch(() => {});
   taliaGetOpen();

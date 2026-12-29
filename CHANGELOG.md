@@ -3,6 +3,13 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.328.0 (2026-12-29)
+- **Your words show while you speak on the web page too**: on Talia's screen, and under the field when you dictate in a message or a form.
+- **Talia's screen has a *Send* button** while she listens, and no longer cuts you after 1.1 seconds of silence: hands-free waits 2 seconds. Without
+  hands-free, nothing leaves before *Send*, and you can speak for five minutes instead of thirty seconds. She writes « I have it, I am on it. » once
+  your message is received.
+- Dictating in a field takes one request instead of two, and nothing goes through the library any more.
+
 ## 1.327.0 (2026-12-29)
 - **Your words show while you speak to Talia**, on the phone and on the PC. Every second or two what you said so far is written on the screen, instead of
   all of it after the end.

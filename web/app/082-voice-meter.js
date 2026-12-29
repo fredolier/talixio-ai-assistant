@@ -29,7 +29,7 @@ function voiceMeter(host, stream, say = '') {
     timer = setInterval(() => {
       const level = meterLevel(an, buf); past.push(level); past.shift();
       bars.forEach((b, i) => { b.style.transform = past[i] ? `scaleY(${(0.12 + past[i] * 0.88).toFixed(2)})` : ''; });
-      if (level) heard = Date.now();
+      if (level) { heard = Date.now(); el.dataset.heard = '1'; }
       const words = Date.now() - heard > METER.quiet && ac.state === 'running' ? t('I hear nothing. Is the microphone covered or muted?') : say;
       if (note.textContent !== words) { note.textContent = words; el.classList.toggle('deaf', words !== say); }
     }, METER.every);

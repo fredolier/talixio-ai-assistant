@@ -75,8 +75,9 @@
 - **Talia** (essai en 1.114.0, écran en 1.115.0 ; Plus → Talia, ou Assistant → Talia dans la barre latérale) : touchez
   l'orbe et parlez. L'orbe a six états : veille, écoute, réflexion, parole, attente de votre réponse (orange : une demande
   vient de vous être relue) et erreur, avec un son court pour l'écoute, la réflexion, l'attente et l'erreur (*Sons* les
-  coupe). *Mains libres* (par défaut) : l'enregistrement s'arrête seul après un court silence une fois que vous avez parlé,
-  et Talia réécoute quand elle attend votre « oui » ou « non ». Talia répond court et à voix haute, avec la voix de votre
+  coupe). Vos mots s'affichent pendant que vous parlez, et **Envoyer** les fait partir tout de suite (1.328.0).
+  *Mains libres* (par défaut) : l'enregistrement s'arrête aussi seul après deux secondes de silence une fois que vous avez parlé,
+  et Talia réécoute quand elle attend votre « oui » ou « non ». Décochez-le pour parler jusqu'à cinq minutes, pauses comprises : seul *Envoyer* y met fin. Talia répond court et à voix haute, avec la voix de votre
   téléphone ; les détails restent à l'écran, dans une carte. **Stop** la fait taire et jette ce qui s'enregistrait. Ce que
   vous dites part dans la discussion comme parlé : un « oui » n'y valide qu'une demande qu'on vous a relue. *Essai*
   compare deux transcripteurs (celui de l'espace et whisper.cpp ou Gemini), chronométrés, et garde un tableau des mesures

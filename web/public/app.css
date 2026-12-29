@@ -5152,6 +5152,9 @@ a.acct-row:hover b{color:var(--brand)}
 .vmeter-say{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}
 .vmeter.deaf .vmeter-say{color:var(--foreground);font-weight:var(--fw-semibold)}
 .dictating{padding:var(--sp-2) var(--sp-3)}
+.dictated{margin:var(--sp-2) 0 0;font-size:var(--fs-2);line-height:var(--lh-2);overflow-wrap:anywhere}
+.dictated:empty{margin:0}
+.talia-act{display:flex;gap:var(--sp-2);justify-content:center}
 .pj-hear{display:flex;align-items:center;gap:var(--sp-3)}
 .pj-hear[data-state=erreur]{color:var(--destructive)}
 .pj-sum{font-size:var(--fs-2);line-height:var(--lh-2);color:var(--muted-foreground)}

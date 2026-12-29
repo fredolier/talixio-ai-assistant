@@ -40,7 +40,7 @@ words whole: if it is still too wide, scroll it sideways.
 
 ## Dictate
 The 🎙️ button next to the message box (*Dictate*) types what you say: press it, speak, press it again. What you said is
-transcribed and added to the box, after what is already there, so you can read it over before sending; the recording is
+transcribed and added to the box (while you speak, the words already show just above it, 1.328.0), after what is already there, so you can read it over before sending; the recording is
 not kept. (The microphone button next to it is different: it records a voice note or a meeting.) The same 🎙️ is on
 other text boxes too, such as the autonomy priorities in Agents. It needs a recent browser over HTTPS, access to the
 microphone, and transcription turned on (see *Audio and meeting recordings*).
