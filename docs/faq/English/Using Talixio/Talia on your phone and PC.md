@@ -27,6 +27,18 @@ A code works once, for two minutes. After an update from an earlier Talia, the p
 
 Then allow the microphone, and touch the light to speak. The keyboard at the top lets you write instead.
 
+## Dictate, then send
+
+Touch the light and speak: your words are written at the bottom of the screen as you go. Take your time: a silence does not end it, and you can speak for
+five minutes. After half a minute of silence the microphone stops, and what you said stays there.
+
+- *Send*, or the light again: it leaves. Talia writes « I have it, I'm on it » once your assistant has it.
+- *Correct*: your words go to the field, where you change them before sending.
+- *Cancel*: nothing leaves, nothing is kept.
+
+When you call her by her name or with a headset's button, nobody is there to touch *Send*: she sends by herself after two seconds of silence. She does
+the same when she listens for your answer.
+
 ### Pasting a text, a picture or a file
 (1.324.0) Touch the keyboard at the top, then keep your finger in the field and choose *Paste*. A text keeps its lines. A copied picture or file
 shows above the field, with a cross to take it away. The paperclip lets you choose some on the phone. Nothing leaves before *Send*; your files are
@@ -90,7 +102,7 @@ You had the program before, the one in a terminal? The PC stays connected, there
 ### Using her
 - **Paste** (1.324.0): Ctrl + V takes a text of several lines, a picture, a screenshot or files. You can also drop files on the window, or click
   the paperclip. Enter sends, Shift + Enter starts a line.
-- **Speak**: say « Talia », or click the light. Click again to end your sentence, or to stop her. Nothing leaves the PC before the word.
+- **Speak**: say « Talia », or click the light. Clicked, she writes your words as you speak and waits for *Send*, as on the phone. Click the light again to send, or to stop her. Nothing leaves the PC before the word.
   When the PC is locked she no longer listens or answers, and an answer under way stops; she starts again when you unlock it.
   What you had just approved aloud and had not left yet is cancelled: ask for it again.
 - **Write**: the field is always there. What is written gets a written answer.

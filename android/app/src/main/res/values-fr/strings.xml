@@ -69,6 +69,12 @@
     <string name="listening">Je t\'écoute</string>
     <string name="thinking">Je regarde</string>
     <string name="still_thinking">C\'est un peu long, je m\'en occupe.</string>
+    <string name="writing_down">J\'écris la fin de ce que tu as dit…</string>
+    <string name="dictated">Je n\'écoute plus. Envoie, corrige ou annule.</string>
+    <string name="received">C\'est reçu, je m\'en occupe.</string>
+    <string name="correct">Corriger</string>
+    <string name="speak_send">Parle, ton texte s\'écrit ici. Rien ne part avant « Envoyer ».</string>
+    <string name="speak_alone">Parle, ton texte s\'écrit ici. Il part tout seul quand tu te tais.</string>
     <string name="your_turn">Ta réponse ?</string>
     <string name="say_stop">Dis « stop » pour annuler</string>
     <string name="unlock">Déverrouille le téléphone pour continuer</string>

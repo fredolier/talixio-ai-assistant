@@ -69,6 +69,12 @@
     <string name="listening">I\'m listening</string>
     <string name="thinking">Let me see</string>
     <string name="still_thinking">It takes a while, I\'m on it.</string>
+    <string name="writing_down">I am writing the end of what you said…</string>
+    <string name="dictated">I stopped listening. Send, correct or cancel.</string>
+    <string name="received">I have it, I\'m on it.</string>
+    <string name="correct">Correct</string>
+    <string name="speak_send">Speak, your words are written here. Nothing leaves before « Send ».</string>
+    <string name="speak_alone">Speak, your words are written here. They leave by themselves when you stop.</string>
     <string name="your_turn">Your answer?</string>
     <string name="say_stop">Say « stop » to cancel</string>
     <string name="unlock">Unlock the phone to go on</string>

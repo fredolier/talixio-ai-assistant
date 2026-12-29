@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.viewModelScope
+import com.talixio.talia.core.Dictation
 import com.talixio.talia.core.Summary
 import com.talixio.talia.core.Todo
 import com.talixio.talia.core.Waits
@@ -68,7 +69,6 @@ class TaliaModel private constructor(val app: Application, override val session:
     override fun text(@StringRes id: Int, vararg with: Any) = app.getString(id, *with)
     override fun play(tone: Tone) = play(tone, headset = false)
     private fun play(tone: Tone, headset: Boolean) { if (session.sounds && !MeetingService.recording) tones.play(tone, headset) } // nothing is heard in a meeting
-    override fun enough() = ear.finish()
     override fun atWork() = WakeService.pause(app)
     override fun atRest() = WakeService.resume(app)
     override fun offer() = session.api.offer()
@@ -159,13 +159,13 @@ class TaliaModel private constructor(val app: Application, override val session:
     }
     fun microphoneGranted() = onceHeard()
 
-    /** One sentence, by the headset's microphone when its button called. [tone]: said once the microphone is ready. */
-    override suspend fun listenOnce(tone: Tone?): ByteArray? {
+    /** One turn, by the headset's microphone when its button called. [tone]: said once the microphone is ready. */
+    override suspend fun listenOnce(tone: Tone?, into: Dictation) {
         light = Light.LISTENING
         val there = byHeadset && !MeetingService.recording && headset.open()
         try {
             if (tone != null || there) play(tone ?: Tone.LISTENING, there) // opening the headset took a while: when to speak is said again
-            return ear.listen(if (there) headset.microphone else null) { level = it }
+            ear.listen(into, if (there) headset.microphone else null) { level = it }
         } finally { level = 0f; if (there) headset.close() }
     }
 

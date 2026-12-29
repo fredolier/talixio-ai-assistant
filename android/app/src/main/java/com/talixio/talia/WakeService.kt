@@ -111,7 +111,7 @@ class WakeService : Service() {
 
     /** « Talia » heard: Talia's screen, listening. Straight when Android lets it (« display over other apps »), else by a full-screen notice. */
     private fun wake() {
-        val open = Intent(this, MainActivity::class.java).setAction(MainActivity.SPEAK).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val open = Intent(this, MainActivity::class.java).setAction(MainActivity.SPEAK).putExtra(MainActivity.CALLED, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (MainActivity.visible || Settings.canDrawOverlays(this)) {
             try { startActivity(open); return } catch (_: Exception) {}
         }

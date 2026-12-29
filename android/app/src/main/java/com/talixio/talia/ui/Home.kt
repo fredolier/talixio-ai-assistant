@@ -56,10 +56,13 @@ import com.talixio.talia.R
 import com.talixio.talia.Screen
 import com.talixio.talia.TaliaModel
 
+private const val LONG = 120 // letters
+
 /** Talia's own screen: the light at rest in the middle; in the dock once there is an answer to read. */
 @Composable
 fun Home(m: TaliaModel) = BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
     var writing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(m.correcting) { if (m.correcting) { writing = true; m.correcting = false } }
     val answered = m.shown != null || m.held != null
     val busy = m.light == Light.LISTENING || m.light == Light.THINKING
     val size by animateDpAsState(if (answered) 64.dp else 148.dp, tween(420), label = "size")
@@ -67,7 +70,9 @@ fun Home(m: TaliaModel) = BoxWithConstraints(Modifier.fillMaxSize().systemBarsPa
 
     when {
         answered -> Column(Modifier.fillMaxSize().padding(top = 64.dp, bottom = DOCK).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp)) { Answered(m) }
-        busy || m.heard.isNotEmpty() && m.light != Light.REST -> if (m.heard.isNotEmpty()) Say("« ${m.heard} »", Modifier.padding(start = 24.dp, end = 24.dp, top = 104.dp), Type.head, lines = 5)
+        m.dictating -> {}
+        // what was said stays whole in sight while she works on it
+        busy || m.heard.isNotEmpty() && m.light != Light.REST -> if (m.heard.isNotEmpty()) Say("« ${m.heard} »", Modifier.padding(start = 24.dp, end = 24.dp, top = 104.dp), if (m.heard.length > LONG) Type.body else Type.head, lines = if (m.heard.length > LONG) 11 else 5)
         else -> Greeting(m, Modifier.padding(start = 24.dp, end = 24.dp, top = 88.dp))
     }
 

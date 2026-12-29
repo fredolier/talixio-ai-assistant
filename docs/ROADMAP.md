@@ -380,6 +380,9 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   the phone in came with 1.266.0.
 - Done (1.309.0): talia-pc connects through the browser (`#talia/pc/<port>/<state>`, the code goes back to 127.0.0.1), knows the
   address of the assistant that served it, and speaks French.
+- Done (1.327.0): dictating to Talia, written as it is said, sent by a touch (`core/Dictation`, `/api/talia/hear?live=1`), on the phone and the PC.
+  Left: the same on the web page and in the dictation of the fields; the phone's own recogniser (Android 13, on the phone only) for the words one by one;
+  the sound sent compressed (`Encoder`) once a real phone has recorded a meeting; a try on the owner's phone.
 - Done (1.324.0): several lines, pictures and files pasted in Talia's field, on the phone and the PC (`Draft`, `Given`). Left: « Share » to Talia from
   another Android app; to be tried on the owner's phone with its keyboard's own clipboard.
 - Done (1.314.0, `desktop/`, Fred expected the phone's screens and not a terminal): Talia for Windows, a real application on the phone's own

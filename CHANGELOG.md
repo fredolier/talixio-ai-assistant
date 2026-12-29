@@ -3,6 +3,16 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.327.0 (2026-12-29)
+- **Your words show while you speak to Talia**, on the phone and on the PC. Every second or two what you said so far is written on the screen, instead of
+  all of it after the end.
+- **She no longer cuts you.** When you touch the light, you can stop to think and speak for five minutes; before, 1.1 seconds of silence ended your
+  sentence, and 30 seconds in any case. **Nothing leaves before you touch *Send***. *Correct* puts your words in the field, *Cancel* forgets them.
+- **She says when she has your message**: « I have it, I'm on it ». If your assistant or the transcription cannot be reached, what you dictated is kept
+  whole, to be sent later.
+- Called by her name or by a headset's button, and when she listens for your answer, she still sends by herself, after 2 seconds of silence. Update the apps to have all this.
+- With the transcription made on the server itself (whisper.cpp), the words come by parts, at your pauses. Not tried on a real phone yet.
+
 ## 1.324.0 (2026-12-28)
 - **You can paste a text of several lines to Talia**, on the phone and on the PC: it keeps its lines. Before, the field held a single one. The answer you
   write yourself to an agent's question takes several lines too.

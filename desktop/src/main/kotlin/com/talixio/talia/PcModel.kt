@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.lifecycle.viewModelScope
 import com.talixio.talia.core.AssistantAddress
 import com.talixio.talia.core.AssistantApi
+import com.talixio.talia.core.Dictation
 import com.talixio.talia.core.Refused
 import com.talixio.talia.core.Todo
 import com.talixio.talia.ui.Words
@@ -58,7 +59,6 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
 
     override fun text(id: Int, vararg with: Any) = Words.text(id, *with)
     override fun play(tone: Tone) { if (session.sounds) Sounds.play(tone) }
-    override fun enough() = ear.finish()
     override fun atWork() { word.paused = true }
     override fun atRest() { word.paused = false }
     override fun offer() = session.api.offer(AssistantApi.PC)
@@ -76,17 +76,16 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     override val besideGoals get() = wide
     override suspend fun meeting(over: Boolean) = tell(text(R.string.meeting_phone))
 
-    override suspend fun listenOnce(tone: Tone?): ByteArray? {
+    override suspend fun listenOnce(tone: Tone?, into: Dictation) {
         light = Light.LISTENING
-        try { return heard { ear.listen({ if (tone != null) play(tone) }) { level = it } } }
+        try { heard(into) { if (tone != null) play(tone) } }
         catch (e: Microphone.Missing) { throw Refused(0, text(e.why.words)) } finally { level = 0f }
     }
 
-    private suspend fun heard(listen: suspend () -> ByteArray?): ByteArray? = try {
-        val sound = listen()
-        if (sound == null && Consent.refused()) throw Microphone.Missing(Microphone.Why.REFUSED, "silence") // some PCs give silence and no error
+    private suspend fun heard(into: Dictation, ready: () -> Unit) = try {
+        ear.listen(into, ready) { level = it }
+        if (!into.said && Consent.refused()) throw Microphone.Missing(Microphone.Why.REFUSED, "silence") // some PCs give silence and no error
         noMicrophone = null
-        sound
     } catch (e: Microphone.Missing) { noMicrophone = e.why; throw e }
 
     /** Windows' page where the microphone is allowed, or chosen. */
@@ -102,7 +101,7 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     internal fun called() {
         if (!session.paired || closed()) { atRest(); return }
         bubble = !inFront()
-        listen()
+        listen(called = true)
     }
 
     fun closeBubble(quiet: Boolean = true) { bubble = false; if (quiet) { halt(); clear() } }
@@ -169,15 +168,17 @@ class PcModel(override val session: PcAccount, folder: File, voice: Speaker, pri
     // ---- « Try » the microphone and the loudspeaker ----
 
     private var trying: Job? = null
+    private var tried: Dictation? = null
     fun trySound() {
-        if (trying?.isActive == true) { enough(); return }
+        if (trying?.isActive == true) { tried?.finish(); return }
         halt(); atWork()
         soundNote = text(R.string.sound_speak)
         trying = viewModelScope.launch {
             try {
-                val sound = heard { ear.listen({ Sounds.play(Tone.LISTENING) }) { level = it } }
-                soundNote = text(if (sound == null) R.string.sound_nothing else R.string.sound_ok)
-                if (sound != null) { Sounds.play(Tone.DONE); if (voice.say(soundNote)) voice.said() else soundNote = text(R.string.no_voice) }
+                val d = Dictation(alone = true).also { tried = it }
+                heard(d) { Sounds.play(Tone.LISTENING) }
+                soundNote = text(if (d.said) R.string.sound_ok else R.string.sound_nothing)
+                if (d.said) { Sounds.play(Tone.DONE); if (voice.say(soundNote)) voice.said() else soundNote = text(R.string.no_voice) }
             } catch (e: Microphone.Missing) { soundNote = text(e.why.words) } finally { level = 0f; atRest() }
         }
     }

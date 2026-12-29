@@ -30,6 +30,18 @@ Un code sert une fois, pendant deux minutes. Après la mise à jour d'une ancien
 
 Autorisez ensuite le micro, puis touchez la lumière pour parler. Le clavier, en haut, permet d'écrire à la place.
 
+## Dicter, puis envoyer
+
+(1.327.0) Touchez la lumière et parlez : votre texte s'écrit en bas de l'écran au fur et à mesure. Prenez votre temps : un silence n'arrête rien, et vous
+pouvez parler cinq minutes. Après une demi-minute de silence, le micro s'arrête et votre texte reste là.
+
+- *Envoyer*, ou la lumière à nouveau : le message part. Talia écrit « C'est reçu, je m'en occupe. » dès que votre assistant l'a.
+- *Corriger* : votre texte passe dans le champ, où vous le changez avant de l'envoyer.
+- *Annuler* : rien ne part, rien n'est gardé.
+
+Quand vous l'appelez par son nom ou avec le bouton du casque, personne n'est là pour toucher *Envoyer* : elle envoie seule après deux secondes de silence.
+Elle fait de même quand elle écoute votre réponse.
+
 ### Coller un texte, une image ou un fichier
 (1.324.0) Touchez le clavier en haut, puis gardez le doigt dans le champ et choisissez *Coller*. Un texte garde ses lignes. Une image ou un
 fichier copié s'affiche au-dessus du champ, avec une croix pour le retirer. Le trombone permet d'en choisir dans le téléphone. Rien ne part avant
@@ -99,7 +111,8 @@ Vous aviez l'ancien programme, celui du terminal ? Le PC reste relié, il n'y a 
 ### S'en servir
 - **Coller** (1.324.0) : Ctrl + V prend un texte de plusieurs lignes, une image, une capture d'écran ou des fichiers. Vous pouvez aussi déposer
   des fichiers sur la fenêtre, ou cliquer sur le trombone. Entrée envoie, Maj + Entrée va à la ligne.
-- **Parler** : dites « Talia », ou cliquez sur la lumière. Cliquez encore pour finir votre phrase ou pour l'arrêter. Rien ne quitte le PC avant le mot.
+- **Parler** : dites « Talia », ou cliquez sur la lumière. Après un clic, elle écrit votre texte pendant que vous parlez et attend *Envoyer*, comme sur le téléphone.
+  Cliquez encore sur la lumière pour envoyer, ou pour l'arrêter. Rien ne quitte le PC avant le mot.
   PC verrouillé : elle n'écoute plus et ne répond plus, une réponse en cours s'arrête ; elle reprend quand vous le déverrouillez.
   Ce que vous veniez d'approuver à voix haute et qui n'était pas encore parti est annulé : redemandez-le.
 - **Écrire** : le champ est toujours là. Ce qui est écrit reçoit une réponse écrite.

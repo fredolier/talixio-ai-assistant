@@ -1717,10 +1717,13 @@ final class Web
         $tmp = sys_get_temp_dir() . '/talixio-hear-' . bin2hex(random_bytes(6)) . ".$ext";
         if (!move_uploaded_file((string)$f['tmp_name'], $tmp) && !copy((string)$f['tmp_name'], $tmp)) $this->fail(500, 'Upload failed.');
         $t0 = microtime(true);
-        try { $text = $this->app->transcriber()->spoken()->transcribe(['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"], false); }
+        $sound = ['path' => $tmp, 'name' => "talia.$ext", 'mime' => "audio/$ext"]; $by = $this->app->transcriber()->spoken(); $live = !empty($_GET['live']);
+        try { $text = $live ? $by->live($sound) : $by->transcribe($sound, false); }
         catch (TranscriptionBusy $e) { @unlink($tmp); Log::info('transcription: ' . $e->getMessage()); $this->fail(503, $e->say($this->app)); } // fail() exits: no finally
         finally { @unlink($tmp); }
-        SpeedCheck::took($this->app->store, 'heard', $s = microtime(true) - $t0);
+        if ($text === null) return ['text' => '', 'later' => true];
+        $s = microtime(true) - $t0;
+        if (!$live) SpeedCheck::took($this->app->store, 'heard', $s);
         return ['text' => trim($text), 'ms' => (int)round($s * 1000)]; // 1.203.0: the transcription alone
     }
 

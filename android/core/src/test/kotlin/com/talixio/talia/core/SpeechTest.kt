@@ -64,7 +64,7 @@ class SpeechTest {
         assertEquals(EndOfSpeech.State.GOING_ON, e.hear(1000, 0.001))
         assertEquals(EndOfSpeech.State.GOING_ON, e.hear(2000, 0.1))
         assertTrue(e.level > 0.2f)
-        assertEquals(EndOfSpeech.State.GOING_ON, e.hear(1000, 0.001))
+        assertEquals(EndOfSpeech.State.GOING_ON, e.hear(1900, 0.001))
         assertEquals(EndOfSpeech.State.SPOKEN, e.hear(200, 0.001))
     }
 
@@ -75,9 +75,9 @@ class SpeechTest {
         assertTrue(!car.spoke)
     }
 
-    @Test fun `it never listens for more than thirty seconds`() {
+    @Test fun `it never listens for more than two minutes`() {
         val e = EndOfSpeech()
-        assertEquals(EndOfSpeech.State.GOING_ON, e.hear(29_900, 0.2))
+        assertEquals(EndOfSpeech.State.GOING_ON, e.hear(119_900, 0.2))
         assertEquals(EndOfSpeech.State.SPOKEN, e.hear(100, 0.2))
     }
 

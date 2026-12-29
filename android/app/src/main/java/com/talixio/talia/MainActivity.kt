@@ -21,11 +21,13 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -37,9 +39,11 @@ import com.talixio.talia.ui.Covered
 import com.talixio.talia.ui.Goals
 import com.talixio.talia.ui.Home
 import com.talixio.talia.ui.Ink
+import com.talixio.talia.ui.Dictated
 import com.talixio.talia.ui.Linked
 import com.talixio.talia.ui.Meeting
 import com.talixio.talia.ui.Scan
+import com.talixio.talia.ui.Shape
 import com.talixio.talia.ui.Todos
 import com.talixio.talia.ui.Welcome
 
@@ -83,8 +87,8 @@ class MainActivity : ComponentActivity() {
         val a = allowed ?: return
         LaunchedEffect(talia.askMicrophone) { if (talia.askMicrophone) { talia.askMicrophone = false; askedByTalia = true; askMicrophone() } }
         LaunchedEffect(talia.locked) { if (talia.locked) getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this@MainActivity, notUnlocked) }
-        // in a pocket, nobody touches the screen: were it to go dark, Android would take the microphone back in the middle of the turn
-        LaunchedEffect(talia.byHeadset) { if (talia.byHeadset) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        // in a pocket, or while one speaks for long, nobody touches the screen: were it to go dark, Android would take the microphone back in the middle of the turn
+        LaunchedEffect(talia.byHeadset, talia.dictating) { if (talia.byHeadset || talia.dictating) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         BackHandler(talia.screen != Screen.HOME && talia.screen != Screen.WELCOME || talia.shown != null) { talia.back() }
         Box(Modifier.fillMaxSize().background(Ink.background)) {
             if (talia.covered) Covered(talia) else when (talia.screen) {
@@ -100,6 +104,7 @@ class MainActivity : ComponentActivity() {
                 Screen.MEETING -> Meeting(talia)
                 Screen.SETTINGS -> com.talixio.talia.ui.Settings(talia, a, remember { Quick(this@MainActivity) })
             }
+            if (!talia.covered) Dictated(talia, Modifier.align(Alignment.BottomCenter).background(Ink.sheet, Shape.sheet).navigationBarsPadding())
         }
     }
 
@@ -107,7 +112,7 @@ class MainActivity : ComponentActivity() {
 
     private fun enter(i: Intent?) {
         when (i?.action) {
-            SPEAK, Intent.ACTION_ASSIST -> { over(true); talia.listen() }
+            SPEAK, Intent.ACTION_ASSIST -> { over(true); talia.listen(called = i.getBooleanExtra(CALLED, false)) }
             Intent.ACTION_VOICE_COMMAND, RecognizerIntent.ACTION_VOICE_SEARCH_HANDS_FREE -> { over(true); talia.listen(headset = true) }
             TODO -> openWhenPaired(Screen.TODO)
             MEETING -> openWhenPaired(Screen.MEETING)
@@ -166,6 +171,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val SPEAK = "com.talixio.talia.SPEAK"
+        /** With [SPEAK]: she heard her name, nobody touched the phone. */
+        const val CALLED = "called"
         const val ADDRESS = "com.talixio.talia.ADDRESS"
         const val TODO = "com.talixio.talia.TODO"
         const val MEETING = "com.talixio.talia.MEETING"

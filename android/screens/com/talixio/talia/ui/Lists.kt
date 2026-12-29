@@ -115,7 +115,7 @@ fun Beside(m: Talk) {
     val s = m.shown
     val state = m.hint.ifEmpty { when (m.light) { Light.LISTENING -> stringResource(R.string.listening); Light.THINKING -> stringResource(R.string.thinking); else -> "" } }
     val heard = s?.heard ?: m.heard
-    if (s == null && state.isEmpty()) return
+    if (m.dictating || s == null && state.isEmpty()) return // what is being said has its own sheet
     Column(Modifier.fillMaxWidth().heightIn(max = BESIDE).clip(Shape.sheet).background(Ink.sheet).verticalScroll(rememberScrollState()).padding(20.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp)) {
         if (heard.isNotEmpty()) Say("« $heard »", style = Type.small, color = Ink.quiet)
         if (s != null) { SelectionContainer { Say(s.said, style = Type.strong) }; if (!m.driving) Pieces(s.pieces, m.session.address) }

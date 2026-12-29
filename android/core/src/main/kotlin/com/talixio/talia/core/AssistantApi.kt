@@ -28,6 +28,8 @@ class AssistantApi(val address: String, private val cookie: String, private val 
 
     /** The words of a recording; the assistant does not keep it. */
     fun hear(wav: ByteArray): String = words("api/talia/hear", "talia.wav", "audio/wav", wav)
+    /** The words of what is still being said; null when the assistant only writes down what is over. */
+    fun hearing(wav: ByteArray): String? = json(part("api/talia/hear?live=1", "talia.wav", "audio/wav", wav)).let { if (it.optBoolean("later")) null else it.optString("text").trim() }
 
     /** A file for the next message, kept in the library's inbox like one attached in the chat; its id. */
     fun upload(name: String, type: String, bytes: ByteArray): Int = json(part("api/files", name, type, bytes, UPLOAD_MS)).getJSONObject("file").getInt("id")
@@ -43,8 +45,9 @@ class AssistantApi(val address: String, private val cookie: String, private val 
     }
 
     /** One sentence said to the assistant; [onText] gets the answer as it is written. [meeting]: asked about the one being recorded.
-     *  [locked]: said behind the lock screen, the assistant decides and changes nothing. [about]: the [Todo.key] of what is open on the screen. */
-    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, meeting: String = "", locked: Boolean = false, about: String = "", files: List<Int> = emptyList(), onText: (String) -> Unit): Reply {
+     *  [locked]: said behind the lock screen, the assistant decides and changes nothing. [about]: the [Todo.key] of what is open on the screen.
+     *  [onTaken]: the assistant has it. */
+    fun chat(text: String, driving: Boolean, quick: Boolean, spoken: Boolean = true, meeting: String = "", locked: Boolean = false, about: String = "", files: List<Int> = emptyList(), onTaken: () -> Unit = {}, onText: (String) -> Unit): Reply {
         val body = JSONObject().put("text", text).put("voice", spoken).put("drive", driving).put("stream", true)
         if (quick) body.put("tier", "fast")
         if (meeting.isNotEmpty()) body.put("live", meeting)
@@ -52,6 +55,7 @@ class AssistantApi(val address: String, private val cookie: String, private val 
         if (about.isNotEmpty()) body.put("about", about)
         if (files.isNotEmpty()) body.put("files", JSONArray(files))
         val http = post("api/chat", body, ANSWER_MS)
+        onTaken()
         try {
             if ((http.contentType ?: "").startsWith("application/json")) return Reply.of(json(http))
             val events = EventStream(http.inputStream.bufferedReader())

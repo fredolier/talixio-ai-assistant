@@ -467,7 +467,7 @@ class TaliaTest {
     private val heardBy = java.util.Collections.synchronizedList(mutableListOf<Int?>())
 
     /** A Bluetooth headset is there; the microphone hears a second of voice, then silence. */
-    private fun headsetOn(paired: Boolean = true) {
+    private fun headsetOn(paired: Boolean = true, slow: Boolean = false) {
         shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         if (paired) {
             val there = listOf(org.robolectric.shadows.AudioDeviceInfoBuilder.newBuilder().setType(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build())
@@ -479,6 +479,7 @@ class TaliaTest {
             object : org.robolectric.shadows.ShadowAudioRecord.AudioRecordSource {
                 private var n = 0
                 override fun readInShortArray(to: ShortArray, at: Int, size: Int, blocking: Boolean): Int {
+                    if (slow) Thread.sleep(5) // ten times as fast as the real one
                     for (i in 0 until size) { to[at + i] = if (n in 8000..24000) (12000 * Math.sin(n * 0.12)).toInt().toShort() else 0; n++ }
                     return size
                 }
@@ -530,6 +531,7 @@ class TaliaTest {
         openQuestion()
         answers("Elle demande si le champ doit rester.")
         ui.onNodeWithContentDescription("Parler à Talia").performSemanticsAction(SemanticsActions.OnClick)
+        until("words") { talia.heard.isNotEmpty() }; shot("17g-message-dicte"); touch("Envoyer")
         until("answer") { talia.shown != null && talia.light == Light.REST }; shot("17h-message-et-reponse")
         assertEquals(Screen.TODO_ONE, talia.screen)
         ui.onNodeWithText("Elle demande si le champ doit rester.").assertIsDisplayed()
@@ -537,10 +539,77 @@ class TaliaTest {
         assertEquals("question:claude-code:q", about())
         // answered aloud, it no longer waits: what was said stays in front of the person
         assistant.on("/api/talia/todo", """{"items":[]}"""); answers("Envoyé.")
-        talia.touch(); until("settled") { talia.screen == Screen.HOME }; time()
+        talia.touch(); until("said") { talia.heard.isNotEmpty() && talia.dictating }; talia.touch(); until("settled") { talia.screen == Screen.HOME }; time()
         ui.onNodeWithText("Envoyé.").assertIsDisplayed()
         talia.clear(); talia.say("Bonjour"); until("asked") { asked("/api/chat").size == 3 }
         assertEquals("nothing is open any more", "", about())
+    }
+
+    // ---- dictated, then sent ----
+
+    private fun dictates(text: String = "Rappelle l'Atelier Morel demain matin.") {
+        headsetOn(paired = false, slow = true); assistant.on("/api/talia/hear", """{"text":"$text"}""")
+        open(paired = true); talia.session.again = false
+        talia.touch(); until("words") { talia.heard.isNotEmpty() }
+    }
+
+    @Test fun `the words show while one speaks, and nothing leaves before Send`() {
+        dictates()
+        assertEquals(Light.LISTENING, talia.light); ui.onNodeWithText("Rappelle l'Atelier Morel demain matin.").assertIsDisplayed(); shot("19-dicter")
+        assertTrue("shown as it is said", asked("/api/talia/hear").any { it.query == "live=1" })
+        until("the microphone stops by itself, long after") { talia.light == Light.WAITING }; shot("19b-dicte")
+        assertEquals("Je n'écoute plus. Envoie, corrige ou annule.", talia.hint)
+        time(10_000); assertEquals(0, asked("/api/chat").size)
+        val slow = java.util.concurrent.CountDownLatch(1)
+        assistant.on("/api/chat") { slow.await(5, java.util.concurrent.TimeUnit.SECONDS); 200 to """{"messages":[{"role":"assistant","content":"C'est noté."}]}""" }
+        touch("Envoyer"); until("asked") { asked("/api/chat").size == 1 }; shot("19c-envoye")
+        assertFalse(talia.dictating)
+        assertEquals("Rappelle l'Atelier Morel demain matin.", org.json.JSONObject(asked("/api/chat").single().text).getString("text"))
+        slow.countDown(); until("answer") { talia.shown != null }
+    }
+
+    @Test fun `it is said when the assistant has the message`() {
+        dictates()
+        val hints = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val watch = androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { _, _ -> hints += talia.hint }
+        touch("Envoyer"); until("answer") { talia.shown != null }; watch.dispose()
+        assertTrue("$hints", "C'est reçu, je m'en occupe." in hints)
+    }
+
+    @Test fun `what was dictated is corrected in the field, or forgotten`() {
+        dictates(); touch("Corriger"); until("field") { talia.draft.text.text.isNotEmpty() }; shot("19d-corriger")
+        assertEquals("Rappelle l'Atelier Morel demain matin.", talia.draft.text.text.toString())
+        ui.onNode(androidx.compose.ui.test.hasSetTextAction()).assertIsDisplayed()
+        talia.draft.clear(); talia.touch(); until("words") { talia.heard.isNotEmpty() }
+        touch("Annuler"); time(3000)
+        assertFalse(talia.dictating); assertEquals("", talia.heard); assertEquals(Light.REST, talia.light); assertEquals(0, asked("/api/chat").size)
+    }
+
+    @Test fun `called by her name, she sends by herself`() {
+        headsetOn(paired = false); open(paired = true); talia.session.again = false
+        scenario.onActivity { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, Intent(MainActivity.SPEAK).putExtra(MainActivity.CALLED, true)) }
+        until("answer") { talia.shown != null }
+        assertFalse(talia.byHand)
+    }
+
+    /** Only what is over is written down, and that fails with [code] while nobody can write. */
+    private fun dictatesInVain(code: Int, end: () -> Unit = {}) {
+        headsetOn(paired = false, slow = true)
+        assistant.on("/api/talia/hear") { if (it.query.isNotEmpty()) 200 to """{"text":"","later":true}""" else code to """{"error":"La transcription est très demandée."}""" }
+        open(paired = true); talia.session.again = false
+        talia.touch(); until("over") { talia.light == Light.WAITING }
+        end(); touch("Envoyer"); until("kept") { talia.kept.size == 1 }
+        assertTrue(talia.kept[0].size > 32_000); assertFalse(talia.dictating); assertEquals(0, asked("/api/chat").size)
+    }
+
+    @Test fun `the assistant cannot be reached, what was dictated is kept whole`() {
+        dictatesInVain(503) { assistant.close() }
+        assertEquals("Je n'arrive pas à joindre ton assistant. Je garde ta phrase.", talia.hint)
+    }
+
+    @Test fun `nobody can write it down now, kept too, and said why`() {
+        dictatesInVain(503)
+        assertEquals("La transcription est très demandée.", talia.hint)
     }
 
     /** Another app that holds what was copied. */

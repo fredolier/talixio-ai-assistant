@@ -17,7 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,8 +35,30 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.talixio.talia.Draft
 import com.talixio.talia.R
+import com.talixio.talia.Screen
+import com.talixio.talia.Talk
 
 private const val LINES = 6
+private val DICTATED = 200.dp
+
+/** What is being said, written as it comes, and what to do with it. */
+@Composable
+fun Dictated(m: Talk, modifier: Modifier = Modifier) {
+    if (!m.dictating) return
+    val scroll = rememberScrollState()
+    LaunchedEffect(m.heard, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) } // the last words stay in sight
+    Column(modifier.fillMaxWidth().clip(Shape.sheet).background(Ink.sheet).padding(20.dp), Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(max = DICTATED).verticalScroll(scroll).semantics { liveRegion = LiveRegionMode.Polite }) {
+            if (m.heard.isEmpty()) Say(m.hint.ifEmpty { stringResource(if (m.byHand) R.string.speak_send else R.string.speak_alone) }, color = Ink.quiet) else Say(m.heard, style = Type.title)
+        }
+        if (m.screen != Screen.HOME && m.heard.isNotEmpty()) Say(m.hint.ifEmpty { stringResource(R.string.listening) }, style = Type.small, color = Ink.quiet) // at home, it is under the light
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Press(stringResource(R.string.cancel), look = Look.QUIET, onClick = m::cancelDictation)
+            if (m.byHand) Press(stringResource(R.string.correct), look = Look.SECOND, enabled = m.heard.isNotEmpty(), onClick = m::correct)
+            Press(stringResource(R.string.send), Modifier.weight(1f), onClick = m::submit)
+        }
+    }
+}
 
 /** The message's words, on as many lines as they have; beyond [LINES] they scroll. [modifier]: what each device does of a paste. */
 @Composable

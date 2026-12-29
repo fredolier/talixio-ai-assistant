@@ -135,7 +135,7 @@ private fun Conversation(m: PcModel, modifier: Modifier) = Column(modifier.fillM
 @Composable
 private fun ColumnScope.Resting(m: PcModel) {
     val busy = m.light == Light.LISTENING || m.light == Light.THINKING
-    if (busy || m.heard.isNotEmpty() && m.light != Light.REST) Box(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) { if (m.heard.isNotEmpty()) Say("« ${m.heard} »", style = Type.head, lines = 4) }
+    if (busy || m.heard.isNotEmpty() && m.light != Light.REST) Box(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) { if (m.heard.isNotEmpty() && !m.dictating) Say("« ${m.heard} »", style = Type.head, lines = 4) }
     else Greeting(m, Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
         val height = maxHeight
@@ -182,7 +182,7 @@ val KeyEvent.pastes get() = type == KeyEventType.KeyDown && (key == Key.V && isC
 
 /** Always there: at work, writing is often easier than speaking. Enter sends, Shift + Enter starts a line; a picture or a file is pasted, dropped or chosen. */
 @Composable
-private fun Writing(m: PcModel) = Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
+private fun Writing(m: PcModel) = if (m.dictating) Dictated(m) else Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
     DraftFiles(m.draft)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
         IconPress(Draw.CLIP, stringResource(R.string.attach), m::chooseFiles)
