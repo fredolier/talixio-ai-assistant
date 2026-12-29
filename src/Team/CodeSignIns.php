@@ -23,6 +23,11 @@ final class CodeSignIns
     private const CLOCKS = 300;
     /** An answer as short as « 1 » is no secret, and is in every text. */
     private const SECRET = 8;
+    /** How the team refuses (sign-in.sh): the maker's tool said no, with its reason; or nothing waits for a code any more. */
+    private const FAILED = '/the sign-in failed: (.+)$/s';
+    private const NOT_KEPT = 'the sign-in could not be kept';
+    private const NOT_NOTED = 'the sign-in worked and could not be noted';
+    private const ENDED = '/no sign-in is under way|this sign-in is over|the sign-in did not end|the code could not be given/';
 
     public function __construct(private App $app) {}
 
@@ -38,12 +43,13 @@ final class CodeSignIns
     /** Begins one: its row holds the address to open. */
     public function begin(string $tool): array
     {
-        $row = self::row($this->call('POST', self::PATH, ['tool' => $this->tool($tool)]));
+        try { $row = self::row($this->call('POST', self::PATH, ['tool' => $this->tool($tool)])); }
+        catch (\RuntimeException $e) { throw $e->getCode() !== 400 ? $e : new \RuntimeException($this->t('My agent team could not prepare the page. The reason it gives: {why}', ['why' => self::reason($e)])); }
         if ($row === null || $row['address'] === '') throw new \RuntimeException($this->t('My agent team gave no sign-in page that can be opened.'));
         return $row;
     }
 
-    /** Gives the code of that page, or the answer to what the tool asked next. */
+    /** Gives the code of that page, or the answer to what the tool asked next. Refused, the sign-in is over: `state` is « over », `why` says what to do. */
     public function code(string $tool, #[\SensitiveParameter] string $code): array
     {
         $tool = $this->tool($tool); $code = trim($code);
@@ -52,11 +58,25 @@ final class CodeSignIns
         $without = fn(string $text) => strlen($code) < self::SECRET ? $text : str_replace($code, '…', $text);
         if ($tool === 'gemini') $this->app->store->set(self::GIVEN, (string)time());
         try { $row = self::row($this->call('POST', self::PATH . '/code', ['tool' => $tool, 'code' => $code])); }
-        catch (\RuntimeException $e) { throw new \RuntimeException($without($e->getMessage())); }
+        catch (\RuntimeException $e) {
+            if ($e->getCode() !== 400) throw new \RuntimeException($without($e->getMessage()));
+            return ['tool' => $tool, 'state' => 'over', 'why' => $this->refusal(self::NAMES[$tool], $without(self::reason($e)))];
+        }
         if ($row === null) throw new \RuntimeException($this->t('My agent team did not say whether the sign-in worked.'));
         $row['asked'] = $without($row['asked']);
         if ($row['state'] === 'signed') $this->signed($row);
         return $row;
+    }
+
+    /** The team's own words, without what AgentNetwork puts before them. */
+    private static function reason(\RuntimeException $e): string { return preg_replace('/^The agent team answered \d+: /', '', $e->getMessage()) ?? ''; }
+
+    private function refusal(string $maker, string $why): string
+    {
+        if (str_contains($why, self::NOT_KEPT)) return $this->t('{maker} accepted your code, but my agent team could not keep the sign-in. Update my agent team, then start again: a new page gives a new code.', ['maker' => $maker]);
+        if (str_contains($why, self::NOT_NOTED)) return $this->t('{maker} accepted your code and the account was replaced, but my agent team could not note it. Start again: a new page gives a new code.', ['maker' => $maker]);
+        if (preg_match(self::ENDED, $why)) return $this->t('This sign-in is over: each page gives one code, to be pasted within fifteen minutes. Start again to get a new page.');
+        return $this->t('The sign-in to {maker} did not work, and nothing was changed. Start again: a new page gives a new code. The reason given: {why}', ['maker' => $maker, 'why' => preg_match(self::FAILED, $why, $m) ? $m[1] : $why]);
     }
 
     public function forget(string $tool): void

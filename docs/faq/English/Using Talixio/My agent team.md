@@ -288,8 +288,8 @@ Agents, **+ Git repository**, then **Git access** (version 0.77.0 of the team): 
 ### Connect Google, for Gemini
 Agents, **AI sign-ins** (version 0.90.0 of the team). Your Google plan (AI Pro or Ultra) can code too, through Google's own program.
 
-1. **Connect Google**, then your Talixio password. The first time takes a minute or two: Google's program comes to the team's machine.
-2. **Open the page of Google**, sign in, copy the code it shows, paste it and press **Continue**. If a question comes next (which plan), type your answer.
+1. **Connect Google**, then your Talixio password: it only confirms that it is you. You give Google's to Google alone, on its own page, at the next step. The first time takes a minute or two: Google's program comes to the team's machine.
+2. **Open the page of Google**, sign in, copy the code it shows, paste it and press **Continue**. If a question comes next (which plan), type your answer. You have fifteen minutes, and each page gives one code: if it is refused, the form says why and starts again.
 
 Then say « have Gemini add the total on demo », with the whole task: Gemini works alone, on its own branch, and you approve first. Follow it in Agents.
 
