@@ -3,6 +3,14 @@
 The version number is in `VERSION`; the app shows it at the bottom of the menu, in Settings → Updates
 and with `talixio version`. Each delivery raises it and adds a line here.
 
+## 1.324.0 (2026-12-29)
+- **« Lance un audit de mon infra »**, « audite mes serveurs », « optimise mon infra », written or said: Talia reads what the console of your collector
+  reports of every machine and says it in one sentence (machines needing attention, security updates waiting, failed services, reboots, backups to
+  check, high CVEs); the app shows, per machine, what it reports and what to do.
+- **An audit in depth by your agent team**, when it is connected: its infrastructure role reads every machine from its current use and the console's
+  reports, read only, and proposes actions, said at the end and numbered: « prépare l'action 1 » simulates one, carrying it out is always asked.
+- Nothing changes on a machine. Without a collector, Talia says where to connect it. Not tried with a real collector and team yet.
+
 ## 1.323.0 (2026-12-28)
 - **Accept a merge with one touch, from Talia or the app.** When an agent of your team finished a piece of work and its checks passed, « Accept a merge into … »
   waits in « For you », with its title and its page. Your yes merges that very work, once. Said aloud, it still takes a touch.

@@ -13,6 +13,20 @@ one sentence (how many machines, which need attention), then two cards: a table 
 needing attention first, and the number of known vulnerabilities. On a chat app (Telegram, Signal…) below
 the Internal level you get the counts only, no machine named.
 
+## An audit of your machines
+Say or write **« lance un audit de mon infra »**, « audite mes serveurs », « optimise mon infra » or « passe en revue mes
+machines », with what you want looked at after it if you like (« … based on its current use »). Answered without the model:
+- **The first sentence, said aloud**: how many machines, how many need attention, the pending security updates, the failed
+  services, the reboots waiting, the backups to check and the high CVEs, as the collector's console reports them.
+- **Shown, not read**: a table with, per machine that needs something, what the console reports and what to do. A machine
+  with nothing to fix is left out. Below the Internal level on a chat app, the counts only.
+- **An audit in depth**, when My agent team is connected: its `infra/watcher` role reads every machine (read only), from
+  their current use (load, memory, disks where the collector reports them) and the console's reports, and proposes actions.
+  You get one notification at its end, the actions numbered: « prépare l'action 1 » simulates one, carrying it out is asked
+  to you, always. One audit at a time.
+Nothing is changed on a machine. An audit asked together with an action (« audite et redémarre… ») goes to the model, which asks
+first.
+
 ## Said aloud: critical CVEs, updating a group
 Also answered without the model, written or said:
 - « quelles CVE critiques ? »: the high ones (the Debian tracker's top urgency) per machine, over every fleet,

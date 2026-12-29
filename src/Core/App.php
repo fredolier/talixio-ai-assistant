@@ -353,6 +353,7 @@ final class App
     public function apps(): Apps { return new Apps($this); }
     public function figures(): Figures { return new Figures($this); }
     public function infra(): InfraTools { return new InfraTools($this->tools, $this); }
+    public function infraAudit(): InfraAudit { return new InfraAudit($this); }
     public function backupProtect(): BackupProtect { return new BackupProtect($this); }
     public function backupWatch(): BackupWatch { return new BackupWatch($this); }
     public function dashboard(): Dashboard { return new Dashboard($this); }

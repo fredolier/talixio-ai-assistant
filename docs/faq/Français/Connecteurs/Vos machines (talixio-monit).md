@@ -14,6 +14,21 @@ phrase (combien de machines, lesquelles sont à regarder), puis deux cartes : un
 à regarder en premier, et le nombre de failles connues. Dans une messagerie (Telegram, Signal…) sous le
 niveau Interne, vous avez les nombres seulement, sans nom de machine.
 
+## Un audit de vos machines
+Dites ou écrivez **« lance un audit de mon infra »**, « audite mes serveurs », « optimise mon infra » ou « passe en revue mes
+machines », suivi si vous voulez de ce qu'il faut regarder (« … basé sur son utilisation actuelle »). Répondu sans le modèle :
+- **La première phrase, dite à voix haute** : combien de machines, combien à surveiller, les mises à jour de sécurité en
+  attente, les services en échec, les redémarrages attendus, les sauvegardes à vérifier et les CVE graves, tels que la
+  console du collecteur les remonte.
+- **Affiché, pas lu** : un tableau avec, pour chaque machine qui a besoin de quelque chose, ce que remonte la console et quoi
+  faire. Une machine sans rien à corriger n'y figure pas. Sous le niveau Interne sur une appli de discussion, les chiffres seuls.
+- **Un audit approfondi**, quand Mon équipe d'agents est connectée : son rôle `infra/watcher` lit chaque machine (en lecture
+  seule), à partir de leur utilisation actuelle (charge, mémoire, disques quand le collecteur les remonte) et des remontées de
+  la console, et propose des actions. Vous recevez une notification à la fin, les actions numérotées : « prépare l'action 1 »
+  en simule une, la réaliser vous est demandé, toujours. Un audit à la fois.
+Rien n'est changé sur une machine. Un audit demandé avec une action (« audite et redémarre… ») va au modèle, qui demande
+d'abord.
+
 ## À la voix : failles critiques, mise à jour d'un groupe
 Répondu aussi sans le modèle, à l'écrit ou à la voix :
 - « quelles CVE critiques ? » : les failles élevées (l'urgence la plus haute du suivi de sécurité Debian) par
