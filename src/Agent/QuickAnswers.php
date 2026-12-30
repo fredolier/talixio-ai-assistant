@@ -35,7 +35,7 @@ final class QuickAnswers
     {
         return $this->later() ?? $this->tellAgent() ?? $this->sessionAnswer() ?? $this->spokenYes() ?? $this->yesBut()
             ?? $this->whatItWants() ?? $this->nightAndMorning() ?? $this->looseEnds() ?? $this->indicators() ?? $this->unpaid() ?? $this->money() ?? $this->business() ?? $this->visibility()
-            ?? $this->prepareAction() ?? $this->machines() ?? $this->cveAndUpdates() ?? $this->addToBackups() ?? $this->whyNoBackup()
+            ?? $this->prepareAction() ?? $this->infraAudit() ?? $this->machines() ?? $this->cveAndUpdates() ?? $this->addToBackups() ?? $this->whyNoBackup()
             ?? $this->goalStatus() ?? $this->stopGoal() ?? $this->codeSession() ?? $this->projectPoint() ?? $this->teamUpdate() ?? $this->stop() ?? $this->waiting()
             ?? $this->gotMyMessage() ?? $this->taliaVersion() ?? $this->cannotYet() ?? $this->agents() ?? $this->typedYes() ?? $this->capture();
     }
@@ -320,6 +320,19 @@ final class QuickAnswers
         if (!$this->attended() || !$this->mayName() || ($n = InfraTeam::parsePrepare($this->plain)) === null) return null;
         $this->heard();
         return $this->say($this->app->infraTeam()->prepare($n), ['infra' => true]);
+    }
+
+    /**
+     * 1.324.0: « lance un audit de mon infra », « optimise mes serveurs »: what the console reports, then an audit in depth for
+     * my agent team, read only. That mission starts on the person's own words, as a point on a project does: never from a
+     * locked phone, beside someone else's words, or in a conversation below Internal (the snapshot alone is said there).
+     */
+    private function infraAudit(): ?string
+    {
+        if (!$this->attended() || ($asked = InfraAudit::parse($this->plain)) === null) return null;
+        $this->heard();
+        $mayStart = $this->internal() && !Privacy::$untrusted && !$this->app->locked;
+        return $this->say($this->app->infraAudit()->spoken($asked, $this->mayName(), $mayStart), ['infra' => true]);
     }
 
     /** 1.142.0 (J2-2): « état du parc »: the machines from the collector, as cards where they may be named. */

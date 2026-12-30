@@ -1503,6 +1503,10 @@ Last full pass: 1.67.1 (2026-11-30), over `docs/design/*.md`, `docs/audit/`, the
   Done (1.306.0): « ajoute web1 à la sauvegarde » (`BackupProtect`, talixio-cli `backup-protect`): simulated aloud, one « oui », then the end of
   the first copy told. Left: PostgreSQL, and in Docker anything but MariaDB and MySQL (said, not copied whole); a new machine declared by voice; the same
   sentence shape for « restaure … », which must never be only a « oui ».
+  Done (1.324.0): « lance un audit de mon infra », « optimise mes serveurs » (`InfraAudit`): what the console reports counted aloud, a table of what to
+  fix per machine, and an audit in depth for the team's `infra/watcher` (read only) whose actions come back numbered. Left: the audit does not read the
+  5-minute usage figures itself (load, memory, disks; only the team's mission does, through `infra_state`), nor draws them over time; no audit per fleet
+  by name; the audit's report is a notification, not a file in Projects; not tried with a real collector and team.
   Done (1.307.0): « pourquoi la sauvegarde de web1 a échoué ? » and the notice without asking (`BackupFaults`, `BackupWatch`, talixio-monit 1.20).
   Left: mending it from here (mount the disk, run the copy again), which talixio-cli has no action for yet; a machine called by its
   inventory name when it reports under another; UrBackup's copies.

@@ -21,6 +21,8 @@ final class InfraTools
     /** What the card of a spoken update shows: characters in a cell, rows. */
     private const CELL = 300;
     private const ROWS = 40;
+    /** The history entries read for a machine's daily state: its 5-minute pushes come between two. */
+    private const HISTORY = 60;
 
     public function __construct(private Tools $tools, private App $app) {}
 
@@ -639,23 +641,35 @@ final class InfraTools
         return $head . ($lines ? "\n" . implode("\n", $lines) : '');
     }
 
+    /**
+     * A machine's latest daily state (talixio-monit's « state » task: release, updates, failed services, reboot, backup) and when
+     * it was taken, from one fleet's collector; a null state when the machine never reported it.
+     * @return array{state: ?array, at: ?string}
+     */
+    public function stateOf(string $fleet, int $id): array
+    {
+        return self::latestState($this->collected($fleet, "/api/v1/hosts/$id/history?limit=" . self::HISTORY));
+    }
+
+    /** @return array{state: ?array, at: ?string} the newest entry that holds the daily state */
+    private static function latestState(array $hist): array
+    {
+        foreach ($hist['history'] ?? $hist['entries'] ?? $hist as $e) { // newest first
+            $raw = is_array($e) ? ($e['raw_data'] ?? null) : null;
+            $inner = is_array($raw) ? ($raw['data'] ?? $raw) : null;
+            $s = $inner['modules']['monit']['tasks']['state']['metrics'] ?? null;
+            if (is_array($s)) return ['state' => $s, 'at' => $e['collected_at'] ?? null];
+        }
+        return ['state' => null, 'at' => null];
+    }
+
     private function host(array $f, string $name): string
     {
         $h = $this->get($f, '/api/v1/hosts/by-name/' . rawurlencode($name));
         $id = (int)($h['id'] ?? 0);
         $out = [($h['hostname'] ?? $name) . ' (' . ($h['group'] ?? 'no group') . '): ' . strtoupper((string)($h['status'] ?? 'UNKNOWN'))
             . ', last report ' . self::ago(isset($h['seconds_since_report']) ? (int)$h['seconds_since_report'] : null) . '.'];
-        $state = null;
-        $at = null;
-        if ($id > 0) {
-            $hist = $this->get($f, "/api/v1/hosts/$id/history?limit=60");
-            foreach ($hist['history'] ?? $hist['entries'] ?? $hist as $e) { // newest first: the latest daily state
-                $raw = is_array($e) ? ($e['raw_data'] ?? null) : null;
-                $inner = is_array($raw) ? ($raw['data'] ?? $raw) : null;
-                $s = $inner['modules']['monit']['tasks']['state']['metrics'] ?? null;
-                if (is_array($s)) { $state = $s; $at = $e['collected_at'] ?? null; break; }
-            }
-        }
+        ['state' => $state, 'at' => $at] = $id > 0 ? self::latestState($this->get($f, "/api/v1/hosts/$id/history?limit=" . self::HISTORY)) : ['state' => null, 'at' => null];
         if ($state === null) {
             $out[] = 'Its detailed state (packages, updates, services, backup) has not been reported yet: it needs talixio-core and talixio-monit with the « state » task (talixio-debian D-3).';
             return implode("\n", $out);
